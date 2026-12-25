@@ -9,7 +9,7 @@ import { applyFilter, centerView } from './render-2d.js';
 import { refreshNodeColors } from './colors.js';
 import { showIndiDetail } from './panels.js';
 import { build3DTimeline, update3DNames } from './render-3d.js';
-import { DEFAUTS, affichage, centre } from './portee.js';
+import { DEFAUTS, TOUTES, affichage, centre } from './portee.js';
 
 let _timer = null;
 
@@ -117,7 +117,7 @@ function choix(titre, cle, options) {
   ).join('')}</div>`;
 }
 
-const chiffres = () => [0, 1, 2, 3, 4, 5, 6].map(n => [n, n]);
+const chiffres = () => [...[0, 1, 2, 3, 4, 5, 6].map(n => [n, n]), [TOUTES, 'Toutes']];
 
 function dessinerPanneau() {
   const corps = document.getElementById('rg-corps');

@@ -289,7 +289,7 @@ const pages = {
     const rang = (titre, sous, controle) => `<div class="setting-row"><div><strong>${titre}</strong><small>${sous}</small></div>${controle}</div>`;
     const choix = (cle, valeur, options) => `<select class="range" data-reglage="${cle}">${options.map(([v, n]) =>
       `<option value="${esc(v)}"${String(v) === String(valeur) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
-    const nb = [0, 1, 2, 3, 4, 5, 6].map(n => [n, n]);
+    const nb = [...[0, 1, 2, 3, 4, 5, 6].map(n => [n, n]), [99, 'Toutes']];
     const s = r.surligner ? `${r.surligner.axe}:${r.surligner.valeur}` : '';
     const theme = localStorage.getItem('genea-theme') || 'sombre';
     return `${entete('Paramètres', 'Choisissez comment l’application présente vos données. Au rechargement, tout revient à zéro, sauf le thème.')}
@@ -384,8 +384,8 @@ function dessiner() {
   const lien = (tout, texte) => `<button class="lien" data-tout="${tout}">${texte}</button>`;
   $('arbreVue').innerHTML = !tous.length ? 'Arbre vide'
     : M.affichage.lignee ? `Lignée de ${esc(depuis)} · ${tous.length - hors} personnes · ${lien(1, 'tout afficher')}`
-    : M.affichage.toutVoir ? `${tous.length} personnes · <button class="lien" id="ma-lignee">lignée de ${esc(depuis)}</button> · ${lien(0, 'proches')}`
-    : hors ? `${tous.length - hors} personnes affichées · ${lien(1, `tout afficher (${tous.length})`)}` : `${tous.length} personnes affichées`;
+    : M.affichage.toutVoir || !hors ? `${tous.length} personnes · <button class="lien" id="ma-lignee">lignée de ${esc(depuis)}</button>`
+    : `${tous.length - hors} personnes affichées · ${lien(1, `tout afficher (${tous.length})`)}`;
   if (lignee) $('arbreVue').innerHTML = 'Lignée mise en avant · <button class="lien" id="effacer-lignee">effacer</button>';
 }
 

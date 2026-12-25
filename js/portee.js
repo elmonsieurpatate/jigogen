@@ -7,11 +7,13 @@
 import { state } from './state.js';
 import { niveau } from './fiabilite.js';
 
+export const TOUTES = 99;   // générations sans limite
+
 export const DEFAUTS = {
-  profondeurAscendante: 4,
-  profondeurDescendante: 2,
-  collateraux: 'lignee',          // aucun | lignee | tous
-  conjointsCollateraux: 'non',    // oui | non
+  profondeurAscendante: TOUTES,
+  profondeurDescendante: TOUTES,
+  collateraux: 'tous',            // aucun | lignee | tous
+  conjointsCollateraux: 'oui',    // oui | non
   horsPortee: 'bande',            // masquer | bande
   colorerPar: 'fiabilite',        // fiabilite | generation | patronyme | aucun
   surligner: null,                // { axe: fiabilite|generation, valeur: n }
@@ -69,6 +71,9 @@ export function ensembleVisible() {
   const r = affichage.r;
   const c = r && !affichage.toutVoir && !state.focusRootId ? centre() : null;
   if (!c) return null;
+  // réglages au maximum : tout l'arbre, cousins éloignés compris
+  if (!affichage.lignee && r.collateraux === 'tous' && r.conjointsCollateraux === 'oui'
+      && r.profondeurAscendante >= TOUTES && r.profondeurDescendante >= TOUTES) return null;
 
   const suivre = (voisins, max) => {
     const vus = new Set();
