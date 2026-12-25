@@ -1,0 +1,149 @@
+<?php
+declare(strict_types=1);
+
+// Socle commun à tous les points d'entrée de l'API.
+
+ini_set('display_errors', '0');
+set_exception_handler(function (Throwable $e): void {
+    error_log((string) $e);
+    respond(500, ['error' => 'server_error']);
+});
+
+function respond(int $status, array $data = []): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
+    echo json_encode((object) $data);
+    exit;
+}
+
+/** Dossier privé : "genea-private", à côté de public_html. Jamais déployé. */
+function privateDir(): string
+{
+    $fromEnv = getenv('GENEA_PRIVATE');   // pour les tests en local
+    if ($fromEnv !== false) {
+        return $fromEnv;
+    }
+    for ($dir = __DIR__; $dir !== dirname($dir); $dir = dirname($dir)) {
+        if (basename($dir) === 'public_html') {
+            return dirname($dir) . '/genea-private';
+        }
+    }
+    throw new RuntimeException('public_html introuvable');
+}
+
+function config(): array
+{
+    static $config = null;
+    return $config ??= require privateDir() . '/config.php';
+}
+
+function db(): PDO
+{
+    static $pdo = null;
+    if ($pdo === null) {
+        $config = config();
+        $pdo = new PDO($config['db_dsn'], $config['db_user'], $config['db_password'], [
+            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES   => false,
+        ]);
+    }
+    return $pdo;
+}
+
+/** Session de 30 jours, fichiers rangés chez nous : sur un mutualisé, le
+ *  dossier par défaut est purgé au bout de quelques minutes. */
+function startSession(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) {
+        return;
+    }
+    $lifetime = 30 * 24 * 3600;
+    $dir = privateDir() . '/sessions';
+    if (!is_dir($dir)) {
+        mkdir($dir, 0700, true);
+    }
+    session_save_path($dir);
+    ini_set('session.gc_maxlifetime', (string) $lifetime);
+    ini_set('session.gc_probability', '1');
+    ini_set('session.gc_divisor', '100');
+    ini_set('session.use_strict_mode', '1');
+    session_name('genea');
+    session_set_cookie_params([
+        'lifetime' => $lifetime,
+        // limité au dossier de l'appli : /sous-dossier/api/x.php -> /sous-dossier/
+        'path'     => rtrim(dirname($_SERVER['SCRIPT_NAME'], 2), '/') . '/',
+        'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+        'httponly' => true,
+        'samesite' => 'Lax',
+    ]);
+    session_start();
+}
+
+/** À appeler en tête de tout POST. L'en-tête maison bloque le CSRF : un autre
+ *  site ne peut pas l'ajouter sans autorisation CORS, et on n'en donne aucune. */
+function postBody(): array
+{
+    if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        respond(405, ['error' => 'method_not_allowed']);
+    }
+    if (($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') !== 'genea') {
+        respond(403, ['error' => 'forbidden']);
+    }
+    $body = json_decode((string) file_get_contents('php://input'), true);
+    return is_array($body) ? $body : [];
+}
+
+/** Une valeur texte du corps JSON ; tout autre type vaut ''. */
+function field(array $body, string $name): string
+{
+    return is_string($body[$name] ?? null) ? $body[$name] : '';
+}
+
+/** Au plus $max appels par IP et par heure pour cette action. */
+function throttle(string $action, int $max): void
+{
+    $ip = $_SERVER['REMOTE_ADDR'] ?? '';
+    db()->exec('DELETE FROM attempts WHERE created_at < NOW() - INTERVAL 1 HOUR');
+    $count = db()->prepare('SELECT COUNT(*) FROM attempts WHERE ip = ? AND action = ?');
+    $count->execute([$ip, $action]);
+    if ((int) $count->fetchColumn() >= $max) {
+        respond(429, ['error' => 'too_many_attempts']);
+    }
+    db()->prepare('INSERT INTO attempts (ip, action) VALUES (?, ?)')->execute([$ip, $action]);
+}
+
+function logIn(int $userId): void
+{
+    startSession();
+    session_regenerate_id(true);
+    $_SESSION['user_id'] = $userId;
+}
+
+function logOut(): void
+{
+    startSession();
+    $_SESSION = [];
+    $p = session_get_cookie_params();
+    unset($p['lifetime']);
+    setcookie(session_name(), '', ['expires' => 1] + $p);
+    session_destroy();
+}
+
+/** L'utilisateur connecté, ou réponse 401. Un compte supprimé depuis un autre
+ *  appareil est déconnecté ici. */
+function requireUser(): array
+{
+    startSession();
+    if (isset($_SESSION['user_id'])) {
+        $q = db()->prepare('SELECT id, email, password_hash FROM users WHERE id = ?');
+        $q->execute([$_SESSION['user_id']]);
+        if ($user = $q->fetch()) {
+            return $user;
+        }
+        logOut();
+    }
+    respond(401, ['error' => 'not_logged_in']);
+}
