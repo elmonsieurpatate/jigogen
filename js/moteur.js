@@ -1,0 +1,91 @@
+/**
+ * Le pont entre l'interface (app.html) et le moteur chargé dans son cadre.
+ * L'interface n'appelle que `moteur.*` ; les données restent celles de stemma.
+ */
+
+import { state } from './state.js';
+import { affichage, centre, ensembleVisible, generations } from './portee.js';
+import { changerNiveau, citations, niveau } from './fiabilite.js';
+import { changerReglage, choisirTheme, toutVoir } from './reglages.js';
+import { checkTree } from './check.js';
+import { beginUndo, commitUndo } from './history.js';
+import { _applyRelation, confirmDeleteRecord, getNextIndiId } from './panels.js';
+import { setPlace } from './places.js';
+import { _fullRebuildGraph, _loadDatasetFile, downloadGEDCOM, showDataUI } from './gedcom-io.js';
+import { svgZoomBy, zoomToFit, zoomToNode } from './render-2d.js';
+import { selectDesignView } from './design-d.js';
+
+/** Crée (id nul) ou modifie une fiche ; seuls les champs fournis changent. */
+function enregistrer(id, champs, lien) {
+  beginUndo('Fiche');
+  if (!id) {
+    id = getNextIndiId();
+    state.individuals.set(id, GEDCOMModule._makeIndi(id));
+  }
+  const p = state.individuals.get(id);
+  if ('givn' in champs) p.givn = champs.givn;
+  if ('surn' in champs) p.surn = champs.surn;
+  if ('givn' in champs || 'surn' in champs) {
+    p.name = `${p.givn} ${p.surn}`.trim() || id.replace(/@/g, '');
+    p.displayName = GEDCOMModule.displayNameOf(p.givn, p.surn, p.name);
+  }
+  if ('sex' in champs) p.sex = champs.sex;
+  if ('note' in champs) p.note = champs.note;
+  if ('bdate' in champs) p.birth.date = champs.bdate;
+  if ('bplac' in champs) setPlace(p.birth, champs.bplac);
+  if ('ddate' in champs) p.death.date = champs.ddate;
+  if ('dplac' in champs) setPlace(p.death, champs.dplac);
+  if (p.death.date || p.death.plac) p.deceased = true;
+  p.birthYear = GEDCOMModule.birthYearOf(p);
+  if (champs.source) (p._unknown ||= []).push(`1 SOUR ${champs.source}`, ...(champs.niveau === '' || champs.niveau === undefined ? [] : [`2 QUAY ${champs.niveau}`]));
+  else if (champs.niveau !== undefined && champs.niveau !== '') changerNiveau(p, 0, Number(champs.niveau));
+  if (lien) rattacher(id, lien);
+  commitUndo('Fiche');
+  showDataUI();
+  _fullRebuildGraph({ warm: true });
+  return id;
+}
+
+function rattacher(id, { type, cible }) {
+  // un parent rejoint la famille existante s'il y reste une place
+  if (type === 'parent') {
+    const sexe = state.individuals.get(id).sex;
+    for (const f of state.individuals.get(cible).famc) {
+      const fam = state.families.get(f);
+      const place = fam && (sexe === 'F' ? ['wife', 'husb'] : ['husb', 'wife']).find(c => !fam[c]);
+      if (place) { fam[place] = id; state.individuals.get(id).fams.push(f); return; }
+    }
+  }
+  _applyRelation(id, { type, targetId: cible });
+}
+
+function supprimer(id) {
+  state._pendingDeleteId = id;
+  state._pendingDeleteType = 'INDI';
+  confirmDeleteRecord();
+}
+
+/** La vue Arbre s'ouvre lisible, sur la personne centrale ; Force, en entier. */
+function cadrer() {
+  if (!state.treeLayout) { setTimeout(zoomToFit, 2500); return; }   // le temps de se poser
+  setTimeout(() => { zoomToNode(centre()); setTimeout(() => svgZoomBy(0.6), 600); }, 900);
+}
+
+export function demarrerMoteur() {
+  selectDesignView('chart');          // jamais la 3D
+  window.moteur = {
+    state, affichage, centre, generations, ensembleVisible, citations, niveau, checkTree,
+    enregistrer, supprimer, cadrer,
+    zoom: svgZoomBy,
+    vue(nom) { selectDesignView(nom === 'arbre' ? 'chart' : 'force'); cadrer(); },
+    regler(cle, valeur) { changerReglage(cle, valeur); cadrer(); },
+    toutVoir(oui) { toutVoir(oui); cadrer(); },
+    theme: choisirTheme,
+    exporter: downloadGEDCOM,
+    lire: texte => GEDCOMModule.parseGEDCOM(texte),
+    importer: (texte, nom) => Promise.resolve(_loadDatasetFile(new File([texte], nom), null, { keepMedia: true })).then(cadrer),
+  };
+  window.surFiche = id => parent.ouvrirFiche?.(id);
+  cadrer();
+  parent.moteurPret?.(window.moteur);
+}

@@ -8,7 +8,7 @@
 import { state } from './state.js';
 import { _downloadBlob, _loadDatasetFile, serializeGEDCOM } from './gedcom-io.js';
 import { chargerReglages } from './reglages.js';
-import { activerCoquille } from './coquille.js';
+import { demarrerMoteur } from './moteur.js';
 import { applyHighlight } from './relations.js';
 
 export const server = { active: false };
@@ -29,7 +29,7 @@ export async function loadFromServer() {
   overlay.style.display = 'flex';
   try {
     const res = await fetch(URL_TREE);
-    if (res.status === 401) { location.replace('compte.html'); return; }
+    if (res.status === 401) { top.location.replace('compte.html'); return; }
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = await res.json();
     _user = data.user;
@@ -43,9 +43,7 @@ export async function loadFromServer() {
     }
     server.active = true;
     applyHighlight();
-    document.getElementById('settings-nav').hidden = false;
-    document.getElementById('account-link').hidden = false;
-    activerCoquille(await fetch('api/me.php').then(r => r.json()).then(j => j.email).catch(() => ''));
+    demarrerMoteur();
   } catch (err) {
     console.error(err);
     // Pas de repli sur le navigateur : on croirait enregistrer sans le faire.
@@ -110,6 +108,7 @@ async function _send() {
 
 // Le bandeau de stemma (celui de la sauvegarde automatique) sert aux alertes.
 function _notice(text, label, action, label2, action2) {
+  globalThis.parent?.surAlerte?.(text, [[label, action], [label2, action2]]);
   const bar = document.getElementById('autosave-bar');
   if (!text) { bar.style.display = 'none'; return; }
   document.getElementById('autosave-bar-text').textContent = text;

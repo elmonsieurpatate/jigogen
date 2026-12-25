@@ -1,0 +1,390 @@
+/**
+ * L'interface Jigo Tree (app.html). Elle affiche les pages ; l'arbre et les
+ * données viennent du moteur, chargé dans le cadre #moteur (voir moteur.js).
+ */
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+const sansAccents = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+let M = null;                  // le moteur, une fois l'arbre chargé
+let page = 'home';
+let compte = { email: '', admin: false };
+let recherche = '', filtreGen = '';
+let edite = null, lien = null, initial = {};
+let apercu = null;             // GEDCOM choisi, pas encore importé
+
+const TITRES = {
+  home: ['Vue d’ensemble', 'Bienvenue dans votre espace familial'],
+  tree: ['Arbre familial', 'Explorez les liens et les générations'],
+  map: ['Carte des lieux', 'Les lieux de votre famille'],
+  people: ['Personnes', 'Consultez et organisez les individus de l’arbre'],
+  sources: ['Sources & documents', 'Gardez la trace de chaque preuve'],
+  import: ['Importer un GEDCOM', 'Ajoutez vos données depuis un logiciel de généalogie'],
+  admin: ['Administration', 'Gérez les accès et la qualité des données'],
+  settings: ['Paramètres', 'Personnalisez votre espace de recherche'],
+};
+const NIVEAUX = ['Non fiable', 'Douteuse', 'Probable', 'Prouvée'];
+const COULEURS = ['#ffded2', '#e7e2ff', '#dff1ed', '#ffefcf', '#e1eaff', '#f8dfeb'];
+
+// ── Données ──────────────────────────────────────────────────────────────
+const gens = () => [...(M?.state.individuals.values() || [])];
+const personne = id => M.state.individuals.get(id);
+const nom = p => p.displayName || p.name || p.id;
+const initiales = p => (((p.givn || nom(p))[0] || '') + ((p.surn || '')[0] || '')).toUpperCase();
+const rond = (p, i = 0) => `<div class="person-pic" style="background:${COULEURS[i % 6]};color:#3b3566">${esc(initiales(p))}</div>`;
+const statut = p => { const n = M.niveau(p); return n === null ? '<span class="tag">À documenter</span>'
+  : `<span class="status"${n < 2 ? ' style="background:#fdeedd;color:#b7791f"' : ''}>${NIVEAUX[n]}</span>`; };
+const parents = p => (p.famc || []).flatMap(f => { const x = M.state.families.get(f); return x ? [x.husb, x.wife] : []; })
+  .map(i => i && personne(i)).filter(Boolean);
+const vide = texte => `<p style="color:var(--muted)">${texte}</p>`;
+
+// Les dates GEDCOM « 12 MAR 1914 » se lisent et se saisissent en 12/03/1914.
+const MOIS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+function dateFr(d) {
+  const m = /^(\d{1,2}) ([A-Z]{3}) (\d{4})$/.exec(d || '');
+  return m && MOIS.includes(m[2]) ? `${m[1].padStart(2, '0')}/${String(MOIS.indexOf(m[2]) + 1).padStart(2, '0')}/${m[3]}` : d || '';
+}
+function dateGed(v) {
+  const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v);
+  return m && MOIS[m[2] - 1] ? `${Number(m[1])} ${MOIS[m[2] - 1]} ${m[3]}` : v;
+}
+
+function lieux() {
+  const t = new Map();
+  const noter = (l, k) => { if (!l) return; if (!t.has(l)) t.set(l, { birth: 0, union: 0, death: 0 }); t.get(l)[k]++; };
+  for (const p of gens()) { noter(p.birth?.plac, 'birth'); noter(p.death?.plac, 'death'); }
+  for (const f of M.state.families.values()) noter(f.marriages?.[0]?.plac, 'union');
+  return [...t].map(([l, n]) => ({ lieu: l, ...n, total: n.birth + n.union + n.death })).sort((a, b) => b.total - a.total);
+}
+function sources() {
+  return gens().flatMap(p => M.citations(p).map(c => {
+    const lignes = M.state.otherLines || [];
+    const at = lignes.findIndex(l => l.startsWith(`0 ${c.ref} SOUR`));
+    let titre = c.ref || 'Source';
+    for (let i = at + 1; at >= 0 && i < lignes.length && !lignes[i].startsWith('0 '); i++) {
+      if (lignes[i].startsWith('1 TITL ')) { titre = lignes[i].slice(7); break; }
+    }
+    return { p, titre, quay: c.quay };
+  }));
+}
+function alertes() {
+  return gens().length ? M.checkTree() : [];
+}
+const nbGenerations = () => { const g = [...M.generations().values()]; return g.length ? Math.max(...g) - Math.min(...g) + 1 : 0; };
+
+// ── Pages ────────────────────────────────────────────────────────────────
+const stat = (titre, valeur, detail) => `<div class="stat"><div class="stat-head">${titre}</div><strong>${valeur}</strong><small>${detail}</small></div>`;
+const carte = (titre, sous, corps, action = '') => `<article class="card"><div class="card-head"><div><h2>${titre}</h2><small>${sous}</small></div>${action}</div><div class="card-body">${corps}</div></article>`;
+const entete = (titre, sous, action = '') => `<div class="page-head"><div><h1>${titre}</h1><p>${sous}</p></div>${action}</div>`;
+const ligne = (p, i) => `<div class="person-row" data-fiche="${esc(p.id)}">${rond(p, i)}<div class="person-info"><strong>${esc(nom(p))}</strong><small>${
+  esc([p.birthYear && `Né(e) en ${p.birthYear}`, p.birth?.plac].filter(Boolean).join(' · ') || 'À compléter')}</small></div>${statut(p)}</div>`;
+
+const pages = {
+  home() {
+    const tous = gens(), moi = personne(M.centre()), src = sources(), al = alertes();
+    const annees = tous.map(p => p.birthYear).filter(Boolean);
+    const aVerifier = tous.filter(p => (M.niveau(p) ?? -1) < 2);
+    // naissances par tranche de 20 ans
+    const debut = Math.floor(Math.min(...annees) / 20) * 20;
+    const barres = annees.length ? Array.from({ length: Math.floor((Math.max(...annees) - debut) / 20) + 1 }, (_, i) =>
+      [debut + i * 20, annees.filter(a => a >= debut + i * 20 && a < debut + (i + 1) * 20).length]) : [];
+    const max = Math.max(1, ...barres.map(b => b[1]));
+    const taches = [
+      ...al.slice(0, 2).map(a => ['LIEN', nom(personne(a.ids[0]) || { id: a.ids[0] }), 'Incohérence à vérifier', a.ids[0]]),
+      ...tous.filter(p => !M.citations(p).length).slice(0, 2).map(p => ['DOC', `Ajouter une source à ${nom(p)}`, p.birth?.plac || 'Aucune source', p.id]),
+      ...tous.filter(p => !p.birth?.plac).slice(0, 2).map(p => ['LIEU', 'Préciser le lieu de naissance', nom(p), p.id]),
+    ].slice(0, 3);
+    const n = (p, x, y, c = '') => p ? `<div class="node ${c}" style="left:${x}%;top:${y}%" data-fiche="${esc(p.id)}"><b>${esc(nom(p))}</b><small>${esc([p.birthYear, p.birth?.plac?.split(',')[0]].filter(Boolean).join(' — '))}</small></div>` : '';
+    const [pere, mere] = moi ? parents(moi) : [];
+    return `<div class="welcome"><div><h1>Bonjour ${esc(moi?.givn?.split(' ')[0] || '')} 👋</h1><p>Voici l’état de votre recherche familiale.</p></div></div>
+    <div class="stats">${stat('Personnes recensées', tous.length, 'dans l’arbre')}${stat('Générations', nbGenerations(), annees.length ? `de ${Math.min(...annees)} à ${Math.max(...annees)}` : '')}${
+      stat('Sources ajoutées', src.length, 'citations')}${stat('À vérifier', aVerifier.length, 'fiches peu ou pas sourcées')}</div>
+    <div class="layout2">${carte('Votre famille dans le temps', 'Naissances par période de 20 ans', barres.length ? `<div class="chart-area"><div class="chart-grid">${
+      [max, Math.round(max / 2), 0].map(v => `<span><i>${v}</i></span>`).join('')}</div><div class="bars">${barres.map(([a, v]) =>
+      `<div class="bar-group"><div class="bar" style="height:${v / max * 100}%"></div><span class="bar-label">${a}</span></div>`).join('')}</div></div>` : vide('Aucune date de naissance.'))}
+    ${carte('À faire ensuite', 'Votre liste de recherche', `<div class="events">${taches.map(([a, b, c, id]) =>
+      `<div class="event" data-fiche="${esc(id)}"><div class="event-date">${a}</div><div><strong>${esc(b)}</strong><small>${esc(c)}</small></div><span class="tag">À faire</span></div>`).join('') || vide('Rien à signaler.')}</div>`)}</div>
+    <div class="bottom-grid">${carte('Ajouts récents', 'Dernières personnes ajoutées', tous.slice(-4).reverse().map(ligne).join('') || vide('Aucune personne.'),
+      '<button class="btn secondary" data-go="people">Voir tout</button>')}
+    ${carte('Votre arbre', 'Un aperçu de votre lignée', `<div class="mini-tree"><svg class="tree-lines" viewBox="0 0 500 220" preserveAspectRatio="none"><g stroke="var(--line)" stroke-width="2" fill="none"><path d="M250 190V115H125V70M250 115H375V70"/></g></svg>${
+      n(pere, 25, 28)}${n(mere, 75, 28)}${n(moi, 50, 82, 'center')}</div>`, '<button class="btn secondary" data-go="tree">Ouvrir</button>')}</div>`;
+  },
+
+  people() {
+    const g = M.generations();
+    const q = sansAccents(recherche.trim());
+    const liste = gens().filter(p => (!q || sansAccents(`${nom(p)} ${p.birth?.plac || ''} ${p.death?.plac || ''}`).includes(q))
+      && (filtreGen === '' || g.get(p.id) === Number(filtreGen)))
+      .sort((a, b) => (a.surn || '').localeCompare(b.surn || '', 'fr') || nom(a).localeCompare(nom(b), 'fr'));
+    const options = [...new Set(g.values())].sort((a, b) => b - a).map(n =>
+      `<option value="${n}"${String(n) === filtreGen ? ' selected' : ''}>Génération ${n > 0 ? '+' : ''}${n}</option>`).join('');
+    return `${entete('Personnes', `${liste.length} sur ${gens().length} fiches`, '<button class="btn" data-ajout>＋ Ajouter une personne</button>')}
+    <div class="card"><div class="card-head" style="gap:8px;flex-wrap:wrap"><input class="range" id="personFilter" placeholder="Nom, lieu…" value="${esc(recherche)}">
+      <select class="range" id="genFilter"><option value="">Toutes les générations</option>${options}</select></div>
+    <div class="table-wrap"><table class="table"><thead><tr><th>Nom</th><th>Naissance</th><th>Lieu</th><th>État de la fiche</th></tr></thead><tbody>${liste.map((p, i) =>
+      `<tr data-fiche="${esc(p.id)}"><td><div class="person-cell">${rond(p, i)}<b>${esc(nom(p))}</b></div></td><td>${esc(dateFr(p.birth?.date) || '—')}</td><td>${esc(p.birth?.plac || '—')}</td><td>${statut(p)}</td></tr>`).join('')}</tbody></table></div></div>`;
+  },
+
+  map() {
+    const l = lieux();
+    const places = [[52, 45], [30, 56], [70, 60], [45, 25], [40, 72], [66, 30], [22, 32], [78, 44]];
+    return `${entete('Carte des lieux', 'Naissances, unions et décès', '<div class="map-legend"><span><i class="dot"></i>Lieu principal</span><span><i class="dot" style="background:#ed886f"></i>Autre</span></div>')}
+    <div class="card"><div class="card-head"><div><h2>Votre histoire</h2><small>Carte schématique : les positions ne sont pas géographiques</small></div></div>
+    <div class="map-panel"><div class="map-shape"></div><div class="map-lines"></div>${l.slice(0, 8).map((x, i) =>
+      `<span class="map-label" style="left:${places[i][0]}%;top:calc(${places[i][1]}% + 30px);transform:translateX(-50%)">${esc(x.lieu.split(',')[0])}</span><div class="map-dot ${i ? 'sm' : ''}" style="left:${places[i][0]}%;top:${places[i][1]}%">${x.total}</div>`).join('')}</div></div>
+    <div class="card" style="margin-top:16px"><div class="card-head"><h2>${l.length} lieux</h2></div><div class="table-wrap"><table class="table"><thead><tr><th>Lieu</th><th>Naissances</th><th>Unions</th><th>Décès</th></tr></thead><tbody>${l.map(x =>
+      `<tr><td>${esc(x.lieu)}</td><td>${x.birth}</td><td>${x.union}</td><td>${x.death}</td></tr>`).join('')}</tbody></table></div></div>`;
+  },
+
+  sources() {
+    const src = sources(), tous = gens();
+    const sourcees = tous.filter(p => M.citations(p).length).length;
+    return `${entete('Sources & documents', 'Chaque information rattachée à une preuve.')}
+    <div class="stats">${stat('Sources totales', src.length, 'citations')}${stat('Personnes sourcées', tous.length ? Math.round(sourcees / tous.length * 100) + '%' : '—', 'au moins une source')}${
+      stat('À compléter', tous.length - sourcees, 'fiches sans source')}${stat('Documents privés', M.state.media.size, 'sur cet appareil')}</div>
+    <div class="card"><div class="card-head"><div><h2>Sources</h2><small>Touchez une ligne pour ouvrir la fiche et en ajouter</small></div></div><div class="table-wrap"><table class="table"><thead><tr><th>Document</th><th>Personne liée</th><th>Fiabilité</th></tr></thead><tbody>${src.map(s =>
+      `<tr data-fiche="${esc(s.p.id)}"><td>${esc(s.titre)}</td><td>${esc(nom(s.p))}</td><td>${s.quay === null ? '—' : NIVEAUX[s.quay]}</td></tr>`).join('')}</tbody></table></div></div>`;
+  },
+
+  import() {
+    return `${entete('Importer un GEDCOM', 'Transférez votre arbre depuis un autre logiciel de généalogie.', '<button class="btn secondary" id="exporter">Exporter mon arbre</button>')}
+    <div class="layout2"><div class="card"><div class="card-head"><h2>Importer un fichier</h2><span class="tag">.ged</span></div><div class="card-body">
+      <label class="upload" style="cursor:pointer"><div><strong>${apercu ? esc(apercu.nom) : 'Choisissez votre fichier'}</strong><p>${apercu ? `${apercu.personnes} personnes · ${apercu.familles} familles` : 'Touchez pour le sélectionner'}</p></div><input id="file" type="file" hidden></label>
+      <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn" id="importer"${apercu ? '' : ' disabled style="opacity:.5"'}>Remplacer mon arbre</button></div></div></div>
+    ${carte('Comment ça marche', '', `<div class="events">${[['Choisissez votre fichier GEDCOM', 'Exporté depuis votre logiciel actuel.'], ['Vérifiez l’aperçu', 'Nombre de personnes et de familles.'], ['Confirmez l’import', 'Il remplace l’arbre affiché.']].map((e, i) =>
+      `<div class="event"><div class="event-date"><b>${i + 1}</b></div><div><strong>${e[0]}</strong><small>${e[1]}</small></div></div>`).join('')}</div>`)}</div>`;
+  },
+
+  admin() {
+    const tous = gens();
+    const q = [['Fiches sans source', 'Personnes à documenter.', tous.filter(p => !M.citations(p).length).length],
+      ['Incohérences', 'Dates ou liens à vérifier.', alertes().length],
+      ['Fiches sans date de naissance', 'À retrouver.', tous.filter(p => !p.birth?.date).length]];
+    return `${entete('Administration', 'Votre accès et la qualité des données.', compte.admin ? '<a class="btn" href="admin.html" style="text-decoration:none">Mot d’accès et comptes</a>' : '')}
+    <div class="layout2">${carte('Membres de l’arbre', 'Le partage entre comptes n’existe pas encore', `<div class="person-row"><div class="person-pic">${esc(compte.email[0]?.toUpperCase())}</div><div class="person-info"><strong>${esc(compte.email)}</strong><small>Vous · propriétaire</small></div></div>`)}
+    ${carte('Qualité des données', 'À traiter', q.map(([a, b, n]) => `<div class="setting-row"><div><strong>${a}</strong><small>${b}</small></div><b>${n}</b></div>`).join(''))}</div>`;
+  },
+
+  settings() {
+    const r = M.affichage.r;
+    const rang = (titre, sous, controle) => `<div class="setting-row"><div><strong>${titre}</strong><small>${sous}</small></div>${controle}</div>`;
+    const choix = (cle, valeur, options) => `<select class="range" data-reglage="${cle}">${options.map(([v, n]) =>
+      `<option value="${esc(v)}"${String(v) === String(valeur) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+    const nb = [0, 1, 2, 3, 4, 5, 6].map(n => [n, n]);
+    const s = r.surligner ? `${r.surligner.axe}:${r.surligner.valeur}` : '';
+    const theme = localStorage.getItem('genea-theme') || 'systeme';
+    return `${entete('Paramètres', 'Choisissez comment l’application présente vos données. Tout s’enregistre tout seul.')}
+    ${carte('Apparence', '', rang('Thème de l’application', 'Clair, sombre ou comme le téléphone.', choix('theme', theme, [['clair', 'Clair'], ['sombre', 'Sombre'], ['systeme', 'Système']])))}
+    <div style="height:16px"></div>
+    ${carte('Arbre affiché', 'Personne n’est supprimé : le reste est seulement hors champ', [
+      rang('Personne centrale', 'Le point de départ de l’arbre.', choix('personneCentrale', M.centre(), gens().sort((a, b) => nom(a).localeCompare(nom(b), 'fr')).map(p => [p.id, nom(p)]))),
+      rang('Générations au-dessus', 'Parents, grands-parents…', choix('profondeurAscendante', r.profondeurAscendante, nb)),
+      rang('Générations en dessous', 'Enfants, petits-enfants…', choix('profondeurDescendante', r.profondeurDescendante, nb)),
+      rang('Collatéraux', 'Frères, sœurs, oncles…', choix('collateraux', r.collateraux, [['aucun', 'Aucun'], ['lignee', 'Lignée'], ['tous', 'Tous']])),
+      rang('Conjoints des collatéraux', '', choix('conjointsCollateraux', r.conjointsCollateraux, [['oui', 'Oui'], ['non', 'Non']])),
+      rang('Colorer par', 'La couleur des fiches.', choix('colorerPar', r.colorerPar, [['fiabilite', 'Fiabilité'], ['generation', 'Génération'], ['patronyme', 'Nom'], ['aucun', 'Aucun']])),
+      rang('Surligner', 'Fait ressortir une partie.', choix('surligner', s, [['', 'Rien'], ...NIVEAUX.map((n, i) => [`fiabilite:${i}`, n]), ...[0, 1, 2, 3, 4].map(i => [`generation:${i}`, `Génération ${i}`])])),
+    ].join(''))}
+    <div style="height:16px"></div>
+    ${carte('Compte', '', rang('Mon compte', 'Déconnexion et suppression du compte.', '<a class="btn secondary" href="compte.html" style="text-decoration:none">Ouvrir</a>'))}`;
+  },
+};
+
+// ── Rendu ────────────────────────────────────────────────────────────────
+function dessiner() {
+  $('crumb').innerHTML = `${TITRES[page][0]}<small>${TITRES[page][1]}</small>`;
+  document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  const arbre = page === 'tree';
+  // l'arbre reste en place hors champ : le moteur garde sa taille
+  $('page-arbre').classList.toggle('cache', !arbre);
+  $('view').hidden = arbre;
+  if (!M) { if (!arbre) $('view').innerHTML = vide('Chargement de l’arbre…'); return; }
+  if (!arbre) $('view').innerHTML = pages[page]();
+
+  const tous = gens();
+  const moi = tous.length ? personne(M.centre()) : null;
+  $('arbreNom').textContent = moi?.surn ? `Famille ${moi.surn}` : 'Mon arbre';
+  $('arbreInfo').textContent = tous.length ? `${tous.length} personnes · ${nbGenerations()} générations` : 'Arbre vide';
+  const vus = M.ensembleVisible();
+  const hors = vus ? tous.filter(p => !vus.has(p.id)).length : 0;
+  $('arbreVue').innerHTML = M.affichage.toutVoir ? `${tous.length} personnes · <button class="lien" data-tout="0">revenir à la portée</button>`
+    : hors ? `${tous.length - hors} personnes affichées · <button class="lien" data-tout="1">tout afficher (${tous.length})</button>` : `${tous.length} personnes affichées`;
+}
+
+function aller(p) {
+  page = p;
+  if (p !== 'import') apercu = null;
+  $('sidebar').classList.remove('open');
+  $('voile').classList.remove('show');
+  dessiner();
+  window.scrollTo(0, 0);
+}
+
+function toast(m) {
+  const t = $('toast');
+  t.textContent = m;
+  t.classList.add('show');
+  clearTimeout(window.toastTimer);
+  window.toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ── Fiche ────────────────────────────────────────────────────────────────
+function lire() {
+  return {
+    givn: $('fFirst').value.trim(), surn: $('fLast').value.trim(), sex: $('fSex').value,
+    bdate: dateGed($('fBirth').value.trim()), bplac: $('fPlace').value.trim(),
+    ddate: dateGed($('fDeath').value.trim()), dplac: $('fDPlace').value.trim(),
+    niveau: $('fLevel').value, source: $('fSource').value.trim(), note: $('fNote').value,
+  };
+}
+
+function ouvrirFiche(id, nouveauLien = null) {
+  if (!M) return;
+  const p = id ? personne(id) : null;
+  edite = p ? id : null;
+  lien = nouveauLien;
+  const de = lien ? personne(lien.cible) : null;
+  $('modalTitle').textContent = p ? nom(p) : lien ? `${lien.titre} de ${nom(de)}` : 'Ajouter une personne';
+  $('fFirst').value = p?.givn || '';
+  $('fLast').value = p?.surn || (lien?.type === 'child' ? de.surn : '') || '';
+  $('fBirth').value = dateFr(p?.birth?.date);
+  $('fPlace').value = p?.birth?.plac || '';
+  $('fDeath').value = dateFr(p?.death?.date);
+  $('fDPlace').value = p?.death?.plac || '';
+  $('fSex').value = p?.sex || lien?.sexe || 'U';
+  $('fLevel').value = p ? M.niveau(p) ?? '' : '';
+  $('fSource').value = '';
+  $('fNote').value = p?.note || '';
+  initial = lire();
+  $('supprimer').hidden = !p;
+  const liens = p ? sources().filter(s => s.p.id === id).map(s => s.titre) : [];
+  $('proches').innerHTML = p ? `${liens.length ? `<small>Sources : ${esc(liens.join(' ; '))}</small>` : ''}<small>Ajouter un proche</small>${
+    [['parent', 'M', 'Père'], ['parent', 'F', 'Mère'], ['spouse', p.sex === 'M' ? 'F' : 'M', 'Conjoint'], ['child', 'U', 'Enfant']].map(([t, s, n]) =>
+      `<button type="button" class="btn secondary" data-proche="${t}" data-sexe="${s}">${n}</button>`).join('')}` : '';
+  $('modalback').classList.add('show');
+}
+const fermer = () => $('modalback').classList.remove('show');
+
+function enregistrer() {
+  const v = lire();
+  if (!v.givn && !v.surn) { toast('Saisissez au moins un prénom ou un nom'); return; }
+  // seuls les champs touchés partent : le reste du fichier ne bouge pas
+  const change = edite ? Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== initial[k])) : v;
+  if (change.source && change.niveau === undefined) change.niveau = v.niveau;
+  if (Object.keys(change).length) { M.enregistrer(edite, change, lien); toast('Fiche enregistrée'); }
+  fermer();
+  dessiner();
+}
+
+// ── Événements ───────────────────────────────────────────────────────────
+document.addEventListener('click', e => {
+  const c = sel => e.target.closest(sel);
+  let el;
+  if ((el = c('.nav button'))) return aller(el.dataset.page);
+  if ((el = c('[data-go]'))) return aller(el.dataset.go);
+  if (c('#burger')) { $('sidebar').classList.add('open'); $('voile').classList.add('show'); return; }
+  if (c('#voile')) { $('sidebar').classList.remove('open'); $('voile').classList.remove('show'); return; }
+  if (c('#bascule')) {
+    const v = document.body.classList.contains('dark') ? 'clair' : 'sombre';
+    if (M) M.theme(v);
+    window.appliquerTheme(v);
+    return;
+  }
+  if (c('[data-fermer]') || e.target.id === 'modalback') return fermer();
+  if (!M) return;
+  if (c('#ajouter, [data-ajout]')) return ouvrirFiche(null);
+  if ((el = c('[data-fiche]'))) return ouvrirFiche(el.dataset.fiche);
+  if ((el = c('[data-proche]'))) return ouvrirFiche(null, { type: el.dataset.proche, sexe: el.dataset.sexe, titre: el.textContent, cible: edite });
+  if (c('#enregistrer')) return enregistrer();
+  if (c('#supprimer')) {
+    if (confirm(`Supprimer ${nom(personne(edite))} de l’arbre ?`)) { M.supprimer(edite); fermer(); dessiner(); }
+    return;
+  }
+  if ((el = c('[data-vue]'))) {
+    document.querySelectorAll('[data-vue]').forEach(b => b.classList.toggle('active', b === el));
+    return M.vue(el.dataset.vue);
+  }
+  if ((el = c('[data-zoom]'))) return M.zoom(Number(el.dataset.zoom));
+  if ((el = c('[data-tout]'))) { M.toutVoir(el.dataset.tout === '1'); return dessiner(); }
+  if (c('#exporter')) return M.exporter();
+  if (c('#importer') && apercu && confirm('Remplacer l’arbre actuel par ce fichier ?')) {
+    M.importer(apercu.texte, apercu.nom).then(() => { apercu = null; toast('Arbre importé'); aller('tree'); });
+  }
+});
+
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.id === 'genFilter') { filtreGen = el.value; return dessiner(); }
+  if (el.id === 'file' && el.files[0]) {
+    const texte = await el.files[0].text();
+    const r = M.lire(texte);
+    if (!r.individuals.size) { toast('Ce fichier ne contient aucune personne'); return; }
+    apercu = { nom: el.files[0].name, texte, personnes: r.individuals.size, familles: r.families.size };
+    return dessiner();
+  }
+  const cle = el.dataset.reglage;
+  if (!cle) return;
+  if (cle === 'theme') { M.theme(el.value); window.appliquerTheme(el.value); return; }
+  let v = el.value;
+  if (cle.startsWith('profondeur')) v = Number(v);
+  if (cle === 'surligner') v = v ? { axe: v.split(':')[0], valeur: Number(v.split(':')[1]) } : null;
+  M.regler(cle, v);
+  dessiner();
+});
+
+function chercher(q) {
+  recherche = q;
+  if (page !== 'people') aller('people'); else dessiner();
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'personFilter') return;
+  chercher(e.target.value);
+  const n = $('personFilter');
+  n.focus();
+  n.setSelectionRange(n.value.length, n.value.length);
+});
+$('globalSearch').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { chercher(e.target.value); e.target.blur(); }
+});
+
+// La maquette assombrit avec body.dark ; le thème, lui, est posé sur <html>.
+const suivreTheme = () => document.body.classList.toggle('dark', document.documentElement.dataset.theme === 'dark');
+new MutationObserver(suivreTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+suivreTheme();
+
+// ── Appelé par le moteur ─────────────────────────────────────────────────
+let _redessin = 0;
+window.ouvrirFiche = ouvrirFiche;
+window.moteurPret = moteur => {
+  M = moteur;
+  if (M.affichage.r?.theme) window.appliquerTheme(M.affichage.r.theme);
+  $('moteur').contentWindow.surModif = () => { clearTimeout(_redessin); _redessin = setTimeout(dessiner, 200); };
+  dessiner();
+};
+window.surAlerte = (texte, actions) => {
+  const a = $('alerte');
+  a.hidden = !texte;
+  if (!texte) return;
+  a.textContent = texte;
+  for (const [nomAction, faire] of actions) {
+    if (!nomAction) continue;
+    const b = document.createElement('button');
+    b.textContent = nomAction;
+    b.onclick = faire;
+    a.append(b);
+  }
+};
+window.addEventListener('beforeunload', () => $('moteur').contentWindow.document.dispatchEvent(new Event('visibilitychange')));
+
+fetch('api/me.php').then(r => {
+  if (r.status === 401) location.replace('compte.html');
+  return r.json();
+}).then(j => {
+  compte = j;
+  $('moi').textContent = j.email;
+  $('avatar').textContent = j.email[0].toUpperCase();
+  $('role').textContent = j.admin ? 'Administrateur' : 'Membre';
+  if (page === 'admin') dessiner();
+});
+dessiner();

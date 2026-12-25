@@ -1,4 +1,5 @@
 Options -Indexes
+DirectoryIndex app.html index.html
 
 <IfModule mod_rewrite.c>
     RewriteEngine On

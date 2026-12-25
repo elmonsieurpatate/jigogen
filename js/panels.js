@@ -18,6 +18,7 @@ import { onBeforeMediaChange } from './media.js';
 export * from './autocomplete.js';
 
 export function showIndiDetail(id) {
+  if (window.surFiche) { window.surFiche(id); return; }   // interface Jigo Tree (moteur.js)
   const indi = state.individuals.get(id);
   if (!indi) return;
   state.selectedIndiId = id;

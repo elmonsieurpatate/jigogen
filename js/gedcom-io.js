@@ -29,7 +29,7 @@ export function _setDirty(v) {
   for (const id of ['dl-btn', 'save-file-btn']) {
     document.getElementById(id)?.classList.toggle('has-unsaved', v);
   }
-  if (server.active) { if (v) scheduleSave(); }
+  if (server.active) { if (v) { scheduleSave(); window.surModif?.(); } }
   else if (v) _autosave();
   else _clearAutosave();
 }

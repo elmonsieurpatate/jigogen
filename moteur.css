@@ -1,0 +1,16 @@
+/* index.html?moteur : il ne reste que le dessin de l'arbre, dans le cadre de
+   l'interface (app.html). Le reste de stemma est caché, pas supprimé. */
+html.moteur :is(#topbar, #settle-bar, #sidebar, #sidebar-overlay, #statusbar, #detail-panel, #view-switch, #color-mode-btn,
+  #focus-bar, #minimap, #reset-view-btn, #zoom-controls, #rg-bande, #autosave-bar) { display: none !important; }
+html.moteur, html.moteur body { height: 100%; margin: 0; }
+html.moteur #main-layout { grid-template-columns: 1fr !important; }
+html.moteur[data-theme] {
+  --c-0: #111522; --c-1: #191f2e; --c-2: #202738; --c-6: #30384a; --c-9: #99a3b8; --c-12: #edf0fa;
+  --accent: #9a8ff7; --accent-soft: #2b2851; --grid: transparent;
+}
+html.moteur[data-theme="light"] {
+  --c-0: #ffffff; --c-1: #f8f9fc; --c-2: #ffffff; --c-6: #e7eaf1; --c-9: #758096; --c-12: #172033;
+  --accent: #6658e8; --accent-soft: #efedff;
+}
+html.moteur #graph-wrapper, html.moteur #graph-container { background: radial-gradient(ellipse at center, var(--c-1), var(--c-0)); }
+html.moteur .indi-box { fill: var(--c-2); }
