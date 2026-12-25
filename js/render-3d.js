@@ -326,6 +326,18 @@ export function fit3D(ms = 800) {
     state.graph3d.cameraPosition({ x: 0, y: 0, z: 260 }, { x: 0, y: 0, z: 0 }, ms);
     return;
   }
+  // zoomToFit cadre autour de l'origine ; avec une portée réduite, les gens
+  // sont tous du même côté de la frise et sortent de l'écran : on vise leur milieu.
+  const ns = state.graph3d.graphData().nodes.filter(n => n.x != null);
+  if (ns.length > 1) {
+    const axe = k => { const v = ns.map(n => n[k] || 0); const a = Math.min(...v), b = Math.max(...v); return [(a + b) / 2, (b - a) / 2 + 20]; };
+    const [x, dx] = axe('x'), [y, dy] = axe('y'), [z, dz] = axe('z');
+    const cam = state.graph3d.camera();
+    const t = Math.tan((cam.fov || 50) * Math.PI / 360);
+    const dist = Math.max(dy / t, dx / (t * (cam.aspect || 1))) + dz;
+    state.graph3d.cameraPosition({ x, y, z: z + dist }, { x, y, z }, ms);
+    return;
+  }
   state.graph3d.zoomToFit(ms, _isMobile() ? 20 : 60);
 }
 
@@ -370,7 +382,7 @@ export function initGraph3D() {
   _track3DPointer(container);
 
   state.graph3d = ForceGraph3D()(container)
-    .backgroundColor(state._3dAppearance.bgColor)
+    .backgroundColor(window.fondScene?.(state._3dAppearance.bgColor) ?? state._3dAppearance.bgColor)
     .width(container.clientWidth)
     .height(container.clientHeight)
     .graphData(data)
@@ -861,17 +873,17 @@ export function makeYearSprite(yr) {
   const LW = 88, LH = 28;
   const sprite = makeTextSprite3D((ctx, w, h) => {
     // Dark pill background
-    ctx.fillStyle = 'rgba(20, 20, 20, 0.88)';
+    ctx.fillStyle = document.documentElement.dataset.theme === 'light' ? 'rgba(255, 255, 255, 0.92)' : 'rgba(20, 20, 20, 0.88)';
     ctx.beginPath();
     ctx.roundRect(1, 1, w - 2, h - 2, 5);
     ctx.fill();
     // Bright border
-    ctx.strokeStyle = 'rgba(220, 220, 220, 0.6)';
+    ctx.strokeStyle = document.documentElement.dataset.theme === 'light' ? 'rgba(60, 70, 85, 0.5)' : 'rgba(220, 220, 220, 0.6)';
     ctx.lineWidth = 1;
     ctx.stroke();
     // Year text
     ctx.font = 'bold 16px monospace';
-    ctx.fillStyle = '#e0e0e0';
+    ctx.fillStyle = document.documentElement.dataset.theme === 'light' ? '#1b212b' : '#e0e0e0';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillText(String(yr), w / 2, h / 2);
@@ -984,7 +996,7 @@ export function makeNameSprite3D(n) {
     + PAD_Y * 2;
 
   const sprite = makeTextSprite3D((ctx, w, h) => {
-    ctx.fillStyle = 'rgba(6, 12, 36, 0.84)';
+    ctx.fillStyle = document.documentElement.dataset.theme === 'light' ? 'rgba(255, 255, 255, 0.92)' : 'rgba(6, 12, 36, 0.84)';
     ctx.beginPath();
     ctx.roundRect(1, 1, w - 2, h - 2, 4);
     ctx.fill();
@@ -1109,7 +1121,7 @@ export function export3DTopDown() {
     canvas.height = CH;
     const ctx = canvas.getContext('2d');
 
-    ctx.fillStyle = state._3dAppearance.bgColor || '#000000';
+    ctx.fillStyle = window.fondScene?.(state._3dAppearance.bgColor || '#000000') ?? '#000000';
     ctx.fillRect(0, 0, CW, CH);
 
     // Draw links
@@ -1178,7 +1190,7 @@ export function export3DTopDown() {
 
       const textColor = _nameTextColor(p.n);
 
-      ctx.fillStyle = 'rgba(6,12,36,0.92)';
+      ctx.fillStyle = document.documentElement.dataset.theme === 'light' ? 'rgba(255,255,255,0.95)' : 'rgba(6,12,36,0.92)';
       ctx.strokeStyle = textColor + '66';
       ctx.lineWidth = Math.max(1, scale * 0.15);
       ctx.beginPath();

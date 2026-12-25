@@ -14,7 +14,7 @@
 body {
   min-height: 100dvh;
   display: flex;
-  background: radial-gradient(120% 60% at 50% 0%, #1a2436 0%, var(--bg) 70%) var(--bg);
+  background: radial-gradient(120% 60% at 50% 0%, var(--halo, #1a2436) 0%, var(--bg) 70%) var(--bg);
   color: var(--text);
   font: 16px/1.45 Geist, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -73,3 +73,12 @@ details form p:first-child { margin: 14px 0; font-size: 14px; color: var(--muted
 .done { color: #7fd18b; font-size: 14px; margin-bottom: 12px; text-align: center; }
 .done:empty { display: none; }
 .card > .secondary { margin-top: 10px; }
+
+:root[data-theme="light"] {
+  color-scheme: light;
+  --bg: #f5f6f8;  --card: #ffffff;  --field: #ffffff;  --line: #d3d8e0;  --halo: #e3ebfb;
+  --text: #1b212b;  --muted: #5c6676;  --accent: #2f5fcf;  --danger: #b02a2a;
+}
+:root[data-theme="light"] .tabs button[aria-pressed="true"] { background: #e2e6ec; }
+:root[data-theme="light"] .done { color: #1f6b2c; }
+:root[data-theme="light"] .card { box-shadow: 0 8px 24px rgba(20,30,50,.10); }

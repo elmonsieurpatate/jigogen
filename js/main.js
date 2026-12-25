@@ -558,7 +558,7 @@ document.addEventListener('DOMContentLoaded', () => {
 // `dp` is the decimal places shown in the box beside the slider (absent = it is
 // a colour input with no readout).
 const AP_CONTROLS = [
-  { id: 'ap-bg-color',     key: 'bgColor',                apply: v => state.graph3d?.backgroundColor(v) },
+  { id: 'ap-bg-color',     key: 'bgColor',                apply: v => state.graph3d?.backgroundColor(window.fondScene?.(v) ?? v) },
   { id: 'ap-node-opacity', key: 'nodeOpacity',  dp: 2,    apply: v => state.graph3d?.nodeOpacity(v) },
   { id: 'ap-link-opacity', key: 'linkOpacity',  dp: 2,    apply: v => state.graph3d?.linkOpacity(v) },
   { id: 'ap-ambient',      key: 'ambientLight', dp: 1,    apply: v => { if (state._3dAmbientLight) state._3dAmbientLight.intensity = v; } },

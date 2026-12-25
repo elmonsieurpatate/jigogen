@@ -22,6 +22,9 @@
   --c-11: #c3cad6;
   --c-12: #e6e9ef;
   --c-13: #ffffff;
+  --grid: #171b22;
+  --warn-fond: #2a2414;
+  color-scheme: dark;
 
   /* Interactive accent: focus rings, active states, slider thumbs. */
   --accent:              #7aa2f7;
@@ -943,7 +946,7 @@ button, summary, label, .clickable-name { touch-action: manipulation; }
 /* ── TOOLTIP ── */
 #tooltip {
   position: fixed;
-  background: rgba(29, 34, 43, 0.97);
+  background: color-mix(in srgb, var(--c-4) 94%, transparent);
   border: 1px solid var(--c-6);
   border-radius: var(--r-sm);
   padding: 8px 10px;
@@ -962,7 +965,7 @@ button, summary, label, .clickable-name { touch-action: manipulation; }
 #loading-overlay {
   position: absolute;
   inset: 0;
-  background: rgba(19, 22, 28, 0.9);
+  background: color-mix(in srgb, var(--c-2) 94%, transparent);
   display: none;
   align-items: center;
   justify-content: center;
@@ -990,7 +993,7 @@ button, summary, label, .clickable-name { touch-action: manipulation; }
   height: 36px;
   border-radius: 50%;
   border: 1px solid var(--c-6);
-  background: rgba(22, 26, 33, 0.92);
+  background: color-mix(in srgb, var(--c-3) 94%, transparent);
   color: var(--c-9);
   font-size: 16px;
   cursor: pointer;
@@ -1020,7 +1023,7 @@ button, summary, label, .clickable-name { touch-action: manipulation; }
   height: 36px;
   border-radius: var(--r-md);
   border: 1px solid var(--c-6);
-  background: rgba(22, 26, 33, 0.92);
+  background: color-mix(in srgb, var(--c-3) 94%, transparent);
   color: var(--c-9);
   font-size: 18px;
   line-height: 1;
@@ -2003,7 +2006,7 @@ button, summary, label, .clickable-name { touch-action: manipulation; }
   left: 50%;
   transform: translateX(-50%);
   z-index: 140;
-  background: rgba(19, 22, 28, 0.95);
+  background: color-mix(in srgb, var(--c-2) 94%, transparent);
   color: var(--c-9);
   border: 1px solid var(--c-6);
   border-radius: 20px;
@@ -2023,7 +2026,7 @@ button, summary, label, .clickable-name { touch-action: manipulation; }
   -webkit-tap-highlight-color: transparent;
 }
 #reopen-panel-pill:active {
-  background: rgba(38, 44, 54, 0.95);
+  background: color-mix(in srgb, var(--c-5) 94%, transparent);
 }
 
 /* The wordmark is the first thing that can go: the favicon beside it says the
@@ -4691,7 +4694,7 @@ body.relation-picking * { cursor: crosshair !important; }
 .surname-count { font-family: var(--mono); }
 
 #graph-container, #graph-3d-container { background: var(--c-1);
-  background-image: linear-gradient(#171b22 1px, transparent 1px), linear-gradient(90deg, #171b22 1px, transparent 1px);
+  background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg, var(--grid) 1px, transparent 1px);
   background-size: 40px 40px; }
 #graph-3d-container { background-image: none; background: var(--c-0); }
 
@@ -4762,7 +4765,7 @@ body.relation-picking * { cursor: crosshair !important; }
 
 .detail-issues {
   display: flex; gap: 10px; padding: 10px 12px; margin-bottom: 14px;
-  background: #2a2414; border: 1px solid var(--warn-dim); border-radius: 8px; color: var(--warn-bright);
+  background: var(--warn-fond); border: 1px solid var(--warn-dim); border-radius: 8px; color: var(--warn-bright);
 }
 .detail-issues svg { flex: none; margin-top: 2px; }
 .detail-issues a { color: var(--warn-bright); text-decoration: underline; }
@@ -4838,7 +4841,7 @@ body.relation-picking * { cursor: crosshair !important; }
 .rail-group.open .rail-group-head::before { content: '▾'; }
 .rail-count { margin-left: auto; color: var(--c-9); font-family: var(--mono); font-size: 12px; }
 .rail-person { padding-left: 24px; color: var(--c-11); font-size: 12px; }
-.rail-person.active { background: #202838; color: var(--c-13); }
+.rail-person.active { background: var(--accent-soft); color: var(--c-13); }
 .rail-person .surname-dot { flex: none; }
 .rail-more { padding: 6px 8px 6px 24px; color: var(--c-9); font-size: 12px; }
 .rail-issue { flex-direction: column; align-items: flex-start; gap: 0; border-left: 2px solid var(--c-7); border-radius: 0 6px 6px 0; }
@@ -5048,3 +5051,35 @@ g.fiab text { fill: #fff; font-size: 9px; font-weight: 700; }
 .rg-puces button { flex: none; min-height: 40px; padding: 0 12px; background: var(--c-4); border: 1px dashed var(--c-7);
                    border-radius: 999px; color: var(--c-11); }
 .indi-box.surligne { stroke: #ffd54a !important; stroke-width: 3px !important; }
+
+/* ── Thème clair : la même feuille, une autre palette ── */
+:root[data-theme="light"] {
+  --c-0:  #eceef2;  --c-1:  #f5f6f8;  --c-2:  #ffffff;  --c-3:  #ffffff;
+  --c-4:  #eef0f4;  --c-5:  #e2e6ec;  --c-6:  #d3d8e0;  --c-7:  #8a93a3;
+  --c-8:  #7c8696;  --c-9:  #5c6676;  --c-10: #4a5364;  --c-11: #333c4a;
+  --c-12: #1b212b;  --c-13: #05070a;
+  --grid: #dfe3e9;  --warn-fond: #fdf3da;  color-scheme: light;
+  --accent: #2f5fcf;  --accent-hover: #2450b5;  --accent-text: #2450b5;  --accent-soft: #e3ebfb;
+  --warn: #8a6100;  --warn-bright: #7a5600;  --warn-dim: #e0c374;
+  --sh-1: 0 1px 2px rgba(20,30,50,.08);  --sh-2: 0 4px 14px rgba(20,30,50,.14);  --sh-3: 0 12px 40px rgba(20,30,50,.18);
+}
+/* les cartes de l'arbre sont dessinées en SVG avec des couleurs sombres */
+:root[data-theme="light"] .indi-box { fill: #fff; }
+:root[data-theme="light"] .node-label { fill: #1b212b; }
+:root[data-theme="light"] .node-years { fill: #5c6676; }
+:root[data-theme="light"] rect.omit-box { fill: #e2e6ec; stroke: #7c8696; }
+:root[data-theme="light"] text.omit-count { fill: #333c4a; }
+:root[data-theme="light"] .indi-box.surligne { stroke: #c78a00 !important; }
+:root[data-theme="light"] .ch-badge--added { background: #dcf2df; color: #1f6b2c; }
+:root[data-theme="light"] .ch-badge--removed { background: #fbe0e0; color: #a02f2f; }
+:root[data-theme="light"] .media-danger:hover { color: #a02f2f; }
+
+#theme-bouton { position: relative; flex: none; display: inline-flex; align-items: center; justify-content: center;
+                width: 34px; height: 34px; background: var(--c-4); border: 1px solid var(--c-6); border-radius: var(--r-sm); color: var(--c-12); }
+#theme-switcher { position: absolute; inset: 0; width: 100%; opacity: 0; font-size: 16px; }
+#topbar #cmdk-btn { white-space: nowrap; overflow: hidden; } #cmdk-btn span { overflow: hidden; text-overflow: ellipsis; }
+
+/* thème clair : texte blanc sur les boutons pleins, texte discret lisible */
+:root[data-theme="light"] .empty-btn--primary,
+:root[data-theme="light"] .autosave-bar-btn--primary,
+:root[data-theme="light"] .pl-bulk-btn--primary { color: #fff; }

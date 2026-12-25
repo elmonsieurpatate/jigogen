@@ -16,6 +16,8 @@ export const DEFAUTS = {
   colorerPar: 'fiabilite',        // fiabilite | generation | patronyme | aucun
   surligner: null,                // { axe: fiabilite|generation, valeur: n }
   personneCentrale: null,         // null = le propriétaire du compte
+  theme: null,                    // clair | sombre | systeme
+  langue: 'fr',                   // fr | en | de
 };
 
 /** r : les réglages ; toutVoir : « Tout afficher » (pour la séance seulement). */

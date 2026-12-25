@@ -198,7 +198,7 @@ const tree = (indis, fams = []) => ({
     changes.captureBaseline();
 
     changes.openChangesTool();
-    assert.ok(/nothing|nichts/i.test(body().textContent), `expected an empty state, got: ${body().textContent}`);
+    assert.ok(/nothing|nichts|rien/i.test(body().textContent), `expected an empty state, got: ${body().textContent}`);
 
     state.individuals.get('a').occu = 'Schmidt';
     changes.refreshChanges();

@@ -8,6 +8,7 @@ import { escHtml, escJs } from './gedcom-io.js';
 import { applyFilter, centerView } from './render-2d.js';
 import { refreshNodeColors } from './colors.js';
 import { showIndiDetail } from './panels.js';
+import { build3DTimeline, update3DNames } from './render-3d.js';
 import { DEFAUTS, affichage, centre } from './portee.js';
 
 let _timer = null;
@@ -20,6 +21,8 @@ export async function chargerReglages() {
   } catch { /* les valeurs par défaut */ }
   affichage.r = { ...DEFAUTS };
   for (const k of Object.keys(DEFAUTS)) if (recu[k] !== undefined) affichage.r[k] = recu[k];
+  if (affichage.r.theme) window.appliquerTheme?.(affichage.r.theme);
+  if (window.getCurrentLang?.() !== affichage.r.langue) window.setLanguage?.(affichage.r.langue);
 }
 
 function enregistrer() {
@@ -52,6 +55,28 @@ export function changerReglage(cle, valeur) {
   clearTimeout(_timer);
   _timer = setTimeout(enregistrer, 500);
 }
+
+// thème et langue : appliqués tout de suite, mémorisés avec le compte
+function memoriser(cle, valeur) {
+  if (!affichage.r) return;
+  affichage.r[cle] = valeur;
+  clearTimeout(_timer);
+  _timer = setTimeout(enregistrer, 300);
+}
+export function choisirTheme(v) { window.appliquerTheme(v); memoriser('theme', v); }
+export function choisirLangue(v) {
+  window.setLanguage(v);
+  memoriser('langue', v);
+  if (affichage.r) redessiner(false);
+}
+
+// ce qui est dessiné en canvas ne suit pas le CSS
+window._surTheme = () => {
+  if (!state.graph3d) return;
+  state.graph3d.backgroundColor(window.fondScene(state._3dAppearance.bgColor));
+  update3DNames();
+  build3DTimeline();
+};
 
 export function toutVoir(oui) {
   affichage.toutVoir = oui;
@@ -146,4 +171,4 @@ export function dessinerBande(visibles) {
       <button type="button" onclick="toutVoir(true)">Tout afficher</button></div>${liste}`;
 }
 
-Object.assign(window, { ouvrirReglages, fermerReglages, changerReglage, toutVoir, showIndiDetail });
+Object.assign(window, { choisirTheme, choisirLangue, ouvrirReglages, fermerReglages, changerReglage, toutVoir, showIndiDetail });

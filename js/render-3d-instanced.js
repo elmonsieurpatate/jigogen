@@ -99,7 +99,7 @@ function buildGlyphAtlas() {
   ctx.font = `bold ${GLYPH_PX}px Arial`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = '#ffffff';
+  ctx.fillStyle = document.documentElement.dataset.theme === 'light' ? '#1b212b' : '#ffffff';
 
   const glyphs = new Map();
   const baseline = Math.round(GLYPH_PX * 1.0);
