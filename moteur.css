@@ -14,3 +14,7 @@ html.moteur[data-theme="light"] {
 }
 html.moteur #graph-wrapper, html.moteur #graph-container { background: radial-gradient(ellipse at center, var(--c-1), var(--c-0)); }
 html.moteur .indi-box { fill: var(--c-2); }
+
+/* vue « Temps » : les repères d'années */
+.annees line{stroke:#7b8494;stroke-opacity:.35;stroke-dasharray:3 5}
+.annees text{fill:#7b8494;font-size:13px;font-weight:700}

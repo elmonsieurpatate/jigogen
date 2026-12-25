@@ -30,6 +30,7 @@ const ORDER = [
   'relations.test.js',
   'rattacher.test.js',
   'filtres.test.js',
+  'chrono.test.js',
   'places.test.js',
   'map.test.js',
   'changes.test.js',

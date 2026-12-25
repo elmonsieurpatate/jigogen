@@ -173,7 +173,11 @@ export function demarrerMoteur() {
     effacerLignee: resetHighlight,
     zoom: svgZoomBy,
     toutCadrer: zoomToFit,
-    vue(nom) { selectDesignView(nom === 'arbre' ? 'chart' : 'force'); cadrer(); },
+    vue(nom) {
+      state.temps = nom === 'temps';    // l'arbre, rangé par année de naissance
+      selectDesignView(nom === 'force' ? 'force' : 'chart');
+      cadrer();
+    },
     regler(cle, valeur) { changerReglage(cle, valeur); cadrer(); },
     toutVoir(oui) { toutVoir(oui); cadrer(); },
     ancrer(id) { resetHighlight(); ancrer(id); cadrer(); },

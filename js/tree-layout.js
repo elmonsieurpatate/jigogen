@@ -5,6 +5,7 @@ import { _defaultFocusRoot, _refocus, computeActiveData, computeGenerationDepths
 import { row } from './panels.js';
 import { NODE_BOX_H, NODE_BOX_RX, NODE_BOX_W, onSimEnd, refreshTreeLineageColoring, tick } from './render-2d.js';
 import { updateViewToggleUI } from './render-3d.js';
+import { PX_PAR_AN, placerChronologie } from './chrono.js';
 
 export const FAM_MARKER_MIN = 4;
 
@@ -924,6 +925,40 @@ export function treeAnchorId() {
   return _defaultFocusRoot();
 }
 
+/** Vue « Temps » : remplace les hauteurs par l'année de naissance (chrono.js). */
+function enChronologie(pos) {
+  const gens = [], unions = [];
+  for (const n of state.nodes) {
+    const p = pos.get(n.id);
+    if (!p) continue;
+    if (n.type === 'INDI') gens.push({ id: n.id, x: p.x, annee: Number(estimateBirthYear(n)) || NaN });
+    else {
+      const f = n.data;
+      unions.push({ id: n.id, parents: [f.husb, f.wife].filter(Boolean), enfants: f.chil || [] });
+    }
+  }
+  const r = placerChronologie(gens, unions, { largeur: TREE_COL_W, hauteur: NODE_BOX_H + 14 });
+  for (const [id, p] of r.pos) pos.set(id, p);
+  state._treeBusY = null;      // les barres de fratrie de l'arbre n'ont plus de sens
+  state._treeOmitted = null;
+  return r.annee0;
+}
+
+/** Un trait tous les vingt ans, l'année répétée le long du trait. */
+function dessinerAnnees(annee0, cy) {
+  const xs = state.nodes.map(n => n.x).filter(Number.isFinite);
+  const ys = state.nodes.map(n => n.y).filter(Number.isFinite);
+  if (!xs.length) return;
+  const g = state.gMain.insert('g', ':first-child').attr('class', 'annees');
+  const x0 = Math.min(...xs) - 120, x1 = Math.max(...xs) + 120;
+  const dernier = annee0 + (Math.max(...ys) - cy) / PX_PAR_AN;
+  for (let an = Math.floor(annee0 / 20) * 20; an <= dernier + 20; an += 20) {
+    const y = cy + (an - annee0) * PX_PAR_AN;
+    g.append('line').attr('x1', x0).attr('x2', x1).attr('y1', y).attr('y2', y);
+    for (let x = x0; x < x1; x += 260) g.append('text').attr('x', x).attr('y', y - 4).text(an);
+  }
+}
+
 export function applyTreeLayout() {
   const pos = computeTreeLayout();
   if (!pos) return false;
@@ -941,6 +976,7 @@ export function applyTreeLayout() {
   const svgEl = document.getElementById('graph-svg');
   const cx = (svgEl?.clientWidth  || 1100) / 2;
   const cy = (svgEl?.clientHeight || 700)  / 2;
+  const annee0 = state.temps ? enChronologie(pos) : null;
 
   for (const n of state.nodes) {
     const p = pos.get(n.id);
@@ -957,6 +993,7 @@ export function applyTreeLayout() {
 
   tick();
   renderOmittedMarkers();
+  if (annee0 !== null) dessinerAnnees(annee0, cy);
   // The boxes were drawn by the renderGraph() call that always precedes this
   // one, using whatever _treeLineageSide held from the *previous* layout —
   // stale for a chart that just got a new subject, or empty on the very first
