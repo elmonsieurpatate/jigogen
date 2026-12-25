@@ -11,7 +11,9 @@ const sansAccents = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, 
 let M = null;                  // le moteur, une fois l'arbre chargé
 let page = 'home';
 let compte = { email: '', admin: false, visiteur: false };
-let recherche = '', filtreGen = '';
+// la page Personnes : ce qu'on cherche, filtre et trie (gardé tant que la page reste ouverte)
+const FILTRES = { gen: '', niveau: '', sexe: '', etat: '', manque: '' };
+let recherche = '', filtres = { ...FILTRES }, tri = 'nom', inverse = false;
 let vu = null;                   // la personne affichée dans la fenêtre
 let edite = null, lien = null, initial = {};   // la page d'édition
 let retourVers = 'people';
@@ -53,6 +55,86 @@ function dateFr(d) {
 function dateGed(v) {
   const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v);
   return m && MOIS[m[2] - 1] ? `${Number(m[1])} ${MOIS[m[2] - 1]} ${m[3]}` : v;
+}
+
+/** Une date GEDCOM en nombre triable AAAAMMJJ ; null sans année. */
+function quand(d) {
+  const an = /\b(\d{4})\b/.exec(d || '')?.[1];
+  if (!an) return null;
+  const m = /(?:\b(\d{1,2}) )?\b([A-Z]{3}) \d{4}/.exec(d);
+  const mois = m ? MOIS.indexOf(m[2]) + 1 : 0;
+  return an * 10000 + mois * 100 + (mois && m[1] ? Number(m[1]) : 0);
+}
+const decede = p => Boolean(p.deceased || p.death?.date || p.death?.plac
+  || (p.birthYear && p.birthYear <= new Date().getFullYear() - 100));
+/** Âge au décès, ou aujourd'hui ; null quand les dates manquent. */
+function age(p) {
+  const n = quand(p.birth?.date);
+  const auj = new Date();
+  const fin = decede(p) ? quand(p.death?.date) : auj.getFullYear() * 10000 + (auj.getMonth() + 1) * 100 + auj.getDate();
+  if (!n || !fin) return null;
+  // sans mois ni jour d'un côté, on ne compare que les années
+  const a = n % 10000 && fin % 10000 ? Math.floor((fin - n) / 10000) : Math.floor(fin / 10000) - Math.floor(n / 10000);
+  return a >= 0 && a < 125 ? a : null;
+}
+
+const TRIS = {
+  nom: ['Nom', p => `${p.surn || 'ÿ'} ${p.givn || ''}`],
+  prenom: ['Prénom', p => p.givn || null],
+  naissance: ['Naissance', p => quand(p.birth?.date)],
+  deces: ['Décès', p => quand(p.death?.date)],
+  age: ['Âge', age],
+  surete: ['Sûreté', p => M.niveau(p) ?? -1],
+  generation: ['Génération', (p, g) => g.get(p.id) ?? null],
+  lieu: ['Lieu de naissance', p => p.birth?.plac || null],
+};
+
+/** Les personnes retenues, dans l'ordre demandé ; les valeurs absentes à la fin. */
+function chercherGens(g) {
+  const mots = sansAccents(recherche).split(/\s+/).filter(Boolean);
+  const { gen, niveau, sexe, etat, manque } = filtres;
+  const liste = gens().filter(p => {
+    const texte = sansAccents([nom(p), p.givn, p.surn, p.birth?.date, p.birth?.plac, p.death?.date, p.death?.plac, p.occu, p.note].join(' '));
+    return mots.every(m => texte.includes(m))
+      && (gen === '' || g.get(p.id) === Number(gen))
+      && (niveau === '' || (M.niveau(p) ?? -1) === Number(niveau))
+      && (sexe === '' || (p.sex || 'U') === sexe)
+      && (etat === '' || decede(p) === (etat === 'decede'))
+      && (manque === '' || {
+        naissance: !p.birth?.date, lieu: !p.birth?.plac, source: !M.citations(p).length,
+        parents: !parents(p).length, photo: !p.media?.length, avecphoto: Boolean(p.media?.length),
+      }[manque]);
+  });
+  const cle = TRIS[tri][1];
+  return liste.map(p => [p, cle(p, g)]).sort(([a, x], [b, y]) => {
+    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+    const c = typeof x === 'number' ? x - y : x.localeCompare(y, 'fr');
+    return (inverse ? -c : c) || nom(a).localeCompare(nom(b), 'fr');
+  }).map(([p]) => p);
+}
+
+/** Une personne dans la liste : ce qu'on sait d'elle d'un coup d'œil. */
+function fiche(p, i, g) {
+  const annee = d => /\b\d{4}\b/.exec(d || '')?.[0];
+  const a = age(p), n = g.get(p.id);
+  const dates = [annee(p.birth?.date) || '?', decede(p) ? annee(p.death?.date) || '?' : ''].filter(Boolean).join(' – ');
+  const lieu = [p.birth?.plac, p.death?.plac].map(l => l?.split(',')[0]).filter(Boolean);
+  const src = M.citations(p).length, ph = p.media?.length || 0;
+  return `<div class="gens-ligne" data-fiche="${esc(p.id)}">${rond(p, i)}<div class="gens-info"><strong>${esc(nom(p))}</strong>
+    <small>${esc([dates === '?' ? 'Dates inconnues' : dates, a === null ? '' : `${a} ans`, p.occu].filter(Boolean).join(' · '))}</small>
+    ${lieu.length ? `<small>📍 ${esc([...new Set(lieu)].join(' → '))}</small>` : ''}
+    <div class="gens-tags">${statut(p)}${n === undefined ? '' : `<span class="tag">Génération ${n > 0 ? '+' : ''}${n}</span>`}${src ? `<span class="tag">${src} source${src > 1 ? 's' : ''}</span>` : ''}${ph ? `<span class="tag">📷 ${ph}</span>` : ''}</div></div>${
+    compte.visiteur ? '' : `<button type="button" class="crayon" data-editer="${esc(p.id)}" aria-label="Éditer">✎</button>`}</div>`;
+}
+
+/** Ne redessine que les résultats : le clavier reste en place pendant qu'on tape. */
+function montrerGens() {
+  const g = M.generations();
+  const liste = chercherGens(g);
+  const actifs = Object.values(filtres).filter(Boolean).length;
+  $('gensCompte').textContent = `${liste.length} sur ${gens().length} fiches`;
+  $('gensFiltres').textContent = actifs ? `Filtres (${actifs})` : 'Filtres';
+  $('gensListe').innerHTML = liste.map((p, i) => fiche(p, i, g)).join('') || vide('Personne ne correspond.');
 }
 
 function lieux() {
@@ -118,17 +200,22 @@ const pages = {
 
   people() {
     const g = M.generations();
-    const q = sansAccents(recherche.trim());
-    const liste = gens().filter(p => (!q || sansAccents(`${nom(p)} ${p.birth?.plac || ''} ${p.death?.plac || ''}`).includes(q))
-      && (filtreGen === '' || g.get(p.id) === Number(filtreGen)))
-      .sort((a, b) => (a.surn || '').localeCompare(b.surn || '', 'fr') || nom(a).localeCompare(nom(b), 'fr'));
-    const options = [...new Set(g.values())].sort((a, b) => b - a).map(n =>
-      `<option value="${n}"${String(n) === filtreGen ? ' selected' : ''}>Génération ${n > 0 ? '+' : ''}${n}</option>`).join('');
-    return `${entete('Personnes', `${liste.length} sur ${gens().length} fiches`, '<button class="btn" data-ajout>＋ Ajouter une personne</button>')}
-    <div class="card"><div class="card-head" style="gap:8px;flex-wrap:wrap"><input class="range" id="personFilter" placeholder="Nom, lieu…" value="${esc(recherche)}">
-      <select class="range" id="genFilter"><option value="">Toutes les générations</option>${options}</select></div>
-    <div class="table-wrap"><table class="table gens"><thead><tr><th>Nom</th><th>Naissance</th><th>Lieu</th><th>État de la fiche</th></tr></thead><tbody>${liste.map((p, i) =>
-      `<tr data-fiche="${esc(p.id)}"><td><div class="person-cell">${rond(p, i)}<b>${esc(nom(p))}</b>${compte.visiteur ? '' : `<button type="button" class="crayon" data-editer="${esc(p.id)}" aria-label="Éditer">✎</button>`}</div></td><td>${esc(dateFr(p.birth?.date) || '—')}</td><td>${esc(p.birth?.plac || '—')}</td><td>${statut(p)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    const choix = (cle, titre, options) => `<label>${titre}<select class="range" data-filtre="${cle}">${[['', 'Tous'], ...options].map(([v, n]) =>
+      `<option value="${v}"${String(v) === filtres[cle] ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
+    return `<div class="page-head"><div><h1>Personnes</h1><p id="gensCompte"></p></div><button class="btn" data-ajout>＋ Ajouter</button></div>
+    <div class="card"><div class="gens-outils">
+      <input class="range" id="personFilter" type="search" placeholder="Nom, lieu, métier, année…" value="${esc(recherche)}">
+      <div class="gens-tri"><label>Trier par<select class="range" id="gensTri">${Object.entries(TRIS).map(([v, [n]]) =>
+        `<option value="${v}"${v === tri ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
+        <button type="button" class="btn secondary" id="gensSens" aria-label="Inverser l’ordre">${inverse ? '↓' : '↑'}</button></div>
+      <details${Object.values(filtres).some(Boolean) ? ' open' : ''}><summary id="gensFiltres">Filtres</summary><div class="gens-filtres">
+        ${choix('niveau', 'Sûreté', [[-1, 'À documenter'], ...NIVEAUX.map((n, k) => [k, n])])}
+        ${choix('gen', 'Génération', [...new Set(g.values())].sort((a, b) => b - a).map(n => [n, `${n > 0 ? '+' : ''}${n}`]))}
+        ${choix('sexe', 'Genre', [['F', 'Femme'], ['M', 'Homme'], ['U', 'Non précisé']])}
+        ${choix('etat', 'En vie', [['vivant', 'En vie'], ['decede', 'Décédé']])}
+        ${choix('manque', 'À compléter', [['naissance', 'Sans date de naissance'], ['lieu', 'Sans lieu de naissance'], ['parents', 'Sans parents'], ['source', 'Sans source'], ['photo', 'Sans photo'], ['avecphoto', 'Avec photo']])}
+        <button type="button" class="lien" id="gensEffacer">Tout effacer</button></div></details></div>
+    <div id="gensListe"></div></div>`;
   },
 
   map() {
@@ -212,6 +299,7 @@ function dessiner() {
   $('view').hidden = arbre || page === 'fiche';
   if (!M) { if (!arbre) $('view').innerHTML = vide('Chargement de l’arbre…'); return; }
   if (!arbre && page !== 'fiche') $('view').innerHTML = pages[page]();
+  if (page === 'people') montrerGens();
 
   const tous = gens();
   const moi = tous.length ? personne(M.centre()) : null;
@@ -301,9 +389,12 @@ function apercuDe(p) {
     `<button type="button" data-fiche="${esc(x.id)}">${esc(nom(x))}${x.birthYear ? ` <small>${x.birthYear}</small>` : ''}</button>`).join('')}</div>` : '';
   const sources = M.citations(p).length ? sourcesDe(p) : [];
   const fait = (titre, v) => v ? `<div><h4>${titre}</h4><p>${esc(v)}</p></div>` : '';
-  return `<p class="resume">${esc([dateFr(p.birth?.date) && `Né(e) ${dateFr(p.birth.date)}`, p.birth?.plac].filter(Boolean).join(' · '))}</p>
+  const evenement = e => [dateFr(e?.date), e?.plac].filter(Boolean).join(' · ');
+  const a = age(p), n = M.generations().get(p.id);
+  return `<div class="faits">${fait('Naissance', evenement(p.birth))}${fait('Décès', evenement(p.death) || (p.deceased ? 'Date inconnue' : ''))}${
+    fait('Âge', a === null ? '' : `${a} ans`)}${fait('Génération', n === undefined ? '' : `${n > 0 ? '+' : ''}${n}`)}</div>
     ${photosDe(p)}
-    <div class="faits">${fait('Genre', p.sex === 'M' ? 'Homme' : p.sex === 'F' ? 'Femme' : '')}${fait('Profession', p.occu)}${fait('Fiabilité', NIVEAUX[M.niveau(p)] || 'À documenter')}</div>
+    <div class="faits">${fait('Genre', p.sex === 'M' ? 'Homme' : p.sex === 'F' ? 'Femme' : '')}${fait('Profession', p.occu)}${fait('Sûreté', NIVEAUX[M.niveau(p)] || 'À documenter')}</div>
     ${groupe('Parents', parents(p))}${groupe('Conjoint', unions(p).map(u => u.conjoint).filter(Boolean))}${groupe('Frères et sœurs', fratrie)}${groupe('Enfants', enfants)}
     <div class="vie">${M.vie(p.id).replace(/\b\d{1,2} [A-Z]{3} \d{4}\b/g, dateFr)}</div>
     ${fait('Notes', p.note)}${fait('Sources', sources.join(' ; '))}
@@ -489,6 +580,8 @@ document.addEventListener('click', e => {
   if ((el = c('[data-zoom]'))) return M.zoom(Number(el.dataset.zoom));
   if (c('#cadrer')) return M.toutCadrer();
   if ((el = c('[data-tout]'))) { M.toutVoir(el.dataset.tout === '1'); return dessiner(); }
+  if (c('#gensSens')) { inverse = !inverse; el = c('#gensSens'); el.textContent = inverse ? '↓' : '↑'; return montrerGens(); }
+  if (c('#gensEffacer')) { filtres = { ...FILTRES }; recherche = ''; return dessiner(); }
   if (c('#valider')) { aller('tree'); return toast('Réglages appliqués'); }
   if (c('#exporter')) return exporter();
   if (c('#importer') && apercu && confirm('Remplacer l’arbre actuel par ce fichier ?')) {
@@ -499,7 +592,8 @@ document.addEventListener('click', e => {
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'ajout-media') return ajouterFichiers([...el.files]);
-  if (el.id === 'genFilter') { filtreGen = el.value; return dessiner(); }
+  if (el.dataset.filtre) { filtres[el.dataset.filtre] = el.value; return montrerGens(); }
+  if (el.id === 'gensTri') { tri = el.value; return montrerGens(); }
   if (el.id === 'file' && el.files[0]) {
     const texte = await el.files[0].text();
     const r = M.lire(texte);
@@ -523,10 +617,8 @@ function chercher(q) {
 }
 document.addEventListener('input', e => {
   if (e.target.id !== 'personFilter') return;
-  chercher(e.target.value);
-  const n = $('personFilter');
-  n.focus();
-  n.setSelectionRange(n.value.length, n.value.length);
+  recherche = e.target.value;
+  montrerGens();
 });
 $('globalSearch').addEventListener('keydown', e => {
   if (e.key === 'Enter') { chercher(e.target.value); e.target.blur(); }
