@@ -3,8 +3,8 @@
 const I18N = {
   de: {
     app: {
-      title: 'Stemma',
-      name: 'Stemma',
+      title: 'Jigo Tree',
+      name: 'Jigo Tree',
     },
     topbar: {
       menu: 'Menü öffnen',
@@ -960,8 +960,8 @@ const I18N = {
   },
   en: {
     app: {
-      title: 'Stemma',
-      name: 'Stemma',
+      title: 'Jigo Tree',
+      name: 'Jigo Tree',
     },
     topbar: {
       menu: 'Open menu',
@@ -1917,8 +1917,8 @@ const I18N = {
   },
   fr: {
     app: {
-      title: 'Stemma',
-      name: 'Généalogie',
+      title: 'Jigo Tree',
+      name: 'Jigo Tree',
     },
     topbar: {
       menu: 'Ouvrir le menu',

@@ -5083,3 +5083,15 @@ g.fiab text { fill: #fff; font-size: 9px; font-weight: 700; }
 :root[data-theme="light"] .empty-btn--primary,
 :root[data-theme="light"] .autosave-bar-btn--primary,
 :root[data-theme="light"] .pl-bulk-btn--primary { color: #fff; }
+
+/* Jigo Tree : sur téléphone la barre du haut est pleine, le logo signe la barre d'état */
+@media (max-width: 768px) {
+  #statusbar::before { content: 'Jigo Tree'; flex: none; align-self: center; margin-right: 10px; padding-left: 28px;
+                       line-height: 22px; font-weight: 600; font-size: 13px; color: var(--c-12);
+                       background: url('img/logo.webp') left center / 22px 22px no-repeat; }
+}
+@media (max-width: 768px) {
+  #statusbar { flex-wrap: nowrap; gap: 0; }
+  #statusbar #status { flex: 1 1 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; text-align: right; font-size: 11px; }
+  #sb-counts { display: none; }
+}

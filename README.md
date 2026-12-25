@@ -1,4 +1,4 @@
-<img src="favicon.svg" alt="" width="48" height="48">
+<img src="img/logo.webp" alt="" width="48" height="48">
 
 # Stemma
 
