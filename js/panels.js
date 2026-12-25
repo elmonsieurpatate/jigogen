@@ -1,4 +1,5 @@
 import { state } from './state.js';
+import { fiabiliteHtml } from './fiabilite.js';
 import { _fullRebuildGraph, _gedcomDateValue, _gedcomDateWidget, _resetGedcomDateWidget, _safeId, _setDirty, escAttr, escHtml, escJs, showDataUI } from './gedcom-io.js';
 import { _updateCenterPersonBtn } from './graph-data.js';
 import { openRelationTool, relSelectPerson, resetHighlight, updateHLButtons } from './relations.js';
@@ -27,7 +28,7 @@ export function showIndiDetail(id) {
   setDetailHeader(indi.displayName || indi.name || id, subline(indi));
   renderPortrait(id);
 
-  let html = issueBannerHtml(id);
+  let html = issueBannerHtml(id) + fiabiliteHtml(id);
 
   // Add a relative: one click from the read-only view, at the top where it is
   // reached without scrolling past the whole record first.

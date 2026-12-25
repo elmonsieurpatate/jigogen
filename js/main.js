@@ -10,6 +10,7 @@ import * as ImportMod from './import.js';
 import * as MapViewMod from './map-view.js';
 import * as MediaMod from './media.js';
 import { loadFromServer } from './server.js';
+import { setFiabilite } from './fiabilite.js';
 import * as SearchMod from './search.js';
 import * as PanelsMod from './panels.js';
 import * as PlacesMod from './places.js';
@@ -259,6 +260,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Names the last-opened file on the button before anything is loaded — that
   // offer is the whole point of it surviving the reload.
   updateFileButtons();
+  window.setFiabilite = setFiabilite;
   loadFromServer();
 
   // Touch support

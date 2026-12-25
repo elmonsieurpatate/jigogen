@@ -1,4 +1,5 @@
 import { lsGet, lsSet, saveSetting } from './settings.js';
+import { pastille } from './fiabilite.js';
 import { state } from './state.js';
 import { nodeBaseColor, nodeOpacity, refreshNodeColors } from './colors.js';
 import { LABEL_FONT_MAX, LABEL_STYLE_DEFAULTS, PHYSICS_DEFAULTS, arrMax, minMax, perf, physicsScale } from './constants.js';
@@ -226,6 +227,8 @@ function _joinNodes(nodes) {
     .attr('font-size', NODE_YEAR_FONT + 'px')
     .attr('pointer-events', 'none')
     .text(d => nodeYears(d.data));
+
+  indiE.each(function (d) { pastille(this, d.data, NODE_BOX_W / 2, -NODE_BOX_H / 2); });
 
   state.nodeSel  = entered.merge(sel);
   // Read back off the layer rather than kept from the append above: after an

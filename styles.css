@@ -5002,3 +5002,19 @@ body.view-3d #color-mode-btn { display: none; }
 #account-link { display: inline-flex; align-items: center; justify-content: center; flex: none;
                 min-width: 34px; min-height: 34px; color: var(--c-11); border-radius: var(--r-sm); }
 #account-link[hidden] { display: none; }
+
+/* Fiabilité (QUAY) : une couleur par niveau */
+.fiab-0 { --fiab: #c0453f; }
+.fiab-1 { --fiab: #b7791f; }
+.fiab-2 { --fiab: #3d6bd6; }
+.fiab-3 { --fiab: #2f855a; }
+g.fiab circle { fill: var(--fiab); stroke: #fff; stroke-width: 1; }
+g.fiab text { fill: #fff; font-size: 9px; font-weight: 700; }
+.fiab-bloc { margin-bottom: 14px; }
+.fiab-source { font-size: 12px; color: var(--c-10); margin: 6px 0; }
+.fiab-choix { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.fiab-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 48px;
+            background: var(--c-3); border: 1px solid var(--c-6); border-radius: var(--r-sm); color: var(--c-10); font-size: 11px; }
+.fiab-btn b { font-size: 15px; color: var(--c-12); }
+.fiab-btn[aria-pressed="true"] { background: var(--fiab); border-color: var(--fiab); color: #fff; }
+.fiab-btn[aria-pressed="true"] b { color: #fff; }
