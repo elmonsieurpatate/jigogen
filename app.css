@@ -92,13 +92,12 @@ body.replie #page-arbre.cache{width:100%}
 /* ══ Visiteur sans compte : il regarde, il ne modifie rien ══════════════ */
 .connexion{display:none;text-decoration:none;text-align:center}
 body.visiteur .connexion{display:block}
-body.visiteur :is(.nav button[data-page=import],.nav button[data-page=admin],
-.nav-label+.nav+.nav-label,#ajouter,[data-ajout],[data-go=import],.profile,#enregistrer,#supprimer,.field.full:has(#fSource)){display:none!important}
+body.visiteur :is(.nav button[data-page=gedcom],.nav button[data-page=admin],
+.nav-label+.nav+.nav-label,#ajouter,[data-ajout],[data-go=gedcom],#editer,.profile,#enregistrer,#supprimer,.field.full:has(#fSource)){display:none!important}
 /* Logo lisible, et un bouton pour valider les réglages */
 .brandmark,.brandmark img{width:52px;height:52px}.brand{padding:0 2px 14px}
 .valider{position:sticky;bottom:0;margin-top:14px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--bg);z-index:3}
 .valider .btn{width:100%;padding:12px;font-size:14px}
-body.visiteur [data-exporter]{display:none!important}
 
 /* La porte : sans compte, rien n'apparaît avant le mot d'accès */
 #porte{position:fixed;inset:0;z-index:60;display:grid;place-items:center;padding:20px;background:var(--bg);overflow:auto}
@@ -108,13 +107,10 @@ body.visiteur [data-exporter]{display:none!important}
 #porte .btn{padding:12px;font-size:14px}#porte small{color:var(--red);min-height:16px}#porte a{color:var(--accent);text-decoration:none}
 
 /* ══ La fiche : aperçu, famille, chronologie, communes ══════════════════ */
-.onglets{display:flex;gap:18px;padding:0 20px;border-bottom:1px solid var(--line)}
-.onglets button{border:0;background:none;color:var(--muted);padding:10px 2px;font-weight:700;border-bottom:2px solid transparent}
-.onglets button.active{color:var(--accent);border-color:var(--accent)}
-#apercu h4{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:16px 0 7px}
+#apercu h4,#fiche-plus h4{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:16px 0 7px}
 #apercu p{margin:0}.resume{color:var(--muted)}
 .faits{display:flex;flex-wrap:wrap;gap:0 28px}
-#apercu .proches{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#apercu .proches,#fiche-plus .proches{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .proches button{padding:10px;border-radius:9px;border:1px dashed var(--line);background:none;color:var(--ink);font-weight:600}
 .puces{display:flex;flex-wrap:wrap;gap:7px}
 .puces button{padding:9px 12px;border-radius:20px;border:1px solid var(--line);background:var(--panel2);color:var(--ink);font-weight:600}
@@ -138,3 +134,11 @@ body.visiteur [data-exporter]{display:none!important}
 #visionneuse[hidden],#porte[hidden]{display:none}
 #visionneuse img{width:100%;height:100%;object-fit:contain}
 #visionneuse div{display:flex;gap:10px;justify-content:center}
+
+/* ══ Page d'édition ═════════════════════════════════════════════════════ */
+#page-fiche{max-width:640px;width:100%}#page-fiche .card{margin-bottom:14px}#fiche-plus h4:first-child{margin-top:0}
+#page-fiche .valider{display:flex;gap:8px}#page-fiche .valider .btn{width:auto;flex:1}
+#supprimer{width:100%;color:var(--red)}
+.crayon{border:1px solid var(--line);background:var(--panel2);color:var(--ink);border-radius:8px;width:34px;height:34px;margin-left:auto;flex:none}
+/* téléphone : nom et naissance seulement, sinon les noms se coupent */
+@media(max-width:760px){.gens th:nth-child(n+3),.gens td:nth-child(n+3){display:none}.gens td,.gens th{padding:9px 8px}.gens b{flex:1;min-width:0}}

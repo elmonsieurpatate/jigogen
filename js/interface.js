@@ -12,7 +12,9 @@ let M = null;                  // le moteur, une fois l'arbre chargé
 let page = 'home';
 let compte = { email: '', admin: false, visiteur: false };
 let recherche = '', filtreGen = '';
-let edite = null, lien = null, initial = {};
+let vu = null;                   // la personne affichée dans la fenêtre
+let edite = null, lien = null, initial = {};   // la page d'édition
+let retourVers = 'people';
 let lignee = false;              // des ancêtres ou descendants sont mis en avant
 let apercu = null;             // GEDCOM choisi, pas encore importé
 
@@ -22,7 +24,8 @@ const TITRES = {
   map: ['Carte des lieux', 'Les lieux de votre famille'],
   people: ['Personnes', 'Consultez et organisez les individus de l’arbre'],
   sources: ['Sources & documents', 'Gardez la trace de chaque preuve'],
-  import: ['Importer un GEDCOM', 'Ajoutez vos données depuis un logiciel de généalogie'],
+  gedcom: ['GEDCOM', 'Importer et exporter votre arbre'],
+  fiche: ['Édition', 'Modifiez la fiche, puis enregistrez'],
   admin: ['Administration', 'Gérez les accès et la qualité des données'],
   settings: ['Paramètres', 'Personnalisez votre espace de recherche'],
 };
@@ -124,8 +127,8 @@ const pages = {
     return `${entete('Personnes', `${liste.length} sur ${gens().length} fiches`, '<button class="btn" data-ajout>＋ Ajouter une personne</button>')}
     <div class="card"><div class="card-head" style="gap:8px;flex-wrap:wrap"><input class="range" id="personFilter" placeholder="Nom, lieu…" value="${esc(recherche)}">
       <select class="range" id="genFilter"><option value="">Toutes les générations</option>${options}</select></div>
-    <div class="table-wrap"><table class="table"><thead><tr><th>Nom</th><th>Naissance</th><th>Lieu</th><th>État de la fiche</th></tr></thead><tbody>${liste.map((p, i) =>
-      `<tr data-fiche="${esc(p.id)}"><td><div class="person-cell">${rond(p, i)}<b>${esc(nom(p))}</b></div></td><td>${esc(dateFr(p.birth?.date) || '—')}</td><td>${esc(p.birth?.plac || '—')}</td><td>${statut(p)}</td></tr>`).join('')}</tbody></table></div></div>`;
+    <div class="table-wrap"><table class="table gens"><thead><tr><th>Nom</th><th>Naissance</th><th>Lieu</th><th>État de la fiche</th></tr></thead><tbody>${liste.map((p, i) =>
+      `<tr data-fiche="${esc(p.id)}"><td><div class="person-cell">${rond(p, i)}<b>${esc(nom(p))}</b>${compte.visiteur ? '' : `<button type="button" class="crayon" data-editer="${esc(p.id)}" aria-label="Éditer">✎</button>`}</div></td><td>${esc(dateFr(p.birth?.date) || '—')}</td><td>${esc(p.birth?.plac || '—')}</td><td>${statut(p)}</td></tr>`).join('')}</tbody></table></div></div>`;
   },
 
   map() {
@@ -149,8 +152,10 @@ const pages = {
       `<tr data-fiche="${esc(s.p.id)}"><td>${esc(s.titre)}</td><td>${esc(nom(s.p))}</td><td>${s.quay === null ? '—' : NIVEAUX[s.quay]}</td></tr>`).join('')}</tbody></table></div></div>`;
   },
 
-  import() {
-    return `${entete('Importer un GEDCOM', 'Transférez votre arbre depuis un autre logiciel de généalogie.', '<button class="btn secondary" id="exporter">Exporter mon arbre</button>')}
+  gedcom() {
+    return `${entete('GEDCOM', 'Le format d’échange de tous les logiciels de généalogie.')}
+    ${carte('Exporter mon arbre', `${gens().length} personnes, dans un fichier .ged`, '<button class="btn" id="exporter">Exporter mon GEDCOM</button>')}
+    <div style="height:16px"></div>
     <div class="layout2"><div class="card"><div class="card-head"><h2>Importer un fichier</h2><span class="tag">.ged</span></div><div class="card-body">
       <label class="upload" style="cursor:pointer"><div><strong>${apercu ? esc(apercu.nom) : 'Choisissez votre fichier'}</strong><p>${apercu ? `${apercu.personnes} personnes · ${apercu.familles} familles` : 'Touchez pour le sélectionner'}</p></div><input id="file" type="file" hidden></label>
       <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn" id="importer"${apercu ? '' : ' disabled style="opacity:.5"'}>Remplacer mon arbre</button></div></div></div>
@@ -203,9 +208,10 @@ function dessiner() {
   document.body.classList.toggle('sur-arbre', arbre);
   // l'arbre reste en place hors champ : le moteur garde sa taille
   $('page-arbre').classList.toggle('cache', !arbre);
-  $('view').hidden = arbre;
+  $('page-fiche').hidden = page !== 'fiche';
+  $('view').hidden = arbre || page === 'fiche';
   if (!M) { if (!arbre) $('view').innerHTML = vide('Chargement de l’arbre…'); return; }
-  if (!arbre) $('view').innerHTML = pages[page]();
+  if (!arbre && page !== 'fiche') $('view').innerHTML = pages[page]();
 
   const tous = gens();
   const moi = tous.length ? personne(M.centre()) : null;
@@ -220,7 +226,7 @@ function dessiner() {
 
 function aller(p) {
   page = p;
-  if (p !== 'import') apercu = null;
+  if (p !== 'gedcom') apercu = null;
   $('sidebar').classList.remove('open');
   $('voile').classList.remove('show');
   dessiner();
@@ -286,7 +292,7 @@ function unions(p) {
   }).filter(Boolean);
 }
 
-/** L'onglet « Aperçu » : la famille, la vie, et de quoi ajouter un proche. */
+/** La fenêtre de lecture : la famille, la vie, les photos. */
 function apercuDe(p) {
   const trouver = ids => [...new Set(ids)].map(i => i && personne(i)).filter(Boolean);
   const fratrie = trouver((p.famc || []).flatMap(f => M.state.families.get(f)?.chil || [])).filter(x => x.id !== p.id);
@@ -296,9 +302,6 @@ function apercuDe(p) {
   const sources = M.citations(p).length ? sourcesDe(p) : [];
   const fait = (titre, v) => v ? `<div><h4>${titre}</h4><p>${esc(v)}</p></div>` : '';
   return `<p class="resume">${esc([dateFr(p.birth?.date) && `Né(e) ${dateFr(p.birth.date)}`, p.birth?.plac].filter(Boolean).join(' · '))}</p>
-    ${compte.visiteur ? '' : `<h4>Ajouter un proche</h4><div class="proches">${
-      [['parent', 'M', '＋ Père'], ['parent', 'F', '＋ Mère'], ['spouse', p.sex === 'M' ? 'F' : 'M', '＋ Conjoint'], ['child', 'U', '＋ Enfant'], ['sibling', 'U', '＋ Frère / sœur']]
-      .map(([t, s, n]) => `<button type="button" data-proche="${t}" data-sexe="${s}">${n}</button>`).join('')}</div>`}
     ${photosDe(p)}
     <div class="faits">${fait('Genre', p.sex === 'M' ? 'Homme' : p.sex === 'F' ? 'Femme' : '')}${fait('Profession', p.occu)}${fait('Fiabilité', NIVEAUX[M.niveau(p)] || 'À documenter')}</div>
     ${groupe('Parents', parents(p))}${groupe('Conjoint', unions(p).map(u => u.conjoint).filter(Boolean))}${groupe('Frères et sœurs', fratrie)}${groupe('Enfants', enfants)}
@@ -306,22 +309,29 @@ function apercuDe(p) {
     ${fait('Notes', p.note)}${fait('Sources', sources.join(' ; '))}
     <h4>Voir dans l’arbre</h4><div class="proches"><button type="button" data-lignee="ancestors">↑ Ancêtres</button><button type="button" data-lignee="descendants">↓ Descendants</button><button type="button" data-lignee="both">↕ Les deux</button></div>`;
 }
-/** Vignettes des photos et documents, et le bouton d'ajout. */
-function photosDe(p) {
+/** Vignettes des photos et documents ; `edition` ajoute les boutons. */
+function photosDe(p, edition = false) {
   const liste = (p.media || []).map(i => M.state.media.get(i)).filter(m => m?.file);
-  if (!liste.length && compte.visiteur) return '';
+  if (!liste.length && !edition) return '';
   return `<h4>Photos et documents</h4><div class="vignettes">${liste.map(m => estImage(m.file)
     ? `<button type="button" data-media="${esc(m.id)}"><img src="${esc(urlDe(m.file))}" alt="${esc(m.title || '')}" loading="lazy"></button>`
     : `<a href="${esc(urlDe(m.file))}" target="_blank" rel="noopener">📄<small>${esc(m.title || 'Document')}</small></a>`
-    + (compte.visiteur ? '' : `<button type="button" class="lien" data-retirer="${esc(m.id)}">retirer</button>`)).join('')}${
-    compte.visiteur ? '' : '<label class="ajout-media">＋<small>Ajouter</small><input type="file" id="ajout-media" accept="image/*,application/pdf" multiple hidden></label>'}</div>`;
+      + (edition ? `<button type="button" class="lien" data-retirer="${esc(m.id)}">retirer</button>` : '')).join('')}${
+    edition ? '<label class="ajout-media">＋<small>Ajouter</small><input type="file" id="ajout-media" accept="image/*,application/pdf" multiple hidden></label>' : ''}</div>`;
+}
+
+/** Sous le formulaire : les photos et les proches à ajouter. */
+function plusDe(p) {
+  const proches = [['parent', 'M', '＋ Père'], ['parent', 'F', '＋ Mère'], ['spouse', p.sex === 'M' ? 'F' : 'M', '＋ Conjoint'], ['child', 'U', '＋ Enfant'], ['sibling', 'U', '＋ Frère / sœur']];
+  return `<div class="card"><div class="card-body">${photosDe(p, true)}<h4>Ajouter un proche</h4><div class="proches">${
+    proches.map(([t, s, n]) => `<button type="button" data-proche="${t}" data-sexe="${s}">${n}</button>`).join('')}</div></div></div>`;
 }
 
 function montrer(id) {
   const m = M.state.media.get(id);
   $('visionneuse').querySelector('img').src = urlDe(m.file);
   $('visionneuse').querySelector('[data-retirer]').dataset.retirer = id;
-  $('visionneuse').querySelector('[data-retirer]').hidden = compte.visiteur;
+  $('visionneuse').querySelector('[data-retirer]').hidden = page !== 'fiche';
   $('visionneuse').hidden = false;
 }
 
@@ -336,7 +346,7 @@ async function ajouterFichiers(fichiers) {
       toast(err.message);
     }
   }
-  if (edite === pour) $('apercu').innerHTML = apercuDe(personne(pour));
+  if (edite === pour) $('fiche-plus').innerHTML = plusDe(personne(pour));
 }
 
 /** Détache de la fiche ouverte, puis efface le fichier devenu inutile. */
@@ -344,26 +354,33 @@ function retirer(obje) {
   const chemin = M.retirerMedia(edite, obje);
   if (chemin && !/^https?:/i.test(chemin)) effacer(chemin);
   $('visionneuse').hidden = true;
-  $('apercu').innerHTML = apercuDe(personne(edite));
+  $('fiche-plus').innerHTML = plusDe(personne(edite));
 }
 
 const sourcesDe = p => sources().filter(s => s.p.id === p.id).map(s => s.titre);
 
-function onglet(nomOnglet) {
-  $('apercu').hidden = nomOnglet !== 'apercu';
-  $('modifier').hidden = nomOnglet !== 'modifier';
-  $('enregistrer').hidden = nomOnglet !== 'modifier';
-  $('supprimer').hidden = nomOnglet !== 'modifier' || !edite;
-  document.querySelectorAll('[data-onglet]').forEach(b => b.classList.toggle('active', b.dataset.onglet === nomOnglet));
+/** Au clic : on regarde. */
+function ouvrirFiche(id) {
+  const p = M && personne(id);
+  if (!p) return;
+  vu = id;
+  $('modalTitle').textContent = nom(p);
+  $('apercu').innerHTML = apercuDe(p);
+  $('apercu').scrollTop = 0;
+  $('modalback').classList.add('show');
 }
+const fermer = () => $('modalback').classList.remove('show');
 
-function ouvrirFiche(id, nouveauLien = null) {
-  if (!M) return;
+/** La page d'édition ; sans id, une nouvelle personne (liée ou non). */
+function editerFiche(id, nouveauLien = null) {
+  if (!M || compte.visiteur) return;
+  if (page !== 'fiche') retourVers = page;
+  fermer();
   const p = id ? personne(id) : null;
   edite = p ? id : null;
   lien = nouveauLien;
   const de = lien ? personne(lien.cible) : null;
-  $('modalTitle').textContent = p ? nom(p) : lien ? `${lien.titre} de ${nom(de)}` : 'Ajouter une personne';
+  $('ficheTitre').textContent = p ? nom(p) : lien ? `${lien.titre} de ${nom(de)}` : 'Ajouter une personne';
   $('fFirst').value = p?.givn || '';
   $('fLast').value = p?.surn || (lien?.type === 'child' ? de.surn : '') || '';
   $('fBirth').value = dateFr(p?.birth?.date);
@@ -383,19 +400,20 @@ function ouvrirFiche(id, nouveauLien = null) {
       <div class="field"><label>Lieu du mariage</label><input data-fam="${esc(u.id)}" data-cle="plac" data-lieu autocomplete="off" placeholder="Commune" value="${esc(m.plac || '')}"></div></div>`;
   }).join('') : '';
   initial = { ...lire(), mariages: lireMariages() };
-  $('apercu').innerHTML = p ? apercuDe(p) : '';
-  $('onglets').hidden = !p || compte.visiteur;
-  onglet(p ? 'apercu' : 'modifier');
-  // visiteur : on consulte, sans rien pouvoir changer
-  document.querySelectorAll('#modalback input, #modalback select').forEach(c => { c.disabled = compte.visiteur; });
-  $('modifier').closest('.modal-body').scrollTop = 0;
-  $('modalback').classList.add('show');
+  $('fiche-plus').innerHTML = p ? plusDe(p) : '';
+  aller('fiche');
 }
-const fermer = () => $('modalback').classList.remove('show');
+const modifiee = () => JSON.stringify({ ...lire(), mariages: lireMariages() }) !== JSON.stringify(initial);
+/** Revient d'où l'on venait ; `montre` rouvre la fenêtre de cette personne. */
+function quitter(montre) {
+  edite = lien = null;
+  aller(retourVers);
+  if (montre) ouvrirFiche(montre);
+}
 
 function enregistrer() {
   const v = lire();
-  if (!v.givn && !v.surn) { toast('Saisissez au moins un prénom ou un nom'); return; }
+  if (!v.givn && !v.surn) { toast('Saisissez au moins un prénom ou un nom'); return null; }
   // seuls les champs touchés partent : le reste du fichier ne bouge pas
   const change = edite ? Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== initial[k])) : v;
   const mariages = {};
@@ -405,17 +423,19 @@ function enregistrer() {
   }
   if (Object.keys(mariages).length) change.mariages = mariages;
   if (change.source && change.niveau === undefined) change.niveau = v.niveau;
-  if (Object.keys(change).length) { M.enregistrer(edite, change, lien); toast('Fiche enregistrée'); }
-  fermer();
-  dessiner();
+  let id = edite;
+  if (Object.keys(change).length) { id = M.enregistrer(edite, change, lien); toast('Fiche enregistrée'); }
+  return id;
 }
 
 // ── Événements ───────────────────────────────────────────────────────────
 document.addEventListener('click', e => {
   const c = sel => e.target.closest(sel);
   let el;
-  if ((el = c('.nav button[data-page]'))) return aller(el.dataset.page);
-  if ((el = c('[data-go]'))) return aller(el.dataset.go);
+  if ((el = c('.nav button[data-page], [data-go]'))) {
+    if (page === 'fiche' && modifiee() && !confirm('Abandonner les modifications ?')) return;
+    return aller(el.dataset.page || el.dataset.go);
+  }
   if (c('#burger')) {
     if (tiroir.matches) { $('sidebar').classList.add('open'); $('voile').classList.add('show'); return; }
     document.body.classList.toggle('replie');
@@ -435,20 +455,30 @@ document.addEventListener('click', e => {
   }
   if (c('[data-fermer]') || e.target.id === 'modalback') return fermer();
   if (!M) return;
-  if (c('#ajouter, [data-ajout]')) return ouvrirFiche(null);
+  if (c('#ajouter, [data-ajout]')) return editerFiche(null);
+  if ((el = c('[data-editer]'))) return editerFiche(el.dataset.editer);
+  if (c('#editer')) return editerFiche(vu);
   if ((el = c('[data-fiche]'))) return ouvrirFiche(el.dataset.fiche);
-  if ((el = c('[data-proche]'))) return ouvrirFiche(null, { type: el.dataset.proche, sexe: el.dataset.sexe, titre: el.textContent.replace('＋ ', ''), cible: edite });
-  if ((el = c('[data-onglet]'))) return onglet(el.dataset.onglet);
+  if ((el = c('[data-proche]'))) {
+    // d'abord garder ce qui vient d'être saisi sur la fiche de départ
+    const cible = modifiee() ? enregistrer() : edite;
+    if (cible) editerFiche(null, { type: el.dataset.proche, sexe: el.dataset.sexe, titre: el.textContent.replace('＋ ', ''), cible });
+    return;
+  }
+  if (c('[data-retour]')) {
+    if (modifiee() && !confirm('Abandonner les modifications ?')) return;
+    return quitter(edite || lien?.cible);
+  }
   if ((el = c('[data-media]'))) return montrer(el.dataset.media);
   if ((el = c('[data-retirer]'))) { if (confirm('Retirer ce document ?')) retirer(el.dataset.retirer); return; }
-  if ((el = c('[data-lignee]'))) { M.lignee(edite, el.dataset.lignee); lignee = true; fermer(); return aller('tree'); }
+  if ((el = c('[data-lignee]'))) { M.lignee(vu, el.dataset.lignee); lignee = true; fermer(); return aller('tree'); }
   if (c('#effacer-lignee')) { M.effacerLignee(); lignee = false; return dessiner(); }
-  if (c('#enregistrer')) return enregistrer();
+  if (c('#enregistrer')) { const id = enregistrer(); if (id) quitter(id); return; }
   if (c('#supprimer')) {
     if (confirm(`Supprimer ${nom(personne(edite))} de l’arbre ?`)) {
       // ses photos partent avec la fiche
       for (const obje of [...(personne(edite).media || [])]) retirer(obje);
-      M.supprimer(edite); fermer(); dessiner();
+      M.supprimer(edite); quitter();
     }
     return;
   }
@@ -460,7 +490,7 @@ document.addEventListener('click', e => {
   if (c('#cadrer')) return M.toutCadrer();
   if ((el = c('[data-tout]'))) { M.toutVoir(el.dataset.tout === '1'); return dessiner(); }
   if (c('#valider')) { aller('tree'); return toast('Réglages appliqués'); }
-  if (c('#exporter, [data-exporter]')) return exporter();
+  if (c('#exporter')) return exporter();
   if (c('#importer') && apercu && confirm('Remplacer l’arbre actuel par ce fichier ?')) {
     M.importer(apercu.texte, apercu.nom).then(() => { apercu = null; toast('Arbre importé'); aller('tree'); });
   }
