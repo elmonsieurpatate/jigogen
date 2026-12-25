@@ -39,6 +39,27 @@ function config(): array
     return $config ??= require privateDir() . '/config.php';
 }
 
+function isAdmin(string $email): bool
+{
+    $admin = strtolower(trim((string) (config()['admin_email'] ?? '')));
+    return $admin !== '' && $admin === strtolower($email);
+}
+
+/** Le mot d'accès changé depuis l'admin est dans un fichier privé ; tant qu'il
+ *  n'existe pas, c'est celui de config.php qui vaut. */
+function accessCodeFile(): string
+{
+    return privateDir() . '/access_code.txt';
+}
+
+function accessCode(): string
+{
+    $file = accessCodeFile();
+    return trim(is_file($file)
+        ? (string) file_get_contents($file)
+        : (string) (config()['access_code'] ?? ''));
+}
+
 function db(): PDO
 {
     static $pdo = null;

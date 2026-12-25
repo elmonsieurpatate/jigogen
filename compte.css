@@ -70,3 +70,6 @@ details { margin-top: 20px; border-top: 1px solid var(--line); }
 summary { padding: 14px 0 0; text-align: center; color: var(--danger); font-size: 14px; list-style: none; }
 summary::-webkit-details-marker { display: none; }
 details form p:first-child { margin: 14px 0; font-size: 14px; color: var(--muted); }
+.done { color: #7fd18b; font-size: 14px; margin-bottom: 12px; text-align: center; }
+.done:empty { display: none; }
+.card > .secondary { margin-top: 10px; }

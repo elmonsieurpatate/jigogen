@@ -11,4 +11,7 @@ return [
     // Mot d'accès que tu donnes à ta famille pour s'inscrire.
     // Vide = inscriptions fermées.
     'access_code' => '',
+
+    // Compte qui a accès à admin.html.
+    'admin_email' => '',
 ];

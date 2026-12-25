@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="robots" content="noindex">
+  <title>Généalogie — Administration</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="compte.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="favicon.svg" alt="" width="56" height="56">
+    <h1>Administration</h1>
+  </header>
+
+  <section class="card">
+    <form id="code-form" hidden>
+      <label>Mot d'accès de la famille
+        <input name="access_code" type="text" maxlength="100" autocomplete="off"
+               autocapitalize="none" autocorrect="off" spellcheck="false">
+        <small>6 caractères minimum. Laisser vide pour fermer les inscriptions.</small>
+      </label>
+      <p class="error" role="alert"></p>
+      <p class="done" role="status"></p>
+      <button type="submit" class="primary">Enregistrer</button>
+    </form>
+    <p id="message" class="error" role="alert"></p>
+    <a class="secondary" href="compte.html">Retour</a>
+  </section>
+</main>
+<script src="admin.js"></script>
+</body>
+</html>

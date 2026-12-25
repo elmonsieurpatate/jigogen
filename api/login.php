@@ -16,4 +16,4 @@ if (!$user || !password_verify(field($body, 'password'), $user['password_hash'])
 }
 
 logIn((int) $user['id']);
-respond(200, ['email' => $email]);
+respond(200, ['email' => $email, 'admin' => isAdmin($email)]);

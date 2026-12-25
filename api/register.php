@@ -8,7 +8,7 @@ $password = field($body, 'password');
 
 throttle('register', 5);
 
-$code = (string) (config()['access_code'] ?? '');
+$code = accessCode();
 if ($code === '' || !hash_equals($code, trim(field($body, 'access_code')))) {
     respond(403, ['error' => 'bad_access_code']);
 }
@@ -32,4 +32,4 @@ try {
 }
 
 logIn((int) db()->lastInsertId());
-respond(201, ['email' => $email]);
+respond(201, ['email' => $email, 'admin' => isAdmin($email)]);

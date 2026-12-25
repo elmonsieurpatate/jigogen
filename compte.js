@@ -25,7 +25,8 @@
     return { ok: res.ok, status: res.status, data: await res.json() };
   }
 
-  function show(email) {
+  function show(email, admin) {
+    $('#admin-link').hidden = !(email && admin);
     $('#guest').hidden = !!email;
     $('#member').hidden = !email;
     $('#email').textContent = email || '';
@@ -72,7 +73,7 @@
     e.target.textContent = hidden ? 'Cacher' : 'Voir';
   };
 
-  onSubmit(form, () => registering ? 'register' : 'login', data => show(data.email));
+  onSubmit(form, () => registering ? 'register' : 'login', data => show(data.email, data.admin));
   onSubmit($('#delete-form'), () => 'delete-account', () => {
     $('details').open = false;
     setMode(false);
@@ -85,7 +86,7 @@
 
   api('me')
     .then(res => {
-      if (res.ok) show(res.data.email);
+      if (res.ok) show(res.data.email, res.data.admin);
       else if (res.status === 401) show(null);
       else throw new Error(res.data.error);
     })
