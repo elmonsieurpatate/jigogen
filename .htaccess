@@ -13,3 +13,14 @@ DirectoryIndex app.html index.html
     RewriteCond %{HTTPS} !=on
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
 </IfModule>
+
+# Après une mise à jour, le navigateur doit redemander les fichiers : sinon il
+# garde l'ancien code 7 jours. Il ne retélécharge que ce qui a changé.
+<IfModule mod_headers.c>
+    <FilesMatch "\.(html|js|css)$">
+        Header set Cache-Control "no-cache"
+    </FilesMatch>
+</IfModule>
+<IfModule mod_expires.c>
+    ExpiresActive Off
+</IfModule>
