@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f1115">
+  <meta name="robots" content="noindex">
+  <title>Généalogie — Mon compte</title>
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="compte.css">
+</head>
+<body>
+<main>
+  <header>
+    <img src="favicon.svg" alt="" width="56" height="56">
+    <h1>Généalogie</h1>
+    <p id="subtitle">L'arbre de la famille</p>
+  </header>
+
+  <noscript><p>Active JavaScript pour te connecter.</p></noscript>
+
+  <!-- Déconnecté -->
+  <section id="guest" class="card" hidden>
+    <div class="tabs">
+      <button type="button" id="tab-login" aria-pressed="true">Connexion</button>
+      <button type="button" id="tab-register" aria-pressed="false">Créer un compte</button>
+    </div>
+
+    <form id="auth-form">
+      <label>Adresse e-mail
+        <input name="email" type="email" required maxlength="190"
+               autocomplete="username" autocapitalize="none" spellcheck="false">
+      </label>
+      <label>Mot de passe
+        <span class="password">
+          <input name="password" type="password" required autocomplete="current-password">
+          <button type="button" class="reveal">Voir</button>
+        </span>
+        <small class="register-only" hidden>10 caractères minimum</small>
+      </label>
+      <label class="register-only" hidden>Mot d'accès de la famille
+        <input name="access_code" type="text" autocomplete="off" autocapitalize="none"
+               autocorrect="off" spellcheck="false">
+      </label>
+      <p class="error" role="alert"></p>
+      <button type="submit" class="primary">Se connecter</button>
+    </form>
+  </section>
+
+  <!-- Connecté -->
+  <section id="member" class="card" hidden>
+    <p class="who">Connecté en tant que<strong id="email"></strong></p>
+    <a class="primary" href="index.html">Ouvrir mon arbre</a>
+    <button type="button" id="logout" class="secondary">Se déconnecter</button>
+
+    <details>
+      <summary>Supprimer mon compte</summary>
+      <form id="delete-form">
+        <p>Ton arbre et toutes tes données seront effacés définitivement.</p>
+        <label>Mot de passe
+          <input name="password" type="password" required autocomplete="current-password">
+        </label>
+        <p class="error" role="alert"></p>
+        <button type="submit" class="danger">Supprimer définitivement</button>
+      </form>
+    </details>
+  </section>
+
+  <p id="offline" class="error" role="alert" hidden></p>
+</main>
+<script src="compte.js"></script>
+</body>
+</html>
