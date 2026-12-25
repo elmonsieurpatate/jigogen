@@ -1,4 +1,5 @@
 import { lsGet, lsSet, saveSetting } from './settings.js';
+import { habillerCarte } from './portee.js';
 import { pastille } from './fiabilite.js';
 import { state } from './state.js';
 import { nodeBaseColor, nodeOpacity, refreshNodeColors } from './colors.js';
@@ -228,7 +229,10 @@ function _joinNodes(nodes) {
     .attr('pointer-events', 'none')
     .text(d => nodeYears(d.data));
 
-  indiE.each(function (d) { pastille(this, d.data, NODE_BOX_W / 2, -NODE_BOX_H / 2); });
+  indiE.each(function (d) {
+    pastille(this, d.data, NODE_BOX_W / 2, -NODE_BOX_H / 2);
+    habillerCarte(this, d.id, nodeBaseColor(d));
+  });
 
   state.nodeSel  = entered.merge(sel);
   // Read back off the layer rather than kept from the append above: after an

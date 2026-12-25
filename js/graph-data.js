@@ -1,4 +1,6 @@
 import { state } from './state.js';
+import { affichage, ensembleVisible, recalculerGenerations, surlignage } from './portee.js';
+import { dessinerBande } from './reglages.js';
 import { saveSetting } from './settings.js';
 import { hasEnabledFamilyName, updateSurnameShownCount } from './colors.js';
 import { _autoMarkDeceasedByAge, _fullRebuildGraph } from './gedcom-io.js';
@@ -729,9 +731,13 @@ export function computeActiveData() {
   // what this did — paid the expensive question 70,000 times to keep 120
   // answers. Neither test has side effects, so the order is free to choose.
   const focusIds = computeFocusSet();
+  // Réglages d'affichage (portee.js) : portée autour de la personne centrale.
+  recalculerGenerations();
+  const portee = ensembleVisible();
   const visIds = new Set();
   for (const n of state.allNodes) {
     if (focusIds && !focusIds.has(n.id)) continue;
+    if (portee && !portee.has(n.id)) continue;
     if (isNodeVisible(n)) visIds.add(n.id);
   }
 
@@ -741,6 +747,10 @@ export function computeActiveData() {
     .map(l => ({ source: l._src, target: l._tgt, ltype: l.ltype }));
 
   updateSurnameShownCount();
+  if (affichage.r) {
+    if (!state.hlMode && !state._relHighlightActive) state.hlSet = surlignage();
+    dessinerBande(visIds);
+  }
 }
 
 export function _updateCenterPersonBtn() {

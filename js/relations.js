@@ -1,4 +1,5 @@
 import { state } from './state.js';
+import { affichage, surlignage } from './portee.js';
 import { nodeOpacity } from './colors.js';
 import { refreshNodeColors } from './colors.js';
 import { escHtml, escJs } from './gedcom-io.js';
@@ -74,6 +75,8 @@ export function highlightMode(mode) {
 export function applyHighlight() {
   if (!state.nodeSel) return;
   const hasHL = state.hlSet.size > 0;
+  // surlignage des réglages : on estompe moins fort, l'arbre doit rester lisible
+  const faible = affichage.r?.surligner && !state.hlMode ? 0.2 : 0.07;
 
   state.nodeSel.each(function(d) {
     const inHL = !hasHL || state.hlSet.has(d.id);
@@ -82,11 +85,12 @@ export function applyHighlight() {
     // The card stays solid and only its colour bar carries the "faded" look of a
     // deceased person — a dimmed dark card would vanish into the canvas.
     d3.select(this).select('rect.indi-box')
-      .attr('opacity', inHL ? 1 : 0.07)
+      .attr('opacity', inHL ? 1 : faible)
       .attr('filter', sel ? 'url(#glow)' : null)
       .classed('is-selected', sel);
-    d3.select(this).select('rect.indi-bar').attr('opacity', inHL ? baseOp : 0.07);
-    d3.select(this).select('polygon').attr('opacity', inHL ? baseOp : 0.07);
+    d3.select(this).select('rect.indi-bar').attr('opacity', inHL ? baseOp : faible);
+    d3.select(this).select('g.fiab').attr('opacity', inHL ? 1 : faible);
+    d3.select(this).select('polygon').attr('opacity', inHL ? baseOp : faible);
   });
 
   state.linkSel?.attr('opacity', d => {
@@ -96,7 +100,7 @@ export function applyHighlight() {
     return (state.hlSet.has(sid) && state.hlSet.has(tid)) ? 0.80 : 0.04;
   });
 
-  const dim = d => (!hasHL || state.hlSet.has(d.id)) ? 1 : 0.07;
+  const dim = d => (!hasHL || state.hlSet.has(d.id)) ? 1 : faible;
   state.labelSel?.attr('opacity', dim);
   state.yearSel?.attr('opacity', dim);
   refresh3D();
@@ -104,7 +108,7 @@ export function applyHighlight() {
 
 export function resetHighlight() {
   state.hlMode = null;
-  state.hlSet  = new Set();
+  state.hlSet  = surlignage();
   state._relHighlightActive = false;
   state._hlAncestorCount   = 0;
   state._hlDescendantCount = 0;

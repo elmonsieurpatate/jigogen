@@ -7,6 +7,8 @@
 
 import { state } from './state.js';
 import { _downloadBlob, _loadDatasetFile, serializeGEDCOM } from './gedcom-io.js';
+import { chargerReglages } from './reglages.js';
+import { applyHighlight } from './relations.js';
 
 export const server = { active: false };
 
@@ -31,6 +33,7 @@ export async function loadFromServer() {
     const data = await res.json();
     _user = data.user;
     _version = data.version;
+    await chargerReglages();   // avant le premier dessin de l'arbre
     if (data.gedcom) {
       const name = (data.filename || 'arbre').replace(/\.(ged|json|ya?ml|zip|gdz)$/i, '') + '.ged';
       await _loadDatasetFile(new File([data.gedcom], name), null, { fromServer: true, keepMedia: true });
@@ -38,6 +41,8 @@ export async function loadFromServer() {
       overlay.style.display = 'none';
     }
     server.active = true;
+    applyHighlight();
+    document.getElementById('settings-nav').hidden = false;
     document.getElementById('account-link').hidden = false;
   } catch (err) {
     console.error(err);

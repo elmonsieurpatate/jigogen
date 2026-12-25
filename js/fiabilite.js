@@ -12,6 +12,9 @@ import { state } from './state.js';
 import { escHtml, escJs, _setDirty } from './gedcom-io.js';
 import { recordUndo } from './history.js';
 import { showIndiDetail } from './panels.js';
+import { affichage, surlignage } from './portee.js';
+import { applyHighlight } from './relations.js';
+import { refreshNodeColors } from './colors.js';
 
 const NIVEAUX = ['Non fiable', 'Douteuse', 'Probable', 'Prouvée'];
 
@@ -103,6 +106,11 @@ export function setFiabilite(id, index, quay) {
       const box = node.querySelector('.indi-box');
       pastille(node, indi, -Number(box.getAttribute('x')), Number(box.getAttribute('y')));
     }
+  }
+  if (affichage.r) {          // couleur et surlignage suivent le nouveau niveau
+    if (!state.hlMode) state.hlSet = surlignage();
+    applyHighlight();
+    refreshNodeColors();
   }
   showIndiDetail(id);
 }

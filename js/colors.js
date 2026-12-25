@@ -1,4 +1,5 @@
 import { state } from './state.js';
+import { couleurPersonne, habillerCarte } from './portee.js';
 import { defaultOf, lsSet, saveSetting } from './settings.js';
 import { DECEASED_OPACITY, GRAPH_BG, LINK_COLOR_DEFAULTS, NODE_COLOR_DEFAULTS } from './constants.js';
 import { escAttr, escHtml } from './gedcom-io.js';
@@ -219,7 +220,7 @@ export function indiColor(indi) {
 
 export function nodeBaseColor(n) {
   if (n.type === 'FAM') return n.data.div ? state.nodeColors.famDiv : state.nodeColors.fam;
-  return indiColor(n.data);
+  return couleurPersonne(n.data, indiColor);
 }
 
 function _rgb(hex) {
@@ -307,6 +308,7 @@ export function refreshNodeColors() {
   state.nodeSel.each(function(d) {
     if (d.type === 'INDI') {
       d3.select(this).select('rect.indi-bar').attr('fill', nodeBaseColor(d));
+      habillerCarte(this, d.id, nodeBaseColor(d));
     } else {
       const col = d.data.div ? state.nodeColors.famDiv : state.nodeColors.fam;
       d3.select(this).select('.fam-polygon')
@@ -479,5 +481,5 @@ export function resetNodeColors() {
 
 export function _nameTextColor(n) {
   // Use same color logic as 2D — surname hash or sex color
-  return indiColor(n.data);
+  return couleurPersonne(n.data, indiColor);
 }
