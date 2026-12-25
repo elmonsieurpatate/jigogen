@@ -12,6 +12,7 @@ let page = 'home';
 let compte = { email: '', admin: false, visiteur: false };
 let recherche = '', filtreGen = '';
 let edite = null, lien = null, initial = {};
+let lignee = false;              // des ancêtres ou descendants sont mis en avant
 let apercu = null;             // GEDCOM choisi, pas encore importé
 
 const TITRES = {
@@ -213,6 +214,7 @@ function dessiner() {
   const hors = vus ? tous.filter(p => !vus.has(p.id)).length : 0;
   $('arbreVue').innerHTML = M.affichage.toutVoir ? `${tous.length} personnes · <button class="lien" data-tout="0">limiter à la famille proche</button>`
     : hors ? `${tous.length - hors} personnes affichées · <button class="lien" data-tout="1">tout afficher (${tous.length})</button>` : `${tous.length} personnes affichées`;
+  if (lignee) $('arbreVue').innerHTML = 'Lignée mise en avant · <button class="lien" id="effacer-lignee">effacer</button>';
 }
 
 function aller(p) {
@@ -262,7 +264,54 @@ function lire() {
     bdate: dateGed($('fBirth').value.trim()), bplac: $('fPlace').value.trim(),
     ddate: dateGed($('fDeath').value.trim()), dplac: $('fDPlace').value.trim(),
     niveau: $('fLevel').value, source: $('fSource').value.trim(), note: $('fNote').value,
+    occu: $('fJob').value.trim(),
   };
+}
+/** { famille: { date, plac } } tels que saisis dans les champs de mariage. */
+function lireMariages() {
+  const m = {};
+  for (const c of $('mariages').querySelectorAll('[data-fam]')) {
+    (m[c.dataset.fam] ||= {})[c.dataset.cle] = c.dataset.cle === 'date' ? dateGed(c.value.trim()) : c.value.trim();
+  }
+  return m;
+}
+
+function unions(p) {
+  return (p.fams || []).map(id => {
+    const fam = M.state.families.get(id);
+    if (!fam) return null;
+    const autre = fam.husb === p.id ? fam.wife : fam.husb;
+    return { id, fam, conjoint: autre ? personne(autre) : null };
+  }).filter(Boolean);
+}
+
+/** L'onglet « Aperçu » : la famille, la vie, et de quoi ajouter un proche. */
+function apercuDe(p) {
+  const trouver = ids => [...new Set(ids)].map(i => i && personne(i)).filter(Boolean);
+  const fratrie = trouver((p.famc || []).flatMap(f => M.state.families.get(f)?.chil || [])).filter(x => x.id !== p.id);
+  const enfants = trouver(unions(p).flatMap(u => u.fam.chil));
+  const groupe = (titre, liste) => liste.length ? `<h4>${titre}</h4><div class="puces">${liste.map(x =>
+    `<button type="button" data-fiche="${esc(x.id)}">${esc(nom(x))}${x.birthYear ? ` <small>${x.birthYear}</small>` : ''}</button>`).join('')}</div>` : '';
+  const sources = M.citations(p).length ? sourcesDe(p) : [];
+  const fait = (titre, v) => v ? `<div><h4>${titre}</h4><p>${esc(v)}</p></div>` : '';
+  return `<p class="resume">${esc([dateFr(p.birth?.date) && `Né(e) ${dateFr(p.birth.date)}`, p.birth?.plac].filter(Boolean).join(' · '))}</p>
+    ${compte.visiteur ? '' : `<h4>Ajouter un proche</h4><div class="proches">${
+      [['parent', 'M', '＋ Père'], ['parent', 'F', '＋ Mère'], ['spouse', p.sex === 'M' ? 'F' : 'M', '＋ Conjoint'], ['child', 'U', '＋ Enfant'], ['sibling', 'U', '＋ Frère / sœur']]
+      .map(([t, s, n]) => `<button type="button" data-proche="${t}" data-sexe="${s}">${n}</button>`).join('')}</div>`}
+    <div class="faits">${fait('Genre', p.sex === 'M' ? 'Homme' : p.sex === 'F' ? 'Femme' : '')}${fait('Profession', p.occu)}${fait('Fiabilité', NIVEAUX[M.niveau(p)] || 'À documenter')}</div>
+    ${groupe('Parents', parents(p))}${groupe('Conjoint', unions(p).map(u => u.conjoint).filter(Boolean))}${groupe('Frères et sœurs', fratrie)}${groupe('Enfants', enfants)}
+    <div class="vie">${M.vie(p.id).replace(/\b\d{1,2} [A-Z]{3} \d{4}\b/g, dateFr)}</div>
+    ${fait('Notes', p.note)}${fait('Sources', sources.join(' ; '))}
+    <h4>Voir dans l’arbre</h4><div class="proches"><button type="button" data-lignee="ancestors">↑ Ancêtres</button><button type="button" data-lignee="descendants">↓ Descendants</button><button type="button" data-lignee="both">↕ Les deux</button></div>`;
+}
+const sourcesDe = p => sources().filter(s => s.p.id === p.id).map(s => s.titre);
+
+function onglet(nomOnglet) {
+  $('apercu').hidden = nomOnglet !== 'apercu';
+  $('modifier').hidden = nomOnglet !== 'modifier';
+  $('enregistrer').hidden = nomOnglet !== 'modifier';
+  $('supprimer').hidden = nomOnglet !== 'modifier' || !edite;
+  document.querySelectorAll('[data-onglet]').forEach(b => b.classList.toggle('active', b.dataset.onglet === nomOnglet));
 }
 
 function ouvrirFiche(id, nouveauLien = null) {
@@ -283,13 +332,20 @@ function ouvrirFiche(id, nouveauLien = null) {
   $('fSource').value = '';
   $('fNote').value = p?.note || '';
   initial = lire();
+  $('fJob').value = p?.occu || '';
   $('supprimer').hidden = !p;
+  $('mariages').innerHTML = p ? unions(p).filter(u => u.conjoint).map(u => {
+    const m = u.fam.marriages?.[0] || {};
+    return `<div class="formgrid" style="margin-top:13px"><div class="field"><label>Mariage avec ${esc(nom(u.conjoint))}</label><input data-fam="${esc(u.id)}" data-cle="date" placeholder="JJ/MM/AAAA" value="${esc(dateFr(m.date))}"></div>
+      <div class="field"><label>Lieu du mariage</label><input data-fam="${esc(u.id)}" data-cle="plac" data-lieu autocomplete="off" placeholder="Commune" value="${esc(m.plac || '')}"></div></div>`;
+  }).join('') : '';
+  initial = { ...lire(), mariages: lireMariages() };
+  $('apercu').innerHTML = p ? apercuDe(p) : '';
+  $('onglets').hidden = !p || compte.visiteur;
+  onglet(p ? 'apercu' : 'modifier');
   // visiteur : on consulte, sans rien pouvoir changer
-  document.querySelectorAll('#modalback input, #modalback select').forEach(c => { c.disabled = compte.visiteur; if (compte.visiteur) c.placeholder = '—'; });
-  const liens = p ? sources().filter(s => s.p.id === id).map(s => s.titre) : [];
-  $('proches').innerHTML = p ? `${liens.length ? `<small>Sources : ${esc(liens.join(' ; '))}</small>` : ''}<small>Ajouter un proche</small>${
-    [['parent', 'M', 'Père'], ['parent', 'F', 'Mère'], ['spouse', p.sex === 'M' ? 'F' : 'M', 'Conjoint'], ['child', 'U', 'Enfant']].map(([t, s, n]) =>
-      `<button type="button" class="btn secondary" data-proche="${t}" data-sexe="${s}">${n}</button>`).join('')}` : '';
+  document.querySelectorAll('#modalback input, #modalback select').forEach(c => { c.disabled = compte.visiteur; });
+  $('modifier').closest('.modal-body').scrollTop = 0;
   $('modalback').classList.add('show');
 }
 const fermer = () => $('modalback').classList.remove('show');
@@ -299,6 +355,12 @@ function enregistrer() {
   if (!v.givn && !v.surn) { toast('Saisissez au moins un prénom ou un nom'); return; }
   // seuls les champs touchés partent : le reste du fichier ne bouge pas
   const change = edite ? Object.fromEntries(Object.entries(v).filter(([k, x]) => x !== initial[k])) : v;
+  const mariages = {};
+  for (const [f, m] of Object.entries(lireMariages())) {
+    const modifs = Object.entries(m).filter(([k, x]) => x !== initial.mariages?.[f]?.[k]);
+    if (modifs.length) mariages[f] = Object.fromEntries(modifs);
+  }
+  if (Object.keys(mariages).length) change.mariages = mariages;
   if (change.source && change.niveau === undefined) change.niveau = v.niveau;
   if (Object.keys(change).length) { M.enregistrer(edite, change, lien); toast('Fiche enregistrée'); }
   fermer();
@@ -327,7 +389,10 @@ document.addEventListener('click', e => {
   if (!M) return;
   if (c('#ajouter, [data-ajout]')) return ouvrirFiche(null);
   if ((el = c('[data-fiche]'))) return ouvrirFiche(el.dataset.fiche);
-  if ((el = c('[data-proche]'))) return ouvrirFiche(null, { type: el.dataset.proche, sexe: el.dataset.sexe, titre: el.textContent, cible: edite });
+  if ((el = c('[data-proche]'))) return ouvrirFiche(null, { type: el.dataset.proche, sexe: el.dataset.sexe, titre: el.textContent.replace('＋ ', ''), cible: edite });
+  if ((el = c('[data-onglet]'))) return onglet(el.dataset.onglet);
+  if ((el = c('[data-lignee]'))) { M.lignee(edite, el.dataset.lignee); lignee = true; fermer(); return aller('tree'); }
+  if (c('#effacer-lignee')) { M.effacerLignee(); lignee = false; return dessiner(); }
   if (c('#enregistrer')) return enregistrer();
   if (c('#supprimer')) {
     if (confirm(`Supprimer ${nom(personne(edite))} de l’arbre ?`)) { M.supprimer(edite); fermer(); dessiner(); }
@@ -401,6 +466,50 @@ new ResizeObserver(([e]) => {
   _recadrage = setTimeout(() => M?.cadrer(), 250);
 }).observe($('moteur'));
 
+// ── Communes ─────────────────────────────────────────────────────────────
+// En tapant un lieu : d'abord ceux déjà dans l'arbre, puis les communes de
+// France (service public geo.api.gouv.fr, qui ne reçoit que le texte tapé).
+const plier = s => sansAccents(s).replace(/[^a-z0-9]+/g, ' ').trim();
+let _attente = 0, _champ = null;
+
+function proposer(champ, liste) {
+  fermerLieux();
+  if (!liste.length || champ !== _champ) return;
+  const boite = document.createElement('div');
+  boite.id = 'lieux';
+  for (const l of liste) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = l;
+    b.addEventListener('pointerdown', e => e.preventDefault());   // garder le champ actif
+    b.addEventListener('click', () => { champ.value = l; fermerLieux(); });
+    boite.append(b);
+  }
+  champ.parentElement.append(boite);
+}
+const fermerLieux = () => document.getElementById('lieux')?.remove();
+
+async function chercherLieux(champ) {
+  const texte = champ.value.trim();
+  const q = plier(texte);
+  if (q.length < 2) return fermerLieux();
+  const connus = lieux().map(x => x.lieu).filter(l => plier(l).includes(q)).slice(0, 4);
+  proposer(champ, connus);
+  const r = await fetch(`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(texte.split(',')[0])}&fields=nom,departement&boost=population&limit=8`)
+    .then(x => x.ok ? x.json() : []).catch(() => []);
+  if (champ.value.trim() !== texte) return;        // on a continué à taper
+  const communes = r.map(c => [c.nom, c.departement?.nom, 'France'].filter(Boolean).join(', '));
+  const vus = new Set(connus.map(plier));
+  proposer(champ, [...connus, ...communes.filter(c => !vus.has(plier(c)))].slice(0, 8));
+}
+document.addEventListener('input', e => {
+  if (!e.target.matches('[data-lieu]')) return;
+  _champ = e.target;
+  clearTimeout(_attente);
+  _attente = setTimeout(() => chercherLieux(e.target), 250);
+});
+document.addEventListener('focusout', e => { if (e.target.matches('[data-lieu]')) { _champ = null; fermerLieux(); } });
+
 // ── La porte des visiteurs ───────────────────────────────────────────────
 $('porte').querySelector('form').addEventListener('submit', async e => {
   e.preventDefault();
@@ -417,6 +526,7 @@ $('porte').querySelector('form').addEventListener('submit', async e => {
 // ── Appelé par le moteur ─────────────────────────────────────────────────
 let _redessin = 0;
 window.ouvrirFiche = ouvrirFiche;
+window.showIndiDetail = ouvrirFiche;      // les noms de la chronologie
 window.moteurPret = moteur => {
   M = moteur;
   if (M.affichage.r?.theme) window.appliquerTheme(M.affichage.r.theme);

@@ -9,7 +9,9 @@ import { changerNiveau, citations, niveau } from './fiabilite.js';
 import { changerReglage, choisirTheme, toutVoir } from './reglages.js';
 import { checkTree } from './check.js';
 import { beginUndo, commitUndo } from './history.js';
-import { _applyRelation, confirmDeleteRecord, getNextIndiId } from './panels.js';
+import { _applyRelation, _findOrCreateFamAsChild, confirmDeleteRecord, getNextIndiId } from './panels.js';
+import { lifeTimelineHtml } from './life.js';
+import { highlightMode, resetHighlight } from './relations.js';
 import { setPlace } from './places.js';
 import { _fullRebuildGraph, _loadDatasetFile, serializeGEDCOM, showDataUI } from './gedcom-io.js';
 import { svgZoomBy, zoomToFit, zoomToNode } from './render-2d.js';
@@ -31,6 +33,14 @@ function enregistrer(id, champs, lien) {
   }
   if ('sex' in champs) p.sex = champs.sex;
   if ('note' in champs) p.note = champs.note;
+  if ('occu' in champs) p.occu = champs.occu;
+  for (const [famId, m] of Object.entries(champs.mariages || {})) {
+    const fam = state.families.get(famId);
+    if (!fam) continue;
+    const mariage = (fam.marriages[0] ||= { date: '', plac: '', types: [] });
+    if ('date' in m) mariage.date = m.date;
+    if ('plac' in m) setPlace(mariage, m.plac);
+  }
   if ('bdate' in champs) p.birth.date = champs.bdate;
   if ('bplac' in champs) setPlace(p.birth, champs.bplac);
   if ('ddate' in champs) p.death.date = champs.ddate;
@@ -55,6 +65,14 @@ function rattacher(id, { type, cible }) {
       const place = fam && (sexe === 'F' ? ['wife', 'husb'] : ['husb', 'wife']).find(c => !fam[c]);
       if (place) { fam[place] = id; state.individuals.get(id).fams.push(f); return; }
     }
+  }
+  // un frère ou une sœur est un enfant de plus dans la famille des parents
+  if (type === 'sibling') {
+    const fam = _findOrCreateFamAsChild(cible);
+    if (!fam.chil.includes(id)) fam.chil.push(id);
+    const p = state.individuals.get(id);
+    if (!p.famc.includes(fam.id)) p.famc.push(fam.id);
+    return;
   }
   _applyRelation(id, { type, targetId: cible });
 }
@@ -82,6 +100,16 @@ export function demarrerMoteur() {
   window.moteur = {
     state, affichage, centre, generations, ensembleVisible, citations, niveau, checkTree,
     enregistrer, supprimer, cadrer,
+    vie: lifeTimelineHtml,
+    lignee(id, mode) {
+      resetHighlight();
+      state.selectedIndiId = id;
+      highlightMode(mode);
+      state.selectedIndiId = null;
+      clearTimeout(_cadrage);
+      _cadrage = setTimeout(zoomToFit, 400);          // pour voir toute la lignée
+    },
+    effacerLignee: resetHighlight,
     zoom: svgZoomBy,
     toutCadrer: zoomToFit,
     vue(nom) { selectDesignView(nom === 'arbre' ? 'chart' : 'force'); cadrer(); },
