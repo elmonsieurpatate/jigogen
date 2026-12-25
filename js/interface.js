@@ -3,6 +3,7 @@
  * données viennent du moteur, chargé dans le cadre #moteur (voir moteur.js).
  */
 import { effacer, envoyer, estImage, urlDe } from './medias.js';
+import { CHAMPS, NIVEAUX, OPERATEURS, complete, filtrer, plier, sansValeur, trier } from './filtres.js';
 import { listerSauvegardes, sauvegarder, supprimerSauvegarde, titreSauvegarde, urlSauvegarde } from './sauvegardes.js';
 
 const $ = id => document.getElementById(id);
@@ -12,10 +13,9 @@ const sansAccents = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, 
 let M = null;                  // le moteur, une fois l'arbre chargé
 let page = 'home';
 let compte = { email: '', admin: false, visiteur: false };
-// la page Personnes : ce qu'on cherche, filtre et trie (gardé tant que la page reste ouverte)
-const FILTRES = { gen: '', niveau: '', sexe: '', etat: '', manque: '' };
-let recherche = '', filtres = { ...FILTRES }, 
-  tris = [{ par: 'nom', inverse: false }, { par: '', inverse: false }];   // « trier par », puis « puis par »
+// la page Personnes : ce qu'on cherche, trie et filtre (gardé tant que la page reste ouverte)
+const depart = () => ({ tris: [{ champ: 'nom', desc: false }, { champ: 'prenom', desc: false }], conditions: [], unSeul: false });
+let recherche = '', vue = depart();
 let vu = null;                   // la personne affichée dans la fenêtre
 let edite = null, lien = null, initial = {};   // la page d'édition
 let retourVers = 'people';
@@ -34,7 +34,6 @@ const TITRES = {
   admin: ['Administration', 'Gérez les accès et la qualité des données'],
   settings: ['Paramètres', 'Personnalisez votre espace de recherche'],
 };
-const NIVEAUX = ['Non fiable', 'Douteuse', 'Probable', 'Prouvée'];
 const COULEURS = ['#ffded2', '#e7e2ff', '#dff1ed', '#ffefcf', '#e1eaff', '#f8dfeb'];
 
 // ── Données ──────────────────────────────────────────────────────────────
@@ -81,50 +80,64 @@ function age(p) {
   return a >= 0 && a < 125 ? a : null;
 }
 
-// critère : nom affiché, valeur triée, et ce que veulent dire les deux ordres
-const AZ = ['A → Z', 'Z → A'], DATES = ['Plus anciens', 'Plus récents'];
-const TRIS = {
-  nom: ['Nom', p => `${p.surn || 'ÿ'} ${p.givn || ''}`, AZ],
-  prenom: ['Prénom', p => p.givn || null, AZ],
-  naissance: ['Naissance', p => quand(p.birth?.date), DATES],
-  deces: ['Décès', p => quand(p.death?.date), DATES],
-  age: ['Âge', age, ['Plus jeunes', 'Plus âgés']],
-  surete: ['Sûreté', p => M.niveau(p) ?? -1, ['Moins sûrs', 'Plus sûrs']],
-  generation: ['Génération', (p, g) => g.get(p.id) ?? null, ['Descendants', 'Ancêtres']],
-  lieu: ['Lieu de naissance', p => p.birth?.plac || null, AZ],
-};
-
-/** Compare deux valeurs d'un critère ; une valeur absente passe à la fin. */
-function comparer(x, y, inverse) {
-  if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
-  const c = typeof x === 'number' ? x - y : x.localeCompare(y, 'fr');
-  return inverse ? -c : c;
+/** Ce que le tri et les filtres savent d'une personne (voir filtres.js). */
+function ligneDe(p, g) {
+  return {
+    p, nom: p.surn || null, prenom: p.givn || null,
+    naissance: quand(p.birth?.date), deces: quand(p.death?.date), age: age(p),
+    surete: M.niveau(p) ?? -1, generation: g.get(p.id) ?? null, sexe: p.sex || 'U', vie: decede(p) ? '0' : '1',
+    lieuNaissance: p.birth?.plac || null, lieuDeces: p.death?.plac || null, metier: p.occu || null, notes: p.note || null,
+    enfants: unions(p).reduce((n, u) => n + u.fam.chil.length, 0), parents: parents(p).length,
+    sources: M.citations(p).length, photos: p.media?.length || 0,
+  };
 }
 
-/** Les personnes retenues, dans l'ordre demandé ; les valeurs absentes à la fin. */
+/** Les personnes retenues, dans l'ordre demandé. */
 function chercherGens(g) {
-  const mots = sansAccents(recherche).split(/\s+/).filter(Boolean);
-  const { gen, niveau, sexe, etat, manque } = filtres;
-  const liste = gens().filter(p => {
-    const texte = sansAccents([nom(p), p.givn, p.surn, p.birth?.date, p.birth?.plac, p.death?.date, p.death?.plac, p.occu, p.note].join(' '));
-    return mots.every(m => texte.includes(m))
-      && (gen === '' || g.get(p.id) === Number(gen))
-      && (niveau === '' || (M.niveau(p) ?? -1) === Number(niveau))
-      && (sexe === '' || (p.sex || 'U') === sexe)
-      && (etat === '' || decede(p) === (etat === 'decede'))
-      && (manque === '' || {
-        naissance: !p.birth?.date, lieu: !p.birth?.plac, source: !M.citations(p).length,
-        parents: !parents(p).length, photo: !p.media?.length, avecphoto: Boolean(p.media?.length),
-      }[manque]);
-  });
-  const actifs = tris.filter(t => t.par);
-  return liste.map(p => [p, actifs.map(t => TRIS[t.par][1](p, g))]).sort(([a, x], [b, y]) => {
-    for (let i = 0; i < actifs.length; i++) {
-      const c = comparer(x[i], y[i], actifs[i].inverse);
-      if (c) return c;
-    }
-    return nom(a).localeCompare(nom(b), 'fr');
-  }).map(([p]) => p);
+  const mots = plier(recherche).split(/\s+/).filter(Boolean);
+  const lignes = gens().filter(p => {
+    const texte = plier([nom(p), p.givn, p.surn, p.birth?.date, p.birth?.plac, p.death?.date, p.death?.plac, p.occu, p.note].join(' '));
+    return mots.every(m => texte.includes(m));
+  }).map(p => ligneDe(p, g));
+  return trier(filtrer(lignes, vue.conditions, vue.unSeul), vue.tris).map(l => l.p);
+}
+
+const liste = (attrs, options, choisi) => `<select class="range" ${attrs}>${options.map(([v, n]) =>
+  `<option value="${esc(v)}"${String(v) === String(choisi) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
+const champs = Object.entries(CHAMPS).map(([v, c]) => [v, c.nom]);
+
+/** La saisie de la valeur d'une condition, selon le champ et l'opérateur. */
+function saisie(c, i) {
+  if (sansValeur(c.op)) return '';
+  const { type, options } = CHAMPS[c.champ];
+  if (type === 'liste') return liste(`data-cond="${i}" data-quoi="v" aria-label="Valeur"`, [['', 'Choisir…'], ...options], c.v);
+  const champ = (cle, texte) => `<input class="range" data-cond="${i}" data-quoi="${cle}" value="${esc(c[cle] ?? '')}" placeholder="${texte}" aria-label="${texte}"${
+    type === 'texte' ? ` list="valeurs-${c.champ}" autocomplete="off"` : ' type="number" inputmode="numeric"'}>`;
+  const exemple = type === 'annee' ? 'ex. 1900' : 'Valeur';
+  return c.op === 'entre' ? `<div class="deux">${champ('v', exemple)}${champ('v2', 'et…')}</div>` : champ('v', exemple);
+}
+
+/** Les valeurs déjà présentes dans l'arbre, proposées pendant la saisie. */
+function suggestions() {
+  const g = M.generations(), lignes = gens().map(p => ligneDe(p, g));
+  return [...new Set(vue.conditions.map(c => c.champ))].filter(c => CHAMPS[c].type === 'texte').map(c =>
+    `<datalist id="valeurs-${c}">${[...new Set(lignes.map(l => l[c]).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'fr'))
+      .map(v => `<option value="${esc(v)}">`).join('')}</datalist>`).join('');
+}
+
+function panneau() {
+  const tris = vue.tris.map((t, i) => `<div class="rang-tri">${
+    liste(`data-tri="${i}" data-quoi="champ" aria-label="Critère de tri"`, champs, t.champ)}${
+    liste(`data-tri="${i}" data-quoi="desc" aria-label="Sens du tri"`, [['0', '↑ Crois.'], ['1', '↓ Décr.']], t.desc ? '1' : '0')}
+    <button type="button" class="retirer" data-moins-tri="${i}" aria-label="Retirer ce tri">×</button></div>`).join('');
+  const conditions = vue.conditions.map((c, i) => `<div class="condition"><div class="rang-cond">${
+    liste(`data-cond="${i}" data-quoi="champ" aria-label="Champ"`, champs, c.champ)}${
+    liste(`data-cond="${i}" data-quoi="op" aria-label="Opérateur"`, Object.entries(OPERATEURS[CHAMPS[c.champ].type]), c.op)}
+    <button type="button" class="retirer" data-moins-cond="${i}" aria-label="Retirer ce filtre">×</button></div>${saisie(c, i)}</div>`).join('');
+  return `<h3>Trier (dans cet ordre)</h3>${tris}<button type="button" class="ajouter-regle" id="plusTri">＋ Ajouter un tri</button>
+    <h3>Filtrer</h3>${vue.conditions.length > 1 ? liste('id="unSeul" aria-label="Combinaison des filtres"', [['0', 'Répondre à tous les filtres'], ['1', 'Répondre à au moins un']], vue.unSeul ? '1' : '0') : ''}
+    ${conditions}<button type="button" class="ajouter-regle" id="plusCond">＋ Ajouter un filtre</button>
+    <button type="button" class="lien" id="gensEffacer">Tout réinitialiser</button>${suggestions()}`;
 }
 
 /** Une personne dans la liste : ce qu'on sait d'elle d'un coup d'œil. */
@@ -144,11 +157,16 @@ function fiche(p, i, g) {
 /** Ne redessine que les résultats : le clavier reste en place pendant qu'on tape. */
 function montrerGens() {
   const g = M.generations();
-  const liste = chercherGens(g);
-  const actifs = Object.values(filtres).filter(Boolean).length;
-  $('gensCompte').textContent = `${liste.length} sur ${gens().length} fiches`;
-  $('gensFiltres').textContent = actifs ? `Filtres (${actifs})` : 'Filtres';
-  $('gensListe').innerHTML = liste.map((p, i) => fiche(p, i, g)).join('') || vide('Personne ne correspond.');
+  const trouves = chercherGens(g);
+  const actifs = vue.conditions.filter(complete).length;
+  $('gensCompte').textContent = `${trouves.length} sur ${gens().length} fiches`;
+  $('gensResume').textContent = `Tri et filtres${actifs ? ` · ${actifs} filtre${actifs > 1 ? 's' : ''}` : ''}`;
+  $('gensListe').innerHTML = trouves.map((p, i) => fiche(p, i, g)).join('') || vide('Personne ne correspond.');
+}
+let panneauOuvert = false;
+function refairePanneau() {
+  $('gensPanneau').innerHTML = panneau();
+  montrerGens();
 }
 
 function lieux() {
@@ -213,23 +231,10 @@ const pages = {
   },
 
   people() {
-    const g = M.generations();
-    const choix = (cle, titre, options) => `<label>${titre}<select class="range" data-filtre="${cle}">${[['', 'Tous'], ...options].map(([v, n]) =>
-      `<option value="${v}"${String(v) === filtres[cle] ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`;
     return `<div class="page-head"><div><h1>Personnes</h1><p id="gensCompte"></p></div><button class="btn" data-ajout>＋ Ajouter</button></div>
     <div class="card"><div class="gens-outils">
       <input class="range" id="personFilter" type="search" placeholder="Nom, lieu, métier, année…" value="${esc(recherche)}">
-      ${tris.map((t, i) => `<div class="gens-tri"><label>${i ? 'Puis par' : 'Trier par'}<select class="range" data-tri="${i}">${
-        [...(i ? [['', ['—']]] : []), ...Object.entries(TRIS)].map(([v, [n]]) => `<option value="${v}"${v === t.par ? ' selected' : ''}>${n}</option>`).join('')}</select></label>${
-        t.par ? `<label>Ordre<select class="range" data-ordre="${i}">${TRIS[t.par][2].map((n, k) =>
-          `<option value="${k}"${Boolean(k) === t.inverse ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>`).join('')}
-      <details${Object.values(filtres).some(Boolean) ? ' open' : ''}><summary id="gensFiltres">Filtres</summary><div class="gens-filtres">
-        ${choix('niveau', 'Sûreté', [[-1, 'À documenter'], ...NIVEAUX.map((n, k) => [k, n])])}
-        ${choix('gen', 'Génération', [...new Set(g.values())].sort((a, b) => b - a).map(n => [n, `${n > 0 ? '+' : ''}${n}`]))}
-        ${choix('sexe', 'Genre', [['F', 'Femme'], ['M', 'Homme'], ['U', 'Non précisé']])}
-        ${choix('etat', 'En vie', [['vivant', 'En vie'], ['decede', 'Décédé']])}
-        ${choix('manque', 'À compléter', [['naissance', 'Sans date de naissance'], ['lieu', 'Sans lieu de naissance'], ['parents', 'Sans parents'], ['source', 'Sans source'], ['photo', 'Sans photo'], ['avecphoto', 'Avec photo']])}
-        <button type="button" class="lien" id="gensEffacer">Tout effacer</button></div></details></div>
+      <details id="gensDetails"${panneauOuvert ? ' open' : ''}><summary id="gensResume">Tri et filtres</summary><div id="gensPanneau">${panneau()}</div></details></div>
     <div id="gensListe"></div></div>`;
   },
 
@@ -662,7 +667,12 @@ document.addEventListener('click', e => {
   if ((el = c('[data-zoom]'))) return M.zoom(Number(el.dataset.zoom));
   if (c('#cadrer')) return M.toutCadrer();
   if ((el = c('[data-tout]'))) { M.toutVoir(el.dataset.tout === '1'); return dessiner(); }
-  if (c('#gensEffacer')) { filtres = { ...FILTRES }; recherche = ''; return dessiner(); }
+  if (c('#gensEffacer')) { vue = depart(); recherche = ''; return dessiner(); }
+  if (c('#plusTri')) { vue.tris.push({ champ: 'naissance', desc: false }); return refairePanneau(); }
+  if (c('#plusCond')) { vue.conditions.push({ champ: 'nom', op: 'contient', v: '', v2: '' }); return refairePanneau(); }
+  if ((el = c('[data-moins-tri]'))) { vue.tris.splice(Number(el.dataset.moinsTri), 1); return refairePanneau(); }
+  if ((el = c('[data-moins-cond]'))) { vue.conditions.splice(Number(el.dataset.moinsCond), 1); return refairePanneau(); }
+  if (c('#gensResume')) { panneauOuvert = !$('gensDetails').open; return; }
   if (c('#valider')) { aller('tree'); return toast('Réglages appliqués'); }
   if (c('#exporter')) return exporter();
   if (c('#fusionner') && ajout && confirm('Ajouter ces personnes à votre arbre ?')) {
@@ -689,9 +699,20 @@ document.addEventListener('click', e => {
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'ajout-media') return ajouterFichiers([...el.files]);
-  if (el.dataset.filtre) { filtres[el.dataset.filtre] = el.value; return montrerGens(); }
-  if (el.dataset.tri) { tris[el.dataset.tri] = { par: el.value, inverse: false }; return dessiner(); }
-  if (el.dataset.ordre) { tris[el.dataset.ordre].inverse = el.value === '1'; return montrerGens(); }
+  if (el.dataset.tri) {
+    vue.tris[el.dataset.tri][el.dataset.quoi] = el.dataset.quoi === 'desc' ? el.value === '1' : el.value;
+    return montrerGens();
+  }
+  if (el.dataset.cond) {
+    const c = vue.conditions[el.dataset.cond], quoi = el.dataset.quoi;
+    if (quoi === 'champ') {
+      Object.assign(c, { champ: el.value, op: Object.keys(OPERATEURS[CHAMPS[el.value].type])[0], v: '', v2: '' });
+      return refairePanneau();
+    }
+    c[quoi] = el.value;
+    return quoi === 'op' ? refairePanneau() : montrerGens();
+  }
+  if (el.id === 'unSeul') { vue.unSeul = el.value === '1'; return montrerGens(); }
   if (el.id === 'file' && el.files[0]) {
     const texte = await el.files[0].text();
     const r = M.lire(texte);
@@ -731,8 +752,10 @@ function chercher(q) {
   if (page !== 'people') aller('people'); else dessiner();
 }
 document.addEventListener('input', e => {
-  if (e.target.id !== 'personFilter') return;
-  recherche = e.target.value;
+  const el = e.target;
+  if (el.id === 'personFilter') recherche = el.value;
+  else if (el.dataset.cond && el.tagName === 'INPUT') vue.conditions[el.dataset.cond][el.dataset.quoi] = el.value;
+  else return;
   montrerGens();
 });
 $('globalSearch').addEventListener('keydown', e => {
@@ -761,7 +784,7 @@ new ResizeObserver(([e]) => {
 // ── Communes ─────────────────────────────────────────────────────────────
 // En tapant un lieu : d'abord ceux déjà dans l'arbre, puis les communes de
 // France (service public geo.api.gouv.fr, qui ne reçoit que le texte tapé).
-const plier = s => sansAccents(s).replace(/[^a-z0-9]+/g, ' ').trim();
+const plierLieu = s => sansAccents(s).replace(/[^a-z0-9]+/g, ' ').trim();
 let _attente = 0, _champ = null;
 
 function proposer(champ, liste) {
@@ -783,16 +806,16 @@ const fermerLieux = () => document.getElementById('lieux')?.remove();
 
 async function chercherLieux(champ) {
   const texte = champ.value.trim();
-  const q = plier(texte);
+  const q = plierLieu(texte);
   if (q.length < 2) return fermerLieux();
-  const connus = lieux().map(x => x.lieu).filter(l => plier(l).includes(q)).slice(0, 4);
+  const connus = lieux().map(x => x.lieu).filter(l => plierLieu(l).includes(q)).slice(0, 4);
   proposer(champ, connus);
   const r = await fetch(`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(texte.split(',')[0])}&fields=nom,departement&boost=population&limit=8`)
     .then(x => x.ok ? x.json() : []).catch(() => []);
   if (champ.value.trim() !== texte) return;        // on a continué à taper
   const communes = r.map(c => [c.nom, c.departement?.nom, 'France'].filter(Boolean).join(', '));
-  const vus = new Set(connus.map(plier));
-  proposer(champ, [...connus, ...communes.filter(c => !vus.has(plier(c)))].slice(0, 8));
+  const vus = new Set(connus.map(plierLieu));
+  proposer(champ, [...connus, ...communes.filter(c => !vus.has(plierLieu(c)))].slice(0, 8));
 }
 document.addEventListener('input', e => {
   if (!e.target.matches('[data-lieu]')) return;

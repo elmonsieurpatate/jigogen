@@ -143,10 +143,15 @@ body.visiteur :is(.nav button[data-page=gedcom],.nav button[data-page=admin],
 
 /* ══ Personnes : recherche, tri, filtres ════════════════════════════════ */
 .gens-outils{display:grid;gap:10px;padding:14px;border-bottom:1px solid var(--line)}
-.gens-outils .range{width:100%;min-width:0}.gens-outils label{display:grid;gap:4px;font-size:11px;color:var(--muted)}
-.gens-tri{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px}
+.gens-outils .range{width:100%;min-width:0}
 .gens-outils summary{cursor:pointer;font-weight:700;color:var(--accent);padding:6px 0}
-.gens-filtres{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding-top:8px}
+#gensPanneau{display:grid;gap:8px}#gensPanneau h3{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);margin:10px 0 0}
+.rang-tri{display:grid;grid-template-columns:minmax(0,1fr) 108px 36px;gap:6px;align-items:center}
+#gensPanneau .range{padding-left:9px;padding-right:4px}
+.condition{display:grid;gap:6px;padding:8px;border:1px solid var(--line);border-radius:11px;background:var(--panel2)}
+.rang-cond{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) 36px;gap:6px}.deux{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.retirer{border:1px solid var(--line);background:var(--panel);color:var(--muted);border-radius:9px;height:38px;font-size:18px;padding:0}
+.ajouter-regle{border:1px dashed var(--line);background:none;color:var(--ink);border-radius:9px;padding:10px;font-weight:700}
 .gens-ligne{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
 .gens-info{flex:1;min-width:0;display:grid;gap:3px}.gens-info strong{font-size:14px}.gens-info small{color:var(--muted);font-size:12px}
 .gens-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
