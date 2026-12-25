@@ -2,6 +2,7 @@
  * L'interface Jigo Tree (app.html). Elle affiche les pages ; l'arbre et les
  * données viennent du moteur, chargé dans le cadre #moteur (voir moteur.js).
  */
+import { effacer, envoyer, estImage, urlDe } from './medias.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -143,7 +144,7 @@ const pages = {
     const sourcees = tous.filter(p => M.citations(p).length).length;
     return `${entete('Sources & documents', 'Chaque information rattachée à une preuve.')}
     <div class="stats">${stat('Sources totales', src.length, 'citations')}${stat('Personnes sourcées', tous.length ? Math.round(sourcees / tous.length * 100) + '%' : '—', 'au moins une source')}${
-      stat('À compléter', tous.length - sourcees, 'fiches sans source')}${stat('Documents privés', M.state.media.size, 'sur cet appareil')}</div>
+      stat('À compléter', tous.length - sourcees, 'fiches sans source')}${stat('Photos et documents', M.state.media.size, 'sur les fiches')}</div>
     <div class="card"><div class="card-head"><div><h2>Sources</h2><small>Touchez une ligne pour ouvrir la fiche et en ajouter</small></div></div><div class="table-wrap"><table class="table"><thead><tr><th>Document</th><th>Personne liée</th><th>Fiabilité</th></tr></thead><tbody>${src.map(s =>
       `<tr data-fiche="${esc(s.p.id)}"><td>${esc(s.titre)}</td><td>${esc(nom(s.p))}</td><td>${s.quay === null ? '—' : NIVEAUX[s.quay]}</td></tr>`).join('')}</tbody></table></div></div>`;
   },
@@ -298,12 +299,54 @@ function apercuDe(p) {
     ${compte.visiteur ? '' : `<h4>Ajouter un proche</h4><div class="proches">${
       [['parent', 'M', '＋ Père'], ['parent', 'F', '＋ Mère'], ['spouse', p.sex === 'M' ? 'F' : 'M', '＋ Conjoint'], ['child', 'U', '＋ Enfant'], ['sibling', 'U', '＋ Frère / sœur']]
       .map(([t, s, n]) => `<button type="button" data-proche="${t}" data-sexe="${s}">${n}</button>`).join('')}</div>`}
+    ${photosDe(p)}
     <div class="faits">${fait('Genre', p.sex === 'M' ? 'Homme' : p.sex === 'F' ? 'Femme' : '')}${fait('Profession', p.occu)}${fait('Fiabilité', NIVEAUX[M.niveau(p)] || 'À documenter')}</div>
     ${groupe('Parents', parents(p))}${groupe('Conjoint', unions(p).map(u => u.conjoint).filter(Boolean))}${groupe('Frères et sœurs', fratrie)}${groupe('Enfants', enfants)}
     <div class="vie">${M.vie(p.id).replace(/\b\d{1,2} [A-Z]{3} \d{4}\b/g, dateFr)}</div>
     ${fait('Notes', p.note)}${fait('Sources', sources.join(' ; '))}
     <h4>Voir dans l’arbre</h4><div class="proches"><button type="button" data-lignee="ancestors">↑ Ancêtres</button><button type="button" data-lignee="descendants">↓ Descendants</button><button type="button" data-lignee="both">↕ Les deux</button></div>`;
 }
+/** Vignettes des photos et documents, et le bouton d'ajout. */
+function photosDe(p) {
+  const liste = (p.media || []).map(i => M.state.media.get(i)).filter(m => m?.file);
+  if (!liste.length && compte.visiteur) return '';
+  return `<h4>Photos et documents</h4><div class="vignettes">${liste.map(m => estImage(m.file)
+    ? `<button type="button" data-media="${esc(m.id)}"><img src="${esc(urlDe(m.file))}" alt="${esc(m.title || '')}" loading="lazy"></button>`
+    : `<a href="${esc(urlDe(m.file))}" target="_blank" rel="noopener">📄<small>${esc(m.title || 'Document')}</small></a>`
+    + (compte.visiteur ? '' : `<button type="button" class="lien" data-retirer="${esc(m.id)}">retirer</button>`)).join('')}${
+    compte.visiteur ? '' : '<label class="ajout-media">＋<small>Ajouter</small><input type="file" id="ajout-media" accept="image/*,application/pdf" multiple hidden></label>'}</div>`;
+}
+
+function montrer(id) {
+  const m = M.state.media.get(id);
+  $('visionneuse').querySelector('img').src = urlDe(m.file);
+  $('visionneuse').querySelector('[data-retirer]').dataset.retirer = id;
+  $('visionneuse').querySelector('[data-retirer]').hidden = compte.visiteur;
+  $('visionneuse').hidden = false;
+}
+
+async function ajouterFichiers(fichiers) {
+  const pour = edite;
+  for (const f of fichiers) {
+    toast('Envoi…');
+    try {
+      M.ajouterMedia(pour, await envoyer(f));
+      toast('Ajouté');
+    } catch (err) {
+      toast(err.message);
+    }
+  }
+  if (edite === pour) $('apercu').innerHTML = apercuDe(personne(pour));
+}
+
+/** Détache de la fiche ouverte, puis efface le fichier devenu inutile. */
+function retirer(obje) {
+  const chemin = M.retirerMedia(edite, obje);
+  if (chemin && !/^https?:/i.test(chemin)) effacer(chemin);
+  $('visionneuse').hidden = true;
+  $('apercu').innerHTML = apercuDe(personne(edite));
+}
+
 const sourcesDe = p => sources().filter(s => s.p.id === p.id).map(s => s.titre);
 
 function onglet(nomOnglet) {
@@ -385,17 +428,28 @@ document.addEventListener('click', e => {
     window.appliquerTheme(v);
     return;
   }
+  if (c('#visionneuse')) {
+    if (c('[data-retirer]')) { if (confirm('Retirer cette photo ?')) retirer(c('[data-retirer]').dataset.retirer); }
+    else $('visionneuse').hidden = true;
+    return;
+  }
   if (c('[data-fermer]') || e.target.id === 'modalback') return fermer();
   if (!M) return;
   if (c('#ajouter, [data-ajout]')) return ouvrirFiche(null);
   if ((el = c('[data-fiche]'))) return ouvrirFiche(el.dataset.fiche);
   if ((el = c('[data-proche]'))) return ouvrirFiche(null, { type: el.dataset.proche, sexe: el.dataset.sexe, titre: el.textContent.replace('＋ ', ''), cible: edite });
   if ((el = c('[data-onglet]'))) return onglet(el.dataset.onglet);
+  if ((el = c('[data-media]'))) return montrer(el.dataset.media);
+  if ((el = c('[data-retirer]'))) { if (confirm('Retirer ce document ?')) retirer(el.dataset.retirer); return; }
   if ((el = c('[data-lignee]'))) { M.lignee(edite, el.dataset.lignee); lignee = true; fermer(); return aller('tree'); }
   if (c('#effacer-lignee')) { M.effacerLignee(); lignee = false; return dessiner(); }
   if (c('#enregistrer')) return enregistrer();
   if (c('#supprimer')) {
-    if (confirm(`Supprimer ${nom(personne(edite))} de l’arbre ?`)) { M.supprimer(edite); fermer(); dessiner(); }
+    if (confirm(`Supprimer ${nom(personne(edite))} de l’arbre ?`)) {
+      // ses photos partent avec la fiche
+      for (const obje of [...(personne(edite).media || [])]) retirer(obje);
+      M.supprimer(edite); fermer(); dessiner();
+    }
     return;
   }
   if ((el = c('[data-vue]'))) {
@@ -414,6 +468,7 @@ document.addEventListener('click', e => {
 
 document.addEventListener('change', async e => {
   const el = e.target;
+  if (el.id === 'ajout-media') return ajouterFichiers([...el.files]);
   if (el.id === 'genFilter') { filtreGen = el.value; return dessiner(); }
   if (el.id === 'file' && el.files[0]) {
     const texte = await el.files[0].text();

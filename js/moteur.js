@@ -13,7 +13,7 @@ import { _applyRelation, _findOrCreateFamAsChild, confirmDeleteRecord, getNextIn
 import { lifeTimelineHtml } from './life.js';
 import { highlightMode, resetHighlight } from './relations.js';
 import { setPlace } from './places.js';
-import { _fullRebuildGraph, _loadDatasetFile, serializeGEDCOM, showDataUI } from './gedcom-io.js';
+import { _fullRebuildGraph, _loadDatasetFile, _setDirty, serializeGEDCOM, showDataUI } from './gedcom-io.js';
 import { svgZoomBy, zoomToFit, zoomToNode } from './render-2d.js';
 import { selectDesignView } from './design-d.js';
 
@@ -77,6 +77,32 @@ function rattacher(id, { type, cible }) {
   _applyRelation(id, { type, targetId: cible });
 }
 
+/** Lie un fichier déjà envoyé au serveur à la fiche (OBJE du GEDCOM). */
+function ajouterMedia(id, { chemin, titre }) {
+  beginUndo('Photo');
+  let n = 1;
+  while (state.media.has(`@O${n}@`)) n++;
+  const obje = `@O${n}@`;
+  state.media.set(obje, { id: obje, file: chemin, form: GEDCOMModule.mediaFormOf(chemin), type: '', title: titre });
+  const p = state.individuals.get(id);
+  (p.media ||= []).push(obje);
+  commitUndo('Photo');
+  _setDirty(true);                                  // l'arbre part au serveur
+}
+
+/** Détache ; rend le chemin du fichier si plus personne ne l'utilise. */
+function retirerMedia(id, obje) {
+  beginUndo('Photo');
+  const p = state.individuals.get(id);
+  p.media = (p.media || []).filter(x => x !== obje);
+  const utilise = [...state.individuals.values(), ...state.families.values()].some(x => x.media?.includes(obje));
+  const chemin = utilise ? null : state.media.get(obje)?.file;
+  if (!utilise) state.media.delete(obje);
+  commitUndo('Photo');
+  _setDirty(true);
+  return chemin;
+}
+
 function supprimer(id) {
   state._pendingDeleteId = id;
   state._pendingDeleteType = 'INDI';
@@ -99,7 +125,7 @@ export function demarrerMoteur() {
   selectDesignView('chart');          // jamais la 3D
   window.moteur = {
     state, affichage, centre, generations, ensembleVisible, citations, niveau, checkTree,
-    enregistrer, supprimer, cadrer,
+    enregistrer, supprimer, cadrer, ajouterMedia, retirerMedia,
     vie: lifeTimelineHtml,
     lignee(id, mode) {
       resetHighlight();

@@ -127,3 +127,14 @@ body.visiteur [data-exporter]{display:none!important}
 #lieux{display:grid;margin-top:4px;border:1px solid var(--line);border-radius:9px;background:var(--panel);box-shadow:var(--shadow);max-height:200px;overflow:auto}
 #lieux button{border:0;border-bottom:1px solid var(--line);background:none;color:var(--ink);text-align:left;padding:10px 11px}
 .life-what{flex:1;min-width:0}.life-when{flex:none}
+
+/* ══ Photos et documents ════════════════════════════════════════════════ */
+.vignettes{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.vignettes>button:not(.lien),.vignettes a,.ajout-media{width:88px;height:88px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0;overflow:hidden;display:grid;place-content:center;justify-items:center;color:var(--ink);text-decoration:none;font-size:24px;cursor:pointer}
+.vignettes img{width:88px;height:88px;object-fit:cover;display:block}
+.vignettes small{font-size:10px;max-width:80px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ajout-media{border-style:dashed;margin:0}
+#visionneuse{position:fixed;inset:0;z-index:70;background:#000e;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+#visionneuse[hidden],#porte[hidden]{display:none}
+#visionneuse img{width:100%;height:100%;object-fit:contain}
+#visionneuse div{display:flex;gap:10px;justify-content:center}

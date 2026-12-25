@@ -68,6 +68,27 @@ function aLeMot(): bool
     return $code !== '' && hash_equals(hash('sha256', $code), (string) ($_SESSION['acces'] ?? ''));
 }
 
+function mediaDir(): string
+{
+    return privateDir() . '/media';
+}
+
+/** L'arbre montré avec le mot d'accès : celui de l'administrateur, sauf s'il
+ *  l'a déclaré privé. Null sans le mot. */
+function arbrePartage(): ?array
+{
+    if (!aLeMot()) {
+        return null;
+    }
+    $q = db()->prepare('SELECT u.settings, t.id, t.gedcom
+                        FROM users u JOIN trees t ON t.user_id = u.id
+                        WHERE u.email = ?');
+    $q->execute([(string) (config()['admin_email'] ?? '')]);
+    $row = $q->fetch();
+    $reglages = $row ? (json_decode((string) $row['settings'], true) ?: []) : [];
+    return $row && ($reglages['visibilite'] ?? 'public') === 'public' ? $row : null;
+}
+
 function db(): PDO
 {
     static $pdo = null;

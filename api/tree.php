@@ -12,19 +12,10 @@ const KEPT_VERSIONS = 30;
 /** Avec le mot d'accès, on voit l'arbre de l'administrateur, sauf s'il est privé. */
 function arbrePublic(): never
 {
-    if (!aLeMot()) {
-        respond(200, ['public' => true, 'gedcom' => null]);
-    }
-    $q = db()->prepare('SELECT u.settings, t.gedcom
-                        FROM users u JOIN trees t ON t.user_id = u.id
-                        WHERE u.email = ?');
-    $q->execute([(string) (config()['admin_email'] ?? '')]);
-    $row = $q->fetch();
-    $reglages = $row ? (json_decode((string) $row['settings'], true) ?: []) : [];
-    if (!$row || ($reglages['visibilite'] ?? 'public') !== 'public') {
-        respond(200, ['public' => true, 'gedcom' => null]);
-    }
-    respond(200, ['public' => true, 'filename' => 'arbre.ged', 'gedcom' => $row['gedcom']]);
+    $row = arbrePartage();
+    respond(200, $row
+        ? ['public' => true, 'filename' => 'arbre.ged', 'gedcom' => $row['gedcom']]
+        : ['public' => true, 'gedcom' => null]);
 }
 
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
