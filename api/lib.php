@@ -95,7 +95,9 @@ function startSession(): void
     session_set_cookie_params([
         'lifetime' => $lifetime,
         // limité au dossier de l'appli : /sous-dossier/api/x.php -> /sous-dossier/
-        'path'     => rtrim(dirname($_SERVER['SCRIPT_NAME'], 2), '/') . '/',
+        // l'adresse demandée, pas le chemin du script : la racine du site est
+        // réécrite vers le sous-dossier de l'appli.
+        'path'     => rtrim(dirname((string) parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH), 2), '/') . '/',
         'secure'   => !empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
         'httponly' => true,
         'samesite' => 'Lax',
@@ -153,9 +155,9 @@ function logOut(): void
     session_destroy();
 }
 
-/** L'utilisateur connecté, ou réponse 401. Un compte supprimé depuis un autre
+/** L'utilisateur connecté, ou null. Un compte supprimé depuis un autre
  *  appareil est déconnecté ici. */
-function requireUser(): array
+function currentUser(): ?array
 {
     startSession();
     if (isset($_SESSION['user_id'])) {
@@ -166,5 +168,11 @@ function requireUser(): array
         }
         logOut();
     }
-    respond(401, ['error' => 'not_logged_in']);
+    return null;
+}
+
+/** L'utilisateur connecté, ou réponse 401. */
+function requireUser(): array
+{
+    return currentUser() ?? respond(401, ['error' => 'not_logged_in']);
 }

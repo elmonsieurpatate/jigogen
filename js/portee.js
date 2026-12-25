@@ -18,6 +18,7 @@ export const DEFAUTS = {
   personneCentrale: null,         // null = le propriétaire du compte
   theme: null,                    // clair | sombre | systeme
   langue: 'fr',                   // fr | en | de
+  visibilite: 'public',           // public | prive (arbre de l'administrateur)
 };
 
 /** r : les réglages ; toutVoir : « Tout afficher » (pour la séance seulement). */

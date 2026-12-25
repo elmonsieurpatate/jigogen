@@ -1,15 +1,41 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/lib.php';
+require __DIR__ . '/masque.php';
 
-// GET  : l'arbre du compte connecté.
+// GET  : l'arbre du compte connecté ; sans compte, l'arbre public, masqué.
 // POST : l'enregistre, si la version envoyée est encore la bonne.
 
 const MAX_GEDCOM = 10 * 1024 * 1024;
 const KEPT_VERSIONS = 30;
 
+/** Le public voit l'arbre de l'administrateur, sauf s'il l'a mis en privé. */
+function arbrePublic(): never
+{
+    $q = db()->prepare('SELECT u.settings, t.gedcom, t.filename
+                        FROM users u JOIN trees t ON t.user_id = u.id
+                        WHERE u.email = ?');
+    $q->execute([(string) (config()['admin_email'] ?? '')]);
+    $row = $q->fetch();
+    $reglages = $row ? (json_decode((string) $row['settings'], true) ?: []) : [];
+    if (!$row || ($reglages['visibilite'] ?? 'public') !== 'public') {
+        respond(200, ['public' => true, 'gedcom' => null]);
+    }
+    unset($reglages['theme'], $reglages['visibilite']);
+    $reglages['personneCentrale'] ??= centreDuFichier($row['gedcom']);
+    respond(200, [
+        'public'   => true,
+        'filename' => 'arbre.ged',
+        'gedcom'   => masquer($row['gedcom']),
+        'reglages' => (object) $reglages,
+    ]);
+}
+
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 $body   = $isPost ? postBody() : [];
+if (!$isPost && currentUser() === null) {
+    arbrePublic();
+}
 $userId = (int) requireUser()['id'];
 session_write_close();   // ne pas bloquer les autres requêtes du même navigateur
 

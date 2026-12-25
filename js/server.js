@@ -34,7 +34,8 @@ export async function loadFromServer() {
     const data = await res.json();
     _user = data.user;
     _version = data.version;
-    await chargerReglages();   // avant le premier dessin de l'arbre
+    server.public = !!data.public;                       // visiteur : lecture seule
+    await chargerReglages(data.public ? data.reglages || {} : null);   // avant le premier dessin
     if (data.gedcom) {
       const name = (data.filename || 'arbre').replace(/\.(ged|json|ya?ml|zip|gdz)$/i, '') + '.ged';
       await _loadDatasetFile(new File([data.gedcom], name), null, { fromServer: true, keepMedia: true });
@@ -53,6 +54,7 @@ export async function loadFromServer() {
 }
 
 export function scheduleSave() {
+  if (server.public) return;
   _changes++;
   _later(1500);
 }

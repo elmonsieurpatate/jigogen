@@ -9,7 +9,7 @@ const sansAccents = s => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, 
 
 let M = null;                  // le moteur, une fois l'arbre chargé
 let page = 'home';
-let compte = { email: '', admin: false };
+let compte = { email: '', admin: false, visiteur: false };
 let recherche = '', filtreGen = '';
 let edite = null, lien = null, initial = {};
 let apercu = null;             // GEDCOM choisi, pas encore importé
@@ -97,13 +97,13 @@ const pages = {
     ].slice(0, 3);
     const n = (p, x, y, c = '') => p ? `<div class="node ${c}" style="left:${x}%;top:${y}%" data-fiche="${esc(p.id)}"><b>${esc(nom(p))}</b><small>${esc([p.birthYear, p.birth?.plac?.split(',')[0]].filter(Boolean).join(' — '))}</small></div>` : '';
     const [pere, mere] = moi ? parents(moi) : [];
-    return `<div class="welcome"><div><h1>Bonjour ${esc(moi?.givn?.split(' ')[0] || '')} 👋</h1><p>Voici l’état de votre recherche familiale.</p></div></div>
-    <div class="stats">${stat('Personnes recensées', tous.length, 'dans l’arbre')}${stat('Générations', nbGenerations(), annees.length ? `de ${Math.min(...annees)} à ${Math.max(...annees)}` : '')}${
-      stat('Sources ajoutées', src.length, 'citations')}${stat('À vérifier', aVerifier.length, 'fiches peu ou pas sourcées')}</div>
+    return `<div class="welcome"><div><h1>${compte.visiteur ? 'Bienvenue' : `Bonjour ${esc(moi?.givn?.split(' ')[0] || '')} 👋`}</h1><p>${compte.visiteur ? 'Les personnes vivantes n’apparaissent que par leurs initiales.' : 'Voici l’état de votre recherche familiale.'}</p></div></div>
+    <div class="stats">${stat('Personnes recensées', tous.length, 'dans l’arbre')}${stat('Générations', nbGenerations(), annees.length ? `de ${Math.min(...annees)} à ${Math.max(...annees)}` : '')}${compte.visiteur ? '' :
+      stat('Sources ajoutées', src.length, 'citations') + stat('À vérifier', aVerifier.length, 'fiches peu ou pas sourcées')}</div>
     <div class="layout2">${carte('Votre famille dans le temps', 'Naissances par période de 20 ans', barres.length ? `<div class="chart-area"><div class="chart-grid">${
       [max, Math.round(max / 2), 0].map(v => `<span><i>${v}</i></span>`).join('')}</div><div class="bars">${barres.map(([a, v]) =>
       `<div class="bar-group"><div class="bar" style="height:${v / max * 100}%"></div><span class="bar-label">${a}</span></div>`).join('')}</div></div>` : vide('Aucune date de naissance.'))}
-    ${carte('À faire ensuite', 'Votre liste de recherche', `<div class="events">${taches.map(([a, b, c, id]) =>
+    ${compte.visiteur ? '' : carte('À faire ensuite', 'Votre liste de recherche', `<div class="events">${taches.map(([a, b, c, id]) =>
       `<div class="event" data-fiche="${esc(id)}"><div class="event-date">${a}</div><div><strong>${esc(b)}</strong><small>${esc(c)}</small></div><span class="tag">À faire</span></div>`).join('') || vide('Rien à signaler.')}</div>`)}</div>
     <div class="bottom-grid">${carte('Ajouts récents', 'Dernières personnes ajoutées', tous.slice(-4).reverse().map(ligne).join('') || vide('Aucune personne.'),
       '<button class="btn secondary" data-go="people">Voir tout</button>')}
@@ -187,6 +187,7 @@ const pages = {
       rang('Surligner', 'Fait ressortir une partie.', choix('surligner', s, [['', 'Rien'], ...NIVEAUX.map((n, i) => [`fiabilite:${i}`, n]), ...[0, 1, 2, 3, 4].map(i => [`generation:${i}`, `Génération ${i}`])])),
     ].join(''))}
     <div style="height:16px"></div>
+    ${compte.admin ? carte('Confidentialité', '', rang('Arbre visible sans compte', 'Les vivants n’y sont que des initiales.', choix('visibilite', r.visibilite, [['public', 'Public'], ['prive', 'Privé']]))) + '<div style="height:16px"></div>' : ''}
     ${carte('Compte', '', rang('Mon compte', 'Déconnexion et suppression du compte.', '<a class="btn secondary" href="compte.html" style="text-decoration:none">Ouvrir</a>'))}`;
   },
 };
@@ -204,7 +205,7 @@ function dessiner() {
   if (!arbre) $('view').innerHTML = pages[page]();
 
   const tous = gens();
-  const moi = tous.length ? personne(M.centre()) : null;
+  const moi = tous.length && !compte.visiteur ? personne(M.centre()) : null;
   $('arbreNom').textContent = moi?.surn ? `Famille ${moi.surn}` : 'Mon arbre';
   $('arbreInfo').textContent = tous.length ? `${tous.length} personnes · ${nbGenerations()} générations` : 'Arbre vide';
   const vus = M.ensembleVisible();
@@ -259,6 +260,8 @@ function ouvrirFiche(id, nouveauLien = null) {
   $('fNote').value = p?.note || '';
   initial = lire();
   $('supprimer').hidden = !p;
+  // visiteur : on consulte, sans rien pouvoir changer
+  document.querySelectorAll('#modalback input, #modalback select').forEach(c => { c.disabled = compte.visiteur; if (compte.visiteur) c.placeholder = '—'; });
   const liens = p ? sources().filter(s => s.p.id === id).map(s => s.titre) : [];
   $('proches').innerHTML = p ? `${liens.length ? `<small>Sources : ${esc(liens.join(' ; '))}</small>` : ''}<small>Ajouter un proche</small>${
     [['parent', 'M', 'Père'], ['parent', 'F', 'Mère'], ['spouse', p.sex === 'M' ? 'F' : 'M', 'Conjoint'], ['child', 'U', 'Enfant']].map(([t, s, n]) =>
@@ -398,14 +401,16 @@ window.surAlerte = (texte, actions) => {
 };
 window.addEventListener('beforeunload', () => $('moteur').contentWindow.document.dispatchEvent(new Event('visibilitychange')));
 
-fetch('api/me.php').then(r => {
-  if (r.status === 401) location.replace('compte.html');
-  return r.json();
-}).then(j => {
-  compte = j;
-  $('moi').textContent = j.email;
-  $('avatar').textContent = j.email[0].toUpperCase();
-  $('role').textContent = j.admin ? 'Administrateur' : 'Membre';
-  if (page === 'admin') dessiner();
+fetch('api/me.php').then(async r => {
+  if (r.status === 401) {                       // visiteur : lecture seule
+    compte.visiteur = true;
+    document.body.classList.add('visiteur');
+  } else {
+    compte = { ...compte, ...await r.json() };
+    $('moi').textContent = compte.email;
+    $('avatar').textContent = compte.email[0].toUpperCase();
+    $('role').textContent = compte.admin ? 'Administrateur' : 'Membre';
+  }
+  dessiner();
 });
 dessiner();

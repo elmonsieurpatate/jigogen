@@ -13,11 +13,12 @@ import { DEFAUTS, affichage, centre } from './portee.js';
 
 let _timer = null;
 
-export async function chargerReglages() {
-  let recu = {};
+export async function chargerReglages(publics = null) {
+  let recu = publics || {};
+  affichage.public = !!publics;   // un visiteur ne peut rien enregistrer
   try {
-    const res = await fetch('api/settings.php');
-    if (res.ok) recu = (await res.json()).reglages || {};
+    const res = publics ? null : await fetch('api/settings.php');
+    if (res?.ok) recu = (await res.json()).reglages || {};
   } catch { /* les valeurs par défaut */ }
   affichage.r = { ...DEFAUTS };
   for (const k of Object.keys(DEFAUTS)) if (recu[k] !== undefined) affichage.r[k] = recu[k];
@@ -28,6 +29,7 @@ export async function chargerReglages() {
 function enregistrer() {
   clearTimeout(_timer);
   _timer = null;
+  if (affichage.public) return;
   fetch('api/settings.php', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'genea' },

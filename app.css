@@ -88,3 +88,9 @@ body.replie #page-arbre.cache{width:100%}
 .search,.search input{width:34px;height:34px}.search svg{left:9px}
 .bar-group:nth-child(even) .bar-label{display:none}
 }
+
+/* ══ Visiteur sans compte : il regarde, il ne modifie rien ══════════════ */
+.connexion{display:none;text-decoration:none;text-align:center}
+body.visiteur .connexion{display:block}
+body.visiteur :is(.nav button[data-page=sources],.nav button[data-page=import],.nav button[data-page=admin],.nav button[data-page=settings],
+.nav-label+.nav+.nav-label,#ajouter,[data-ajout],[data-go=settings],[data-go=import],.profile,#proches,#enregistrer,#supprimer,.field.full:has(#fSource),.field.full:has(#fNote),.field:has(#fLevel)){display:none!important}
