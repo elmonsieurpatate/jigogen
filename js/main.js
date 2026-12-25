@@ -139,7 +139,8 @@ export function _initTouchDragGuard() {
       const touch = evt.touches[0];
       const node = _svgNodeAt(evt.target);
       _cancelLongPress();
-      if (node) {
+      // pas d'appui long dans Jigo Tree : appuyer longtemps ouvre la fiche
+      if (node && !document.documentElement.classList.contains('moteur')) {
         _longPressTimer = setTimeout(() => {
           _longPressTimer = null;
           state._touchDragged = true;   // suppress the tap-to-select that follows

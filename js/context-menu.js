@@ -43,6 +43,9 @@ function _onMenuKey(e) {
 export function openNodeContextMenu(evt, id, type) {
   evt.preventDefault?.();
   evt.stopPropagation?.();
+  // Dans Jigo Tree, ce menu restait ouvert par-dessus l'arbre et le bloquait ;
+  // la fiche offre déjà les mêmes actions.
+  if (document.documentElement.classList.contains('moteur')) return;
   const menu = _el('node-context-menu');
   if (!menu || !id) return;
 
