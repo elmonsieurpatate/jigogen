@@ -80,15 +80,15 @@ function age(p) {
 }
 
 // critère : nom affiché, valeur triée, et ce que veulent dire les deux ordres
-const AZ = ['A → Z', 'Z → A'], DATES = ['Plus anciens d’abord', 'Plus récents d’abord'];
+const AZ = ['A → Z', 'Z → A'], DATES = ['Plus anciens', 'Plus récents'];
 const TRIS = {
   nom: ['Nom', p => `${p.surn || 'ÿ'} ${p.givn || ''}`, AZ],
   prenom: ['Prénom', p => p.givn || null, AZ],
   naissance: ['Naissance', p => quand(p.birth?.date), DATES],
   deces: ['Décès', p => quand(p.death?.date), DATES],
-  age: ['Âge', age, ['Moins âgés d’abord', 'Plus âgés d’abord']],
-  surete: ['Sûreté', p => M.niveau(p) ?? -1, ['Moins sûrs d’abord', 'Plus sûrs d’abord']],
-  generation: ['Génération', (p, g) => g.get(p.id) ?? null, ['Descendants d’abord', 'Ancêtres d’abord']],
+  age: ['Âge', age, ['Plus jeunes', 'Plus âgés']],
+  surete: ['Sûreté', p => M.niveau(p) ?? -1, ['Moins sûrs', 'Plus sûrs']],
+  generation: ['Génération', (p, g) => g.get(p.id) ?? null, ['Descendants', 'Ancêtres']],
   lieu: ['Lieu de naissance', p => p.birth?.plac || null, AZ],
 };
 
