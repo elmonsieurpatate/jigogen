@@ -1,9 +1,10 @@
 /* Thème clair / sombre / système. Script classique chargé dans <head>, pour
    que la page ne s'affiche jamais d'abord dans la mauvaise couleur.
-   Toujours sombre à l'ouverture ; un autre choix vaut jusqu'au rechargement. */
+   Sombre par défaut ; le choix fait sur cet appareil est gardé. */
 (function () {
   var systeme = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
   var choix = 'sombre';
+  try { choix = localStorage.getItem('genea-theme') || 'sombre'; } catch (e) { /* pas de stockage */ }
 
   function appliquer(nouveau) {
     if (nouveau) choix = nouveau;

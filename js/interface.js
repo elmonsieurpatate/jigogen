@@ -174,7 +174,7 @@ const pages = {
     const nb = [0, 1, 2, 3, 4, 5, 6].map(n => [n, n]);
     const s = r.surligner ? `${r.surligner.axe}:${r.surligner.valeur}` : '';
     const theme = localStorage.getItem('genea-theme') || 'sombre';
-    return `${entete('Paramètres', 'Choisissez comment l’application présente vos données. Au rechargement, tout revient à zéro.')}
+    return `${entete('Paramètres', 'Choisissez comment l’application présente vos données. Au rechargement, tout revient à zéro, sauf le thème.')}
     ${carte('Apparence', '', rang('Thème de l’application', 'Clair, sombre ou comme le téléphone.', choix('theme', theme, [['clair', 'Clair'], ['sombre', 'Sombre'], ['systeme', 'Système']])))}
     <div style="height:16px"></div>
     ${carte('Arbre affiché', 'Personne n’est supprimé : le reste est seulement hors champ', [
