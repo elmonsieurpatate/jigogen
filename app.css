@@ -164,3 +164,4 @@ body.visiteur :is(.nav button[data-page=gedcom],.nav button[data-page=admin],
 .sauvegarde{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
 .sauvegarde>div{width:100%}.sauvegarde small{display:block;color:var(--muted)}
 .sauvegarde .lien{padding:6px 0;text-decoration:none}.sauvegarde .rouge{color:var(--red);margin-left:auto}
+.partir{width:100%;padding:12px}

@@ -20,10 +20,12 @@ export async function chargerReglages(publics = null) {
     const res = publics ? null : await fetch('api/settings.php');
     if (res?.ok) recu = (await res.json()).reglages || {};
   } catch { /* les valeurs par défaut */ }
-  // Chaque ouverture repart de zéro : tout l'arbre, réglages d'origine. Seule
-  // la confidentialité est gardée.
+  // Chaque ouverture repart de zéro : tout l'arbre, réglages d'origine. Seuls la
+  // confidentialité et le point de départ choisi sont gardés.
   affichage.r = { ...DEFAUTS };
   if (recu.visibilite) affichage.r.visibilite = recu.visibilite;
+  if (recu.personneCentrale) affichage.r.personneCentrale = recu.personneCentrale;
+  affichage.lignee = false;
   affichage.toutVoir = true;
   if (window.getCurrentLang?.() !== affichage.r.langue) window.setLanguage?.(affichage.r.langue);
 }
@@ -55,6 +57,7 @@ export function changerReglage(cle, valeur) {
   affichage.r[cle] = valeur;
   // toucher à la portée la fait jouer ; colorer ou surligner ne cache personne
   if (!['colorerPar', 'surligner', 'visibilite'].includes(cle)) affichage.toutVoir = false;
+  if (!['colorerPar', 'surligner', 'visibilite', 'personneCentrale'].includes(cle)) affichage.lignee = false;
   state._revealed?.clear?.();
   redessiner(cle !== 'colorerPar');   // un surlignage doit se voir : on recadre
   dessinerPanneau();
@@ -84,8 +87,15 @@ window._surTheme = () => {
   build3DTimeline();
 };
 
+/** Partir de quelqu'un : sa lignée seule, et il devient le point de départ. */
+export function ancrer(id) {
+  affichage.lignee = true;
+  changerReglage('personneCentrale', id);
+}
+
 export function toutVoir(oui) {
   affichage.toutVoir = oui;
+  affichage.lignee = false;
   redessiner(true);
 }
 

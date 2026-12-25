@@ -35,7 +35,7 @@ export async function loadFromServer() {
     _user = data.user;
     _version = data.version;
     server.public = !!data.public;                       // visiteur : lecture seule
-    await chargerReglages(data.public ? {} : null);   // avant le premier dessin
+    await chargerReglages(data.public ? { personneCentrale: data.centre } : null);   // avant le premier dessin
     if (data.gedcom) {
       const name = (data.filename || 'arbre').replace(/\.(ged|json|ya?ml|zip|gdz)$/i, '') + '.ged';
       await _loadDatasetFile(new File([data.gedcom], name), null, { fromServer: true, keepMedia: true });

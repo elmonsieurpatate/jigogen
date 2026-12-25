@@ -6,7 +6,7 @@
 import { state } from './state.js';
 import { affichage, centre, ensembleVisible, generations } from './portee.js';
 import { changerNiveau, citations, niveau } from './fiabilite.js';
-import { changerReglage, choisirTheme, toutVoir } from './reglages.js';
+import { ancrer, changerReglage, choisirTheme, toutVoir } from './reglages.js';
 import { checkTree } from './check.js';
 import { beginUndo, commitUndo } from './history.js';
 import { _applyRelation, _findOrCreateFamAsChild, confirmDeleteRecord, getNextIndiId } from './panels.js';
@@ -176,6 +176,7 @@ export function demarrerMoteur() {
     vue(nom) { selectDesignView(nom === 'arbre' ? 'chart' : 'force'); cadrer(); },
     regler(cle, valeur) { changerReglage(cle, valeur); cadrer(); },
     toutVoir(oui) { toutVoir(oui); cadrer(); },
+    ancrer(id) { resetHighlight(); ancrer(id); cadrer(); },
     theme: choisirTheme,
     texte: serializeGEDCOM,
     lire: texte => GEDCOMModule.parseGEDCOM(texte),

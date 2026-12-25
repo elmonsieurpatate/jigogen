@@ -375,8 +375,12 @@ function dessiner() {
   $('arbreInfo').textContent = tous.length ? `${tous.length} personnes · ${nbGenerations()} générations` : 'Arbre vide';
   const vus = M.ensembleVisible();
   const hors = vus ? tous.filter(p => !vus.has(p.id)).length : 0;
-  $('arbreVue').innerHTML = M.affichage.toutVoir ? `${tous.length} personnes · <button class="lien" data-tout="0">limiter à la famille proche</button>`
-    : hors ? `${tous.length - hors} personnes affichées · <button class="lien" data-tout="1">tout afficher (${tous.length})</button>` : `${tous.length} personnes affichées`;
+  const depuis = moi ? (moi.givn?.split(' ')[0] || nom(moi)) : '';
+  const lien = (tout, texte) => `<button class="lien" data-tout="${tout}">${texte}</button>`;
+  $('arbreVue').innerHTML = !tous.length ? 'Arbre vide'
+    : M.affichage.lignee ? `Depuis ${esc(depuis)} · ${tous.length - hors} personnes · ${lien(1, 'tout afficher')}`
+    : M.affichage.toutVoir ? `${tous.length} personnes · <button class="lien" id="ma-lignee">depuis ${esc(depuis)}</button> · ${lien(0, 'proches')}`
+    : hors ? `${tous.length - hors} personnes affichées · ${lien(1, `tout afficher (${tous.length})`)}` : `${tous.length} personnes affichées`;
   if (lignee) $('arbreVue').innerHTML = 'Lignée mise en avant · <button class="lien" id="effacer-lignee">effacer</button>';
 }
 
@@ -473,6 +477,7 @@ function apercuDe(p) {
     ${groupe('Parents', parents(p))}${groupe('Conjoint', unions(p).map(u => u.conjoint).filter(Boolean))}${groupe('Frères et sœurs', fratrie)}${groupe('Enfants', enfants)}
     <div class="vie">${M.vie(p.id).replace(/\b\d{1,2} [A-Z]{3} \d{4}\b/g, dateFr)}</div>
     ${fait('Notes', p.note)}${fait('Sources', sources.join(' ; '))}
+    <h4>Point de départ de l’arbre</h4><button type="button" class="btn partir" data-ancrer="${esc(p.id)}">⚓ Partir de cette personne</button>
     <h4>Voir dans l’arbre</h4><div class="proches"><button type="button" data-lignee="ancestors">↑ Ancêtres</button><button type="button" data-lignee="descendants">↓ Descendants</button><button type="button" data-lignee="both">↕ Les deux</button></div>`;
 }
 /** Vignettes des photos et documents ; `edition` ajoute les boutons. */
@@ -638,6 +643,8 @@ document.addEventListener('click', e => {
   if ((el = c('[data-media]'))) return montrer(el.dataset.media);
   if ((el = c('[data-retirer]'))) { if (confirm('Retirer ce document ?')) retirer(el.dataset.retirer); return; }
   if ((el = c('[data-lignee]'))) { M.lignee(vu, el.dataset.lignee); lignee = true; fermer(); return aller('tree'); }
+  if ((el = c('[data-ancrer]'))) { M.ancrer(el.dataset.ancrer); lignee = false; fermer(); return aller('tree'); }
+  if (c('#ma-lignee')) { M.ancrer(M.centre()); return dessiner(); }
   if (c('#effacer-lignee')) { M.effacerLignee(); lignee = false; return dessiner(); }
   if (c('#enregistrer')) { const id = enregistrer(); if (id) quitter(id); return; }
   if (c('#supprimer')) {

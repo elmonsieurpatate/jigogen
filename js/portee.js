@@ -22,7 +22,9 @@ export const DEFAUTS = {
 };
 
 /** r : les réglages ; toutVoir : « Tout afficher » (pour la séance seulement). */
-export const affichage = { r: null, toutVoir: false };
+export const affichage = { r: null, toutVoir: false, lignee: false };
+// lignee : on part du point de départ (ses ancêtres, lui, son conjoint, ses
+// descendants), sans les collatéraux et sans limite de générations
 
 const COULEURS_FIABILITE = ['#c0453f', '#b7791f', '#3d6bd6', '#2f855a'];
 const COULEURS_GENERATION = ['#e8c547', '#4fb6a8', '#5a8de0', '#9a6fd0', '#d0679a', '#d98545', '#7fa650'];
@@ -71,19 +73,20 @@ export function ensembleVisible() {
   const suivre = (voisins, max) => {
     const vus = new Set();
     let rang = [c];
-    for (let n = 0; n < max; n++) {
+    for (let n = 0; n < max && rang.length; n++) {
       rang = rang.flatMap(voisins).filter(p => !vus.has(p) && vus.add(p));
     }
     return vus;
   };
-  const descendants = suivre(enfants, r.profondeurDescendante);
-  const directe = new Set([c, ...suivre(parents, r.profondeurAscendante), ...descendants]);
+  const sansLimite = affichage.lignee ? Infinity : null;
+  const descendants = suivre(enfants, sansLimite ?? r.profondeurDescendante);
+  const directe = new Set([c, ...suivre(parents, sansLimite ?? r.profondeurAscendante), ...descendants]);
   const gens = new Set(directe);
 
   // l'autre parent des enfants montrés, et mon conjoint
   for (const id of [c, ...descendants]) conjoints(id).forEach(p => gens.add(p));
 
-  if (r.collateraux !== 'aucun') {
+  if (r.collateraux !== 'aucun' && !affichage.lignee) {
     const fratrie = [];
     for (const id of directe) {
       for (const s of parents(id).flatMap(enfants)) if (!directe.has(s)) fratrie.push(s);

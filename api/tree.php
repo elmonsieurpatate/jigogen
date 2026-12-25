@@ -14,7 +14,8 @@ function arbrePublic(): never
 {
     $row = arbrePartage();
     respond(200, $row
-        ? ['public' => true, 'filename' => 'arbre.ged', 'gedcom' => $row['gedcom']]
+        ? ['public' => true, 'filename' => 'arbre.ged', 'gedcom' => $row['gedcom'],
+           'centre' => json_decode((string) $row['settings'], true)['personneCentrale'] ?? null]
         : ['public' => true, 'gedcom' => null]);
 }
 
