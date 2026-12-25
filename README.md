@@ -140,7 +140,6 @@ Nothing from your file is sent anywhere unless you ask. What does touch the netw
 
 | What | When | What is sent |
 |---|---|---|
-| Umami analytics (`index.html`) | page load | an anonymous page view; nothing from your file |
 | OpenStreetMap tiles | opening the map | the map viewport, nothing from your file |
 | Nominatim geocoding | pressing "Look up places" and confirming | one place name per request, at most one per second |
 | Tesseract.js | importing an image for OCR | nothing; the library is fetched, the image is read locally |
