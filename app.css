@@ -152,3 +152,9 @@ body.visiteur :is(.nav button[data-page=gedcom],.nav button[data-page=admin],
 .gens-tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:3px}
 .gens-ligne .crayon{width:40px;height:40px;align-self:center}
 @media(max-width:760px){.gens-outils .range{font-size:16px}}
+
+/* ══ Rattacher un arbre ═════════════════════════════════════════════════ */
+.upload.petit{height:110px;cursor:pointer}
+.rattacher{display:grid;gap:10px}.rattacher p{margin:0}.rattacher label:not(.upload){display:grid;gap:4px;font-size:11px;color:var(--muted)}
+.rattacher .range{width:100%;font-size:16px}.rattacher summary{cursor:pointer;font-weight:700;color:var(--accent);padding:4px 0}
+.rattacher .note{color:var(--muted);font-size:12px}

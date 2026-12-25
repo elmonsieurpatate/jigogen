@@ -20,6 +20,7 @@ let edite = null, lien = null, initial = {};   // la page d'édition
 let retourVers = 'people';
 let lignee = false;              // des ancêtres ou descendants sont mis en avant
 let apercu = null;             // GEDCOM choisi, pas encore importé
+let ajout = null;              // arbre d'un proche à rattacher : { nom, texte, gens, moi, lui }
 
 const TITRES = {
   home: ['Vue d’ensemble', 'Bienvenue dans votre espace familial'],
@@ -256,6 +257,8 @@ const pages = {
     return `${entete('GEDCOM', 'Le format d’échange de tous les logiciels de généalogie.')}
     ${carte('Exporter mon arbre', `${gens().length} personnes, dans un fichier .ged`, '<button class="btn" id="exporter">Exporter mon GEDCOM</button>')}
     <div style="height:16px"></div>
+    ${carte('Rattacher l’arbre d’un proche', 'Ajoute ses ancêtres au mien, sans rien remplacer', rattachement())}
+    <div style="height:16px"></div>
     <div class="layout2"><div class="card"><div class="card-head"><h2>Importer un fichier</h2><span class="tag">.ged</span></div><div class="card-body">
       <label class="upload" style="cursor:pointer"><div><strong>${apercu ? esc(apercu.nom) : 'Choisissez votre fichier'}</strong><p>${apercu ? `${apercu.personnes} personnes · ${apercu.familles} familles` : 'Touchez pour le sélectionner'}</p></div><input id="file" type="file" hidden></label>
       <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn" id="importer"${apercu ? '' : ' disabled style="opacity:.5"'}>Remplacer mon arbre</button></div></div></div>
@@ -300,6 +303,25 @@ const pages = {
   },
 };
 
+// ── Rattacher l'arbre d'un proche ────────────────────────────────────────
+function rattachement() {
+  const fichier = `<label class="upload petit"><div><strong>${ajout ? esc(ajout.nom) : 'Choisir son fichier .ged'}</strong><p>${ajout ? `${ajout.gens.length} personnes` : 'Celui qu’il ou elle a exporté'}</p></div><input id="fichierAjout" type="file" hidden></label>`;
+  if (!ajout) return fichier;
+  const choix = (cle, titre, liste) => `<label>${titre}<select class="range" data-commun="${cle}"><option value="">Choisir…</option>${
+    [...liste].sort((a, b) => nom(a).localeCompare(nom(b), 'fr')).map(p =>
+      `<option value="${esc(p.id)}"${p.id === ajout[cle] ? ' selected' : ''}>${esc(nom(p))}${p.birthYear ? ` (${p.birthYear})` : ''}</option>`).join('')}</select></label>`;
+  let bilan = '';
+  if (ajout.moi && ajout.lui) {
+    const b = M.rattacher(ajout.texte, ajout.moi, ajout.lui, true);
+    const liste = (titre, noms) => noms.length ? `<details><summary>${noms.length} ${titre}</summary><p>${noms.map(esc).join(', ')}</p></details>` : '';
+    bilan = `${liste('personnes ajoutées', b.ajoutes) || '<p>Personne à ajouter.</p>'}${liste('déjà dans mon arbre', b.communs)}${liste('fiches complétées', b.completes)}${
+      liste('ont déjà d’autres parents chez moi : les miens sont gardés', b.conflits)}
+      <p class="note">Exportez d’abord votre arbre (bouton ci-dessus) : c’est votre sauvegarde. Ses photos ne sont pas copiées.</p>
+      <button type="button" class="btn" id="fusionner">Ajouter à mon arbre</button>`;
+  }
+  return `<div class="rattacher">${fichier}<p>Quelle personne est dans les deux arbres ?</p>${choix('moi', 'Dans mon arbre', gens())}${choix('lui', 'Dans son fichier', ajout.gens)}${bilan}</div>`;
+}
+
 // ── Rendu ────────────────────────────────────────────────────────────────
 function dessiner() {
   $('crumb').innerHTML = `${TITRES[page][0]}<small>${TITRES[page][1]}</small>`;
@@ -334,7 +356,7 @@ let ficheDemandee = demandee.startsWith('fiche=') ? demandee.slice(6) : null;
 function aller(p) {
   page = p;
   noter();
-  if (p !== 'gedcom') apercu = null;
+  if (p !== 'gedcom') apercu = ajout = null;
   $('sidebar').classList.remove('open');
   $('voile').classList.remove('show');
   dessiner();
@@ -603,6 +625,12 @@ document.addEventListener('click', e => {
   if (c('#gensEffacer')) { filtres = { ...FILTRES }; recherche = ''; return dessiner(); }
   if (c('#valider')) { aller('tree'); return toast('Réglages appliqués'); }
   if (c('#exporter')) return exporter();
+  if (c('#fusionner') && ajout && confirm('Ajouter ces personnes à votre arbre ?')) {
+    const b = M.rattacher(ajout.texte, ajout.moi, ajout.lui, false);
+    ajout = null;
+    toast(`${b.ajoutes.length} personnes ajoutées`);
+    return aller('tree');
+  }
   if (c('#importer') && apercu && confirm('Remplacer l’arbre actuel par ce fichier ?')) {
     M.importer(apercu.texte, apercu.nom).then(() => { apercu = null; toast('Arbre importé'); aller('tree'); });
   }
@@ -619,6 +647,23 @@ document.addEventListener('change', async e => {
     const r = M.lire(texte);
     if (!r.individuals.size) { toast('Ce fichier ne contient aucune personne'); return; }
     apercu = { nom: el.files[0].name, texte, personnes: r.individuals.size, familles: r.families.size };
+    return dessiner();
+  }
+  if (el.id === 'fichierAjout' && el.files[0]) {
+    const texte = await el.files[0].text();
+    const autre = M.lireAutre(texte);
+    if (!autre.individuals.size) { toast('Ce fichier ne contient aucune personne'); return; }
+    ajout = { nom: el.files[0].name, texte, gens: [...autre.individuals.values()], moi: '', lui: '' };
+    return dessiner();
+  }
+  if (el.dataset.commun && ajout) {
+    ajout[el.dataset.commun] = el.value;
+    // la même personne de l'autre côté, si le prénom ne désigne qu'elle
+    if (el.dataset.commun === 'moi' && el.value && !ajout.lui) {
+      const prenom = p => sansAccents(p.givn || '').split(/[\s-]+/)[0];
+      const memes = ajout.gens.filter(p => prenom(p) && prenom(p) === prenom(personne(el.value)));
+      if (memes.length === 1) ajout.lui = memes[0].id;
+    }
     return dessiner();
   }
   const cle = el.dataset.reglage;

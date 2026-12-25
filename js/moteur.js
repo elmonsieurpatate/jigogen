@@ -11,6 +11,7 @@ import { checkTree } from './check.js';
 import { beginUndo, commitUndo } from './history.js';
 import { _applyRelation, _findOrCreateFamAsChild, confirmDeleteRecord, getNextIndiId } from './panels.js';
 import { lifeTimelineHtml } from './life.js';
+import { fusionner, renommer } from './rattacher.js';
 import { highlightMode, resetHighlight } from './relations.js';
 import { setPlace } from './places.js';
 import { _fullRebuildGraph, _loadDatasetFile, _setDirty, serializeGEDCOM, showDataUI } from './gedcom-io.js';
@@ -103,6 +104,37 @@ function retirerMedia(id, obje) {
   return chemin;
 }
 
+/** Fusionne l'arbre d'un proche ; `essai` ne change rien, rend juste le bilan. */
+function fusionnerArbre(texte, moi, lui, essai) {
+  const autre = lireAutre(texte);
+  if (essai) {
+    return fusionner({ individuals: structuredClone(state.individuals), families: structuredClone(state.families) }, autre, moi, lui);
+  }
+  beginUndo('Rattachement');
+  const bilan = fusionner(state, autre, moi, lui);
+  state.otherLines = [...(state.otherLines || []), ...sansEntete(autre.otherLines)];
+  commitUndo('Rattachement');
+  showDataUI();
+  _fullRebuildGraph();
+  return bilan;
+}
+
+/** L'autre fichier, avec des identifiants qui ne heurtent pas les miens. */
+function lireAutre(texte) {
+  const miens = [...state.individuals.keys(), ...state.families.keys(), ...state.media.keys(), ...(state.otherLines || [])];
+  let n = 1;
+  while (miens.some(x => x.includes(`@X${n}_`))) n++;
+  return GEDCOMModule.parseGEDCOM(renommer(texte, `X${n}_`));
+}
+// l'en-tête « émetteur » de l'autre fichier ne doit pas doubler le mien
+const sansEntete = lignes => {
+  let garder = true;
+  return (lignes || []).filter(l => {
+    if (l.startsWith('0 ')) garder = !/ (SUBM|SUBN)\b/.test(l);
+    return garder;
+  });
+};
+
 function supprimer(id) {
   state._pendingDeleteId = id;
   state._pendingDeleteType = 'INDI';
@@ -128,6 +160,7 @@ export function demarrerMoteur() {
   window.moteur = {
     state, affichage, centre, generations, ensembleVisible, citations, niveau, checkTree,
     enregistrer, supprimer, cadrer, ajouterMedia, retirerMedia,
+    rattacher: fusionnerArbre, lireAutre,
     vie: lifeTimelineHtml,
     lignee(id, mode) {
       resetHighlight();
