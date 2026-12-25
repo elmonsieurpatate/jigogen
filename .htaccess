@@ -1,0 +1,14 @@
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Ce qui est dans le dépôt mais ne doit pas être servi.
+    RewriteRule (^|/)\. - [F]
+    RewriteRule ^(db|tests)(/|$) - [F]
+    RewriteRule ^(README\.md|INSTALL\.md|package(-lock)?\.json)$ - [F]
+
+    # HTTPS obligatoire : mots de passe et cookie de session.
+    RewriteCond %{HTTPS} !=on
+    RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+</IfModule>
