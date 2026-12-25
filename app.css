@@ -158,3 +158,9 @@ body.visiteur :is(.nav button[data-page=gedcom],.nav button[data-page=admin],
 .rattacher{display:grid;gap:10px}.rattacher p{margin:0}.rattacher label:not(.upload){display:grid;gap:4px;font-size:11px;color:var(--muted)}
 .rattacher .range{width:100%;font-size:16px}.rattacher summary{cursor:pointer;font-weight:700;color:var(--accent);padding:4px 0}
 .rattacher .note{color:var(--muted);font-size:12px}
+
+/* ══ Sauvegardes ════════════════════════════════════════════════════════ */
+#sauver{width:100%;margin-bottom:6px}
+.sauvegarde{display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}
+.sauvegarde>div{width:100%}.sauvegarde small{display:block;color:var(--muted)}
+.sauvegarde .lien{padding:6px 0;text-decoration:none}.sauvegarde .rouge{color:var(--red);margin-left:auto}

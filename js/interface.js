@@ -3,6 +3,7 @@
  * données viennent du moteur, chargé dans le cadre #moteur (voir moteur.js).
  */
 import { effacer, envoyer, estImage, urlDe } from './medias.js';
+import { listerSauvegardes, sauvegarder, supprimerSauvegarde, titreSauvegarde, urlSauvegarde } from './sauvegardes.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -255,6 +256,8 @@ const pages = {
 
   gedcom() {
     return `${entete('GEDCOM', 'Le format d’échange de tous les logiciels de généalogie.')}
+    ${carte('Sauvegardes', 'Des copies de mon arbre, à restaurer au besoin', '<button class="btn" id="sauver">Sauvegarder maintenant</button><div id="sauvegardes"></div>')}
+    <div style="height:16px"></div>
     ${carte('Exporter mon arbre', `${gens().length} personnes, dans un fichier .ged`, '<button class="btn" id="exporter">Exporter mon GEDCOM</button>')}
     <div style="height:16px"></div>
     ${carte('Rattacher l’arbre d’un proche', 'Ajoute sa famille à la mienne, sans rien remplacer', rattachement())}
@@ -303,6 +306,35 @@ const pages = {
   },
 };
 
+// ── Sauvegardes ──────────────────────────────────────────────────────────
+async function montrerSauvegardes() {
+  const liste = await listerSauvegardes();
+  const boite = $('sauvegardes');
+  if (!boite) return;
+  boite.innerHTML = !liste ? vide('Liste indisponible.') : !liste.length ? vide('Aucune sauvegarde pour l’instant.') : liste.map(s =>
+    `<div class="sauvegarde"><div><strong>${esc(titreSauvegarde(s.nom))}</strong><small>${s.personnes} personnes</small></div>
+      <button type="button" class="lien" data-restaurer="${esc(s.nom)}">Restaurer</button>
+      <a class="lien" href="${esc(urlSauvegarde(s.nom))}" download>Télécharger</a>
+      <button type="button" class="lien rouge" data-oublier="${esc(s.nom)}">Supprimer</button></div>`).join('');
+}
+
+/** Avant de remplacer ou fusionner l'arbre ; sans copie, on ne touche à rien. */
+async function sauvegardeAvant(motif) {
+  if (!gens().length || await sauvegarder(motif)) return true;
+  toast('Sauvegarde impossible : rien n’a été modifié');
+  return false;
+}
+
+async function restaurer(nomFichier) {
+  if (!confirm(`Remettre l’arbre du ${titreSauvegarde(nomFichier)} ? L’arbre actuel sera sauvegardé avant.`)) return;
+  const texte = await fetch(urlSauvegarde(nomFichier)).then(r => r.ok ? r.text() : null).catch(() => null);
+  if (!texte) return toast('Sauvegarde illisible');
+  if (!await sauvegardeAvant('avant-restauration')) return;
+  await M.importer(texte, nomFichier);
+  toast('Arbre restauré');
+  aller('tree');
+}
+
 // ── Rattacher l'arbre d'un proche ────────────────────────────────────────
 function rattachement() {
   const fichier = `<label class="upload petit"><div><strong>${ajout ? esc(ajout.nom) : 'Choisir son fichier .ged'}</strong><p>${ajout ? `${ajout.gens.length} personnes` : 'Celui qu’il ou elle a exporté'}</p></div><input id="fichierAjout" type="file" hidden></label>`;
@@ -316,7 +348,7 @@ function rattachement() {
     const liste = (titre, noms) => noms.length ? `<details><summary>${noms.length} ${titre}</summary><p>${noms.map(esc).join(', ')}</p></details>` : '';
     bilan = `${liste('personne(s) ajoutée(s)', b.ajoutes) || '<p>Personne à ajouter.</p>'}${liste('déjà dans mon arbre', b.communs)}${liste('fiche(s) complétée(s)', b.completes)}${
       liste('ont déjà d’autres parents chez moi : les miens sont gardés', b.conflits)}
-      <p class="note">Exportez d’abord votre arbre (bouton ci-dessus) : c’est votre sauvegarde. Ses photos ne sont pas copiées.</p>
+      <p class="note">Une sauvegarde de votre arbre est faite juste avant. Ses photos ne sont pas copiées.</p>
       <button type="button" class="btn" id="fusionner">Ajouter à mon arbre</button>`;
   }
   return `<div class="rattacher">${fichier}<p>Quelle personne est dans les deux arbres ?</p>${choix('moi', 'Dans mon arbre', gens())}${choix('lui', 'Dans son fichier', ajout.gens)}${bilan}</div>`;
@@ -335,6 +367,7 @@ function dessiner() {
   if (!M) { if (!arbre) $('view').innerHTML = vide('Chargement de l’arbre…'); return; }
   if (!arbre && page !== 'fiche') $('view').innerHTML = pages[page]();
   if (page === 'people') montrerGens();
+  if (page === 'gedcom' && !compte.visiteur) montrerSauvegardes();
 
   const tous = gens();
   const moi = tous.length ? personne(M.centre()) : null;
@@ -626,13 +659,23 @@ document.addEventListener('click', e => {
   if (c('#valider')) { aller('tree'); return toast('Réglages appliqués'); }
   if (c('#exporter')) return exporter();
   if (c('#fusionner') && ajout && confirm('Ajouter ces personnes à votre arbre ?')) {
-    const b = M.rattacher(ajout.texte, ajout.moi, ajout.lui, false);
-    ajout = null;
-    toast(`${b.ajoutes.length} personnes ajoutées`);
-    return aller('tree');
+    sauvegardeAvant('avant-rattachement').then(ok => {
+      if (!ok || !ajout) return;
+      const b = M.rattacher(ajout.texte, ajout.moi, ajout.lui, false);
+      ajout = null;
+      toast(`${b.ajoutes.length} personnes ajoutées`);
+      aller('tree');
+    });
+    return;
+  }
+  if (c('#sauver')) return sauvegarder().then(ok => { toast(ok ? 'Sauvegarde faite' : 'Sauvegarde impossible'); montrerSauvegardes(); });
+  if ((el = c('[data-restaurer]'))) return restaurer(el.dataset.restaurer);
+  if ((el = c('[data-oublier]'))) {
+    if (confirm('Supprimer cette sauvegarde ?')) supprimerSauvegarde(el.dataset.oublier).then(montrerSauvegardes);
+    return;
   }
   if (c('#importer') && apercu && confirm('Remplacer l’arbre actuel par ce fichier ?')) {
-    M.importer(apercu.texte, apercu.nom).then(() => { apercu = null; toast('Arbre importé'); aller('tree'); });
+    sauvegardeAvant('avant-import').then(ok => ok && M.importer(apercu.texte, apercu.nom).then(() => { apercu = null; toast('Arbre importé'); aller('tree'); }));
   }
 });
 

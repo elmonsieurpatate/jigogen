@@ -68,6 +68,11 @@ function aLeMot(): bool
     return $code !== '' && hash_equals(hash('sha256', $code), (string) ($_SESSION['acces'] ?? ''));
 }
 
+function backupDir(int $userId): string
+{
+    return privateDir() . '/backups/' . $userId;
+}
+
 function mediaDir(): string
 {
     return privateDir() . '/media';

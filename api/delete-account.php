@@ -17,6 +17,10 @@ $q->execute([$user['id']]);
 foreach ($q->fetchAll() as $m) {
     @unlink(mediaDir() . '/' . $m['stored_name']);
 }
+foreach (glob(backupDir((int) $user['id']) . '/*.ged') ?: [] as $fichier) {
+    @unlink($fichier);
+}
+@rmdir(backupDir((int) $user['id']));
 // L'arbre, ses versions et les lignes media partent en cascade.
 db()->prepare('DELETE FROM users WHERE id = ?')->execute([$user['id']]);
 logOut();
