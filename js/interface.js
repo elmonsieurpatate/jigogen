@@ -325,8 +325,15 @@ function dessiner() {
   if (lignee) $('arbreVue').innerHTML = 'Lignée mise en avant · <button class="lien" id="effacer-lignee">effacer</button>';
 }
 
+// La page ouverte est notée dans l'adresse (#people, #fiche=@I1@…) : après un
+// rechargement, on y revient.
+const noter = () => history.replaceState(null, '', page === 'fiche' && edite ? `#fiche=${edite}` : `#${page}`);
+const demandee = decodeURIComponent(location.hash.slice(1));
+let ficheDemandee = demandee.startsWith('fiche=') ? demandee.slice(6) : null;
+
 function aller(p) {
   page = p;
+  noter();
   if (p !== 'gedcom') apercu = null;
   $('sidebar').classList.remove('open');
   $('voile').classList.remove('show');
@@ -719,6 +726,8 @@ window.ouvrirFiche = ouvrirFiche;
 window.showIndiDetail = ouvrirFiche;      // les noms de la chronologie
 window.moteurPret = moteur => {
   M = moteur;
+  if (ficheDemandee && personne(ficheDemandee)) editerFiche(ficheDemandee);
+  ficheDemandee = null;
   if (M.affichage.r?.theme) window.appliquerTheme(M.affichage.r.theme);
   $('moteur').contentWindow.surModif = () => { clearTimeout(_redessin); _redessin = setTimeout(dessiner, 200); };
   dessiner();
@@ -744,6 +753,7 @@ fetch('api/me.php').then(async r => {
     document.body.classList.add('visiteur');
     const acces = await fetch('api/acces.php').then(x => x.json()).catch(() => ({}));
     $('porte').hidden = !!acces.ok;
+    if (['admin', 'gedcom', 'fiche'].includes(page)) return aller('home');
   } else {
     compte = { ...compte, ...await r.json() };
     $('moi').textContent = compte.email;
@@ -752,4 +762,7 @@ fetch('api/me.php').then(async r => {
   }
   dessiner();
 });
+// la fiche en cours d'édition se rouvre quand l'arbre est chargé
+if (ficheDemandee) page = retourVers = 'people';
+else if (demandee !== 'fiche' && Object.hasOwn(TITRES, demandee)) page = demandee;
 dessiner();
