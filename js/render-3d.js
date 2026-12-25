@@ -1,4 +1,5 @@
 import { state } from './state.js';
+import { affichage } from './portee.js';
 import { saveSetting } from './settings.js';
 import { physicsScale } from './constants.js';
 import { seedScene3D } from './seed-3d.js';
@@ -328,7 +329,7 @@ export function fit3D(ms = 800) {
   }
   // zoomToFit cadre autour de l'origine ; avec une portée réduite, les gens
   // sont tous du même côté de la frise et sortent de l'écran : on vise leur milieu.
-  const ns = state.graph3d.graphData().nodes.filter(n => n.x != null);
+  const ns = affichage.r ? state.graph3d.graphData().nodes.filter(n => n.x != null) : [];
   if (ns.length > 1) {
     const axe = k => { const v = ns.map(n => n[k] || 0); const a = Math.min(...v), b = Math.max(...v); return [(a + b) / 2, (b - a) / 2 + 20]; };
     const [x, dx] = axe('x'), [y, dy] = axe('y'), [z, dz] = axe('z');
