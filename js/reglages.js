@@ -20,12 +20,10 @@ export async function chargerReglages(publics = null) {
     const res = publics ? null : await fetch('api/settings.php');
     if (res?.ok) recu = (await res.json()).reglages || {};
   } catch { /* les valeurs par défaut */ }
-  // Chaque ouverture repart de zéro : tout l'arbre, réglages d'origine. Seuls
-  // sont gardés la confidentialité et, pour un visiteur, le centre fourni par
-  // le serveur (les noms masqués ne permettent plus de le retrouver).
+  // Chaque ouverture repart de zéro : tout l'arbre, réglages d'origine. Seule
+  // la confidentialité est gardée.
   affichage.r = { ...DEFAUTS };
   if (recu.visibilite) affichage.r.visibilite = recu.visibilite;
-  if (publics?.personneCentrale) affichage.r.personneCentrale = publics.personneCentrale;
   affichage.toutVoir = true;
   if (window.getCurrentLang?.() !== affichage.r.langue) window.setLanguage?.(affichage.r.langue);
 }

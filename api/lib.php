@@ -60,6 +60,14 @@ function accessCode(): string
         : (string) (config()['access_code'] ?? ''));
 }
 
+/** Ce visiteur a-t-il donné le mot d'accès ? Changer le mot referme la porte. */
+function aLeMot(): bool
+{
+    startSession();
+    $code = accessCode();
+    return $code !== '' && hash_equals(hash('sha256', $code), (string) ($_SESSION['acces'] ?? ''));
+}
+
 function db(): PDO
 {
     static $pdo = null;

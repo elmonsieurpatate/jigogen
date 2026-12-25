@@ -97,7 +97,7 @@ const pages = {
     ].slice(0, 3);
     const n = (p, x, y, c = '') => p ? `<div class="node ${c}" style="left:${x}%;top:${y}%" data-fiche="${esc(p.id)}"><b>${esc(nom(p))}</b><small>${esc([p.birthYear, p.birth?.plac?.split(',')[0]].filter(Boolean).join(' — '))}</small></div>` : '';
     const [pere, mere] = moi ? parents(moi) : [];
-    return `<div class="welcome"><div><h1>${compte.visiteur ? 'Bienvenue' : `Bonjour ${esc(moi?.givn?.split(' ')[0] || '')} 👋`}</h1><p>${compte.visiteur ? 'Les personnes vivantes n’apparaissent que par leurs initiales.' : 'Voici l’état de votre recherche familiale.'}</p></div></div>
+    return `<div class="welcome"><div><h1>${compte.visiteur ? 'Bienvenue' : `Bonjour ${esc(moi?.givn?.split(' ')[0] || '')} 👋`}</h1><p>${compte.visiteur ? 'L’arbre de la famille, en consultation.' : 'Voici l’état de votre recherche familiale.'}</p></div></div>
     <div class="stats">${stat('Personnes recensées', tous.length, 'dans l’arbre')}${stat('Générations', nbGenerations(), annees.length ? `de ${Math.min(...annees)} à ${Math.max(...annees)}` : '')}${compte.visiteur ? '' :
       stat('Sources ajoutées', src.length, 'citations') + stat('À vérifier', aVerifier.length, 'fiches peu ou pas sourcées')}</div>
     <div class="layout2">${carte('Votre famille dans le temps', 'Naissances par période de 20 ans', barres.length ? `<div class="chart-area"><div class="chart-grid">${
@@ -187,7 +187,7 @@ const pages = {
       rang('Surligner', 'Fait ressortir une partie.', choix('surligner', s, [['', 'Rien'], ...NIVEAUX.map((n, i) => [`fiabilite:${i}`, n]), ...[0, 1, 2, 3, 4].map(i => [`generation:${i}`, `Génération ${i}`])])),
     ].join(''))}
     <div style="height:16px"></div>
-    ${compte.admin ? carte('Confidentialité', '', rang('Arbre visible sans compte', 'Les vivants n’y sont que des initiales.', choix('visibilite', r.visibilite, [['public', 'Public'], ['prive', 'Privé']]))) + '<div style="height:16px"></div>' : ''}
+    ${compte.admin ? carte('Confidentialité', '', rang('Arbre visible sans compte', 'En entier, à qui donne le mot d’accès.', choix('visibilite', r.visibilite, [['public', 'Avec le mot'], ['prive', 'Privé']]))) + '<div style="height:16px"></div>' : ''}
     ${carte('Compte', '', rang('Mon compte', 'Déconnexion et suppression du compte.', '<a class="btn secondary" href="compte.html" style="text-decoration:none">Ouvrir</a>'))}
     <div class="valider"><button class="btn" id="valider">✓ Valider et voir l’arbre</button></div>`;
   },
@@ -206,7 +206,7 @@ function dessiner() {
   if (!arbre) $('view').innerHTML = pages[page]();
 
   const tous = gens();
-  const moi = tous.length && !compte.visiteur ? personne(M.centre()) : null;
+  const moi = tous.length ? personne(M.centre()) : null;
   $('arbreNom').textContent = moi?.surn ? `Famille ${moi.surn}` : 'Mon arbre';
   $('arbreInfo').textContent = tous.length ? `${tous.length} personnes · ${nbGenerations()} générations` : 'Arbre vide';
   const vus = M.ensembleVisible();
@@ -401,6 +401,19 @@ new ResizeObserver(([e]) => {
   _recadrage = setTimeout(() => M?.cadrer(), 250);
 }).observe($('moteur'));
 
+// ── La porte des visiteurs ───────────────────────────────────────────────
+$('porte').querySelector('form').addEventListener('submit', async e => {
+  e.preventDefault();
+  const res = await fetch('api/acces.php', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'genea' },
+    body: JSON.stringify({ mot: $('mot').value }),
+  }).catch(() => null);
+  if (res?.ok) { location.reload(); return; }
+  $('porte-erreur').textContent = res?.status === 429 ? 'Trop d’essais, réessayez dans une heure.'
+    : res?.status === 403 ? 'Ce n’est pas le bon mot.' : 'Impossible de vérifier, réessayez.';
+});
+
 // ── Appelé par le moteur ─────────────────────────────────────────────────
 let _redessin = 0;
 window.ouvrirFiche = ouvrirFiche;
@@ -429,6 +442,8 @@ fetch('api/me.php').then(async r => {
   if (r.status === 401) {                       // visiteur : lecture seule
     compte.visiteur = true;
     document.body.classList.add('visiteur');
+    const acces = await fetch('api/acces.php').then(x => x.json()).catch(() => ({}));
+    $('porte').hidden = !!acces.ok;
   } else {
     compte = { ...compte, ...await r.json() };
     $('moi').textContent = compte.email;
