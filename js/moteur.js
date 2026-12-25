@@ -14,7 +14,7 @@ import { lifeTimelineHtml } from './life.js';
 import { highlightMode, resetHighlight } from './relations.js';
 import { setPlace } from './places.js';
 import { _fullRebuildGraph, _loadDatasetFile, _setDirty, serializeGEDCOM, showDataUI } from './gedcom-io.js';
-import { svgZoomBy, zoomToFit, zoomToNode } from './render-2d.js';
+import { initSVG, svgZoomBy, zoomToFit, zoomToNode } from './render-2d.js';
 import { selectDesignView } from './design-d.js';
 
 /** Crée (id nul) ou modifie une fiche ; seuls les champs fournis changent. */
@@ -122,6 +122,8 @@ function cadrer() {
 }
 
 export function demarrerMoteur() {
+  // compte neuf, sans arbre : le dessin n'a pas encore été préparé
+  if (!state.gMain) initSVG();
   selectDesignView('chart');          // jamais la 3D
   window.moteur = {
     state, affichage, centre, generations, ensembleVisible, citations, niveau, checkTree,
