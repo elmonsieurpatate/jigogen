@@ -56,7 +56,7 @@ function redessiner(cadrer) {
 export function changerReglage(cle, valeur) {
   affichage.r[cle] = valeur;
   // toucher à la portée la fait jouer ; colorer ou surligner ne cache personne
-  if (!['colorerPar', 'surligner', 'visibilite'].includes(cle)) affichage.toutVoir = false;
+  if (!['colorerPar', 'surligner', 'visibilite', 'personneCentrale'].includes(cle)) affichage.toutVoir = false;
   if (!['colorerPar', 'surligner', 'visibilite', 'personneCentrale'].includes(cle)) affichage.lignee = false;
   state._revealed?.clear?.();
   redessiner(cle !== 'colorerPar');   // un surlignage doit se voir : on recadre
@@ -87,10 +87,19 @@ window._surTheme = () => {
   build3DTimeline();
 };
 
-/** Partir de quelqu'un : sa lignée seule, et il devient le point de départ. */
+/** Partir de quelqu'un : il devient le point de départ, tout reste affiché. */
 export function ancrer(id) {
-  affichage.lignee = true;
+  affichage.toutVoir = true;
+  affichage.lignee = false;
   changerReglage('personneCentrale', id);
+}
+
+/** À la demande seulement : ne montrer que la lignée du point de départ. */
+export function seulementLignee() {
+  affichage.toutVoir = false;
+  affichage.lignee = true;
+  state._revealed?.clear?.();
+  redessiner(true);
 }
 
 export function toutVoir(oui) {

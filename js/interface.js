@@ -383,8 +383,8 @@ function dessiner() {
   const depuis = moi ? (moi.givn?.split(' ')[0] || nom(moi)) : '';
   const lien = (tout, texte) => `<button class="lien" data-tout="${tout}">${texte}</button>`;
   $('arbreVue').innerHTML = !tous.length ? 'Arbre vide'
-    : M.affichage.lignee ? `Depuis ${esc(depuis)} · ${tous.length - hors} personnes · ${lien(1, 'tout afficher')}`
-    : M.affichage.toutVoir ? `${tous.length} personnes · <button class="lien" id="ma-lignee">depuis ${esc(depuis)}</button> · ${lien(0, 'proches')}`
+    : M.affichage.lignee ? `Lignée de ${esc(depuis)} · ${tous.length - hors} personnes · ${lien(1, 'tout afficher')}`
+    : M.affichage.toutVoir ? `${tous.length} personnes · <button class="lien" id="ma-lignee">lignée de ${esc(depuis)}</button> · ${lien(0, 'proches')}`
     : hors ? `${tous.length - hors} personnes affichées · ${lien(1, `tout afficher (${tous.length})`)}` : `${tous.length} personnes affichées`;
   if (lignee) $('arbreVue').innerHTML = 'Lignée mise en avant · <button class="lien" id="effacer-lignee">effacer</button>';
 }
@@ -649,7 +649,7 @@ document.addEventListener('click', e => {
   if ((el = c('[data-retirer]'))) { if (confirm('Retirer ce document ?')) retirer(el.dataset.retirer); return; }
   if ((el = c('[data-lignee]'))) { M.lignee(vu, el.dataset.lignee); lignee = true; fermer(); return aller('tree'); }
   if ((el = c('[data-ancrer]'))) { M.ancrer(el.dataset.ancrer); lignee = false; fermer(); return aller('tree'); }
-  if (c('#ma-lignee')) { M.ancrer(M.centre()); return dessiner(); }
+  if (c('#ma-lignee')) { M.seulementLignee(); return dessiner(); }
   if (c('#effacer-lignee')) { M.effacerLignee(); lignee = false; return dessiner(); }
   if (c('#enregistrer')) { const id = enregistrer(); if (id) quitter(id); return; }
   if (c('#supprimer')) {
