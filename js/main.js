@@ -9,6 +9,7 @@ import * as FindMod from './find.js';
 import * as ImportMod from './import.js';
 import * as MapViewMod from './map-view.js';
 import * as MediaMod from './media.js';
+import { loadFromServer } from './server.js';
 import * as SearchMod from './search.js';
 import * as PanelsMod from './panels.js';
 import * as PlacesMod from './places.js';
@@ -18,7 +19,7 @@ import * as Render3dMod from './render-3d.js';
 import * as StatsMod from './stats.js';
 import * as TreeLayoutMod from './tree-layout.js';
 import { resetLinkColors, toggleAllSurnames } from './colors.js';
-import { _downloadBlob, _fullRebuildGraph, _tryRestoreAutosave, showDataUI, syncMediaUI, updateFileButtons } from './gedcom-io.js';
+import { _downloadBlob, _fullRebuildGraph, showDataUI, syncMediaUI, updateFileButtons } from './gedcom-io.js';
 import { focusOnPerson, goToPerson, updateFocusUI } from './graph-data.js';
 import { openNodeContextMenu } from './context-menu.js';
 import { _initPanelMediaDrop, closeDetailPanel, showFamDetail, showIndiDetail, startEdit } from './panels.js';
@@ -258,7 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Names the last-opened file on the button before anything is loaded — that
   // offer is the whole point of it surviving the reload.
   updateFileButtons();
-  _tryRestoreAutosave();
+  loadFromServer();
 
   // Touch support
   _initPanelSwipe();

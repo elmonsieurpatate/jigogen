@@ -14,6 +14,7 @@ import { idbAvailable, idbDel, idbGet, idbSet } from './store.js';
 import { attachCandidates, buildMediaArchive, mediaEnabled, readMediaArchive, resetMediaSession } from './media.js';
 import { isZip } from './zip.js';
 import { clearUndo, syncUndoUI } from './history.js';
+import { scheduleSave, server } from './server.js';
 
 export function _setDirty(v) {
   state._gedcomDirty = v;
@@ -28,7 +29,8 @@ export function _setDirty(v) {
   for (const id of ['dl-btn', 'save-file-btn']) {
     document.getElementById(id)?.classList.toggle('has-unsaved', v);
   }
-  if (v) _autosave();
+  if (server.active) { if (v) scheduleSave(); }
+  else if (v) _autosave();
   else _clearAutosave();
 }
 
@@ -38,7 +40,7 @@ export function _setDirty(v) {
 // that is already safe. A failed autosave (quota) never sets the flag, so the
 // warning stands exactly when the data really is only here.
 window.addEventListener('beforeunload', e => {
-  if (state._gedcomDirty && !state._autosaveCaptured) { e.preventDefault(); e.returnValue = ''; }
+  if (!server.active && state._gedcomDirty && !state._autosaveCaptured) { e.preventDefault(); e.returnValue = ''; }
 });
 
 // ── Autosave ─────────────────────────────────────────────────────────────────
@@ -338,6 +340,8 @@ function _applyDataset(result, fileName, opts = {}) {
   refreshStats();
   window._gedcomFilename = fileName;
   _setDirty(false);
+  // Un fichier importé remplace l'arbre du compte.
+  if (server.active && !opts.fromServer) scheduleSave();
   updateFileButtons();
 
   updateViewToggleUI();

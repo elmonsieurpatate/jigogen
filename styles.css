@@ -4997,3 +4997,8 @@ body.view-3d #color-mode-btn { display: none; }
 #tools-dropdown .tool-name { font-weight: 500; }
 #tools-dropdown .tool-desc { font-size: 12px; color: var(--c-9); line-height: 1.35; }
 #tools-dropdown button:hover { background: var(--c-4); color: var(--c-13); }
+
+/* Lien vers l'écran de compte */
+#account-link { display: inline-flex; align-items: center; justify-content: center; flex: none;
+                min-width: 34px; min-height: 34px; color: var(--c-11); border-radius: var(--r-sm); }
+#account-link[hidden] { display: none; }
