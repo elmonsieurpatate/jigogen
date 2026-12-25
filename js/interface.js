@@ -196,6 +196,7 @@ function dessiner() {
   $('crumb').innerHTML = `${TITRES[page][0]}<small>${TITRES[page][1]}</small>`;
   document.querySelectorAll('.nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   const arbre = page === 'tree';
+  document.body.classList.toggle('sur-arbre', arbre);
   // l'arbre reste en place hors champ : le moteur garde sa taille
   $('page-arbre').classList.toggle('cache', !arbre);
   $('view').hidden = arbre;
@@ -283,7 +284,11 @@ document.addEventListener('click', e => {
   let el;
   if ((el = c('.nav button'))) return aller(el.dataset.page);
   if ((el = c('[data-go]'))) return aller(el.dataset.go);
-  if (c('#burger')) { $('sidebar').classList.add('open'); $('voile').classList.add('show'); return; }
+  if (c('#burger')) {
+    if (tiroir.matches) { $('sidebar').classList.add('open'); $('voile').classList.add('show'); return; }
+    localStorage.setItem('jigo-menu', document.body.classList.toggle('replie') ? 'replie' : '');
+    return;
+  }
   if (c('#voile')) { $('sidebar').classList.remove('open'); $('voile').classList.remove('show'); return; }
   if (c('#bascule')) {
     const v = document.body.classList.contains('dark') ? 'clair' : 'sombre';
@@ -306,6 +311,7 @@ document.addEventListener('click', e => {
     return M.vue(el.dataset.vue);
   }
   if ((el = c('[data-zoom]'))) return M.zoom(Number(el.dataset.zoom));
+  if (c('#cadrer')) return M.toutCadrer();
   if ((el = c('[data-tout]'))) { M.toutVoir(el.dataset.tout === '1'); return dessiner(); }
   if (c('#exporter')) return M.exporter();
   if (c('#importer') && apercu && confirm('Remplacer l’arbre actuel par ce fichier ?')) {
@@ -352,6 +358,21 @@ $('globalSearch').addEventListener('keydown', e => {
 const suivreTheme = () => document.body.classList.toggle('dark', document.documentElement.dataset.theme === 'dark');
 new MutationObserver(suivreTheme).observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 suivreTheme();
+
+// ── Taille d'écran ───────────────────────────────────────────────────────
+// Sur petit écran le menu est un tiroir ; sinon il se replie, et on s'en souvient.
+const tiroir = matchMedia('(max-width: 999px), (max-height: 500px)');
+if (localStorage.getItem('jigo-menu') === 'replie') document.body.classList.add('replie');
+
+// Si l'arbre change de largeur (menu, rotation, fenêtre), on le recadre.
+let _largeur = 0, _recadrage = 0;
+new ResizeObserver(([e]) => {
+  const l = Math.round(e.contentRect.width);
+  if (l === _largeur) return;
+  _largeur = l;
+  clearTimeout(_recadrage);
+  _recadrage = setTimeout(() => M?.cadrer(), 250);
+}).observe($('moteur'));
 
 // ── Appelé par le moteur ─────────────────────────────────────────────────
 let _redessin = 0;

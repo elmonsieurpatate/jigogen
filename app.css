@@ -29,3 +29,62 @@
 .search{width:38px;height:38px}.search input{width:38px;height:38px;padding:0;border-radius:10px;background:var(--panel);color:transparent}.search input::placeholder{color:transparent}.search svg{pointer-events:none;left:11px}
 .search input:focus{position:fixed;left:10px;right:10px;top:13px;width:calc(100% - 20px);height:40px;padding:0 12px;z-index:8;color:var(--ink);background:var(--panel2)}.search input:focus::placeholder{color:var(--muted)}
 .search:focus-within svg{display:none}}
+
+/* ══ Compact, plein écran, toutes tailles ═══════════════════════════════ */
+body{font-size:13px}
+.app{grid-template-columns:208px minmax(0,1fr);min-height:100dvh}
+.sidebar{padding:12px 10px}.brand{padding:0 6px 14px}.brandmark,.brandmark img{width:32px;height:32px}
+.nav{gap:2px}.nav button{padding:8px 10px}.nav-label{padding:10px 10px 4px}
+.tree-card{margin:8px 2px 10px;padding:10px}.tree-card p{margin:3px 0 8px}.profile{padding:10px 4px 0}
+.topbar{height:52px;padding:0 14px;gap:10px}.topbar>div:first-child{flex:1;min-width:0}
+.mobile-toggle{display:grid}
+.crumb{font-size:16px;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.crumb small{display:none}
+.top-actions{flex:none;gap:8px}.iconbtn{width:34px;height:34px}.search input{padding:7px 10px 7px 34px}.search svg{top:9px}
+.btn{padding:8px 12px}
+.content{max-width:none;padding:16px}.welcome{margin-bottom:14px}.welcome h1,.page-head h1{font-size:20px}.page-head{margin-bottom:12px}
+.stats{gap:10px;margin-bottom:12px}.stat{padding:11px 14px}.stat strong{font-size:20px;margin:6px 0 2px}
+.card-head{padding:11px 14px}.card-body{padding:12px 14px}.chart-area{height:170px}.event{padding:8px 0}.table td{padding:8px 10px}.table th{padding:8px 10px}.setting-row{padding:11px 0}
+.layout2,.bottom-grid{gap:12px}.bottom-grid{margin-top:12px}.map-panel{height:min(420px,55dvh)}
+
+/* Menu replié (grand écran) */
+body.replie .app{grid-template-columns:minmax(0,1fr)}body.replie .sidebar{display:none}
+
+/* L'arbre : tout l'espace, les outils posés dessus */
+body.sur-arbre .main{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+.topbar{flex:none}
+#page-arbre{position:relative;flex:1;min-height:0;padding:0;margin:0;width:100%}
+#page-arbre .card{height:100%;border:0;border-radius:0;box-shadow:none}
+#page-arbre .tree-canvas{height:100%;min-height:0}
+#page-arbre.cache{position:absolute;left:-10000px;top:0;flex:none;width:calc(100% - 208px);height:calc(100dvh - 52px)}
+body.replie #page-arbre.cache{width:100%}
+#page-arbre .page-head{position:absolute;inset:0;margin:0;display:block;pointer-events:none;z-index:2}
+#page-arbre .page-head h1{display:none}
+#arbreVue{position:absolute;left:10px;bottom:10px;margin:0;padding:6px 10px;background:var(--panel);border:1px solid var(--line);border-radius:8px;font-size:12px;pointer-events:auto}
+#outils{position:absolute;left:10px;right:10px;top:10px;display:flex;flex-wrap:nowrap;gap:6px}
+#outils>*{pointer-events:auto}
+#outils .vues{margin-right:auto}
+#outils .vues button{height:34px;padding:0 12px;border-radius:0}
+#outils>.btn{display:grid;place-items:center;grid-auto-flow:column;gap:4px;height:36px;min-width:36px;padding:0 10px;box-shadow:var(--shadow)}
+
+/* Petit écran (téléphone, tablette debout, téléphone couché) : menu en tiroir */
+@media(max-width:999px),(max-height:500px){
+.app{display:block}body.replie .app{display:block}
+.sidebar,body.replie .sidebar{display:flex;position:fixed;z-index:10;top:0;left:-250px;width:230px;height:100dvh;transition:left .25s}
+.sidebar.open,body.replie .sidebar.open{left:0;box-shadow:var(--shadow)}
+#voile.show{display:block}
+#page-arbre.cache,body.replie #page-arbre.cache{width:100%}
+.layout2,.bottom-grid{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:760px){
+.topbar{padding:0 10px;gap:8px}.content{padding:12px 10px}.crumb{font-size:15px}
+.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.stat{padding:10px}
+#outils>.btn span{display:none}
+.table{min-width:0;table-layout:fixed}.table th,.table td{overflow-wrap:anywhere;padding:8px 6px}
+.person-cell .person-pic{display:none}.settings-grid{grid-template-columns:minmax(0,1fr)}
+.table tbody td:nth-child(3):not(:last-child){color:var(--muted)}
+}
+@media(max-height:500px){.tree-card{display:none}}
+@media(max-width:760px){
+.search,.search input{width:34px;height:34px}.search svg{left:9px}
+.bar-group:nth-child(even) .bar-label{display:none}
+}

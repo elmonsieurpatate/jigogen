@@ -68,6 +68,7 @@ function supprimer(id) {
 /** La vue Arbre s'ouvre lisible, sur la personne centrale ; Force, en entier. */
 function cadrer() {
   if (!state.treeLayout) { setTimeout(zoomToFit, 2500); return; }   // le temps de se poser
+  if (innerWidth >= 1000) { setTimeout(zoomToFit, 900); return; }    // assez large : tout
   setTimeout(() => { zoomToNode(centre()); setTimeout(() => svgZoomBy(0.6), 600); }, 900);
 }
 
@@ -77,6 +78,7 @@ export function demarrerMoteur() {
     state, affichage, centre, generations, ensembleVisible, citations, niveau, checkTree,
     enregistrer, supprimer, cadrer,
     zoom: svgZoomBy,
+    toutCadrer: zoomToFit,
     vue(nom) { selectDesignView(nom === 'arbre' ? 'chart' : 'force'); cadrer(); },
     regler(cle, valeur) { changerReglage(cle, valeur); cadrer(); },
     toutVoir(oui) { toutVoir(oui); cadrer(); },
