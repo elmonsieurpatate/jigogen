@@ -144,7 +144,7 @@ body.visiteur :is(.nav button[data-page=gedcom],.nav button[data-page=admin],
 /* ══ Personnes : recherche, tri, filtres ════════════════════════════════ */
 .gens-outils{display:grid;gap:10px;padding:14px;border-bottom:1px solid var(--line)}
 .gens-outils .range{width:100%;min-width:0}.gens-outils label{display:grid;gap:4px;font-size:11px;color:var(--muted)}
-.gens-tri{display:flex;gap:8px;align-items:end}.gens-tri label{flex:1}.gens-tri .btn{width:46px;height:40px;padding:0;flex:none;font-size:18px}
+.gens-tri{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);gap:8px}
 .gens-outils summary{cursor:pointer;font-weight:700;color:var(--accent);padding:6px 0}
 .gens-filtres{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px;padding-top:8px}
 .gens-ligne{display:flex;gap:11px;align-items:flex-start;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}

@@ -13,7 +13,8 @@ let page = 'home';
 let compte = { email: '', admin: false, visiteur: false };
 // la page Personnes : ce qu'on cherche, filtre et trie (gardé tant que la page reste ouverte)
 const FILTRES = { gen: '', niveau: '', sexe: '', etat: '', manque: '' };
-let recherche = '', filtres = { ...FILTRES }, tri = 'nom', inverse = false;
+let recherche = '', filtres = { ...FILTRES }, 
+  tris = [{ par: 'nom', inverse: false }, { par: '', inverse: false }];   // « trier par », puis « puis par »
 let vu = null;                   // la personne affichée dans la fenêtre
 let edite = null, lien = null, initial = {};   // la page d'édition
 let retourVers = 'people';
@@ -78,16 +79,25 @@ function age(p) {
   return a >= 0 && a < 125 ? a : null;
 }
 
+// critère : nom affiché, valeur triée, et ce que veulent dire les deux ordres
+const AZ = ['A → Z', 'Z → A'], DATES = ['Plus anciens d’abord', 'Plus récents d’abord'];
 const TRIS = {
-  nom: ['Nom', p => `${p.surn || 'ÿ'} ${p.givn || ''}`],
-  prenom: ['Prénom', p => p.givn || null],
-  naissance: ['Naissance', p => quand(p.birth?.date)],
-  deces: ['Décès', p => quand(p.death?.date)],
-  age: ['Âge', age],
-  surete: ['Sûreté', p => M.niveau(p) ?? -1],
-  generation: ['Génération', (p, g) => g.get(p.id) ?? null],
-  lieu: ['Lieu de naissance', p => p.birth?.plac || null],
+  nom: ['Nom', p => `${p.surn || 'ÿ'} ${p.givn || ''}`, AZ],
+  prenom: ['Prénom', p => p.givn || null, AZ],
+  naissance: ['Naissance', p => quand(p.birth?.date), DATES],
+  deces: ['Décès', p => quand(p.death?.date), DATES],
+  age: ['Âge', age, ['Moins âgés d’abord', 'Plus âgés d’abord']],
+  surete: ['Sûreté', p => M.niveau(p) ?? -1, ['Moins sûrs d’abord', 'Plus sûrs d’abord']],
+  generation: ['Génération', (p, g) => g.get(p.id) ?? null, ['Descendants d’abord', 'Ancêtres d’abord']],
+  lieu: ['Lieu de naissance', p => p.birth?.plac || null, AZ],
 };
+
+/** Compare deux valeurs d'un critère ; une valeur absente passe à la fin. */
+function comparer(x, y, inverse) {
+  if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
+  const c = typeof x === 'number' ? x - y : x.localeCompare(y, 'fr');
+  return inverse ? -c : c;
+}
 
 /** Les personnes retenues, dans l'ordre demandé ; les valeurs absentes à la fin. */
 function chercherGens(g) {
@@ -105,11 +115,13 @@ function chercherGens(g) {
         parents: !parents(p).length, photo: !p.media?.length, avecphoto: Boolean(p.media?.length),
       }[manque]);
   });
-  const cle = TRIS[tri][1];
-  return liste.map(p => [p, cle(p, g)]).sort(([a, x], [b, y]) => {
-    if (x === null || y === null) return x === y ? 0 : x === null ? 1 : -1;
-    const c = typeof x === 'number' ? x - y : x.localeCompare(y, 'fr');
-    return (inverse ? -c : c) || nom(a).localeCompare(nom(b), 'fr');
+  const actifs = tris.filter(t => t.par);
+  return liste.map(p => [p, actifs.map(t => TRIS[t.par][1](p, g))]).sort(([a, x], [b, y]) => {
+    for (let i = 0; i < actifs.length; i++) {
+      const c = comparer(x[i], y[i], actifs[i].inverse);
+      if (c) return c;
+    }
+    return nom(a).localeCompare(nom(b), 'fr');
   }).map(([p]) => p);
 }
 
@@ -205,9 +217,10 @@ const pages = {
     return `<div class="page-head"><div><h1>Personnes</h1><p id="gensCompte"></p></div><button class="btn" data-ajout>＋ Ajouter</button></div>
     <div class="card"><div class="gens-outils">
       <input class="range" id="personFilter" type="search" placeholder="Nom, lieu, métier, année…" value="${esc(recherche)}">
-      <div class="gens-tri"><label>Trier par<select class="range" id="gensTri">${Object.entries(TRIS).map(([v, [n]]) =>
-        `<option value="${v}"${v === tri ? ' selected' : ''}>${n}</option>`).join('')}</select></label>
-        <button type="button" class="btn secondary" id="gensSens" aria-label="Inverser l’ordre">${inverse ? '↓' : '↑'}</button></div>
+      ${tris.map((t, i) => `<div class="gens-tri"><label>${i ? 'Puis par' : 'Trier par'}<select class="range" data-tri="${i}">${
+        [...(i ? [['', ['—']]] : []), ...Object.entries(TRIS)].map(([v, [n]]) => `<option value="${v}"${v === t.par ? ' selected' : ''}>${n}</option>`).join('')}</select></label>${
+        t.par ? `<label>Ordre<select class="range" data-ordre="${i}">${TRIS[t.par][2].map((n, k) =>
+          `<option value="${k}"${Boolean(k) === t.inverse ? ' selected' : ''}>${n}</option>`).join('')}</select></label>` : ''}</div>`).join('')}
       <details${Object.values(filtres).some(Boolean) ? ' open' : ''}><summary id="gensFiltres">Filtres</summary><div class="gens-filtres">
         ${choix('niveau', 'Sûreté', [[-1, 'À documenter'], ...NIVEAUX.map((n, k) => [k, n])])}
         ${choix('gen', 'Génération', [...new Set(g.values())].sort((a, b) => b - a).map(n => [n, `${n > 0 ? '+' : ''}${n}`]))}
@@ -580,7 +593,6 @@ document.addEventListener('click', e => {
   if ((el = c('[data-zoom]'))) return M.zoom(Number(el.dataset.zoom));
   if (c('#cadrer')) return M.toutCadrer();
   if ((el = c('[data-tout]'))) { M.toutVoir(el.dataset.tout === '1'); return dessiner(); }
-  if (c('#gensSens')) { inverse = !inverse; el = c('#gensSens'); el.textContent = inverse ? '↓' : '↑'; return montrerGens(); }
   if (c('#gensEffacer')) { filtres = { ...FILTRES }; recherche = ''; return dessiner(); }
   if (c('#valider')) { aller('tree'); return toast('Réglages appliqués'); }
   if (c('#exporter')) return exporter();
@@ -593,7 +605,8 @@ document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'ajout-media') return ajouterFichiers([...el.files]);
   if (el.dataset.filtre) { filtres[el.dataset.filtre] = el.value; return montrerGens(); }
-  if (el.id === 'gensTri') { tri = el.value; return montrerGens(); }
+  if (el.dataset.tri) { tris[el.dataset.tri] = { par: el.value, inverse: false }; return dessiner(); }
+  if (el.dataset.ordre) { tris[el.dataset.ordre].inverse = el.value === '1'; return montrerGens(); }
   if (el.id === 'file' && el.files[0]) {
     const texte = await el.files[0].text();
     const r = M.lire(texte);
