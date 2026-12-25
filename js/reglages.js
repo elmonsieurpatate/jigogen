@@ -34,7 +34,8 @@ function enregistrer() {
     body: JSON.stringify({ reglages: affichage.r }),
     keepalive: true,
   }).then(res => { if (!res.ok) throw new Error(res.status); })
-    .catch(() => { document.getElementById('status').textContent = 'Réglages non enregistrés.'; });
+    .catch(() => { document.getElementById('status').textContent = 'Réglages non enregistrés.';
+      document.documentElement.classList.add('jt-alerte'); });
 }
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'hidden' && _timer) enregistrer();

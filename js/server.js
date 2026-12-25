@@ -8,6 +8,7 @@
 import { state } from './state.js';
 import { _downloadBlob, _loadDatasetFile, serializeGEDCOM } from './gedcom-io.js';
 import { chargerReglages } from './reglages.js';
+import { activerCoquille } from './coquille.js';
 import { applyHighlight } from './relations.js';
 
 export const server = { active: false };
@@ -44,6 +45,7 @@ export async function loadFromServer() {
     applyHighlight();
     document.getElementById('settings-nav').hidden = false;
     document.getElementById('account-link').hidden = false;
+    activerCoquille(await fetch('api/me.php').then(r => r.json()).then(j => j.email).catch(() => ''));
   } catch (err) {
     console.error(err);
     // Pas de repli sur le navigateur : on croirait enregistrer sans le faire.
