@@ -20,9 +20,13 @@ export async function chargerReglages(publics = null) {
     const res = publics ? null : await fetch('api/settings.php');
     if (res?.ok) recu = (await res.json()).reglages || {};
   } catch { /* les valeurs par défaut */ }
+  // Chaque ouverture repart de zéro : tout l'arbre, réglages d'origine. Seuls
+  // sont gardés la confidentialité et, pour un visiteur, le centre fourni par
+  // le serveur (les noms masqués ne permettent plus de le retrouver).
   affichage.r = { ...DEFAUTS };
-  for (const k of Object.keys(DEFAUTS)) if (recu[k] !== undefined) affichage.r[k] = recu[k];
-  if (affichage.r.theme) window.appliquerTheme?.(affichage.r.theme);
+  if (recu.visibilite) affichage.r.visibilite = recu.visibilite;
+  if (publics?.personneCentrale) affichage.r.personneCentrale = publics.personneCentrale;
+  affichage.toutVoir = true;
   if (window.getCurrentLang?.() !== affichage.r.langue) window.setLanguage?.(affichage.r.langue);
 }
 
@@ -51,7 +55,8 @@ function redessiner(cadrer) {
 
 export function changerReglage(cle, valeur) {
   affichage.r[cle] = valeur;
-  affichage.toutVoir = false;
+  // toucher à la portée la fait jouer ; colorer ou surligner ne cache personne
+  if (!['colorerPar', 'surligner', 'visibilite'].includes(cle)) affichage.toutVoir = false;
   state._revealed?.clear?.();
   redessiner(cle !== 'colorerPar');   // un surlignage doit se voir : on recadre
   dessinerPanneau();

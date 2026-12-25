@@ -173,8 +173,8 @@ const pages = {
       `<option value="${esc(v)}"${String(v) === String(valeur) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`;
     const nb = [0, 1, 2, 3, 4, 5, 6].map(n => [n, n]);
     const s = r.surligner ? `${r.surligner.axe}:${r.surligner.valeur}` : '';
-    const theme = localStorage.getItem('genea-theme') || 'systeme';
-    return `${entete('Paramètres', 'Choisissez comment l’application présente vos données. Tout s’enregistre tout seul.')}
+    const theme = localStorage.getItem('genea-theme') || 'sombre';
+    return `${entete('Paramètres', 'Choisissez comment l’application présente vos données. Au rechargement, tout revient à zéro.')}
     ${carte('Apparence', '', rang('Thème de l’application', 'Clair, sombre ou comme le téléphone.', choix('theme', theme, [['clair', 'Clair'], ['sombre', 'Sombre'], ['systeme', 'Système']])))}
     <div style="height:16px"></div>
     ${carte('Arbre affiché', 'Personne n’est supprimé : le reste est seulement hors champ', [
@@ -211,7 +211,7 @@ function dessiner() {
   $('arbreInfo').textContent = tous.length ? `${tous.length} personnes · ${nbGenerations()} générations` : 'Arbre vide';
   const vus = M.ensembleVisible();
   const hors = vus ? tous.filter(p => !vus.has(p.id)).length : 0;
-  $('arbreVue').innerHTML = M.affichage.toutVoir ? `${tous.length} personnes · <button class="lien" data-tout="0">revenir à la portée</button>`
+  $('arbreVue').innerHTML = M.affichage.toutVoir ? `${tous.length} personnes · <button class="lien" data-tout="0">limiter à la famille proche</button>`
     : hors ? `${tous.length - hors} personnes affichées · <button class="lien" data-tout="1">tout afficher (${tous.length})</button>` : `${tous.length} personnes affichées`;
 }
 
@@ -313,7 +313,7 @@ document.addEventListener('click', e => {
   if ((el = c('[data-go]'))) return aller(el.dataset.go);
   if (c('#burger')) {
     if (tiroir.matches) { $('sidebar').classList.add('open'); $('voile').classList.add('show'); return; }
-    localStorage.setItem('jigo-menu', document.body.classList.toggle('replie') ? 'replie' : '');
+    document.body.classList.toggle('replie');
     return;
   }
   if (c('#voile')) { $('sidebar').classList.remove('open'); $('voile').classList.remove('show'); return; }
@@ -340,7 +340,7 @@ document.addEventListener('click', e => {
   if ((el = c('[data-zoom]'))) return M.zoom(Number(el.dataset.zoom));
   if (c('#cadrer')) return M.toutCadrer();
   if ((el = c('[data-tout]'))) { M.toutVoir(el.dataset.tout === '1'); return dessiner(); }
-  if (c('#valider')) { aller('tree'); return toast('Réglages enregistrés'); }
+  if (c('#valider')) { aller('tree'); return toast('Réglages appliqués'); }
   if (c('#exporter, [data-exporter]')) return exporter();
   if (c('#importer') && apercu && confirm('Remplacer l’arbre actuel par ce fichier ?')) {
     M.importer(apercu.texte, apercu.nom).then(() => { apercu = null; toast('Arbre importé'); aller('tree'); });
@@ -388,9 +388,8 @@ new MutationObserver(suivreTheme).observe(document.documentElement, { attributes
 suivreTheme();
 
 // ── Taille d'écran ───────────────────────────────────────────────────────
-// Sur petit écran le menu est un tiroir ; sinon il se replie, et on s'en souvient.
+// Sur petit écran le menu est un tiroir ; sinon il se replie.
 const tiroir = matchMedia('(max-width: 999px), (max-height: 500px)');
-if (localStorage.getItem('jigo-menu') === 'replie') document.body.classList.add('replie');
 
 // Si l'arbre change de largeur (menu, rotation, fenêtre), on le recadre.
 let _largeur = 0, _recadrage = 0;
