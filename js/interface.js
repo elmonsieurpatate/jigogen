@@ -188,7 +188,8 @@ const pages = {
     ].join(''))}
     <div style="height:16px"></div>
     ${compte.admin ? carte('Confidentialité', '', rang('Arbre visible sans compte', 'Les vivants n’y sont que des initiales.', choix('visibilite', r.visibilite, [['public', 'Public'], ['prive', 'Privé']]))) + '<div style="height:16px"></div>' : ''}
-    ${carte('Compte', '', rang('Mon compte', 'Déconnexion et suppression du compte.', '<a class="btn secondary" href="compte.html" style="text-decoration:none">Ouvrir</a>'))}`;
+    ${carte('Compte', '', rang('Mon compte', 'Déconnexion et suppression du compte.', '<a class="btn secondary" href="compte.html" style="text-decoration:none">Ouvrir</a>'))}
+    <div class="valider"><button class="btn" id="valider">✓ Valider et voir l’arbre</button></div>`;
   },
 };
 
@@ -229,6 +230,29 @@ function toast(m) {
   t.classList.add('show');
   clearTimeout(window.toastTimer);
   window.toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// Le fichier est fabriqué ici, dans la page visible : depuis le cadre du moteur,
+// l'iPhone ne lançait rien. Sur écran tactile, la feuille de partage permet
+// « Enregistrer dans Fichiers ».
+function exporter() {
+  const moi = personne(M.centre());
+  const nomFichier = `${sansAccents(moi?.surn || 'arbre').replace(/[^a-z0-9]+/g, '-')}.ged`;
+  const fichier = new File(['\ufeff' + M.texte()], nomFichier, { type: 'text/plain' });
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [fichier] })) {
+    navigator.share({ files: [fichier] }).catch(e => { if (e.name !== 'AbortError') telecharger(fichier); });
+    return;
+  }
+  telecharger(fichier);
+}
+function telecharger(fichier) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(fichier);
+  a.download = fichier.name;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 30000);
 }
 
 // ── Fiche ────────────────────────────────────────────────────────────────
@@ -285,7 +309,7 @@ function enregistrer() {
 document.addEventListener('click', e => {
   const c = sel => e.target.closest(sel);
   let el;
-  if ((el = c('.nav button'))) return aller(el.dataset.page);
+  if ((el = c('.nav button[data-page]'))) return aller(el.dataset.page);
   if ((el = c('[data-go]'))) return aller(el.dataset.go);
   if (c('#burger')) {
     if (tiroir.matches) { $('sidebar').classList.add('open'); $('voile').classList.add('show'); return; }
@@ -316,7 +340,8 @@ document.addEventListener('click', e => {
   if ((el = c('[data-zoom]'))) return M.zoom(Number(el.dataset.zoom));
   if (c('#cadrer')) return M.toutCadrer();
   if ((el = c('[data-tout]'))) { M.toutVoir(el.dataset.tout === '1'); return dessiner(); }
-  if (c('#exporter')) return M.exporter();
+  if (c('#valider')) { aller('tree'); return toast('Réglages enregistrés'); }
+  if (c('#exporter, [data-exporter]')) return exporter();
   if (c('#importer') && apercu && confirm('Remplacer l’arbre actuel par ce fichier ?')) {
     M.importer(apercu.texte, apercu.nom).then(() => { apercu = null; toast('Arbre importé'); aller('tree'); });
   }

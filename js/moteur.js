@@ -11,7 +11,7 @@ import { checkTree } from './check.js';
 import { beginUndo, commitUndo } from './history.js';
 import { _applyRelation, confirmDeleteRecord, getNextIndiId } from './panels.js';
 import { setPlace } from './places.js';
-import { _fullRebuildGraph, _loadDatasetFile, downloadGEDCOM, showDataUI } from './gedcom-io.js';
+import { _fullRebuildGraph, _loadDatasetFile, serializeGEDCOM, showDataUI } from './gedcom-io.js';
 import { svgZoomBy, zoomToFit, zoomToNode } from './render-2d.js';
 import { selectDesignView } from './design-d.js';
 
@@ -83,7 +83,7 @@ export function demarrerMoteur() {
     regler(cle, valeur) { changerReglage(cle, valeur); cadrer(); },
     toutVoir(oui) { toutVoir(oui); cadrer(); },
     theme: choisirTheme,
-    exporter: downloadGEDCOM,
+    texte: serializeGEDCOM,
     lire: texte => GEDCOMModule.parseGEDCOM(texte),
     importer: (texte, nom) => Promise.resolve(_loadDatasetFile(new File([texte], nom), null, { keepMedia: true })).then(cadrer),
   };
