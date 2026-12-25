@@ -65,11 +65,16 @@ function supprimer(id) {
   confirmDeleteRecord();
 }
 
+let _cadrage = 0;
+
 /** La vue Arbre s'ouvre lisible, sur la personne centrale ; Force, en entier. */
 function cadrer() {
   if (!state.treeLayout) { setTimeout(zoomToFit, 2500); return; }   // le temps de se poser
   if (innerWidth >= 1000) { setTimeout(zoomToFit, 900); return; }    // assez large : tout
-  setTimeout(() => { zoomToNode(centre()); setTimeout(() => svgZoomBy(0.6), 600); }, 900);
+  // téléphone : des cartes assez grandes pour le doigt, centrées sur la personne
+  // centrale ; après les recadrages du moteur, pour avoir le dernier mot
+  clearTimeout(_cadrage);
+  _cadrage = setTimeout(() => zoomToNode(centre()), 2000);
 }
 
 export function demarrerMoteur() {

@@ -137,6 +137,9 @@ function _joinNodes(nodes) {
       state.simulation.alpha(0.15).restart();
     })
     .call(d3.drag()
+      // Sans déplacement de cartes activé, le doigt passe au zoom : sinon le
+      // moindre tremblement avalait le toucher.
+      .filter(evt => state._nodeDragEnabled && !evt.ctrlKey && !evt.button)
       .on('start', (evt, d) => {
         if (!state._nodeDragEnabled) return;
         if (!evt.active) state.simulation.alphaTarget(0.3).restart();
@@ -496,6 +499,7 @@ export function initSVG() {
   let _lastTransform = d3.zoomIdentity;
 
   state.zoomBehavior = d3.zoom()
+    .tapDistance(12)
     .scaleExtent([0.005, 20])
     .constrain((transform, extent, translateExtent) => {
       // Custom constraint: prevent translate drift when hitting zoom limits

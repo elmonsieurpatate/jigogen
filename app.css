@@ -92,8 +92,8 @@ body.replie #page-arbre.cache{width:100%}
 /* ══ Visiteur sans compte : il regarde, il ne modifie rien ══════════════ */
 .connexion{display:none;text-decoration:none;text-align:center}
 body.visiteur .connexion{display:block}
-body.visiteur :is(.nav button[data-page=import],.nav button[data-page=admin],.nav button[data-page=settings],
-.nav-label+.nav+.nav-label,#ajouter,[data-ajout],[data-go=settings],[data-go=import],.profile,#proches,#enregistrer,#supprimer,.field.full:has(#fSource)){display:none!important}
+body.visiteur :is(.nav button[data-page=import],.nav button[data-page=admin],
+.nav-label+.nav+.nav-label,#ajouter,[data-ajout],[data-go=import],.profile,#proches,#enregistrer,#supprimer,.field.full:has(#fSource)){display:none!important}
 /* Logo lisible, et un bouton pour valider les réglages */
 .brandmark,.brandmark img{width:52px;height:52px}.brand{padding:0 2px 14px}
 .valider{position:sticky;bottom:0;margin-top:14px;padding:10px 0 calc(10px + env(safe-area-inset-bottom));background:var(--bg);z-index:3}

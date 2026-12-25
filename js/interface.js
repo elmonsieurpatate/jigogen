@@ -188,7 +188,7 @@ const pages = {
     ].join(''))}
     <div style="height:16px"></div>
     ${compte.admin ? carte('Confidentialité', '', rang('Arbre visible sans compte', 'En entier, à qui donne le mot d’accès.', choix('visibilite', r.visibilite, [['public', 'Avec le mot'], ['prive', 'Privé']]))) + '<div style="height:16px"></div>' : ''}
-    ${carte('Compte', '', rang('Mon compte', 'Déconnexion et suppression du compte.', '<a class="btn secondary" href="compte.html" style="text-decoration:none">Ouvrir</a>'))}
+    ${compte.visiteur ? '' : carte('Compte', '', rang('Mon compte', 'Déconnexion et suppression du compte.', '<a class="btn secondary" href="compte.html" style="text-decoration:none">Ouvrir</a>'))}
     <div class="valider"><button class="btn" id="valider">✓ Valider et voir l’arbre</button></div>`;
   },
 };
