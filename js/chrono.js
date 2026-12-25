@@ -20,7 +20,9 @@ export function placerChronologie(gens, unions, { largeur, hauteur }) {
     const y = (Number.isFinite(g.annee) ? g.annee - annee0 : 0) * PX_PAR_AN;
     let x = g.x;
     let gene;
-    while ((gene = poses.find(p => Math.abs(p.x - x) < largeur && Math.abs(p.y - y) < hauteur))) x = gene.x + largeur;
+    // la marge de 0,01 : « x + largeur - x » peut valoir un cheveu de moins que
+    // la largeur, et la boucle ne finirait jamais
+    while ((gene = poses.find(p => Math.abs(p.x - x) < largeur - 0.01 && Math.abs(p.y - y) < hauteur))) x = gene.x + largeur;
     const place = { x, y };
     poses.push(place);
     pos.set(g.id, place);

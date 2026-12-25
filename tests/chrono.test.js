@@ -15,5 +15,9 @@ const assert = require('assert');
   assert.strictEqual(pos.get('oncle').y, 45 * C.PX_PAR_AN);
   assert.ok(Math.abs(pos.get('petit').x - pos.get('oncle').x) >= 104, 'les cartes ne se chevauchent pas');
   assert.ok(pos.get('f').y > pos.get('b').y && pos.get('f').y < pos.get('oncle').y);
+  // ces positions faisaient tourner le placement sans fin (arrondi)
+  for (const x of [25.703097233082545, 973.8790693681227]) {
+    C.placerChronologie([{ id: 'a', x, annee: 1900 }, { id: 'b', x, annee: 1900 }], [], taille);
+  }
   console.log('  ✓ hauteur selon l’année, sans chevauchement\n  1 passed, 0 failed');
 })().catch(e => { console.error('  ✗', e.message); process.exit(1); });
