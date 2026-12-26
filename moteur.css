@@ -17,4 +17,5 @@ html.moteur .indi-box { fill: var(--c-2); }
 
 /* vue « Temps » : les repères d'années */
 .annees line{stroke:#7b8494;stroke-opacity:.35;stroke-dasharray:3 5}
-.annees text{fill:#7b8494;font-size:13px;font-weight:700}
+.annees line{vector-effect:non-scaling-stroke}
+.annees text{fill:#7b8494;font-weight:700}

@@ -944,19 +944,32 @@ function enChronologie(pos) {
   return r.annee0;
 }
 
-/** Un trait tous les vingt ans, l'année répétée le long du trait. */
+/** Un trait tous les vingt ans ; l'année reste au bord gauche de l'écran. */
 function dessinerAnnees(annee0, cy) {
-  const xs = state.nodes.map(n => n.x).filter(Number.isFinite);
   const ys = state.nodes.map(n => n.y).filter(Number.isFinite);
-  if (!xs.length) return;
+  if (!ys.length) return;
   const g = state.gMain.insert('g', ':first-child').attr('class', 'annees');
-  const x0 = Math.min(...xs) - 120, x1 = Math.max(...xs) + 120;
   const dernier = annee0 + (Math.max(...ys) - cy) / PX_PAR_AN;
   for (let an = Math.floor(annee0 / 20) * 20; an <= dernier + 20; an += 20) {
     const y = cy + (an - annee0) * PX_PAR_AN;
-    g.append('line').attr('x1', x0).attr('x2', x1).attr('y1', y).attr('y2', y);
-    for (let x = x0; x < x1; x += 260) g.append('text').attr('x', x).attr('y', y - 4).text(an);
+    g.append('line').datum(y);
+    g.append('text').datum({ an, y }).text(an);
   }
+  state.zoomBehavior.on('zoom.annees', e => calerAnnees(e.transform));
+  calerAnnees(d3.zoomTransform(state.svgSel.node()));
+}
+
+/** Au zoom et au déplacement : traits sur toute la largeur, texte à taille fixe. */
+function calerAnnees(t) {
+  const g = state.gMain.select('g.annees');
+  if (g.empty()) return;
+  const gauche = -t.x / t.k;
+  const droite = gauche + document.getElementById('graph-svg').clientWidth / t.k;
+  g.selectAll('line').attr('x1', gauche).attr('x2', droite).attr('y1', y => y).attr('y2', y => y);
+  // très dézoomé : une année sur deux ou sur quatre, pour qu'elles se lisent
+  const pas = 20 * PX_PAR_AN * t.k < 18 ? (20 * PX_PAR_AN * t.k < 9 ? 80 : 40) : 20;
+  g.selectAll('text').attr('x', gauche + 8 / t.k).attr('y', d => d.y - 4 / t.k)
+    .style('font-size', `${13 / t.k}px`).style('display', d => (d.an % pas ? 'none' : null));
 }
 
 export function applyTreeLayout() {
