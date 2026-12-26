@@ -6,6 +6,7 @@ import { row } from './panels.js';
 import { NODE_BOX_H, NODE_BOX_RX, NODE_BOX_W, onSimEnd, refreshTreeLineageColoring, tick } from './render-2d.js';
 import { updateViewToggleUI } from './render-3d.js';
 import { PX_PAR_AN, placerChronologie } from './chrono.js';
+import { PLACE_PHOTO, photoDe } from './portee.js';
 
 export const FAM_MARKER_MIN = 4;
 
@@ -937,7 +938,7 @@ function enChronologie(pos) {
       unions.push({ id: n.id, parents: [f.husb, f.wife].filter(Boolean), enfants: f.chil || [] });
     }
   }
-  const r = placerChronologie(gens, unions, { largeur: TREE_COL_W, hauteur: NODE_BOX_H + 14 });
+  const r = placerChronologie(gens, unions, { largeur: TREE_COL_W, hauteur: NODE_BOX_H + 14 + (gens.some(g => photoDe(g.id)) ? PLACE_PHOTO : 0) });
   for (const [id, p] of r.pos) pos.set(id, p);
   state._treeBusY = null;      // les barres de fratrie de l'arbre n'ont plus de sens
   state._treeOmitted = null;

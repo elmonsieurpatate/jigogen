@@ -157,27 +157,53 @@ export function habillerCarte(node, id, couleur) {
   poserPhoto(node, id, box);
 }
 
-/** La première photo de la personne, en rond sur le coin de sa carte. */
+export const PLACE_PHOTO = 36;          // hauteur ajoutée à une carte avec photo
+
+export const photoDe = id => (state.individuals.get(id)?.media || []).map(m => state.media.get(m))
+  .find(m => m?.file && estImage(m.file));
+
+/** La première photo de la personne, dans sa carte, centrée au-dessus du nom. */
 function poserPhoto(node, id, box) {
   node.querySelector('.carte-photo')?.remove();
-  const photo = (state.individuals.get(id)?.media || []).map(m => state.media.get(m))
-    .find(m => m?.file && estImage(m.file));
+  const photo = photoDe(id);
+  // la carte grandit vers le haut (et revient à sa taille sans photo)
+  box.dataset.y ??= box.getAttribute('y');
+  box.dataset.h ??= box.getAttribute('height');
+  const plus = photo ? PLACE_PHOTO : 0;
+  const haut = Number(box.dataset.y) - plus, hauteur = Number(box.dataset.h) + plus;
+  box.setAttribute('y', haut);
+  box.setAttribute('height', hauteur);
+  const barre = node.querySelector('.indi-bar');
+  if (barre) {
+    const marge = barre.getAttribute('x') - box.getAttribute('x');
+    barre.setAttribute('y', haut + marge);
+    barre.setAttribute('height', hauteur - 2 * marge);
+  }
+  const cadre = node.querySelector('.focus-ring');
+  if (cadre) {
+    cadre.setAttribute('y', haut - 4);
+    cadre.setAttribute('height', hauteur + 8);
+  }
+  // la pastille de fiabilité suit le coin de la carte
+  const pastille = node.querySelector('.fiab');
+  if (pastille) pastille.setAttribute('transform', `translate(${Number(box.getAttribute('width')) / 2},${haut})`);
   if (!photo) return;
-  const svg = node.ownerSVGElement;
+
   const creer = (nom, attributs) => {
     const el = node.ownerDocument.createElementNS('http://www.w3.org/2000/svg', nom);
     for (const [cle, v] of Object.entries(attributs)) el.setAttribute(cle, v);
     return el;
   };
+  const svg = node.ownerSVGElement;
   if (svg && !node.ownerDocument.getElementById('photo-ronde')) {
     const rogne = creer('clipPath', { id: 'photo-ronde', clipPathUnits: 'objectBoundingBox' });
     rogne.append(creer('circle', { cx: .5, cy: .5, r: .5 }));
     svg.append(rogne);
   }
-  const R = 15, x = Number(box.getAttribute('x')), y = Number(box.getAttribute('y'));
-  const g = creer('g', { class: 'carte-photo' });
-  g.append(creer('image', { href: urlDe(photo.file), x: x - R, y: y - R, width: 2 * R, height: 2 * R,
+  const R = 16, cy = haut + 3 + R;
+  const g = creer('g', { class: 'carte-photo', 'pointer-events': 'none' });
+  g.append(creer('image', { href: urlDe(photo.file), x: -R, y: cy - R, width: 2 * R, height: 2 * R,
     preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#photo-ronde)' }));
-  g.append(creer('circle', { cx: x, cy: y, r: R, fill: 'none', stroke: box.style.stroke || '#7b8494', 'stroke-width': 1.5 }));
+  g.append(creer('circle', { cx: 0, cy, r: R, fill: 'none', stroke: box.style.stroke || '#7b8494', 'stroke-width': 1 }));
   node.append(g);
 }
