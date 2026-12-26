@@ -51,10 +51,13 @@ const vide = texte => `<p style="color:var(--muted)">${texte}</p>`;
 // Les dates GEDCOM « 12 MAR 1914 » se lisent et se saisissent en 12/03/1914.
 const MOIS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
 function dateFr(d) {
+  if (/^ABT /.test(d || '')) return `ca. ${dateFr(d.slice(4))}`;
   const m = /^(\d{1,2}) ([A-Z]{3}) (\d{4})$/.exec(d || '');
   return m && MOIS.includes(m[2]) ? `${m[1].padStart(2, '0')}/${String(MOIS.indexOf(m[2]) + 1).padStart(2, '0')}/${m[3]}` : d || '';
 }
 function dateGed(v) {
+  const env = /^(?:ca\.?|vers|env\.?|~)\s*(.+)$/i.exec(v);        // « ca. 1900 » : date approchée
+  if (env) return `ABT ${dateGed(env[1])}`;
   const m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(v);
   return m && MOIS[m[2] - 1] ? `${Number(m[1])} ${MOIS[m[2] - 1]} ${m[3]}` : v;
 }
@@ -479,7 +482,6 @@ function apercuDe(p) {
   const a = age(p), n = M.generations().get(p.id);
   return `<div class="faits">${fait('Naissance', evenement(p.birth))}${fait('Décès', evenement(p.death) || (p.deceased ? 'Date inconnue' : ''))}${
     fait('Âge', a === null ? '' : `${a} ans`)}${fait('Génération', n === undefined ? '' : `${n > 0 ? '+' : ''}${n}`)}</div>
-    ${photosDe(p)}
     <div class="faits">${fait('Nom de naissance', p.maidenName)}${fait('Cause du décès', p.death?.caus)}${fait('Genre', p.sex === 'M' ? 'Homme' : p.sex === 'F' ? 'Femme' : '')}${fait('Profession', p.occu)}${fait('Sûreté', NIVEAUX[M.niveau(p)] || 'À documenter')}</div>
     ${groupe('Parents', parents(p))}${groupe('Conjoint', unions(p).map(u => u.conjoint).filter(Boolean))}${groupe('Frères et sœurs', fratrie)}${groupe('Enfants', enfants)}
     <div class="vie">${M.vie(p.id).replace(/\b\d{1,2} [A-Z]{3} \d{4}\b/g, dateFr)}</div>
@@ -537,7 +539,8 @@ function montrer(id) {
 function ficheCreee() {
   if (edite) return edite;
   const id = enregistrer();
-  if (id) editerFiche(id);
+  if (id) editerFiche(id, null, ongletActif);
+  else onglet('editer');
   return id;
 }
 
@@ -572,11 +575,32 @@ function ouvrirFiche(id) {
   if (!p) return;
   vu = id;
   $('modalTitle').textContent = nom(p);
-  $('apercu').innerHTML = apercuDe(p);
-  $('apercu').scrollTop = 0;
+  $('modalOnglets').querySelector('[data-voir=editer]').hidden = compte.visiteur;
+  voir('apercu');
   $('modalback').classList.add('show');
 }
 const fermer = () => $('modalback').classList.remove('show');
+
+const activer = (barre, cle, nom) => barre.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset[cle] === nom));
+
+/** Les onglets de la fenêtre : on regarde (« Éditer » ouvre la page). */
+function voir(nom) {
+  const p = personne(vu);
+  activer($('modalOnglets'), 'voir', nom);
+  $('apercu').innerHTML = nom === 'medias' ? photosDe(p) || vide('Aucune photo ni document.') : apercuDe(p);
+  $('apercu').scrollTop = 0;
+}
+
+/** Les onglets de la page : Aperçu, Éditer, Médias. */
+let ongletActif = 'editer';
+function onglet(nom) {
+  ongletActif = nom;
+  for (const o of ['apercu', 'editer', 'medias']) $(`onglet-${o}`).hidden = o !== nom;
+  activer($('ficheOnglets'), 'onglet', nom);
+  if (nom !== 'apercu') return;
+  vu = edite;
+  $('onglet-apercu').innerHTML = `<div class="card"><div class="card-body">${edite ? apercuDe(personne(edite)) : vide('Enregistrez d’abord cette personne.')}</div></div>`;
+}
 
 // ── Père et mère ─────────────────────────────────────────────────────────
 const lireParents = () => $('fPere') ? { pere: $('fPere').value, mere: $('fMere').value } : null;
@@ -610,7 +634,7 @@ function filiation(p, de) {
 }
 
 /** La page d'édition ; sans id, une nouvelle personne (liée ou non). */
-function editerFiche(id, nouveauLien = null) {
+function editerFiche(id, nouveauLien = null, ouvert = 'editer') {
   if (!M || compte.visiteur) return;
   if (page !== 'fiche') retourVers = page;
   fermer();
@@ -649,6 +673,8 @@ function editerFiche(id, nouveauLien = null) {
   $('fiche-plus').innerHTML = p || !lien ? plusDe(p) : '';
   montrerMedias(p);
   montrerSources(p);
+  $('fichePic').textContent = p ? initiales(p) : '?';
+  onglet(ouvert);
   aller('fiche');
 }
 const modifiee = () => JSON.stringify({ ...lire(), mariages: lireMariages(), parents: lireParents() }) !== JSON.stringify(initial);
@@ -721,6 +747,8 @@ document.addEventListener('click', e => {
   if ((el = c('[data-editer]'))) return editerFiche(el.dataset.editer);
   if (c('#editer')) return editerFiche(vu);
   if ((el = c('[data-fiche]'))) return ouvrirFiche(el.dataset.fiche);
+  if ((el = c('[data-voir]'))) return el.dataset.voir === 'editer' ? editerFiche(vu) : voir(el.dataset.voir);
+  if ((el = c('[data-onglet]'))) return onglet(el.dataset.onglet);
   if ((el = c('[data-proche]'))) {
     // d'abord garder ce qui vient d'être saisi sur la fiche de départ
     const cible = edite && !modifiee() ? edite : enregistrer();
@@ -803,6 +831,11 @@ document.addEventListener('click', e => {
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'ajout-media') return ajouterFichiers([...el.files]);
+  if (el.dataset.cal) {
+    const [a, m, j] = el.value.split('-');
+    if (j) $(el.dataset.cal).value = `${j}/${m}/${a}`;
+    return;
+  }
   if (el.id === 'fExistant' && el.value) {
     const cible = lien.cible, autre = personne(el.value);
     if (!confirm(`Unir ${nom(autre)} et ${nom(personne(cible))} ?`)) { el.value = ''; return; }
