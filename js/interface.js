@@ -497,10 +497,21 @@ function photosDe(p, edition = false) {
 }
 
 /** Sous le formulaire : les photos et les proches à ajouter. */
+/** Sous la fiche : photos et proches. `p` absent : une personne pas encore créée. */
 function plusDe(p) {
-  const proches = [['parent', 'M', '＋ Père'], ['parent', 'F', '＋ Mère'], ['spouse', p.sex === 'M' ? 'F' : 'M', '＋ Conjoint'], ['child', 'U', '＋ Enfant'], ['sibling', 'U', '＋ Frère / sœur']];
-  return `<div class="card"><div class="card-body">${photosDe(p, true)}<h4>Ajouter un proche</h4><div class="proches">${
-    proches.map(([t, s, n]) => `<button type="button" data-proche="${t}" data-sexe="${s}">${n}</button>`).join('')}</div></div></div>`;
+  const conjoint = !p ? 'U' : p.sex === 'M' ? 'F' : 'M';
+  const proches = [['parent', 'M', '＋ Père'], ['parent', 'F', '＋ Mère'], ['spouse', conjoint, '＋ Conjoint'], ['child', 'U', '＋ Enfant'], ['sibling', 'U', '＋ Frère / sœur']];
+  return `<div class="card"><div class="card-body">${p ? photosDe(p, true) : ''}<h4>Ajouter un proche</h4><div class="proches">${
+    proches.map(([t, s, n]) => `<button type="button" data-proche="${t}" data-sexe="${s}">${n}</button>`).join('')}</div>${
+    p ? '' : '<p class="note">La personne est enregistrée d’abord.</p>'}</div></div>`;
+}
+
+/** À l'ajout d'un conjoint : il est peut-être déjà dans l'arbre. */
+function dejaLa(de) {
+  const exclus = new Set([de.id, ...unions(de).map(u => u.conjoint?.id)]);
+  return `<div class="field full" style="margin-bottom:13px"><label>Conjoint déjà dans l’arbre ?</label><select id="fExistant"><option value="">Non, je remplis sa fiche ci-dessous</option>${
+    gens().filter(x => !exclus.has(x.id)).sort((a, b) => nom(a).localeCompare(nom(b), 'fr'))
+      .map(x => `<option value="${esc(x.id)}">${esc(nom(x))}${x.birthYear ? ` (${x.birthYear})` : ''}</option>`).join('')}</select></div>`;
 }
 
 function montrer(id) {
@@ -606,9 +617,10 @@ function editerFiche(id, nouveauLien = null) {
     return `<div class="formgrid" style="margin-top:13px"><div class="field"><label>Mariage avec ${esc(nom(u.conjoint))}</label><input data-fam="${esc(u.id)}" data-cle="date" placeholder="JJ/MM/AAAA" value="${esc(dateFr(m.date))}"></div>
       <div class="field"><label>Lieu du mariage</label><input data-fam="${esc(u.id)}" data-cle="plac" data-lieu autocomplete="off" placeholder="Commune" value="${esc(m.plac || '')}"></div></div>`;
   }).join('') : '';
-  $('filiation').innerHTML = p || !lien || lien.type === 'child' ? filiation(p, lien?.type === 'child' ? de : null) : '';
+  $('filiation').innerHTML = p || !lien || lien.type === 'child' ? filiation(p, lien?.type === 'child' ? de : null)
+    : lien.type === 'spouse' ? dejaLa(de) : '';
   initial = { ...lire(), mariages: lireMariages(), parents: lireParents() };
-  $('fiche-plus').innerHTML = p ? plusDe(p) : '';
+  $('fiche-plus').innerHTML = p || !lien ? plusDe(p) : '';
   aller('fiche');
 }
 const modifiee = () => JSON.stringify({ ...lire(), mariages: lireMariages(), parents: lireParents() }) !== JSON.stringify(initial);
@@ -677,7 +689,7 @@ document.addEventListener('click', e => {
   if ((el = c('[data-fiche]'))) return ouvrirFiche(el.dataset.fiche);
   if ((el = c('[data-proche]'))) {
     // d'abord garder ce qui vient d'être saisi sur la fiche de départ
-    const cible = modifiee() ? enregistrer() : edite;
+    const cible = edite && !modifiee() ? edite : enregistrer();
     if (cible) editerFiche(null, { type: el.dataset.proche, sexe: el.dataset.sexe, titre: el.textContent.replace('＋ ', ''), cible });
     return;
   }
@@ -739,6 +751,13 @@ document.addEventListener('click', e => {
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'ajout-media') return ajouterFichiers([...el.files]);
+  if (el.id === 'fExistant' && el.value) {
+    const cible = lien.cible, autre = personne(el.value);
+    if (!confirm(`Unir ${nom(autre)} et ${nom(personne(cible))} ?`)) { el.value = ''; return; }
+    M.enregistrer(autre.id, {}, lien);
+    toast('Conjoint ajouté');
+    return quitter(cible);
+  }
   if (el.id === 'fPere' || el.id === 'fMere') { $(`${el.id}Nouveau`).hidden = el.value !== NOUVEAU; return; }
   if (el.dataset.tri) {
     vue.tris[el.dataset.tri][el.dataset.quoi] = el.dataset.quoi === 'desc' ? el.value === '1' : el.value;
