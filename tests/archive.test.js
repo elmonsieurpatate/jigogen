@@ -43,3 +43,14 @@ const assert = require('assert');
 
   console.log(`archive: ${total} ok`);
 })().catch(e => { console.error(e); process.exit(1); });
+
+// La description d'un média (NOTE de l'OBJE) survit à l'aller-retour.
+(() => {
+  const G = require('../gedcom.js');
+  const lire = t => G.parseGEDCOM(t);
+  const r = lire('0 HEAD\n0 @I1@ INDI\n1 OBJE @O1@\n0 @O1@ OBJE\n1 FILE media/a.jpg\n2 FORM jpg\n1 NOTE Ligne 1\n2 CONT Ligne 2\n0 TRLR\n');
+  assert.strictEqual(r.media.get('@O1@').note, 'Ligne 1\nLigne 2');
+  const s = G.serializeGEDCOM(r.individuals, r.families, r.otherLines, r.media);
+  assert.strictEqual(lire(s).media.get('@O1@').note, 'Ligne 1\nLigne 2');
+  console.log('  ✓ la description d’un média est gardée');
+})();

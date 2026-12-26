@@ -390,6 +390,8 @@
         m.title = k.val;
       } else if (k.tag === '_PRIM') {
         prim = /^y/i.test(k.val);
+      } else if (k.tag === 'NOTE' && !m.note && !k.val.startsWith('@')) {   // la description
+        m.note = _readText(k, extra);
       } else {
         _flat(k, extra);
       }
@@ -698,7 +700,7 @@
       const byKey = new Map();
       for (const it of inline) {
         const m = it.media;
-        const key = m._extra || m._fileExtra ? null : `${m.file}\u0000${m.title}\u0000${m.form}`;
+        const key = m._extra || m._fileExtra ? null : `${m.file}\u0000${m.title}\u0000${m.form}\u0000${m.note || ''}`;
         let id = key && byKey.get(key);
         if (!id) {
           id = nextId();
@@ -790,6 +792,7 @@
     if (type) out.push(`3 TYPE ${_one(type)}`);
     if (m.title) out.push(`2 TITL ${_one(m.title)}`);
     if (m._fileExtra) out.push(...m._fileExtra);
+    if (m.note) out.push(..._textLines(1, 'NOTE', m.note));
     if (m._extra) out.push(...m._extra);
     return out;
   }

@@ -534,14 +534,28 @@ function apercuDe(p) {
     <h4>Voir dans l’arbre</h4><div class="proches"><button type="button" data-lignee="ancestors">↑ Ancêtres</button><button type="button" data-lignee="descendants">↓ Descendants</button><button type="button" data-lignee="both">↕ Les deux</button></div>`;
 }
 /** Vignettes des photos et documents ; `edition` ajoute les boutons. */
+/** Une ligne par média : vignette, titre, description ; `edition` ajoute « Modifier ». */
 function photosDe(p, edition = false) {
   const liste = (p.media || []).map(i => M.state.media.get(i)).filter(m => m?.file);
   if (!liste.length && !edition) return '';
-  return `<h4>Photos et documents</h4><div class="vignettes">${liste.map(m => estImage(m.file)
-    ? `<button type="button" data-media="${esc(m.id)}"><img src="${esc(urlDe(m.file))}" alt="${esc(m.title || '')}" loading="lazy"></button>`
-    : `<a href="${esc(urlDe(m.file))}" target="_blank" rel="noopener">📄<small>${esc(m.title || 'Document')}</small></a>`
-      + (edition ? `<button type="button" class="lien" data-retirer="${esc(m.id)}">retirer</button>` : '')).join('')}${
-    edition ? '<label class="ajout-media">＋<small>Photo / PDF</small><input type="file" id="ajout-media" accept="image/*,application/pdf" multiple hidden></label><button type="button" class="ajout-media" id="ajout-lien">🔗<small>Lien</small></button>' : ''}</div>`;
+  const principale = liste.find(m => estImage(m.file));
+  const ligne = m => {
+    const image = estImage(m.file), lien = /^https?:/i.test(m.file);
+    const titre = m.title || (image ? 'Photo' : lien ? 'Lien' : 'Document');
+    const sorte = image ? (m === principale ? 'Photo principale' : 'Photo') : lien ? `Lien · ${m.file.split('/')[2]}` : 'Document PDF';
+    const vignette = image
+      ? `<button type="button" class="vignette" data-media="${esc(m.id)}" aria-label="Voir ${esc(titre)}"><img src="${esc(urlDe(m.file))}" alt="" loading="lazy"></button>`
+      : `<a class="vignette" href="${esc(urlDe(m.file))}" target="_blank" rel="noopener" aria-label="Ouvrir ${esc(titre)}">${lien ? '🔗' : '📄'}</a>`;
+    return `<li data-ligne="${esc(m.id)}">${vignette}<div><strong>${esc(titre)}</strong><small>${esc(sorte)}</small>${m.note ? `<p>${esc(m.note)}</p>` : ''}</div>${
+      edition ? `<button type="button" class="lien" data-modifier="${esc(m.id)}">Modifier</button>
+        <form class="media-form" hidden><label>Titre<input name="titre" value="${esc(m.title || '')}"></label>
+        <label>Description<textarea name="note" rows="3" placeholder="Qui, où, quand…">${esc(m.note || '')}</textarea></label>
+        <button type="button" class="btn" data-decrire="${esc(m.id)}">Enregistrer</button>
+        ${image && m !== principale ? `<button type="button" class="btn secondary" data-principale="${esc(m.id)}">Photo principale</button>` : ''}
+        <button type="button" class="lien rouge" data-retirer="${esc(m.id)}">Retirer</button></form>` : ''}</li>`;
+  };
+  return `<h4>Photos et documents</h4><ul class="medias">${liste.map(ligne).join('')}</ul>${
+    edition ? '<div class="vignettes"><label class="ajout-media">＋<small>Photo / PDF</small><input type="file" id="ajout-media" accept="image/*,application/pdf" multiple hidden></label><button type="button" class="ajout-media" id="ajout-lien">🔗<small>Lien</small></button></div>' : ''}`;
 }
 
 const montrerMedias = p => {
@@ -574,9 +588,7 @@ function dejaLa(de) {
 function montrer(id) {
   const m = M.state.media.get(id);
   $('visionneuse').querySelector('img').src = urlDe(m.file);
-  $('visionneuse').querySelector('[data-retirer]').dataset.retirer = id;
-  $('visionneuse').querySelector('[data-retirer]').hidden = page !== 'fiche';
-  $('visionneuse').querySelector('[data-renommer]').hidden = page !== 'fiche';
+  $('visionneuse').querySelector('p').textContent = [m.title, m.note].filter(Boolean).join('\n');
   $('visionneuse').hidden = false;
 }
 
@@ -775,17 +787,7 @@ document.addEventListener('click', e => {
     window.appliquerTheme(v);
     return;
   }
-  if (c('#visionneuse')) {
-    if (c('[data-renommer]')) {
-      const id = $('visionneuse').querySelector('[data-retirer]').dataset.retirer;
-      const titre = prompt('Titre de la photo', M.state.media.get(id)?.title || '');
-      if (titre !== null) { M.renommerMedia(id, titre.trim()); toast('Titre enregistré'); }
-      return;
-    }
-    if (c('[data-retirer]')) { if (confirm('Retirer cette photo ?')) retirer(c('[data-retirer]').dataset.retirer); }
-    else $('visionneuse').hidden = true;
-    return;
-  }
+  if (c('#visionneuse')) { $('visionneuse').hidden = true; return; }
   if (c('[data-fermer]') || e.target.id === 'modalback') return fermer();
   if (!M) return;
   if (c('#ajouter, [data-ajout]')) return editerFiche(null);
@@ -804,7 +806,24 @@ document.addEventListener('click', e => {
     return quitter(edite || lien?.cible);
   }
   if ((el = c('[data-media]'))) return montrer(el.dataset.media);
-  if ((el = c('[data-retirer]'))) { if (confirm('Retirer ce document ?')) retirer(el.dataset.retirer); return; }
+  if ((el = c('[data-retirer]'))) { if (confirm('Retirer ce média ?')) retirer(el.dataset.retirer); return; }
+  if ((el = c('[data-modifier]'))) {
+    const form = el.parentElement.querySelector('form');
+    form.hidden = !form.hidden;
+    el.textContent = form.hidden ? 'Modifier' : 'Fermer';
+    return;
+  }
+  if ((el = c('[data-decrire]'))) {
+    const { titre, note } = el.form.elements;
+    M.decrireMedia(el.dataset.decrire, { titre: titre.value.trim(), note: note.value.trim() });
+    toast('Média enregistré');
+    return montrerMedias(personne(edite));
+  }
+  if ((el = c('[data-principale]'))) {
+    M.photoPrincipale(edite, el.dataset.principale);
+    toast('Photo principale choisie');
+    return montrerMedias(personne(edite));
+  }
   if (c('#ajout-lien')) {
     const url = prompt('Adresse du lien (https://…)')?.trim();
     if (!url) return;

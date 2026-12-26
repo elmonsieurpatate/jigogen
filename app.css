@@ -130,7 +130,7 @@ body.visiteur :is(.nav button[data-page=gedcom],.nav button[data-page=admin],
 .vignettes img{width:88px;height:88px;object-fit:cover;display:block}
 .vignettes small{font-size:10px;max-width:80px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ajout-media{border-style:dashed;margin:0}
-#visionneuse{position:fixed;inset:0;z-index:70;background:#000e;display:grid;grid-template-rows:minmax(0,1fr) auto;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+#visionneuse{position:fixed;inset:0;z-index:70;background:#000e;display:grid;grid-template-rows:minmax(0,1fr) auto auto;gap:12px;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
 #visionneuse[hidden],#porte[hidden]{display:none}
 #visionneuse img{width:100%;height:100%;object-fit:contain}
 #visionneuse div{display:flex;gap:10px;justify-content:center}
@@ -192,3 +192,17 @@ button.ajout-media{font:inherit;cursor:pointer}
 @media(max-width:600px){#page-fiche .formgrid #fBirth,#page-fiche .formgrid #fDeath{font-size:16px}.field:has(.datee){grid-column:1/-1}}
 .boutons-export{display:flex;flex-wrap:wrap;gap:10px}
 .boutons-export .btn{flex:1 1 100%}
+#visionneuse p{color:#fff;text-align:center;white-space:pre-line;margin:0}
+.medias{list-style:none;margin:0 0 10px;padding:0}
+.medias li{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:start;padding:10px 0;border-bottom:1px solid var(--line)}
+.medias .vignette{width:64px;height:64px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);padding:0;overflow:hidden;display:grid;place-content:center;font-size:24px;text-decoration:none;cursor:pointer}
+.medias .vignette img{width:64px;height:64px;object-fit:cover}
+.medias strong,.medias small{display:block;overflow-wrap:anywhere}
+.medias small{color:var(--muted)}
+.medias p{margin:4px 0 0;white-space:pre-line;overflow-wrap:anywhere}
+.media-form{grid-column:1/-1;display:grid;gap:8px}
+.media-form[hidden]{display:none}
+.media-form label{display:grid;gap:4px;font-size:13px}
+.media-form input,.media-form textarea{font:inherit;font-size:16px;width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--ink)}
+#fiche-medias .valider{position:static}
+.media-form .rouge{color:var(--red)}

@@ -112,13 +112,26 @@ function delierUnion(id, famId) {
   return true;
 }
 
-function renommerMedia(obje, titre) {
+function decrireMedia(obje, { titre, note }) {
   const m = state.media.get(obje);
   if (!m) return;
   beginUndo('Photo');
   m.title = titre;
+  m.note = note;
   commitUndo('Photo');
   _setDirty(true);
+}
+
+/** La photo montrée sur la carte : la première de la liste. */
+function photoPrincipale(id, obje) {
+  const p = state.individuals.get(id);
+  if (!p?.media?.includes(obje)) return;
+  beginUndo('Photo');
+  p.media = [obje, ...p.media.filter(x => x !== obje)];
+  p._primMedia = obje;
+  commitUndo('Photo');
+  _setDirty(true);
+  _fullRebuildGraph({ warm: true });
 }
 
 /** Lie un fichier déjà envoyé au serveur à la fiche (OBJE du GEDCOM). */
@@ -206,7 +219,7 @@ export function demarrerMoteur() {
   selectDesignView('chart');          // jamais la 3D
   window.moteur = {
     state, affichage, centre, generations, ensembleVisible, citations, niveau, checkTree,
-    enregistrer, supprimer, cadrer, ajouterMedia, retirerMedia, renommerMedia, retirerSource, delierUnion,
+    enregistrer, supprimer, cadrer, ajouterMedia, retirerMedia, decrireMedia, photoPrincipale, retirerSource, delierUnion,
     rattacher: fusionnerArbre, lireAutre,
     vie: lifeTimelineHtml,
     lignee(id, mode) {
