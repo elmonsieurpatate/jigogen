@@ -549,6 +549,9 @@ const fermer = () => $('modalback').classList.remove('show');
 
 // ── Père et mère ─────────────────────────────────────────────────────────
 const lireParents = () => $('fPere') ? { pere: $('fPere').value, mere: $('fMere').value } : null;
+const NOUVEAU = '+';          // un parent qui n'est pas encore dans l'arbre
+const ROLES = { pere: ['fPere', 'M', 'du père'], mere: ['fMere', 'F', 'de la mère'] };
+const saisieNouveau = role => ({ givn: $(`${ROLES[role][0]}Prenom`).value.trim(), surn: $(`${ROLES[role][0]}Nom`).value.trim() });
 
 /** Les deux listes « Père » et « Mère » ; `de` : le parent dont on ajoute un enfant. */
 function filiation(p, de) {
@@ -567,10 +570,12 @@ function filiation(p, de) {
   const proches = new Set(de ? unions(de).map(u => u.conjoint?.id) : []);
   const tous = gens().filter(x => !exclus.has(x.id)).sort((a, b) => proches.has(b.id) - proches.has(a.id) || nom(a).localeCompare(nom(b), 'fr'));
   const liste = (id, titre, ecarte, choisi) => `<div class="field"><label>${titre}</label><select id="${id}">${
-    choisi === '?' ? '<option value="?" selected>Choisir…</option>' : ''}<option value="">Inconnu</option>${
+    choisi === '?' ? '<option value="?" selected>Choisir…</option>' : ''}<option value="">Inconnu</option><option value="${NOUVEAU}">＋ Nouvelle personne…</option>${
     tous.filter(x => x.sex !== ecarte || x.id === choisi).map(x => `<option value="${esc(x.id)}"${x.id === choisi ? ' selected' : ''}>${
       esc(nom(x))}${x.birthYear ? ` (${x.birthYear})` : ''}</option>`).join('')}</select></div>`;
-  return `<div class="formgrid" style="margin-bottom:13px">${liste('fPere', 'Père', 'F', pere)}${liste('fMere', 'Mère', 'M', mere)}</div>`;
+  const nouveau = (id, de_) => `<div class="formgrid" id="${id}Nouveau" style="margin-bottom:13px" hidden><div class="field"><label>Prénom ${de_}</label><input id="${id}Prenom"></div><div class="field"><label>Nom ${de_}</label><input id="${id}Nom"></div></div>`;
+  return `<div class="formgrid" style="margin-bottom:13px">${liste('fPere', 'Père', 'F', pere)}${liste('fMere', 'Mère', 'M', mere)}</div>${
+    Object.values(ROLES).map(([id, , de_]) => nouveau(id, de_)).join('')}`;
 }
 
 /** La page d'édition ; sans id, une nouvelle personne (liée ou non). */
@@ -629,6 +634,11 @@ function enregistrer() {
   if (choisis && Object.values(choisis).includes('?')) { toast('Choisissez le père et la mère (ou « Inconnu »)'); return null; }
   if (choisis && (!edite || JSON.stringify(choisis) !== JSON.stringify(initial.parents))) change.parents = choisis;
   if (change.source && change.niveau === undefined) change.niveau = v.niveau;
+  if (change.parents) {
+    const aCreer = Object.keys(ROLES).filter(r => change.parents[r] === NOUVEAU);
+    if (aCreer.some(r => !saisieNouveau(r).givn && !saisieNouveau(r).surn)) { toast('Saisissez le nom du nouveau parent'); return null; }
+    for (const r of aCreer) change.parents[r] = M.enregistrer(null, { ...saisieNouveau(r), sex: ROLES[r][1] }, null);
+  }
   let id = edite;
   if (Object.keys(change).length) { id = M.enregistrer(edite, change, lien); toast('Fiche enregistrée'); }
   return id;
@@ -729,6 +739,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.id === 'ajout-media') return ajouterFichiers([...el.files]);
+  if (el.id === 'fPere' || el.id === 'fMere') { $(`${el.id}Nouveau`).hidden = el.value !== NOUVEAU; return; }
   if (el.dataset.tri) {
     vue.tris[el.dataset.tri][el.dataset.quoi] = el.dataset.quoi === 'desc' ? el.value === '1' : el.value;
     return montrerGens();
