@@ -443,14 +443,16 @@ function lire() {
     bdate: dateGed($('fBirth').value.trim()), bplac: $('fPlace').value.trim(),
     ddate: dateGed($('fDeath').value.trim()), dplac: $('fDPlace').value.trim(),
     niveau: $('fLevel').value, source: $('fSource').value.trim(), note: $('fNote').value,
-    occu: $('fJob').value.trim(),
+    occu: $('fJob').value.trim(), maiden: $('fMaiden').value.trim(),
+    dead: $('fDead').checked, dcaus: $('fCause').value.trim(),
   };
 }
 /** { famille: { date, plac } } tels que saisis dans les champs de mariage. */
 function lireMariages() {
   const m = {};
   for (const c of $('mariages').querySelectorAll('[data-fam]')) {
-    (m[c.dataset.fam] ||= {})[c.dataset.cle] = c.dataset.cle === 'date' ? dateGed(c.value.trim()) : c.value.trim();
+    (m[c.dataset.fam] ||= {})[c.dataset.cle] = c.type === 'checkbox' ? c.checked
+      : c.dataset.cle.toLowerCase().endsWith('date') ? dateGed(c.value.trim()) : c.value.trim();
   }
   return m;
 }
@@ -478,7 +480,7 @@ function apercuDe(p) {
   return `<div class="faits">${fait('Naissance', evenement(p.birth))}${fait('Décès', evenement(p.death) || (p.deceased ? 'Date inconnue' : ''))}${
     fait('Âge', a === null ? '' : `${a} ans`)}${fait('Génération', n === undefined ? '' : `${n > 0 ? '+' : ''}${n}`)}</div>
     ${photosDe(p)}
-    <div class="faits">${fait('Genre', p.sex === 'M' ? 'Homme' : p.sex === 'F' ? 'Femme' : '')}${fait('Profession', p.occu)}${fait('Sûreté', NIVEAUX[M.niveau(p)] || 'À documenter')}</div>
+    <div class="faits">${fait('Nom de naissance', p.maidenName)}${fait('Cause du décès', p.death?.caus)}${fait('Genre', p.sex === 'M' ? 'Homme' : p.sex === 'F' ? 'Femme' : '')}${fait('Profession', p.occu)}${fait('Sûreté', NIVEAUX[M.niveau(p)] || 'À documenter')}</div>
     ${groupe('Parents', parents(p))}${groupe('Conjoint', unions(p).map(u => u.conjoint).filter(Boolean))}${groupe('Frères et sœurs', fratrie)}${groupe('Enfants', enfants)}
     <div class="vie">${M.vie(p.id).replace(/\b\d{1,2} [A-Z]{3} \d{4}\b/g, dateFr)}</div>
     ${fait('Notes', p.note)}${fait('Sources', sources.join(' ; '))}
@@ -493,15 +495,23 @@ function photosDe(p, edition = false) {
     ? `<button type="button" data-media="${esc(m.id)}"><img src="${esc(urlDe(m.file))}" alt="${esc(m.title || '')}" loading="lazy"></button>`
     : `<a href="${esc(urlDe(m.file))}" target="_blank" rel="noopener">📄<small>${esc(m.title || 'Document')}</small></a>`
       + (edition ? `<button type="button" class="lien" data-retirer="${esc(m.id)}">retirer</button>` : '')).join('')}${
-    edition ? '<label class="ajout-media">＋<small>Ajouter</small><input type="file" id="ajout-media" accept="image/*,application/pdf" multiple hidden></label>' : ''}</div>`;
+    edition ? '<label class="ajout-media">＋<small>Photo / PDF</small><input type="file" id="ajout-media" accept="image/*,application/pdf" multiple hidden></label><button type="button" class="ajout-media" id="ajout-lien">🔗<small>Lien</small></button>' : ''}</div>`;
 }
 
-/** Sous le formulaire : les photos et les proches à ajouter. */
+const montrerMedias = p => {
+  $('fiche-medias').innerHTML = `<div class="card"><div class="card-body">${photosDe(p || {}, true)}</div></div>`;
+};
+function montrerSources(p) {
+  const liste = p ? sourcesDe(p) : [];
+  $('fiche-sources').innerHTML = liste.length ? `<h4>Sources enregistrées</h4>${liste.map((t, i) =>
+    `<div class="source-ligne"><span>${esc(t)}</span><button type="button" class="retirer" data-moins-source="${i}" aria-label="Retirer cette source">×</button></div>`).join('')}` : '';
+}
+
 /** Sous la fiche : photos et proches. `p` absent : une personne pas encore créée. */
 function plusDe(p) {
   const conjoint = !p ? 'U' : p.sex === 'M' ? 'F' : 'M';
   const proches = [['parent', 'M', '＋ Père'], ['parent', 'F', '＋ Mère'], ['spouse', conjoint, '＋ Conjoint'], ['child', 'U', '＋ Enfant'], ['sibling', 'U', '＋ Frère / sœur']];
-  return `<div class="card"><div class="card-body">${p ? photosDe(p, true) : ''}<h4>Ajouter un proche</h4><div class="proches">${
+  return `<div class="card"><div class="card-body"><h4>Ajouter un proche</h4><div class="proches">${
     proches.map(([t, s, n]) => `<button type="button" data-proche="${t}" data-sexe="${s}">${n}</button>`).join('')}</div>${
     p ? '' : '<p class="note">La personne est enregistrée d’abord.</p>'}</div></div>`;
 }
@@ -519,11 +529,21 @@ function montrer(id) {
   $('visionneuse').querySelector('img').src = urlDe(m.file);
   $('visionneuse').querySelector('[data-retirer]').dataset.retirer = id;
   $('visionneuse').querySelector('[data-retirer]').hidden = page !== 'fiche';
+  $('visionneuse').querySelector('[data-renommer]').hidden = page !== 'fiche';
   $('visionneuse').hidden = false;
 }
 
+/** Une personne pas encore créée est d'abord enregistrée. */
+function ficheCreee() {
+  if (edite) return edite;
+  const id = enregistrer();
+  if (id) editerFiche(id);
+  return id;
+}
+
 async function ajouterFichiers(fichiers) {
-  const pour = edite;
+  const pour = ficheCreee();
+  if (!pour) return;
   for (const f of fichiers) {
     toast('Envoi…');
     try {
@@ -533,7 +553,7 @@ async function ajouterFichiers(fichiers) {
       toast(err.message);
     }
   }
-  if (edite === pour) $('fiche-plus').innerHTML = plusDe(personne(pour));
+  if (edite === pour) montrerMedias(personne(pour));
 }
 
 /** Détache de la fiche ouverte, puis efface le fichier devenu inutile. */
@@ -541,7 +561,7 @@ function retirer(obje) {
   const chemin = M.retirerMedia(edite, obje);
   if (chemin && !/^https?:/i.test(chemin)) effacer(chemin);
   $('visionneuse').hidden = true;
-  $('fiche-plus').innerHTML = plusDe(personne(edite));
+  montrerMedias(personne(edite));
 }
 
 const sourcesDe = p => sources().filter(s => s.p.id === p.id).map(s => s.titre);
@@ -609,18 +629,26 @@ function editerFiche(id, nouveauLien = null) {
   $('fLevel').value = p ? M.niveau(p) ?? '' : '';
   $('fSource').value = '';
   $('fNote').value = p?.note || '';
-  initial = lire();
   $('fJob').value = p?.occu || '';
+  $('fMaiden').value = p?.maidenName || '';
+  $('fDead').checked = Boolean(p && (p.deceased || p.death?.date || p.death?.plac));
+  $('fCause').value = p?.death?.caus || '';
+  initial = lire();
   $('supprimer').hidden = !p;
   $('mariages').innerHTML = p ? unions(p).filter(u => u.conjoint).map(u => {
     const m = u.fam.marriages?.[0] || {};
     return `<div class="formgrid" style="margin-top:13px"><div class="field"><label>Mariage avec ${esc(nom(u.conjoint))}</label><input data-fam="${esc(u.id)}" data-cle="date" placeholder="JJ/MM/AAAA" value="${esc(dateFr(m.date))}"></div>
-      <div class="field"><label>Lieu du mariage</label><input data-fam="${esc(u.id)}" data-cle="plac" data-lieu autocomplete="off" placeholder="Commune" value="${esc(m.plac || '')}"></div></div>`;
+      <div class="field"><label>Lieu du mariage</label><input data-fam="${esc(u.id)}" data-cle="plac" data-lieu autocomplete="off" placeholder="Commune" value="${esc(m.plac || '')}"></div>
+      <div class="field"><label class="coche"><input type="checkbox" data-fam="${esc(u.id)}" data-cle="div"${u.fam.div ? ' checked' : ''}> Divorcés / séparés</label></div>
+      <div class="field"><label>Date du divorce</label><input data-fam="${esc(u.id)}" data-cle="divDate" placeholder="JJ/MM/AAAA" value="${esc(dateFr(u.fam.divDate))}"></div>${
+      u.fam.chil.length ? '' : `<div class="field full"><button type="button" class="lien" data-delier="${esc(u.id)}">Retirer cette union</button></div>`}</div>`;
   }).join('') : '';
   $('filiation').innerHTML = p || !lien || lien.type === 'child' ? filiation(p, lien?.type === 'child' ? de : null)
     : lien.type === 'spouse' ? dejaLa(de) : '';
   initial = { ...lire(), mariages: lireMariages(), parents: lireParents() };
   $('fiche-plus').innerHTML = p || !lien ? plusDe(p) : '';
+  montrerMedias(p);
+  montrerSources(p);
   aller('fiche');
 }
 const modifiee = () => JSON.stringify({ ...lire(), mariages: lireMariages(), parents: lireParents() }) !== JSON.stringify(initial);
@@ -677,6 +705,12 @@ document.addEventListener('click', e => {
     return;
   }
   if (c('#visionneuse')) {
+    if (c('[data-renommer]')) {
+      const id = $('visionneuse').querySelector('[data-retirer]').dataset.retirer;
+      const titre = prompt('Titre de la photo', M.state.media.get(id)?.title || '');
+      if (titre !== null) { M.renommerMedia(id, titre.trim()); toast('Titre enregistré'); }
+      return;
+    }
     if (c('[data-retirer]')) { if (confirm('Retirer cette photo ?')) retirer(c('[data-retirer]').dataset.retirer); }
     else $('visionneuse').hidden = true;
     return;
@@ -699,6 +733,24 @@ document.addEventListener('click', e => {
   }
   if ((el = c('[data-media]'))) return montrer(el.dataset.media);
   if ((el = c('[data-retirer]'))) { if (confirm('Retirer ce document ?')) retirer(el.dataset.retirer); return; }
+  if (c('#ajout-lien')) {
+    const url = prompt('Adresse du lien (https://…)')?.trim();
+    if (!url) return;
+    if (!/^https?:\/\/\S+$/i.test(url)) return toast('Le lien doit commencer par https://');
+    const pour = ficheCreee();
+    if (!pour) return;
+    M.ajouterMedia(pour, { chemin: url, titre: new URL(url).hostname });
+    return montrerMedias(personne(pour));
+  }
+  if ((el = c('[data-moins-source]'))) {
+    if (confirm('Retirer cette source ?')) { M.retirerSource(edite, Number(el.dataset.moinsSource)); montrerSources(personne(edite)); }
+    return;
+  }
+  if ((el = c('[data-delier]'))) {
+    if (!confirm('Retirer cette union ?')) return;
+    if (M.delierUnion(edite, el.dataset.delier)) { toast('Union retirée'); el.closest('.formgrid').remove(); }
+    return;
+  }
   if ((el = c('[data-lignee]'))) { M.lignee(vu, el.dataset.lignee); lignee = true; fermer(); return aller('tree'); }
   if ((el = c('[data-ancrer]'))) { M.ancrer(el.dataset.ancrer); lignee = false; fermer(); return aller('tree'); }
   if (c('#ma-lignee')) { M.seulementLignee(); return dessiner(); }

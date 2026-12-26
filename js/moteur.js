@@ -36,12 +36,17 @@ function enregistrer(id, champs, lien) {
   if ('sex' in champs) p.sex = champs.sex;
   if ('note' in champs) p.note = champs.note;
   if ('occu' in champs) p.occu = champs.occu;
+  if ('maiden' in champs) p.maidenName = champs.maiden;
+  if ('dcaus' in champs) p.death.caus = champs.dcaus;
+  if ('dead' in champs) p.deceased = champs.dead;
   for (const [famId, m] of Object.entries(champs.mariages || {})) {
     const fam = state.families.get(famId);
     if (!fam) continue;
     const mariage = (fam.marriages[0] ||= { date: '', plac: '', types: [] });
     if ('date' in m) mariage.date = m.date;
     if ('plac' in m) setPlace(mariage, m.plac);
+    if ('div' in m) fam.div = m.div;
+    if ('divDate' in m) { fam.divDate = m.divDate; if (m.divDate) fam.div = true; }
   }
   if ('bdate' in champs) p.birth.date = champs.bdate;
   if ('bplac' in champs) setPlace(p.birth, champs.bplac);
@@ -79,6 +84,41 @@ function rattacher(id, { type, cible }) {
     return;
   }
   _applyRelation(id, { type, targetId: cible });
+}
+
+function retirerSource(id, index) {
+  const p = state.individuals.get(id);
+  const c = citations(p)[index];
+  if (!c) return;
+  beginUndo('Source');
+  p._unknown.splice(c.start, c.end - c.start);
+  commitUndo('Source');
+  _setDirty(true);
+}
+
+/** Défait une union sans enfant (avec enfants, on change leur père ou leur mère). */
+function delierUnion(id, famId) {
+  const fam = state.families.get(famId);
+  if (!fam || fam.chil.length) return false;
+  beginUndo('Union');
+  for (const c of [fam.husb, fam.wife]) {
+    const i = c && state.individuals.get(c);
+    if (i) i.fams = i.fams.filter(f => f !== famId);
+  }
+  state.families.delete(famId);
+  commitUndo('Union');
+  showDataUI();
+  _fullRebuildGraph({ warm: true });
+  return true;
+}
+
+function renommerMedia(obje, titre) {
+  const m = state.media.get(obje);
+  if (!m) return;
+  beginUndo('Photo');
+  m.title = titre;
+  commitUndo('Photo');
+  _setDirty(true);
 }
 
 /** Lie un fichier déjà envoyé au serveur à la fiche (OBJE du GEDCOM). */
@@ -162,7 +202,7 @@ export function demarrerMoteur() {
   selectDesignView('chart');          // jamais la 3D
   window.moteur = {
     state, affichage, centre, generations, ensembleVisible, citations, niveau, checkTree,
-    enregistrer, supprimer, cadrer, ajouterMedia, retirerMedia,
+    enregistrer, supprimer, cadrer, ajouterMedia, retirerMedia, renommerMedia, retirerSource, delierUnion,
     rattacher: fusionnerArbre, lireAutre,
     vie: lifeTimelineHtml,
     lignee(id, mode) {

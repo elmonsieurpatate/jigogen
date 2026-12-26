@@ -170,3 +170,9 @@ body.visiteur :is(.nav button[data-page=gedcom],.nav button[data-page=admin],
 .sauvegarde>div{width:100%}.sauvegarde small{display:block;color:var(--muted)}
 .sauvegarde .lien{padding:6px 0;text-decoration:none}.sauvegarde .rouge{color:var(--red);margin-left:auto}
 .partir{width:100%;padding:12px}
+
+/* ══ Fiche complète ═════════════════════════════════════════════════════ */
+#fiche-medias{margin-bottom:16px}
+.coche{display:flex;align-items:center;gap:8px;min-height:38px}.coche input{width:20px;height:20px;flex:none}
+button.ajout-media{font:inherit;cursor:pointer}
+.source-ligne{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.source-ligne span{flex:1;min-width:0;overflow-wrap:anywhere}.source-ligne .retirer{width:38px;flex:none}
