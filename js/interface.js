@@ -2,7 +2,8 @@
  * L'interface Jigo Tree (app.html). Elle affiche les pages ; l'arbre et les
  * données viennent du moteur, chargé dans le cadre #moteur (voir moteur.js).
  */
-import { effacer, envoyer, estImage, urlDe } from './medias.js';
+import { fabriquerZip, ouvrirFichier } from './archive.js';
+import { deposer, effacer, envoyer, estImage, urlDe } from './medias.js';
 import { CHAMPS, NIVEAUX, OPERATEURS, complete, filtrer, plier, sansValeur, trier } from './filtres.js';
 import { listerSauvegardes, sauvegarder, supprimerSauvegarde, titreSauvegarde, urlSauvegarde } from './sauvegardes.js';
 
@@ -266,14 +267,14 @@ const pages = {
     return `${entete('GEDCOM', 'Le format d’échange de tous les logiciels de généalogie.')}
     ${carte('Sauvegardes', 'Des copies de mon arbre, à restaurer au besoin', '<button class="btn" id="sauver">Sauvegarder maintenant</button><div id="sauvegardes"></div>')}
     <div style="height:16px"></div>
-    ${carte('Exporter mon arbre', `${gens().length} personnes, dans un fichier .ged`, '<button class="btn" id="exporter">Exporter mon GEDCOM</button>')}
+    ${carte('Exporter mon arbre', `${gens().length} personnes`, '<div class="boutons-export"><button class="btn" id="exporterZip">Exporter en .zip (avec photos)</button><button class="btn secondary" id="exporter">Exporter en .ged</button></div>')}
     <div style="height:16px"></div>
     ${carte('Rattacher l’arbre d’un proche', 'Ajoute sa famille à la mienne, sans rien remplacer', rattachement())}
     <div style="height:16px"></div>
-    <div class="layout2"><div class="card"><div class="card-head"><h2>Importer un fichier</h2><span class="tag">.ged</span></div><div class="card-body">
-      <label class="upload" style="cursor:pointer"><div><strong>${apercu ? esc(apercu.nom) : 'Choisissez votre fichier'}</strong><p>${apercu ? `${apercu.personnes} personnes · ${apercu.familles} familles` : 'Touchez pour le sélectionner'}</p></div><input id="file" type="file" hidden></label>
+    <div class="layout2"><div class="card"><div class="card-head"><h2>Importer un fichier</h2><span class="tag">.ged ou .zip</span></div><div class="card-body">
+      <label class="upload" style="cursor:pointer"><div><strong>${apercu ? esc(apercu.nom) : 'Choisissez votre fichier'}</strong><p>${apercu ? `${apercu.personnes} personnes · ${apercu.familles} familles${apercu.medias.length ? ` · ${apercu.medias.length} photos` : ''}` : 'Touchez pour le sélectionner'}</p></div><input id="file" type="file" hidden></label>
       <div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn" id="importer"${apercu ? '' : ' disabled style="opacity:.5"'}>Remplacer mon arbre</button></div></div></div>
-    ${carte('Comment ça marche', '', `<div class="events">${[['Choisissez votre fichier GEDCOM', 'Exporté depuis votre logiciel actuel.'], ['Vérifiez l’aperçu', 'Nombre de personnes et de familles.'], ['Confirmez l’import', 'Il remplace l’arbre affiché.']].map((e, i) =>
+    ${carte('Comment ça marche', '', `<div class="events">${[['Choisissez votre fichier GEDCOM', 'Un .ged, ou un .zip avec les photos.'], ['Vérifiez l’aperçu', 'Nombre de personnes et de familles.'], ['Confirmez l’import', 'Il remplace l’arbre affiché.']].map((e, i) =>
       `<div class="event"><div class="event-date"><b>${i + 1}</b></div><div><strong>${e[0]}</strong><small>${e[1]}</small></div></div>`).join('')}</div>`)}</div>`;
   },
 
@@ -345,7 +346,7 @@ async function restaurer(nomFichier) {
 
 // ── Rattacher l'arbre d'un proche ────────────────────────────────────────
 function rattachement() {
-  const fichier = `<label class="upload petit"><div><strong>${ajout ? esc(ajout.nom) : 'Choisir son fichier .ged'}</strong><p>${ajout ? `${ajout.gens.length} personnes` : 'Celui qu’il ou elle a exporté'}</p></div><input id="fichierAjout" type="file" hidden></label>`;
+  const fichier = `<label class="upload petit"><div><strong>${ajout ? esc(ajout.nom) : 'Choisir son fichier .ged ou .zip'}</strong><p>${ajout ? `${ajout.gens.length} personnes` : 'Celui qu’il ou elle a exporté'}</p></div><input id="fichierAjout" type="file" hidden></label>`;
   if (!ajout) return fichier;
   const choix = (cle, titre, liste) => `<label>${titre}<select class="range" data-commun="${cle}"><option value="">Choisir…</option>${
     [...liste].sort((a, b) => nom(a).localeCompare(nom(b), 'fr')).map(p =>
@@ -419,15 +420,52 @@ function toast(m) {
 // Le fichier est fabriqué ici, dans la page visible : depuis le cadre du moteur,
 // l'iPhone ne lançait rien. Sur écran tactile, la feuille de partage permet
 // « Enregistrer dans Fichiers ».
-function exporter() {
-  const moi = personne(M.centre());
-  const nomFichier = `${sansAccents(moi?.surn || 'arbre').replace(/[^a-z0-9]+/g, '-')}.ged`;
-  const fichier = new File(['\ufeff' + M.texte()], nomFichier, { type: 'text/plain' });
+const nomArbre = () => sansAccents(personne(M.centre())?.surn || 'arbre').replace(/[^a-z0-9]+/g, '-');
+
+function donner(fichier) {
   if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [fichier] })) {
     navigator.share({ files: [fichier] }).catch(e => { if (e.name !== 'AbortError') telecharger(fichier); });
     return;
   }
   telecharger(fichier);
+}
+function exporter() {
+  donner(new File(['\ufeff' + M.texte()], `${nomArbre()}.ged`, { type: 'text/plain' }));
+}
+async function exporterZip() {
+  toast('Préparation du .zip…');
+  const { blob, manquants } = await fabriquerZip(M.texte(), `${nomArbre()}.ged`, urlDe);
+  if (manquants) toast(`${manquants} photo(s) introuvable(s)`);
+  donner(new File([blob], `${nomArbre()}.zip`, { type: 'application/zip' }));
+}
+
+/** Envoie les photos d'une archive ; rend celles qui attendent que l'arbre existe. */
+async function deposerPhotos(medias) {
+  const attente = [];
+  let rates = 0;
+  for (const [i, m] of medias.entries()) {
+    toast(`Photo ${i + 1}/${medias.length}…`);
+    const erreur = await m.blob().then(b => deposer(m.chemin, b)).catch(() => 'illisible');
+    if (erreur === 'no_tree') attente.push(m);
+    else if (erreur && erreur !== 'conflict') rates++;        // conflict : déjà là
+  }
+  if (rates) alert(`${rates} photo(s) non envoyée(s) : format non accepté, plus de 10 Mo, ou réseau.`);
+  return attente;
+}
+
+async function importerApercu() {
+  if (!await sauvegardeAvant('avant-import')) return;
+  const { texte, nom, medias } = apercu;
+  apercu = null;
+  const attente = await deposerPhotos(medias);
+  await M.importer(texte, nom);
+  toast('Arbre importé');
+  aller('tree');
+  if (attente.length) {                      // compte neuf : l'arbre doit d'abord arriver au serveur
+    await new Promise(ok => setTimeout(ok, 4000));
+    await deposerPhotos(attente);
+    M.redessiner();
+  }
 }
 function telecharger(fichier) {
   const a = document.createElement('a');
@@ -814,9 +852,11 @@ document.addEventListener('click', e => {
   if (c('#gensResume')) { panneauOuvert = !$('gensDetails').open; return; }
   if (c('#valider')) { aller('tree'); return toast('Réglages appliqués'); }
   if (c('#exporter')) return exporter();
+  if (c('#exporterZip')) return exporterZip();
   if (c('#fusionner') && ajout && confirm('Ajouter ces personnes à votre arbre ?')) {
-    sauvegardeAvant('avant-rattachement').then(ok => {
+    sauvegardeAvant('avant-rattachement').then(async ok => {
       if (!ok || !ajout) return;
+      await deposerPhotos(ajout.medias);
       const b = M.rattacher(ajout.texte, ajout.moi, ajout.lui, false);
       ajout = null;
       toast(`${b.ajoutes.length} personnes ajoutées`);
@@ -831,7 +871,7 @@ document.addEventListener('click', e => {
     return;
   }
   if (c('#importer') && apercu && confirm('Remplacer l’arbre actuel par ce fichier ?')) {
-    sauvegardeAvant('avant-import').then(ok => ok && M.importer(apercu.texte, apercu.nom).then(() => { apercu = null; toast('Arbre importé'); aller('tree'); }));
+    importerApercu();
   }
 });
 
@@ -866,17 +906,19 @@ document.addEventListener('change', async e => {
   }
   if (el.id === 'unSeul') { vue.unSeul = el.value === '1'; return montrerGens(); }
   if (el.id === 'file' && el.files[0]) {
-    const texte = await el.files[0].text();
-    const r = M.lire(texte);
+    const f = await ouvrirFichier(el.files[0], M.decoder).catch(err => { toast(err.message); return null; });
+    if (!f) return;
+    const r = M.lire(f.texte);
     if (!r.individuals.size) { toast('Ce fichier ne contient aucune personne'); return; }
-    apercu = { nom: el.files[0].name, texte, personnes: r.individuals.size, familles: r.families.size };
+    apercu = { ...f, personnes: r.individuals.size, familles: r.families.size };
     return dessiner();
   }
   if (el.id === 'fichierAjout' && el.files[0]) {
-    const texte = await el.files[0].text();
-    const autre = M.lireAutre(texte);
+    const f = await ouvrirFichier(el.files[0], M.decoder).catch(err => { toast(err.message); return null; });
+    if (!f) return;
+    const autre = M.lireAutre(f.texte);
     if (!autre.individuals.size) { toast('Ce fichier ne contient aucune personne'); return; }
-    ajout = { nom: el.files[0].name, texte, gens: [...autre.individuals.values()], moi: '', lui: '' };
+    ajout = { nom: el.files[0].name, texte: f.texte, medias: f.medias, gens: [...autre.individuals.values()], moi: '', lui: '' };
     return dessiner();
   }
   if (el.dataset.commun && ajout) {

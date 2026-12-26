@@ -32,6 +32,7 @@ const ORDER = [
   'filtres.test.js',
   'chrono.test.js',
   'parents.test.js',
+  'archive.test.js',
   'places.test.js',
   'map.test.js',
   'changes.test.js',

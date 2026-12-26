@@ -239,6 +239,8 @@ export function demarrerMoteur() {
     theme: choisirTheme,
     texte: serializeGEDCOM,
     lire: texte => GEDCOMModule.parseGEDCOM(texte),
+    decoder: octets => GEDCOMModule.decodeGedcom(octets),
+    redessiner: () => _fullRebuildGraph({ warm: true }),
     importer: (texte, nom) => Promise.resolve(_loadDatasetFile(new File([texte], nom), null, { keepMedia: true })).then(cadrer),
   };
   window.surFiche = id => parent.ouvrirFiche?.(id);

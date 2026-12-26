@@ -46,6 +46,15 @@ export async function envoyer(fichier) {
   return { chemin, titre: fichier.name.replace(/\.[^.]*$/, '') };
 }
 
+/** Dépose un fichier d'archive à son chemin ; rend '' ou le code d'erreur. */
+export async function deposer(chemin, blob) {
+  const corps = new FormData();
+  corps.append('path', chemin);
+  corps.append('file', blob, chemin.split('/').pop());
+  const res = await fetch(API, { method: 'POST', headers: { 'X-Requested-With': 'genea' }, body: corps }).catch(() => null);
+  return res?.ok ? '' : (await res?.json().catch(() => ({})))?.error || 'reseau';
+}
+
 export function effacer(chemin) {
   return fetch(API, {
     method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'genea' },
