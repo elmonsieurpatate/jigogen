@@ -547,6 +547,32 @@ function ouvrirFiche(id) {
 }
 const fermer = () => $('modalback').classList.remove('show');
 
+// ── Père et mère ─────────────────────────────────────────────────────────
+const lireParents = () => $('fPere') ? { pere: $('fPere').value, mere: $('fMere').value } : null;
+
+/** Les deux listes « Père » et « Mère » ; `de` : le parent dont on ajoute un enfant. */
+function filiation(p, de) {
+  const famille = p && M.state.families.get(p.famc?.[0]);
+  let pere = famille?.husb || '', mere = famille?.wife || '';
+  if (de) {
+    const conjoints = [...new Set(unions(de).map(u => u.conjoint?.id).filter(Boolean))];
+    // un seul conjoint : proposé ; plusieurs : il faut choisir
+    const autre = conjoints.length === 1 ? conjoints[0] : conjoints.length ? '?' : '';
+    [pere, mere] = de.sex === 'F' ? [autre, de.id] : [de.id, autre];
+  }
+  // ni soi-même ni sa descendance
+  const exclus = new Set();
+  const descendre = x => { if (x && !exclus.has(x.id)) { exclus.add(x.id); unions(x).forEach(u => u.fam.chil.forEach(c => descendre(personne(c)))); } };
+  descendre(p);
+  const proches = new Set(de ? unions(de).map(u => u.conjoint?.id) : []);
+  const tous = gens().filter(x => !exclus.has(x.id)).sort((a, b) => proches.has(b.id) - proches.has(a.id) || nom(a).localeCompare(nom(b), 'fr'));
+  const liste = (id, titre, ecarte, choisi) => `<div class="field"><label>${titre}</label><select id="${id}">${
+    choisi === '?' ? '<option value="?" selected>Choisir…</option>' : ''}<option value="">Inconnu</option>${
+    tous.filter(x => x.sex !== ecarte || x.id === choisi).map(x => `<option value="${esc(x.id)}"${x.id === choisi ? ' selected' : ''}>${
+      esc(nom(x))}${x.birthYear ? ` (${x.birthYear})` : ''}</option>`).join('')}</select></div>`;
+  return `<div class="formgrid" style="margin-bottom:13px">${liste('fPere', 'Père', 'F', pere)}${liste('fMere', 'Mère', 'M', mere)}</div>`;
+}
+
 /** La page d'édition ; sans id, une nouvelle personne (liée ou non). */
 function editerFiche(id, nouveauLien = null) {
   if (!M || compte.visiteur) return;
@@ -575,11 +601,12 @@ function editerFiche(id, nouveauLien = null) {
     return `<div class="formgrid" style="margin-top:13px"><div class="field"><label>Mariage avec ${esc(nom(u.conjoint))}</label><input data-fam="${esc(u.id)}" data-cle="date" placeholder="JJ/MM/AAAA" value="${esc(dateFr(m.date))}"></div>
       <div class="field"><label>Lieu du mariage</label><input data-fam="${esc(u.id)}" data-cle="plac" data-lieu autocomplete="off" placeholder="Commune" value="${esc(m.plac || '')}"></div></div>`;
   }).join('') : '';
-  initial = { ...lire(), mariages: lireMariages() };
+  $('filiation').innerHTML = p || !lien || lien.type === 'child' ? filiation(p, lien?.type === 'child' ? de : null) : '';
+  initial = { ...lire(), mariages: lireMariages(), parents: lireParents() };
   $('fiche-plus').innerHTML = p ? plusDe(p) : '';
   aller('fiche');
 }
-const modifiee = () => JSON.stringify({ ...lire(), mariages: lireMariages() }) !== JSON.stringify(initial);
+const modifiee = () => JSON.stringify({ ...lire(), mariages: lireMariages(), parents: lireParents() }) !== JSON.stringify(initial);
 /** Revient d'où l'on venait ; `montre` rouvre la fenêtre de cette personne. */
 function quitter(montre) {
   edite = lien = null;
@@ -598,6 +625,9 @@ function enregistrer() {
     if (modifs.length) mariages[f] = Object.fromEntries(modifs);
   }
   if (Object.keys(mariages).length) change.mariages = mariages;
+  const choisis = lireParents();
+  if (choisis && Object.values(choisis).includes('?')) { toast('Choisissez le père et la mère (ou « Inconnu »)'); return null; }
+  if (choisis && (!edite || JSON.stringify(choisis) !== JSON.stringify(initial.parents))) change.parents = choisis;
   if (change.source && change.niveau === undefined) change.niveau = v.niveau;
   let id = edite;
   if (Object.keys(change).length) { id = M.enregistrer(edite, change, lien); toast('Fiche enregistrée'); }

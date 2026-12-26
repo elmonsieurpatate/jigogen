@@ -9,7 +9,8 @@ import { changerNiveau, citations, niveau } from './fiabilite.js';
 import { ancrer, changerReglage, choisirTheme, seulementLignee, toutVoir } from './reglages.js';
 import { checkTree } from './check.js';
 import { beginUndo, commitUndo } from './history.js';
-import { _applyRelation, _findOrCreateFamAsChild, confirmDeleteRecord, getNextIndiId } from './panels.js';
+import { _applyRelation, _findOrCreateFamAsChild, confirmDeleteRecord, getNextFamId, getNextIndiId } from './panels.js';
+import { definirParents } from './parents.js';
 import { lifeTimelineHtml } from './life.js';
 import { fusionner, renommer } from './rattacher.js';
 import { highlightMode, resetHighlight } from './relations.js';
@@ -50,7 +51,9 @@ function enregistrer(id, champs, lien) {
   p.birthYear = GEDCOMModule.birthYearOf(p);
   if (champs.source) (p._unknown ||= []).push(`1 SOUR ${champs.source}`, ...(champs.niveau === '' || champs.niveau === undefined ? [] : [`2 QUAY ${champs.niveau}`]));
   else if (champs.niveau !== undefined && champs.niveau !== '') changerNiveau(p, 0, Number(champs.niveau));
-  if (lien) rattacher(id, lien);
+  // père et mère choisis : ils décident seuls de la filiation d'un enfant
+  if (lien && !(champs.parents && lien.type === 'child')) rattacher(id, lien);
+  if (champs.parents) definirParents(state, id, champs.parents.pere, champs.parents.mere, getNextFamId);
   commitUndo('Fiche');
   showDataUI();
   _fullRebuildGraph({ warm: true });
