@@ -145,7 +145,8 @@ function ajouterMedia(id, { chemin, titre }) {
   (p.media ||= []).push(obje);
   commitUndo('Photo');
   _setDirty(true);
-  _fullRebuildGraph({ warm: true });      // la photo de la carte                                  // l'arbre part au serveur
+  _fullRebuildGraph({ warm: true });      // la photo de la carte
+  return obje;
 }
 
 /** Détache ; rend le chemin du fichier si plus personne ne l'utilise. */

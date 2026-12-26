@@ -3,6 +3,7 @@
  * données viennent du moteur, chargé dans le cadre #moteur (voir moteur.js).
  */
 import { fabriquerZip, ouvrirFichier } from './archive.js';
+import { grille, vue as vueMedia } from './explorateur.js';
 import { deposer, effacer, envoyer, estImage, urlDe } from './medias.js';
 import { CHAMPS, NIVEAUX, OPERATEURS, complete, filtrer, plier, sansValeur, trier } from './filtres.js';
 import { listerSauvegardes, sauvegarder, supprimerSauvegarde, titreSauvegarde, urlSauvegarde } from './sauvegardes.js';
@@ -534,29 +535,9 @@ function apercuDe(p) {
     <h4>Voir dans l’arbre</h4><div class="proches"><button type="button" data-lignee="ancestors">↑ Ancêtres</button><button type="button" data-lignee="descendants">↓ Descendants</button><button type="button" data-lignee="both">↕ Les deux</button></div>`;
 }
 /** Vignettes des photos et documents ; `edition` ajoute les boutons. */
-/** Une ligne par média : vignette, titre, description ; `edition` ajoute « Modifier ». */
-function photosDe(p, edition = false) {
-  const liste = (p.media || []).map(i => M.state.media.get(i)).filter(m => m?.file);
-  if (!liste.length && !edition) return '';
-  const principale = liste.find(m => estImage(m.file));
-  const ligne = m => {
-    const image = estImage(m.file), lien = /^https?:/i.test(m.file);
-    const titre = m.title || (image ? 'Photo' : lien ? 'Lien' : 'Document');
-    const sorte = image ? (m === principale ? 'Photo principale' : 'Photo') : lien ? `Lien · ${m.file.split('/')[2]}` : 'Document PDF';
-    const vignette = image
-      ? `<button type="button" class="vignette" data-media="${esc(m.id)}" aria-label="Voir ${esc(titre)}"><img src="${esc(urlDe(m.file))}" alt="" loading="lazy"></button>`
-      : `<a class="vignette" href="${esc(urlDe(m.file))}" target="_blank" rel="noopener" aria-label="Ouvrir ${esc(titre)}">${lien ? '🔗' : '📄'}</a>`;
-    return `<li data-ligne="${esc(m.id)}">${vignette}<div><strong>${esc(titre)}</strong><small>${esc(sorte)}</small>${m.note ? `<p>${esc(m.note)}</p>` : ''}</div>${
-      edition ? `<button type="button" class="lien" data-modifier="${esc(m.id)}">Modifier</button>
-        <form class="media-form" hidden><label>Titre<input name="titre" value="${esc(m.title || '')}"></label>
-        <label>Description<textarea name="note" rows="3" placeholder="Qui, où, quand…">${esc(m.note || '')}</textarea></label>
-        <button type="button" class="btn" data-decrire="${esc(m.id)}">Enregistrer</button>
-        ${image && m !== principale ? `<button type="button" class="btn secondary" data-principale="${esc(m.id)}">Photo principale</button>` : ''}
-        <button type="button" class="lien rouge" data-retirer="${esc(m.id)}">Retirer</button></form>` : ''}</li>`;
-  };
-  return `<h4>Photos et documents</h4><ul class="medias">${liste.map(ligne).join('')}</ul>${
-    edition ? '<div class="vignettes"><label class="ajout-media">＋<small>Photo / PDF</small><input type="file" id="ajout-media" accept="image/*,application/pdf" multiple hidden></label><button type="button" class="ajout-media" id="ajout-lien">🔗<small>Lien</small></button></div>' : ''}`;
-}
+const mediasDe = p => (p?.media || []).map(i => M.state.media.get(i)).filter(m => m?.file);
+let filtreMedias = '';
+const photosDe = (p, edition = false) => grille(mediasDe(p), { ajout: edition, filtre: filtreMedias });
 
 const montrerMedias = p => {
   $('fiche-medias').innerHTML = `<div class="card"><div class="card-body">${photosDe(p || {}, true)}<p class="note">Les médias sont enregistrés dès leur ajout.</p></div></div>${
@@ -586,10 +567,31 @@ function dejaLa(de) {
 }
 
 function montrer(id) {
-  const m = M.state.media.get(id);
-  $('visionneuse').querySelector('img').src = urlDe(m.file);
-  $('visionneuse').querySelector('p').textContent = [m.title, m.note].filter(Boolean).join('\n');
+  const liste = mediasDe(personne(page === 'fiche' ? edite : vu));
+  const m = liste.find(x => x.id === id);
+  if (!m) return;
+  $('visionneuse').innerHTML = vueMedia(liste, m, page === 'fiche');
   $('visionneuse').hidden = false;
+}
+
+/** Ce qui a été tapé dans l'aperçu est gardé, même si on le quitte sans « Enregistrer ». */
+function garderSaisie() {
+  const form = $('visionneuse').querySelector('form');
+  if (!form) return false;
+  const id = form.closest('[data-vu]').dataset.vu;
+  const m = M.state.media.get(id);
+  const titre = form.elements.titre.value.trim(), note = form.elements.note.value.trim();
+  if (!m || (titre === (m.title || '') && note === (m.note || ''))) return false;
+  M.decrireMedia(id, { titre, note });
+  return true;
+}
+
+function fermerVue() {
+  const change = garderSaisie();
+  $('visionneuse').hidden = true;
+  $('visionneuse').innerHTML = '';
+  if (page === 'fiche') montrerMedias(personne(edite));
+  if (change) toast('Média enregistré');
 }
 
 /** Une personne pas encore créée est d'abord enregistrée. */
@@ -601,19 +603,37 @@ function ficheCreee() {
   return id;
 }
 
-async function ajouterFichiers(fichiers) {
+async function ajouterFichiers(fichiers, { titre = '', note = '' } = {}) {
   const pour = ficheCreee();
   if (!pour) return;
-  for (const f of fichiers) {
-    toast('Envoi…');
+  for (const [i, f] of fichiers.entries()) {
+    toast(fichiers.length > 1 ? `Envoi ${i + 1}/${fichiers.length}…` : 'Envoi…');
     try {
-      M.ajouterMedia(pour, await envoyer(f));
+      const envoye = await envoyer(f);
+      const id = M.ajouterMedia(pour, envoye);
+      // un titre commun à plusieurs fichiers ne les distinguerait plus
+      M.decrireMedia(id, { titre: (fichiers.length === 1 && titre) || envoye.titre, note });
       toast('Média enregistré');
     } catch (err) {
       toast(err.message);
     }
   }
   if (edite === pour) montrerMedias(personne(pour));
+}
+
+function ajouterDepuis(form) {
+  const { fichiers, url, titre, note } = form.elements;
+  const infos = { titre: titre.value.trim(), note: note.value.trim() };
+  if (fichiers.files.length) return ajouterFichiers([...fichiers.files], infos);
+  const lienWeb = url.value.trim();
+  if (!lienWeb) return toast('Choisissez un fichier ou collez un lien');
+  if (!/^https?:\/\/\S+$/i.test(lienWeb)) return toast('Le lien doit commencer par https://');
+  const pour = ficheCreee();
+  if (!pour) return;
+  const id = M.ajouterMedia(pour, { chemin: lienWeb, titre: infos.titre });
+  M.decrireMedia(id, infos);
+  toast('Lien enregistré');
+  montrerMedias(personne(pour));
 }
 
 /** Détache de la fiche ouverte, puis efface le fichier devenu inutile. */
@@ -787,7 +807,19 @@ document.addEventListener('click', e => {
     window.appliquerTheme(v);
     return;
   }
-  if (c('#visionneuse')) { $('visionneuse').hidden = true; return; }
+  if (c('#visionneuse')) {
+    if ((el = c('[data-voisin]'))) { garderSaisie(); return montrer(el.dataset.voisin); }
+    if (c('[data-fermer-vue]') || c('[data-decrire]') || e.target.classList.contains('scene')) return fermerVue();
+    if ((el = c('[data-principale]'))) {
+      const id = el.closest('[data-vu]').dataset.vu;
+      garderSaisie();
+      M.photoPrincipale(edite, id);
+      toast('Photo de la carte choisie');
+      return fermerVue();
+    }
+    if ((el = c('[data-retirer]')) && confirm('Retirer ce média ?')) retirer(el.dataset.retirer);
+    return;
+  }
   if (c('[data-fermer]') || e.target.id === 'modalback') return fermer();
   if (!M) return;
   if (c('#ajouter, [data-ajout]')) return editerFiche(null);
@@ -806,32 +838,17 @@ document.addEventListener('click', e => {
     return quitter(edite || lien?.cible);
   }
   if ((el = c('[data-media]'))) return montrer(el.dataset.media);
-  if ((el = c('[data-retirer]'))) { if (confirm('Retirer ce média ?')) retirer(el.dataset.retirer); return; }
-  if ((el = c('[data-modifier]'))) {
-    const form = el.parentElement.querySelector('form');
-    form.hidden = !form.hidden;
-    el.textContent = form.hidden ? 'Modifier' : 'Fermer';
+  if ((el = c('[data-genre]'))) {
+    filtreMedias = el.dataset.genre;
+    if (page === 'fiche') return montrerMedias(personne(edite));
+    $('apercu').innerHTML = apercuDe(personne(vu));
     return;
   }
-  if ((el = c('[data-decrire]'))) {
-    const { titre, note } = el.form.elements;
-    M.decrireMedia(el.dataset.decrire, { titre: titre.value.trim(), note: note.value.trim() });
-    toast('Média enregistré');
-    return montrerMedias(personne(edite));
-  }
-  if ((el = c('[data-principale]'))) {
-    M.photoPrincipale(edite, el.dataset.principale);
-    toast('Photo principale choisie');
-    return montrerMedias(personne(edite));
-  }
-  if (c('#ajout-lien')) {
-    const url = prompt('Adresse du lien (https://…)')?.trim();
-    if (!url) return;
-    if (!/^https?:\/\/\S+$/i.test(url)) return toast('Le lien doit commencer par https://');
-    const pour = ficheCreee();
-    if (!pour) return;
-    M.ajouterMedia(pour, { chemin: url, titre: new URL(url).hostname });
-    return montrerMedias(personne(pour));
+  if (c('#ouvrir-ajout')) {
+    const form = $('ajout');
+    form.hidden = !form.hidden;
+    if (!form.hidden) form.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    return;
   }
   if ((el = c('[data-moins-source]'))) {
     if (confirm('Retirer cette source ?')) { M.retirerSource(edite, Number(el.dataset.moinsSource)); montrerSources(personne(edite)); }
@@ -894,9 +911,22 @@ document.addEventListener('click', e => {
   }
 });
 
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'ajout') return;
+  e.preventDefault();
+  ajouterDepuis(e.target);
+});
+// sur ordinateur : lâcher des fichiers sur l'onglet Médias
+const surMedias = e => e.target.closest?.('#fiche-medias') && e.dataTransfer.types.includes('Files');
+document.addEventListener('dragover', e => { if (surMedias(e)) e.preventDefault(); });
+document.addEventListener('drop', e => {
+  if (!surMedias(e)) return;
+  e.preventDefault();
+  ajouterFichiers([...e.dataTransfer.files]);
+});
+
 document.addEventListener('change', async e => {
   const el = e.target;
-  if (el.id === 'ajout-media') return ajouterFichiers([...el.files]);
   if (el.dataset.cal) {
     const [a, m, j] = el.value.split('-');
     if (j) $(el.dataset.cal).value = `${j}/${m}/${a}`;
