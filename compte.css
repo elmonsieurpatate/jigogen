@@ -82,3 +82,22 @@ details form p:first-child { margin: 14px 0; font-size: 14px; color: var(--muted
 :root[data-theme="light"] .tabs button[aria-pressed="true"] { background: #e2e6ec; }
 :root[data-theme="light"] .done { color: #1f6b2c; }
 :root[data-theme="light"] .card { box-shadow: 0 8px 24px rgba(20,30,50,.10); }
+
+/* Accès Dot (admin.html) et page de l'assistant (dot.html). */
+.card + .card { margin-top: 16px; }
+.card h2 { font-size: 18px; margin: 4px 0 8px; }
+.card > p { color: var(--muted); margin-bottom: 12px; }
+.card > button, .card > a.secondary { margin-top: 8px; }
+dl { margin: 12px 0; }
+dt { color: var(--muted); font-size: 13px; margin-top: 8px; }
+dd { font-family: ui-monospace, monospace; overflow-wrap: anywhere; user-select: all; }
+.journal { list-style: none; }
+.journal li { border-top: 1px solid var(--line); padding: 12px 0; overflow-wrap: anywhere; }
+.journal span { display: block; font-size: 14px; }
+.journal button { margin-top: 8px; }
+.journal .annule { opacity: .55; }
+main.large { max-width: 720px; }
+textarea, select { width: 100%; font: 14px/1.4 ui-monospace, monospace; padding: 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--field); color: var(--text); }
+pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 13px; background: var(--field); border: 1px solid var(--line); border-radius: 10px; padding: 10px; margin-top: 10px; max-height: 420px; overflow: auto; }
+.resultats button { display: block; width: 100%; text-align: left; margin-top: 6px; }
+textarea, select { display: block; margin-top: 6px; }

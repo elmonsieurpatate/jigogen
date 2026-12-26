@@ -1,0 +1,596 @@
+<?php
+declare(strict_types=1);
+require_once __DIR__ . '/gedcom.php';
+
+// Les seules modifications permises à l'assistant. Ajouter, compléter,
+// corriger : jamais supprimer. Remplacer une valeur déjà remplie exige de la
+// citer dans « ancien », pour ne pas écraser à l'aveugle une saisie manuelle.
+
+final class OpErreur extends RuntimeException {}
+
+final class Operations
+{
+    private const MOIS = 'JAN|FEB|MAR|APR|MAY|JUN|JUL|AUG|SEP|OCT|NOV|DEC';
+    private const EVENEMENTS = ['BAPM', 'CHR', 'BURI', 'CREM', 'RESI', 'CENS', 'OCCU', 'EDUC', 'EMIG', 'IMMI', 'NATU', 'RETI', 'EVEN', 'DIV', 'ENGA'];
+    private const CHAMPS = ['prenom', 'nom', 'nom_naissance', 'sexe', 'naissance.date', 'naissance.lieu',
+        'deces.date', 'deces.lieu', 'deces.cause', 'profession', 'decede'];
+
+    /** @var array<string,string> ref donnée par l'assistant => identifiant créé */
+    private array $refs = [];
+    /** @var list<string> ce qui a été fait, en français */
+    public array $resume = [];
+
+    public function __construct(public Gedcom $g) {}
+
+    /** @return array<string,string> les identifiants créés, par ref */
+    public function appliquer(array $ops): array
+    {
+        if ($ops === [] || !array_is_list($ops) || count($ops) > 200) {
+            throw new OpErreur('« operations » doit être une liste de 1 à 200 opérations.');
+        }
+        foreach ($ops as $n => $op) {
+            try {
+                if (!is_array($op)) {
+                    throw new OpErreur('opération illisible');
+                }
+                match ($op['op'] ?? '') {
+                    'personne.creer'    => $this->personneCreer($op),
+                    'personne.modifier' => $this->personneModifier($op),
+                    'famille.creer'     => $this->familleCreer($op),
+                    'famille.lier'      => $this->familleLier($op),
+                    'famille.modifier'  => $this->familleModifier($op),
+                    'evenement.ajouter' => $this->evenement($op),
+                    'source.creer'      => $this->sourceCreer($op),
+                    'citation.ajouter'  => $this->citer($op),
+                    'note.ajouter'      => $this->note($op),
+                    'lien.ajouter'      => $this->lien($op),
+                    'media.decrire'     => $this->mediaDecrire($op),
+                    default             => throw new OpErreur('« op » inconnu : ' . json_encode($op['op'] ?? null)),
+                };
+            } catch (OpErreur $e) {
+                throw new OpErreur('Opération ' . ($n + 1) . ' : ' . $e->getMessage());
+            }
+        }
+        return $this->refs;
+    }
+
+    // ── Valeurs reçues ──
+
+    private static function texte(array $a, string $cle, int $max = 250, bool $lignes = false): string
+    {
+        $v = $a[$cle] ?? '';
+        if (!is_string($v) && !is_int($v)) {
+            throw new OpErreur("« $cle » doit être un texte.");
+        }
+        $v = trim(str_replace("\r\n", "\n", (string) $v));
+        $interdits = $lignes ? '~[\x00-\x09\x0B-\x1F]~' : '~[\x00-\x1F]~';
+        if (!mb_check_encoding($v, 'UTF-8') || preg_match($interdits, $v) || str_starts_with($v, '@')) {
+            throw new OpErreur("« $cle » contient des caractères interdits.");
+        }
+        if (mb_strlen($v) > $max) {
+            throw new OpErreur("« $cle » dépasse $max caractères.");
+        }
+        return $v;
+    }
+
+    private static function requis(array $a, string $cle, int $max = 250, bool $lignes = false): string
+    {
+        $v = self::texte($a, $cle, $max, $lignes);
+        return $v !== '' ? $v : throw new OpErreur("« $cle » est obligatoire.");
+    }
+
+    private static function date(array $a, string $cle): string
+    {
+        $v = self::texte($a, $cle, 60);
+        $d = '(?:(?:\d{1,2} )?(?:' . self::MOIS . ') )?\d{3,4}';
+        if ($v !== '' && !preg_match("~^(?:(?:ABT|CAL|EST|BEF|AFT) )?$d$|^BET $d AND $d$|^FROM $d(?: TO $d)?$~", $v)) {
+            throw new OpErreur("date « $v » : format GEDCOM attendu (12 JAN 1919, JAN 1919, 1919, ABT 1919).");
+        }
+        return $v;
+    }
+
+    private static function lienWeb(array $a, string $cle): string
+    {
+        $v = self::texte($a, $cle, 500);
+        if ($v !== '' && !preg_match('~^https?://\S+$~i', $v)) {
+            throw new OpErreur("« $cle » doit commencer par https://");
+        }
+        return $v;
+    }
+
+    /** Un identifiant du fichier (@I3@) ou la ref d'un élément créé plus haut. */
+    private function id(array $a, string $cle, string ...$types): string
+    {
+        $v = $a[$cle] ?? '';
+        $id = is_string($v) ? ($this->refs[$v] ?? $v) : '';
+        foreach ($types as $type) {
+            if ($this->g->existe($id, $type)) {
+                return $id;
+            }
+        }
+        throw new OpErreur("« $cle » : " . json_encode($v) . ' introuvable (' . implode(' ou ', $types) . ').');
+    }
+
+    private function nouveau(array $op, string $id): void
+    {
+        $ref = self::texte($op, 'ref', 40);
+        if ($ref !== '') {
+            $this->refs[$ref] = $id;
+        }
+    }
+
+    /** { "naissance": { "date": "..." } } ou { "naissance.date": "..." } */
+    private static function aplatir(mixed $champs): array
+    {
+        if (!is_array($champs)) {
+            return [];
+        }
+        $plat = [];
+        foreach ($champs as $cle => $v) {
+            if (is_array($v)) {
+                foreach ($v as $sous => $w) {
+                    $plat["$cle.$sous"] = $w;
+                }
+            } else {
+                $plat[$cle] = $v;
+            }
+        }
+        return $plat;
+    }
+
+    // ── Personnes ──
+
+    public function nomComplet(string $id): string
+    {
+        $c = $this->champs($id);
+        return trim($c['prenom'] . ' ' . $c['nom']) . " ($id)";
+    }
+
+    /** Les blocs NAME : [principal, de naissance ou null]. */
+    private static function noms(array $l): array
+    {
+        $noms = [];
+        foreach (Gedcom::blocs($l, 1, 'NAME') as [$debut, $long]) {
+            $type = '';
+            foreach (Gedcom::blocs($l, 2, 'TYPE', $debut, $debut + $long) as [$t]) {
+                $type = strtolower(Gedcom::valeur($l[$t]));
+            }
+            $noms[] = ['debut' => $debut, 'long' => $long, 'type' => $type];
+        }
+        $marie = array_values(array_filter($noms, fn($n) => $n['type'] === 'married'))[0] ?? null;
+        $naissance = array_values(array_filter($noms, fn($n) => in_array($n['type'], ['birth', 'maiden'], true)))[0] ?? null;
+        return $marie ? [$marie, $naissance] : [$noms[0] ?? null, null];
+    }
+
+    /** « Prénom /Nom/ » => [prénom, nom] */
+    private static function decouper(string $nom): array
+    {
+        return preg_match('~^(.*?)\s*/([^/]*)/~', $nom, $m) ? [trim($m[1]), trim($m[2])] : [trim($nom), ''];
+    }
+
+    private static function sousValeur(array $l, string $tag, string $sous): string
+    {
+        $b = Gedcom::blocs($l, 1, $tag)[0] ?? null;
+        $s = $b ? (Gedcom::blocs($l, 2, $sous, $b[0], $b[0] + $b[1])[0] ?? null) : null;
+        return $s ? Gedcom::texteDe($l, $s[0]) : '';
+    }
+
+    /** @return array<string,string> les champs modifiables d'une personne */
+    public function champs(string $id): array
+    {
+        $l = $this->g->lignes($id);
+        [$principal, $naissance] = self::noms($l);
+        [$prenom, $nom] = $principal ? self::decouper(Gedcom::valeur($l[$principal['debut']])) : ['', ''];
+        $premier = fn(string $tag) => ($b = Gedcom::blocs($l, 1, $tag)[0] ?? null) ? Gedcom::texteDe($l, $b[0]) : '';
+        return [
+            'prenom' => $prenom,
+            'nom' => $nom,
+            'nom_naissance' => $naissance ? self::decouper(Gedcom::valeur($l[$naissance['debut']]))[1] : '',
+            'sexe' => $premier('SEX'),
+            'naissance.date' => self::sousValeur($l, 'BIRT', 'DATE'),
+            'naissance.lieu' => self::sousValeur($l, 'BIRT', 'PLAC'),
+            'deces.date' => self::sousValeur($l, 'DEAT', 'DATE'),
+            'deces.lieu' => self::sousValeur($l, 'DEAT', 'PLAC'),
+            'deces.cause' => self::sousValeur($l, 'DEAT', 'CAUS'),
+            'profession' => $premier('OCCU'),
+            'decede' => Gedcom::blocs($l, 1, 'DEAT') ? 'oui' : '',
+        ];
+    }
+
+    private static function lignesNom(string $prenom, string $nom, string $type = ''): array
+    {
+        $l = ['1 NAME ' . trim("$prenom /$nom/")];
+        if ($prenom !== '') {
+            $l[] = "2 GIVN $prenom";
+        }
+        if ($nom !== '') {
+            $l[] = "2 SURN $nom";
+        }
+        if ($type !== '') {
+            $l[] = "2 TYPE $type";
+        }
+        return $l;
+    }
+
+    /** Remplace (ou ajoute) « 2 sous valeur » dans le premier bloc « 1 tag ». */
+    private static function poser(array $l, string $tag, string $sous, string $valeur): array
+    {
+        $b = Gedcom::blocs($l, 1, $tag)[0] ?? null;
+        if (!$b) {
+            return array_merge($l, ["1 $tag", "2 $sous $valeur"]);
+        }
+        $l[$b[0]] = "1 $tag";                                     // « 1 DEAT Y » devient un bloc
+        $s = Gedcom::blocs($l, 2, $sous, $b[0], $b[0] + $b[1])[0] ?? null;
+        if ($s) {
+            $l[$s[0]] = "2 $sous $valeur";                        // ses sources restent dessous
+        } else {
+            array_splice($l, $sous === 'DATE' ? $b[0] + 1 : $b[0] + $b[1], 0, ["2 $sous $valeur"]);
+        }
+        return $l;
+    }
+
+    private function ecrire(string $id, array $voulus, array $ancien, bool $neuve): array
+    {
+        $actuels = $this->champs($id);
+        $changes = [];
+        foreach ($voulus as $champ => $brut) {
+            if (!in_array($champ, self::CHAMPS, true)) {
+                throw new OpErreur("champ inconnu « $champ ». Champs : " . implode(', ', self::CHAMPS) . '.');
+            }
+            $v = match (true) {
+                str_ends_with($champ, '.date') => self::date([$champ => $brut], $champ),
+                $champ === 'decede' => $brut ? 'oui' : '',
+                default => self::texte([$champ => $brut], $champ),
+            };
+            if (($champ === 'prenom' || $champ === 'nom' || $champ === 'nom_naissance') && str_contains($v, '/')) {
+                throw new OpErreur("« $champ » ne doit pas contenir « / ».");
+            }
+            if ($champ === 'sexe' && !in_array($v, ['M', 'F', 'U', ''], true)) {
+                throw new OpErreur('« sexe » : M, F ou U.');
+            }
+            if ($v === $actuels[$champ]) {
+                continue;
+            }
+            if ($v === '') {
+                if ($neuve) {
+                    continue;
+                }
+                throw new OpErreur("« $champ » : vider un champ n'est pas permis.");
+            }
+            if ($actuels[$champ] !== '' && !($champ === 'sexe' && $actuels[$champ] === 'U')
+                && ($ancien[$champ] ?? null) !== $actuels[$champ]) {
+                throw new OpErreur("« $champ » contient déjà « {$actuels[$champ]} ». Pour le remplacer, indique "
+                    . "cette valeur dans « ancien », seulement si une source le justifie.");
+            }
+            $changes[$champ] = $v;
+        }
+
+        $l = $this->g->lignes($id);
+        if (array_intersect_key($changes, ['prenom' => 1, 'nom' => 1, 'nom_naissance' => 1])) {
+            $prenom = $changes['prenom'] ?? $actuels['prenom'];
+            $nom = $changes['nom'] ?? $actuels['nom'];
+            $jeune = $changes['nom_naissance'] ?? $actuels['nom_naissance'];
+            [$principal, $naissance] = self::noms($l);
+            $neufs = self::lignesNom($prenom, $nom, $jeune !== '' ? 'married' : '');
+            // les sous-lignes qu'on ne connaît pas (sources, surnoms...) restent
+            $reste = fn(?array $b) => $b === null ? [] : array_values(array_filter(
+                array_slice($l, $b['debut'] + 1, $b['long'] - 1),
+                fn($x) => !preg_match('~^2 (GIVN|SURN|TYPE)\b~', $x)));
+            $neufs = array_merge($neufs, $reste($principal));
+            if ($jeune !== '') {
+                $neufs = array_merge(self::lignesNom($prenom, $jeune, 'birth'), $reste($naissance), $neufs);
+            }
+            $enlever = [];
+            foreach (array_filter([$principal, $naissance]) as $b) {
+                $enlever += array_flip(range($b['debut'], $b['debut'] + $b['long'] - 1));
+            }
+            $place = $enlever ? min(array_keys($enlever)) : 1;
+            $avant = array_values(array_diff_key(array_slice($l, 0, $place, true), $enlever));
+            $apres = array_values(array_diff_key(array_slice($l, $place, null, true), $enlever));
+            $l = array_merge($avant, $neufs, $apres);
+        }
+        foreach (['sexe' => 'SEX', 'profession' => 'OCCU'] as $champ => $tag) {
+            if (isset($changes[$champ])) {
+                $b = Gedcom::blocs($l, 1, $tag)[0] ?? null;
+                if ($b) {
+                    $l[$b[0]] = "1 $tag {$changes[$champ]}";
+                } else {
+                    $l[] = "1 $tag {$changes[$champ]}";
+                }
+            }
+        }
+        foreach (['naissance.date' => ['BIRT', 'DATE'], 'naissance.lieu' => ['BIRT', 'PLAC'], 'deces.date' => ['DEAT', 'DATE'],
+                  'deces.lieu' => ['DEAT', 'PLAC'], 'deces.cause' => ['DEAT', 'CAUS']] as $champ => [$tag, $sous]) {
+            if (isset($changes[$champ])) {
+                $l = self::poser($l, $tag, $sous, $changes[$champ]);
+            }
+        }
+        if (isset($changes['decede']) && !Gedcom::blocs($l, 1, 'DEAT')) {
+            $l[] = '1 DEAT Y';
+        }
+        $this->g->remplacer($id, $l);
+        $dit = [];
+        foreach ($changes as $champ => $v) {
+            $dit[] = $actuels[$champ] === '' ? "$champ : $v" : "$champ : {$actuels[$champ]} → $v";
+        }
+        return $dit;
+    }
+
+    private function personneCreer(array $op): void
+    {
+        $champs = self::aplatir($op['champs'] ?? []);
+        if (self::texte($champs, 'prenom') === '' && self::texte($champs, 'nom') === '') {
+            throw new OpErreur('il faut au moins un prénom ou un nom.');
+        }
+        $id = $this->g->creer('INDI', 'I');
+        $this->ecrire($id, $champs, [], true);
+        $this->nouveau($op, $id);
+        $this->resume[] = 'Personne ajoutée : ' . $this->nomComplet($id);
+    }
+
+    private function personneModifier(array $op): void
+    {
+        $id = $this->id($op, 'id', 'INDI');
+        $dit = $this->ecrire($id, self::aplatir($op['champs'] ?? []), self::aplatir($op['ancien'] ?? []), false);
+        if ($dit) {
+            $this->resume[] = $this->nomComplet($id) . ' — ' . implode(' ; ', $dit);
+        }
+    }
+
+    // ── Familles ──
+
+    private function ajouterLigne(string $id, string $ligne): void
+    {
+        $l = $this->g->lignes($id);
+        if (!in_array($ligne, $l, true)) {
+            $this->g->remplacer($id, array_merge($l, [$ligne]));
+        }
+    }
+
+    private function relier(string $fam, string $role, string $personne): void
+    {
+        $tag = ['mari' => 'HUSB', 'femme' => 'WIFE', 'enfant' => 'CHIL'][$role]
+            ?? throw new OpErreur('« role » : mari, femme ou enfant.');
+        $deja = array_map(fn($b) => Gedcom::valeur($this->g->lignes($fam)[$b[0]]),
+            Gedcom::blocs($this->g->lignes($fam), 1, $tag));
+        if (in_array($personne, $deja, true)) {
+            return;
+        }
+        if ($tag !== 'CHIL' && $deja) {
+            throw new OpErreur("la famille $fam a déjà un $role ({$deja[0]}).");
+        }
+        if ($tag === 'CHIL' && Gedcom::blocs($this->g->lignes($personne), 1, 'FAMC')) {
+            throw new OpErreur($this->nomComplet($personne) . ' a déjà des parents. Signale-le à Julien au lieu de les changer.');
+        }
+        $this->ajouterLigne($fam, "1 $tag $personne");
+        $this->ajouterLigne($personne, '1 ' . ($tag === 'CHIL' ? 'FAMC' : 'FAMS') . " $fam");
+        $this->resume[] = $this->nomComplet($personne) . " rattaché(e) à la famille $fam comme $role";
+    }
+
+    private function familleCreer(array $op): void
+    {
+        $enfants = $op['enfants'] ?? [];
+        if (!is_array($enfants) || (empty($op['mari']) && empty($op['femme']))) {
+            throw new OpErreur('il faut « mari » ou « femme », et « enfants » est une liste.');
+        }
+        $id = $this->g->creer('FAM', 'F');
+        $this->resume[] = "Famille ajoutée : $id";
+        foreach (['mari', 'femme'] as $role) {
+            if (!empty($op[$role])) {
+                $this->relier($id, $role, $this->id($op, $role, 'INDI'));
+            }
+        }
+        foreach ($enfants as $e) {
+            $this->relier($id, 'enfant', $this->id(['enfant' => $e], 'enfant', 'INDI'));
+        }
+        $this->nouveau($op, $id);
+    }
+
+    private function familleLier(array $op): void
+    {
+        $this->relier($this->id($op, 'famille', 'FAM'), self::texte($op, 'role'), $this->id($op, 'personne', 'INDI'));
+    }
+
+    private function familleModifier(array $op): void
+    {
+        $id = $this->id($op, 'id', 'FAM');
+        $champs = self::aplatir($op['champs'] ?? []);
+        $ancien = self::aplatir($op['ancien'] ?? []);
+        foreach ($champs as $champ => $brut) {
+            $sous = ['mariage.date' => 'DATE', 'mariage.lieu' => 'PLAC'][$champ]
+                ?? throw new OpErreur('champs de famille : mariage.date, mariage.lieu.');
+            $v = $sous === 'DATE' ? self::date($champs, $champ) : self::texte($champs, $champ);
+            $actuel = self::sousValeur($this->g->lignes($id), 'MARR', $sous);
+            if ($v === $actuel || $v === '') {
+                continue;
+            }
+            if ($actuel !== '' && ($ancien[$champ] ?? null) !== $actuel) {
+                throw new OpErreur("« $champ » contient déjà « $actuel » : indique-le dans « ancien » pour le remplacer.");
+            }
+            $this->g->remplacer($id, self::poser($this->g->lignes($id), 'MARR', $sous, $v));
+            $this->resume[] = "Famille $id — $champ : " . ($actuel === '' ? $v : "$actuel → $v");
+        }
+    }
+
+    // ── Événements, sources, notes, liens ──
+
+    private function cible(array $op): string
+    {
+        return $this->id($op, 'cible', 'INDI', 'FAM');
+    }
+
+    private function quoi(string $id): string
+    {
+        return $this->g->existe($id, 'INDI') ? $this->nomComplet($id) : "famille $id";
+    }
+
+    private function evenement(array $op): void
+    {
+        $id = $this->cible($op);
+        $type = self::requis($op, 'type', 10);
+        if (!in_array($type, self::EVENEMENTS, true)) {
+            throw new OpErreur('« type » : ' . implode(', ', self::EVENEMENTS) . '.');
+        }
+        $bloc = ["1 $type"];
+        if ($type === 'OCCU' && ($v = self::texte($op, 'valeur')) !== '') {
+            $bloc = ["1 OCCU $v"];
+        }
+        if (($v = self::texte($op, 'intitule')) !== '') {
+            $bloc[] = "2 TYPE $v";
+        }
+        if (($v = self::date($op, 'date')) !== '') {
+            $bloc[] = "2 DATE $v";
+        }
+        if (($v = self::texte($op, 'lieu')) !== '') {
+            $bloc[] = "2 PLAC $v";
+        }
+        if (($v = self::texte($op, 'description', 5000, true)) !== '') {
+            $bloc = array_merge($bloc, Gedcom::enLignes(2, 'NOTE', $v));
+        }
+        $this->g->remplacer($id, array_merge($this->g->lignes($id), $bloc));
+        $this->resume[] = $this->quoi($id) . " — événement $type ajouté";
+    }
+
+    private function sourceCreer(array $op): void
+    {
+        $lignes = ['1 TITL ' . self::requis($op, 'titre')];
+        foreach (['auteur' => 'AUTH', 'depot' => 'REPO'] as $cle => $tag) {
+            if (($v = self::texte($op, $cle)) !== '') {
+                $lignes[] = "1 $tag $v";
+            }
+        }
+        $note = trim(self::texte($op, 'note', 5000, true) . "\n" . self::lienWeb($op, 'lien'));
+        if ($note !== '') {
+            $lignes = array_merge($lignes, Gedcom::enLignes(1, 'NOTE', $note));
+        }
+        $id = $this->g->creer('SOUR', 'S', $lignes);
+        $this->nouveau($op, $id);
+        $this->resume[] = "Source ajoutée : {$op['titre']} ($id)";
+    }
+
+    private function citer(array $op): void
+    {
+        $id = $this->cible($op);
+        $source = $this->id($op, 'source', 'SOUR');
+        $sur = self::texte($op, 'sur', 10);
+        $n = $sur === '' ? 1 : 2;
+        $bloc = ["$n SOUR $source"];
+        if (($v = self::texte($op, 'page')) !== '') {
+            $bloc[] = ($n + 1) . " PAGE $v";
+        }
+        if (($v = self::texte($op, 'transcription', 20000, true)) !== '') {
+            $bloc[] = ($n + 1) . ' DATA';
+            $bloc = array_merge($bloc, Gedcom::enLignes($n + 2, 'TEXT', $v));
+        }
+        if (isset($op['certitude'])) {
+            if (!in_array($op['certitude'], [0, 1, 2, 3], true)) {
+                throw new OpErreur('« certitude » : 0 (non fiable), 1 (douteuse), 2 (probable) ou 3 (prouvée).');
+            }
+            $bloc[] = ($n + 1) . " QUAY {$op['certitude']}";
+        }
+        $l = $this->g->lignes($id);
+        if ($sur === '') {
+            $l = array_merge($l, $bloc);
+        } else {
+            if (!in_array($sur, ['BIRT', 'DEAT', 'MARR', ...self::EVENEMENTS], true)) {
+                throw new OpErreur('« sur » : BIRT, DEAT, MARR ou un type d\'événement.');
+            }
+            $b = Gedcom::blocs($l, 1, $sur)[0] ?? throw new OpErreur("pas d'événement $sur sur cette fiche.");
+            $l[$b[0]] = preg_replace('~^(1 (BIRT|DEAT|MARR)) Y$~', '$1', $l[$b[0]]);
+            array_splice($l, $b[0] + $b[1], 0, $bloc);
+        }
+        $this->g->remplacer($id, $l);
+        $this->resume[] = $this->quoi($id) . " — source $source citée" . ($sur === '' ? '' : " pour $sur");
+    }
+
+    private function note(array $op): void
+    {
+        $id = $this->cible($op);
+        $texte = self::requis($op, 'texte', 20000, true);
+        $l = $this->g->lignes($id);
+        // l'application ne garde qu'une note par fiche : on complète la sienne
+        $b = Gedcom::blocs($l, 1, 'NOTE')[0] ?? null;
+        if ($b && !str_starts_with(Gedcom::valeur($l[$b[0]]), '@')) {
+            $avant = Gedcom::texteDe($l, $b[0]);
+            if (str_contains($avant, $texte)) {
+                return;
+            }
+            $autres = array_values(array_filter(array_slice($l, $b[0] + 1, $b[1] - 1),
+                fn($x) => !preg_match('~^2 (CONT|CONC)\b~', $x)));
+            array_splice($l, $b[0], $b[1], array_merge(Gedcom::enLignes(1, 'NOTE', "$avant\n$texte"), $autres));
+        } else {
+            $l = array_merge($l, Gedcom::enLignes(1, 'NOTE', $texte));
+        }
+        $this->g->remplacer($id, $l);
+        $this->resume[] = $this->quoi($id) . ' — note complétée';
+    }
+
+    /** Un enregistrement OBJE (fichier déposé ou lien web) rattaché à une fiche. */
+    public function attacher(string $cible, string $fichier, string $format, string $titre, string $description): string
+    {
+        $lignes = ["1 FILE $fichier", "2 FORM $format"];
+        if ($titre !== '') {
+            $lignes[] = "2 TITL $titre";
+        }
+        if ($description !== '') {
+            $lignes = array_merge($lignes, Gedcom::enLignes(1, 'NOTE', $description));
+        }
+        $id = $this->g->creer('OBJE', 'O', $lignes);
+        $this->ajouterLigne($cible, "1 OBJE $id");
+        $this->resume[] = $this->quoi($cible) . ' — média ajouté : ' . ($titre !== '' ? $titre : $fichier);
+        return $id;
+    }
+
+    /** Pour un fichier envoyé à part. */
+    public function media(array $op, string $chemin, string $format): string
+    {
+        return $this->attacher($this->cible($op), $chemin, $format,
+            self::texte($op, 'titre'), self::texte($op, 'description', 5000, true));
+    }
+
+    private function lien(array $op): void
+    {
+        $url = self::lienWeb($op, 'url');
+        if ($url === '') {
+            throw new OpErreur('« url » est obligatoire.');
+        }
+        $this->nouveau($op, $this->attacher($this->cible($op), $url, 'url',
+            self::texte($op, 'titre'), self::texte($op, 'description', 5000, true)));
+    }
+
+    private function mediaDecrire(array $op): void
+    {
+        $id = $this->id($op, 'id', 'OBJE');
+        $l = $this->g->lignes($id);
+        $titre = self::texte($op, 'titre');
+        $description = self::texte($op, 'description', 5000, true);
+        foreach (['titre' => ['TITL', $titre], 'description' => ['NOTE', $description]] as $cle => [$tag, $v]) {
+            if ($v === '') {
+                continue;
+            }
+            $b = null;
+            foreach ([1, 2, 3] as $n) {
+                if ($b = Gedcom::blocs($l, $n, $tag)[0] ?? null) {
+                    break;
+                }
+            }
+            $actuel = $b ? Gedcom::texteDe($l, $b[0]) : '';
+            if ($actuel === $v) {
+                continue;
+            }
+            if ($actuel !== '' && ($op['ancien'][$cle] ?? null) !== $actuel) {
+                throw new OpErreur("« $cle » contient déjà « $actuel » : indique-le dans « ancien » pour le remplacer.");
+            }
+            $niveau = $b ? (int) $l[$b[0]] : ($tag === 'TITL' ? 2 : 1);
+            $neuf = $tag === 'NOTE' ? Gedcom::enLignes($niveau, 'NOTE', $v) : ["$niveau TITL $v"];
+            if ($b) {
+                array_splice($l, $b[0], $b[1], $neuf);
+            } else {
+                // le titre appartient à la ligne FILE, la note à la fiche
+                array_splice($l, $tag === 'TITL' ? 2 : count($l), 0, $neuf);
+            }
+            $this->resume[] = "Média $id — $cle modifié";
+        }
+        $this->g->remplacer($id, $l);
+    }
+}

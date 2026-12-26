@@ -33,6 +33,18 @@
     <p id="message" class="error" role="alert"></p>
     <a class="secondary" href="compte.html">Retour</a>
   </section>
+
+  <section class="card" id="dot" hidden>
+    <h2>Accès Dot</h2>
+    <p>Ton assistant peut lire et compléter l'arbre, sans rien supprimer.</p>
+    <p id="dot-etat"></p>
+    <dl id="dot-secrets" hidden></dl>
+    <button type="button" class="primary" id="dot-generer">Créer l'accès</button>
+    <button type="button" class="secondary" id="dot-bascule" hidden></button>
+    <h2>Modifications de Dot</h2>
+    <ul id="dot-journal" class="journal"></ul>
+    <p class="error" id="dot-erreur" role="alert"></p>
+  </section>
 </main>
 <script src="admin.js"></script>
 </body>

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <script src="js/theme.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Jigo Tree — Assistant</title>
+  <link rel="icon" href="img/favicon.png" type="image/png">
+  <link rel="stylesheet" href="compte.css">
+</head>
+<body>
+<main class="large">
+  <header>
+    <img src="img/logo.webp" alt="" width="96" height="96">
+    <h1>Assistant de l'arbre</h1>
+  </header>
+
+  <section class="card" id="porte" hidden>
+    <form id="connexion">
+      <label>Identifiant <input name="identifiant" required autocomplete="username" autocapitalize="none"></label>
+      <label>Mot de passe <input name="mot_de_passe" type="password" required autocomplete="current-password"></label>
+      <p class="error" role="alert"></p>
+      <button type="submit" class="primary">Se connecter</button>
+    </form>
+  </section>
+
+  <div id="atelier" hidden>
+    <section class="card">
+      <h2>1. Chercher</h2>
+      <p id="etat"></p>
+      <form id="recherche">
+        <label>Nom, prénom, lieu ou année <input name="q" autocomplete="off"></label>
+        <button type="submit" class="secondary">Chercher</button>
+      </form>
+      <div class="resultats" id="resultats"></div>
+      <pre id="fiche" hidden></pre>
+      <p><a href="api/dot.php?action=export" download>Télécharger tout l'arbre (.ged)</a></p>
+    </section>
+
+    <section class="card">
+      <h2>2. Mettre à jour les fiches</h2>
+      <p>Une liste d'opérations JSON (format : README_DOT.md). Vérifier n'enregistre rien.</p>
+      <form id="maj">
+        <label>Opérations <textarea name="operations" rows="12" spellcheck="false" placeholder='[{"op":"personne.modifier","id":"@I1@","champs":{"profession":"Sabotier"}}]'></textarea></label>
+        <button type="submit" class="secondary" value="verifier">Vérifier</button>
+        <button type="submit" class="primary" value="appliquer">Appliquer</button>
+      </form>
+      <pre id="maj-resultat" role="status" hidden></pre>
+    </section>
+
+    <section class="card">
+      <h2>3. Envoyer un scan, une photo ou un PDF</h2>
+      <form id="depot">
+        <label>Identifiant de la fiche (@I…@ ou @F…@) <input name="cible" required autocomplete="off"></label>
+        <label>Titre <input name="titre" maxlength="250"></label>
+        <label>Description ou transcription <textarea name="description" rows="3"></textarea></label>
+        <label>Fichier (10 Mo au plus) <input name="file" type="file" accept="image/*,application/pdf" required></label>
+        <button type="submit" class="primary">Envoyer</button>
+      </form>
+      <pre id="depot-resultat" role="status" hidden></pre>
+    </section>
+
+    <section class="card">
+      <h2>4. Historique</h2>
+      <ul class="journal" id="journal"></ul>
+      <button type="button" class="secondary" id="sortir">Se déconnecter</button>
+    </section>
+  </div>
+</main>
+<script src="dot.js"></script>
+</body>
+</html>

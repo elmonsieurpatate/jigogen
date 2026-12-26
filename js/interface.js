@@ -283,7 +283,7 @@ const pages = {
     const q = [['Fiches sans source', 'Personnes à documenter.', tous.filter(p => !M.citations(p).length).length],
       ['Incohérences', 'Dates ou liens à vérifier.', alertes().length],
       ['Fiches sans date de naissance', 'À retrouver.', tous.filter(p => !p.birth?.date).length]];
-    return `${entete('Administration', 'Votre accès et la qualité des données.', compte.admin ? '<a class="btn" href="admin.html" style="text-decoration:none">Mot d’accès et comptes</a>' : '')}
+    return `${entete('Administration', 'Votre accès et la qualité des données.', compte.admin ? '<a class="btn" href="admin.html" style="text-decoration:none">Mot d’accès et accès Dot</a>' : '')}
     <div class="layout2">${carte('Membres de l’arbre', 'Le partage entre comptes n’existe pas encore', `<div class="person-row"><div class="person-pic">${esc(compte.email[0]?.toUpperCase())}</div><div class="person-info"><strong>${esc(compte.email)}</strong><small>Vous · propriétaire</small></div></div>`)}
     ${carte('Qualité des données', 'À traiter', q.map(([a, b, n]) => `<div class="setting-row"><div><strong>${a}</strong><small>${b}</small></div><b>${n}</b></div>`).join(''))}</div>`;
   },

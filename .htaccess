@@ -7,7 +7,7 @@ DirectoryIndex app.html index.html
     # Ce qui est dans le dépôt mais ne doit pas être servi.
     RewriteRule (^|/)\. - [F]
     RewriteRule ^(db|tests)(/|$) - [F]
-    RewriteRule ^(README\.md|INSTALL\.md|package(-lock)?\.json)$ - [F]
+    RewriteRule ^(README(_DOT)?\.md|INSTALL\.md|package(-lock)?\.json)$ - [F]
 
     # HTTPS obligatoire : mots de passe et cookie de session.
     RewriteCond %{HTTPS} !=on

@@ -46,3 +46,6 @@ CREATE TABLE attempts (
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     KEY (ip, action, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- Accès de l'assistant (api/dot_lib.php les crée aussi au premier usage) :
+-- tables `assistants` et `dot_journal`.
