@@ -22,11 +22,10 @@ export function grille(liste, { ajout = false, filtre = '' } = {}) {
   if (!liste.length && !ajout) return '';
   const presents = new Set(liste.map(genre));
   const actif = presents.has(filtre) ? filtre : '';
-  const principale = liste.find(m => genre(m) === 'photo');
   const filtres = presents.size > 1 ? `<div class="explo-filtres">${FILTRES.filter(([g]) => !g || presents.has(g)).map(([g, n]) =>
     `<button type="button" data-genre="${g}"${g === actif ? ' class="active"' : ''}>${n} <small>${g ? liste.filter(m => genre(m) === g).length : liste.length}</small></button>`).join('')}</div>` : '';
   return `<h4>Photos et documents</h4>${filtres}<div class="explo">${liste.filter(m => !actif || genre(m) === actif).map(m =>
-    `<button type="button" class="tuile" data-media="${esc(m.id)}"><span class="apercu-tuile">${image(m)}${m === principale && ajout ? '<b title="Photo de la carte">★</b>' : ''}</span><span class="nom">${esc(titreDe(m))}</span></button>`).join('')}${
+    `<button type="button" class="tuile" data-media="${esc(m.id)}"><span class="apercu-tuile">${image(m)}</span><span class="nom">${esc(titreDe(m))}</span></button>`).join('')}${
     ajout ? '<button type="button" class="tuile ajouter" id="ouvrir-ajout"><span class="apercu-tuile">＋</span><span class="nom">Ajouter</span></button>' : ''}</div>${ajout ? formulaire() : ''}`;
 }
 
@@ -52,7 +51,6 @@ export function vue(liste, m, edition) {
         <label>Titre<input name="titre" value="${esc(m.title || '')}" placeholder="${esc(titreDe(m))}"></label>
         <label>Description<textarea name="note" rows="2" placeholder="Qui, où, quand…">${esc(m.note || '')}</textarea></label></form>
       <div class="actions"><button type="button" class="btn" data-decrire>Enregistrer</button>${ouvrir}
-        ${sorte === 'photo' && m !== liste.find(x => genre(x) === 'photo') ? '<button type="button" class="btn secondary" data-principale>★ Photo de la carte</button>' : ''}
         <button type="button" class="lien rouge" data-retirer="${esc(m.id)}">Retirer</button></div>`
       : `<strong>${esc(titreDe(m))}</strong>${m.note ? `<p>${esc(m.note)}</p>` : ''}<div class="actions">${ouvrir}</div>`}</div>`;
 }

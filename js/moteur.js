@@ -122,16 +122,22 @@ function decrireMedia(obje, { titre, note }) {
   _setDirty(true);
 }
 
-/** La photo montrée sur la carte : la première de la liste. */
-function photoPrincipale(id, obje) {
+/**
+ * La photo de profil : un média à part (TYPE portrait), absent de la grille des
+ * médias. `chemin` vide la retire. Rend les fichiers devenus inutiles.
+ */
+function definirPortrait(id, chemin) {
   const p = state.individuals.get(id);
-  if (!p?.media?.includes(obje)) return;
-  beginUndo('Photo');
-  p.media = [obje, ...p.media.filter(x => x !== obje)];
-  p._primMedia = obje;
-  commitUndo('Photo');
-  _setDirty(true);
-  _fullRebuildGraph({ warm: true });
+  const inutiles = (p.media || []).filter(x => state.media.get(x)?.type === 'portrait')
+    .map(x => retirerMedia(id, x)).filter(Boolean);
+  if (chemin) {
+    const obje = ajouterMedia(id, { chemin, titre: 'Photo de profil' });
+    state.media.get(obje).type = 'portrait';
+    p._primMedia = obje;
+    _setDirty(true);
+    _fullRebuildGraph({ warm: true });
+  }
+  return inutiles;
 }
 
 /** Lie un fichier déjà envoyé au serveur à la fiche (OBJE du GEDCOM). */
@@ -220,7 +226,7 @@ export function demarrerMoteur() {
   selectDesignView('chart');          // jamais la 3D
   window.moteur = {
     state, affichage, centre, generations, ensembleVisible, citations, niveau, checkTree,
-    enregistrer, supprimer, cadrer, ajouterMedia, retirerMedia, decrireMedia, photoPrincipale, retirerSource, delierUnion,
+    enregistrer, supprimer, cadrer, ajouterMedia, retirerMedia, decrireMedia, definirPortrait, retirerSource, delierUnion,
     rattacher: fusionnerArbre, lireAutre,
     vie: lifeTimelineHtml,
     lignee(id, mode) {

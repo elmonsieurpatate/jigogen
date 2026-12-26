@@ -160,9 +160,9 @@ export function habillerCarte(node, id, couleur) {
 export const PLACE_PHOTO = 36;          // hauteur ajoutée à une carte avec photo
 
 export const photoDe = id => (state.individuals.get(id)?.media || []).map(m => state.media.get(m))
-  .find(m => m?.file && estImage(m.file));
+  .find(m => m?.type === 'portrait' && m.file && estImage(m.file));
 
-/** La première photo de la personne, dans sa carte, centrée au-dessus du nom. */
+/** La photo de profil de la personne, dans sa carte, centrée au-dessus du nom. */
 function poserPhoto(node, id, box) {
   node.querySelector('.carte-photo')?.remove();
   const photo = photoDe(id);

@@ -519,7 +519,8 @@ function apercuDe(p) {
   const fait = (titre, v) => v ? `<div><h4>${titre}</h4><p>${esc(v)}</p></div>` : '';
   const evenement = e => [dateFr(e?.date), e?.plac].filter(Boolean).join(' · ');
   const a = age(p), n = M.generations().get(p.id);
-  return `<div class="faits">${fait('Naissance', evenement(p.birth))}${fait('Décès', evenement(p.death) || (p.deceased ? 'Date inconnue' : ''))}${
+  const photo = portraitDe(p);
+  return `${photo ? `<img class="portrait-apercu" src="${esc(urlDe(photo.file))}" alt="">` : ''}<div class="faits">${fait('Naissance', evenement(p.birth))}${fait('Décès', evenement(p.death) || (p.deceased ? 'Date inconnue' : ''))}${
     fait('Âge', a === null ? '' : `${a} ans`)}${fait('Génération', n === undefined ? '' : `${n > 0 ? '+' : ''}${n}`)}</div>
     ${photosDe(p)}
     <div class="faits">${fait('Nom de naissance', p.maidenName)}${fait('Cause du décès', p.death?.caus)}${fait('Genre', p.sex === 'M' ? 'Homme' : p.sex === 'F' ? 'Femme' : '')}${fait('Profession', p.occu)}${fait('Sûreté', NIVEAUX[M.niveau(p)] || 'À documenter')}</div>
@@ -535,7 +536,9 @@ function apercuDe(p) {
     <h4>Voir dans l’arbre</h4><div class="proches"><button type="button" data-lignee="ancestors">↑ Ancêtres</button><button type="button" data-lignee="descendants">↓ Descendants</button><button type="button" data-lignee="both">↕ Les deux</button></div>`;
 }
 /** Vignettes des photos et documents ; `edition` ajoute les boutons. */
-const mediasDe = p => (p?.media || []).map(i => M.state.media.get(i)).filter(m => m?.file);
+const tousMedias = p => (p?.media || []).map(i => M.state.media.get(i)).filter(m => m?.file);
+const mediasDe = p => tousMedias(p).filter(m => m.type !== 'portrait');       // la photo de profil est à part
+const portraitDe = p => tousMedias(p).find(m => m.type === 'portrait');
 let filtreMedias = '';
 const photosDe = (p, edition = false) => grille(mediasDe(p), { ajout: edition, filtre: filtreMedias });
 
@@ -646,6 +649,29 @@ function retirer(obje) {
 
 const sourcesDe = p => sources().filter(s => s.p.id === p.id).map(s => s.titre);
 
+/** Le rond en haut de la page d'édition : la photo de profil, sinon les initiales. */
+function montrerPortrait(p) {
+  const photo = portraitDe(p);
+  $('fichePic').innerHTML = photo ? `<img src="${esc(urlDe(photo.file))}" alt="">` : esc(p ? initiales(p) : '?');
+  $('sansPortrait').hidden = !photo;
+}
+
+async function changerPortrait(fichier) {
+  if (!fichier) return;
+  if (!fichier.type.startsWith('image/')) return toast('Choisissez une photo');
+  const pour = ficheCreee();
+  if (!pour) return;
+  toast('Envoi…');
+  try {
+    const { chemin } = await envoyer(fichier);
+    M.definirPortrait(pour, chemin).forEach(effacer);
+    toast('Photo de profil enregistrée');
+  } catch (err) {
+    toast(err.message);
+  }
+  if (edite === pour) montrerPortrait(personne(pour));
+}
+
 /** Au clic : on regarde. */
 function ouvrirFiche(id) {
   const p = M && personne(id);
@@ -742,7 +768,7 @@ function editerFiche(id, nouveauLien = null, ouvert = 'editer') {
   $('fiche-plus').innerHTML = p || !lien ? plusDe(p) : '';
   montrerMedias(p);
   montrerSources(p);
-  $('fichePic').textContent = p ? initiales(p) : '?';
+  montrerPortrait(p);
   onglet(ouvert);
   aller('fiche');
 }
@@ -810,13 +836,6 @@ document.addEventListener('click', e => {
   if (c('#visionneuse')) {
     if ((el = c('[data-voisin]'))) { garderSaisie(); return montrer(el.dataset.voisin); }
     if (c('[data-fermer-vue]') || c('[data-decrire]') || e.target.classList.contains('scene')) return fermerVue();
-    if ((el = c('[data-principale]'))) {
-      const id = el.closest('[data-vu]').dataset.vu;
-      garderSaisie();
-      M.photoPrincipale(edite, id);
-      toast('Photo de la carte choisie');
-      return fermerVue();
-    }
     if ((el = c('[data-retirer]')) && confirm('Retirer ce média ?')) retirer(el.dataset.retirer);
     return;
   }
@@ -838,6 +857,11 @@ document.addEventListener('click', e => {
     return quitter(edite || lien?.cible);
   }
   if ((el = c('[data-media]'))) return montrer(el.dataset.media);
+  if (c('#sansPortrait')) {
+    if (!confirm('Retirer la photo de profil ?')) return;
+    M.definirPortrait(edite, '').forEach(effacer);
+    return montrerPortrait(personne(edite));
+  }
   if ((el = c('[data-genre]'))) {
     filtreMedias = el.dataset.genre;
     if (page === 'fiche') return montrerMedias(personne(edite));
@@ -927,6 +951,11 @@ document.addEventListener('drop', e => {
 
 document.addEventListener('change', async e => {
   const el = e.target;
+  if (el.id === 'portrait') {
+    changerPortrait(el.files[0]);
+    el.value = '';
+    return;
+  }
   if (el.dataset.cal) {
     const [a, m, j] = el.value.split('-');
     if (j) $(el.dataset.cal).value = `${j}/${m}/${a}`;
