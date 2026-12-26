@@ -482,9 +482,15 @@ function apercuDe(p) {
   const a = age(p), n = M.generations().get(p.id);
   return `<div class="faits">${fait('Naissance', evenement(p.birth))}${fait('Décès', evenement(p.death) || (p.deceased ? 'Date inconnue' : ''))}${
     fait('Âge', a === null ? '' : `${a} ans`)}${fait('Génération', n === undefined ? '' : `${n > 0 ? '+' : ''}${n}`)}</div>
+    ${photosDe(p)}
     <div class="faits">${fait('Nom de naissance', p.maidenName)}${fait('Cause du décès', p.death?.caus)}${fait('Genre', p.sex === 'M' ? 'Homme' : p.sex === 'F' ? 'Femme' : '')}${fait('Profession', p.occu)}${fait('Sûreté', NIVEAUX[M.niveau(p)] || 'À documenter')}</div>
     ${groupe('Parents', parents(p))}${groupe('Conjoint', unions(p).map(u => u.conjoint).filter(Boolean))}${groupe('Frères et sœurs', fratrie)}${groupe('Enfants', enfants)}
     <div class="vie">${M.vie(p.id).replace(/\b\d{1,2} [A-Z]{3} \d{4}\b/g, dateFr)}</div>
+    ${unions(p).map(u => {
+      const m = u.fam.marriages?.[0] || {};
+      const quoi = [dateFr(m.date), m.plac, u.fam.div ? `divorcés${u.fam.divDate ? ` le ${dateFr(u.fam.divDate)}` : ''}` : ''].filter(Boolean).join(' · ');
+      return fait(u.conjoint ? `Union avec ${nom(u.conjoint)}` : 'Union', quoi);
+    }).join('')}
     ${fait('Notes', p.note)}${fait('Sources', sources.join(' ; '))}
     <h4>Point de départ de l’arbre</h4><button type="button" class="btn partir" data-ancrer="${esc(p.id)}">⚓ Partir de cette personne</button>
     <h4>Voir dans l’arbre</h4><div class="proches"><button type="button" data-lignee="ancestors">↑ Ancêtres</button><button type="button" data-lignee="descendants">↓ Descendants</button><button type="button" data-lignee="both">↕ Les deux</button></div>`;
@@ -575,23 +581,15 @@ function ouvrirFiche(id) {
   if (!p) return;
   vu = id;
   $('modalTitle').textContent = nom(p);
-  $('modalOnglets').querySelector('[data-voir=editer]').hidden = compte.visiteur;
-  voir('apercu');
+  $('apercu').innerHTML = apercuDe(p);
+  $('apercu').scrollTop = 0;
   $('modalback').classList.add('show');
 }
 const fermer = () => $('modalback').classList.remove('show');
 
 const activer = (barre, cle, nom) => barre.querySelectorAll('button').forEach(b => b.classList.toggle('active', b.dataset[cle] === nom));
 
-/** Les onglets de la fenêtre : on regarde (« Éditer » ouvre la page). */
-function voir(nom) {
-  const p = personne(vu);
-  activer($('modalOnglets'), 'voir', nom);
-  $('apercu').innerHTML = nom === 'medias' ? photosDe(p) || vide('Aucune photo ni document.') : apercuDe(p);
-  $('apercu').scrollTop = 0;
-}
-
-/** Les onglets de la page : Aperçu, Éditer, Médias. */
+/** Les onglets de la page d'édition : Aperçu, Informations, Médias. */
 let ongletActif = 'editer';
 function onglet(nom) {
   ongletActif = nom;
@@ -685,6 +683,14 @@ function quitter(montre) {
   if (montre) ouvrirFiche(montre);
 }
 
+/** Après un enregistrement : l'arbre, centré sur la personne. */
+function surArbre(id) {
+  edite = lien = null;
+  fermer();
+  aller('tree');
+  M.montrer(id);
+}
+
 function enregistrer() {
   const v = lire();
   if (!v.givn && !v.surn) { toast('Saisissez au moins un prénom ou un nom'); return null; }
@@ -747,7 +753,6 @@ document.addEventListener('click', e => {
   if ((el = c('[data-editer]'))) return editerFiche(el.dataset.editer);
   if (c('#editer')) return editerFiche(vu);
   if ((el = c('[data-fiche]'))) return ouvrirFiche(el.dataset.fiche);
-  if ((el = c('[data-voir]'))) return el.dataset.voir === 'editer' ? editerFiche(vu) : voir(el.dataset.voir);
   if ((el = c('[data-onglet]'))) return onglet(el.dataset.onglet);
   if ((el = c('[data-proche]'))) {
     // d'abord garder ce qui vient d'être saisi sur la fiche de départ
@@ -783,7 +788,7 @@ document.addEventListener('click', e => {
   if ((el = c('[data-ancrer]'))) { M.ancrer(el.dataset.ancrer); lignee = false; fermer(); return aller('tree'); }
   if (c('#ma-lignee')) { M.seulementLignee(); return dessiner(); }
   if (c('#effacer-lignee')) { M.effacerLignee(); lignee = false; return dessiner(); }
-  if (c('#enregistrer')) { const id = enregistrer(); if (id) quitter(id); return; }
+  if (c('#enregistrer')) { const id = enregistrer(); if (id) surArbre(id); return; }
   if (c('#supprimer')) {
     if (confirm(`Supprimer ${nom(personne(edite))} de l’arbre ?`)) {
       // ses photos partent avec la fiche
@@ -841,7 +846,7 @@ document.addEventListener('change', async e => {
     if (!confirm(`Unir ${nom(autre)} et ${nom(personne(cible))} ?`)) { el.value = ''; return; }
     M.enregistrer(autre.id, {}, lien);
     toast('Conjoint ajouté');
-    return quitter(cible);
+    return surArbre(cible);
   }
   if (el.id === 'fPere' || el.id === 'fMere') { $(`${el.id}Nouveau`).hidden = el.value !== NOUVEAU; return; }
   if (el.dataset.tri) {

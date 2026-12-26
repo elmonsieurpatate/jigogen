@@ -185,15 +185,17 @@ function supprimer(id) {
 }
 
 let _cadrage = 0;
+let _cible = null;              // la personne qu'on vient d'enregistrer
 
 /** La vue Arbre s'ouvre lisible, sur la personne centrale ; Force, en entier. */
 function cadrer() {
-  if (!state.treeLayout) { setTimeout(zoomToFit, 2500); return; }   // le temps de se poser
-  if (innerWidth >= 1000) { setTimeout(zoomToFit, 900); return; }    // assez large : tout
+  if (!state.treeLayout && !_cible) { setTimeout(zoomToFit, 2500); return; }   // le temps de se poser
+  if (innerWidth >= 1000 && !_cible) { setTimeout(zoomToFit, 900); return; }    // assez large : tout
   // téléphone : des cartes assez grandes pour le doigt, centrées sur la personne
   // centrale ; après les recadrages du moteur, pour avoir le dernier mot
   clearTimeout(_cadrage);
-  _cadrage = setTimeout(() => zoomToNode(centre()), 2000);
+  const vers = _cible;
+  _cadrage = setTimeout(() => zoomToNode(vers || centre()), 2000);
 }
 
 export function demarrerMoteur() {
@@ -216,6 +218,13 @@ export function demarrerMoteur() {
     effacerLignee: resetHighlight,
     zoom: svgZoomBy,
     toutCadrer: zoomToFit,
+    montrer(id) {
+      if (!state.nodes.some(n => n.id === id)) toutVoir(true);
+      // tous les recadrages des quelques secondes qui suivent visent cette personne
+      _cible = id;
+      setTimeout(() => { _cible = null; }, 5000);
+      cadrer();
+    },
     vue(nom) {
       state.temps = nom === 'temps';    // l'arbre, rangé par année de naissance
       selectDesignView(nom === 'force' ? 'force' : 'chart');
