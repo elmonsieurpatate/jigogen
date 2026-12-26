@@ -9,24 +9,35 @@ export const genre = m => estImage(m.file) ? 'photo' : /^https?:/i.test(m.file) 
 const site = m => m.file.split('/')[2]?.replace(/^www\./, '') || 'Lien';
 export const titreDe = m => m.title || { photo: 'Photo', lien: site(m), document: 'Document' }[genre(m)];
 
-const FILTRES = [['', 'Tout'], ['photo', 'Photos'], ['document', 'Documents'], ['lien', 'Liens']];
+const DOSSIERS = [['', 'Tout'], ['photo', 'Photos'], ['document', 'Actes et documents'], ['lien', 'Liens']];
+const ACTE = /\b(acte|recensement|registre|table|matricule|livret|certificat|jugement)/i;
+
+/** Où ranger un média : le choix fait dans l'aperçu, sinon d'après le fichier et son titre. */
+export function dossierDe(m) {
+  if (genre(m) !== 'photo') return genre(m);
+  return m.type === 'photo' || m.type === 'document' ? m.type : ACTE.test(m.title || '') ? 'document' : 'photo';
+}
 
 function image(m) {
   if (genre(m) === 'photo') return `<img src="${esc(urlDe(m.file))}" alt="" loading="lazy">`;
-  return genre(m) === 'lien' ? `<span class="icone lien-web">🔗<small>${esc(site(m))}</small></span>`
-    : '<span class="icone">📄<small>PDF</small></span>';
+  return genre(m) === 'lien' ? '🔗' : '📄';
 }
 
-/** `ajout` ajoute la tuile « Ajouter » et son formulaire. */
+const sorteDe = m => ({ photo: 'Image', lien: site(m), document: 'PDF' }[genre(m)]);
+
+/** Dossiers à gauche, fichiers à droite. `ajout` : on peut ajouter, modifier, supprimer. */
 export function grille(liste, { ajout = false, filtre = '' } = {}) {
   if (!liste.length && !ajout) return '';
-  const presents = new Set(liste.map(genre));
-  const actif = presents.has(filtre) ? filtre : '';
-  const filtres = presents.size > 1 ? `<div class="explo-filtres">${FILTRES.filter(([g]) => !g || presents.has(g)).map(([g, n]) =>
-    `<button type="button" data-genre="${g}"${g === actif ? ' class="active"' : ''}>${n} <small>${g ? liste.filter(m => genre(m) === g).length : liste.length}</small></button>`).join('')}</div>` : '';
-  return `<h4>Photos et documents</h4>${filtres}<div class="explo">${liste.filter(m => !actif || genre(m) === actif).map(m =>
-    `<button type="button" class="tuile" data-media="${esc(m.id)}"><span class="apercu-tuile">${image(m)}</span><span class="nom">${esc(titreDe(m))}</span></button>`).join('')}${
-    ajout ? '<button type="button" class="tuile ajouter" id="ouvrir-ajout"><span class="apercu-tuile">＋</span><span class="nom">Ajouter</span></button>' : ''}</div>${ajout ? formulaire() : ''}`;
+  const fichiers = liste.filter(m => !filtre || dossierDe(m) === filtre);
+  const dossiers = DOSSIERS.map(([d, n]) => `<button type="button" data-genre="${d}"${d === filtre ? ' class="active"' : ''}>
+    <span>${d === filtre ? '📂' : '📁'}</span>${n}<small>${d ? liste.filter(m => dossierDe(m) === d).length : liste.length}</small></button>`).join('');
+  const lignes = fichiers.map(m => `<div class="fm-ligne">
+    <button type="button" class="fm-fichier" data-media="${esc(m.id)}"><span class="fm-vignette">${image(m)}</span>
+      <span class="fm-texte"><strong>${esc(titreDe(m))}</strong><small>${esc([sorteDe(m), m.note].filter(Boolean).join(' · '))}</small></span></button>
+    ${ajout ? `<span class="fm-actions"><button type="button" data-media="${esc(m.id)}">✎ Modifier</button><button type="button" class="rouge" data-retirer="${esc(m.id)}">🗑 Supprimer</button></span>` : ''}</div>`).join('');
+  return `<div class="fm-boite"><div class="fm"><nav class="fm-dossiers">${dossiers}</nav>
+    <div class="fm-fichiers">${lignes || '<p class="note">Ce dossier est vide.</p>'}</div></div></div>${
+    ajout ? `<button type="button" class="btn secondary fm-ajout" id="ouvrir-ajout">＋ Ajouter un fichier ou un lien</button>${formulaire()}` : ''}`;
 }
 
 const formulaire = () => `<form id="ajout" class="media-form" hidden>
@@ -49,7 +60,8 @@ export function vue(liste, m, edition) {
       <button type="button" class="fleche apres" data-voisin="${esc(liste[(i + 1) % liste.length].id)}" aria-label="Suivant">›</button>` : ''}</div>
     <div class="panneau" data-vu="${esc(m.id)}">${edition ? `<form class="media-form">
         <label>Titre<input name="titre" value="${esc(m.title || '')}" placeholder="${esc(titreDe(m))}"></label>
-        <label>Description<textarea name="note" rows="2" placeholder="Qui, où, quand…">${esc(m.note || '')}</textarea></label></form>
+        <label>Description<textarea name="note" rows="2" placeholder="Qui, où, quand…">${esc(m.note || '')}</textarea></label>${sorte === 'lien' ? '' : `
+        <label>Dossier<select name="dossier">${DOSSIERS.slice(1, 3).map(([d, n]) => `<option value="${d}"${d === dossierDe(m) ? ' selected' : ''}>${n}</option>`).join('')}</select></label>`}</form>
       <div class="actions"><button type="button" class="btn" data-decrire>Enregistrer</button>${ouvrir}
         <button type="button" class="lien rouge" data-retirer="${esc(m.id)}">Retirer</button></div>`
       : `<strong>${esc(titreDe(m))}</strong>${m.note ? `<p>${esc(m.note)}</p>` : ''}<div class="actions">${ouvrir}</div>`}</div>`;

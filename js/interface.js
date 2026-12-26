@@ -3,7 +3,7 @@
  * données viennent du moteur, chargé dans le cadre #moteur (voir moteur.js).
  */
 import { fabriquerZip, ouvrirFichier } from './archive.js';
-import { grille, vue as vueMedia } from './explorateur.js';
+import { dossierDe, grille, vue as vueMedia } from './explorateur.js';
 import { deposer, effacer, envoyer, estImage, urlDe } from './medias.js';
 import { CHAMPS, NIVEAUX, OPERATEURS, complete, filtrer, plier, sansValeur, trier } from './filtres.js';
 import { listerSauvegardes, sauvegarder, supprimerSauvegarde, titreSauvegarde, urlSauvegarde } from './sauvegardes.js';
@@ -151,7 +151,7 @@ function fiche(p, i, g) {
   const a = age(p), n = g.get(p.id);
   const dates = [annee(p.birth?.date) || '?', decede(p) ? annee(p.death?.date) || '?' : ''].filter(Boolean).join(' – ');
   const lieu = [p.birth?.plac, p.death?.plac].map(l => l?.split(',')[0]).filter(Boolean);
-  const src = M.citations(p).length, ph = p.media?.length || 0;
+  const src = M.citations(p).length, ph = mediasDe(p).length;
   return `<div class="gens-ligne" data-fiche="${esc(p.id)}">${rond(p, i)}<div class="gens-info"><strong>${esc(nom(p))}</strong>
     <small>${esc([dates === '?' ? 'Dates inconnues' : dates, a === null ? '' : `${a} ans`, p.occu].filter(Boolean).join(' · '))}</small>
     ${lieu.length ? `<small>📍 ${esc([...new Set(lieu)].join(' → '))}</small>` : ''}
@@ -584,8 +584,11 @@ function garderSaisie() {
   const id = form.closest('[data-vu]').dataset.vu;
   const m = M.state.media.get(id);
   const titre = form.elements.titre.value.trim(), note = form.elements.note.value.trim();
-  if (!m || (titre === (m.title || '') && note === (m.note || ''))) return false;
-  M.decrireMedia(id, { titre, note });
+  // le dossier n'est écrit que s'il est changé : sinon il continue de suivre le titre
+  const choix = form.elements.dossier;
+  const type = choix && !choix.options[choix.selectedIndex].defaultSelected ? choix.value : undefined;
+  if (!m || (!type && titre === (m.title || '') && note === (m.note || ''))) return false;
+  M.decrireMedia(id, { titre, note, type });
   return true;
 }
 
@@ -615,7 +618,8 @@ async function ajouterFichiers(fichiers, { titre = '', note = '' } = {}) {
       const envoye = await envoyer(f);
       const id = M.ajouterMedia(pour, envoye);
       // un titre commun à plusieurs fichiers ne les distinguerait plus
-      M.decrireMedia(id, { titre: (fichiers.length === 1 && titre) || envoye.titre, note });
+      // ajouté depuis un dossier ouvert : il y reste
+      M.decrireMedia(id, { titre: (fichiers.length === 1 && titre) || envoye.titre, note, type: filtreMedias === 'lien' ? '' : filtreMedias });
       toast('Média enregistré');
     } catch (err) {
       toast(err.message);
@@ -654,6 +658,7 @@ function montrerPortrait(p) {
   const photo = portraitDe(p);
   $('fichePic').innerHTML = photo ? `<img src="${esc(urlDe(photo.file))}" alt="">` : esc(p ? initiales(p) : '?');
   $('sansPortrait').hidden = !photo;
+  $('choisirPortrait').textContent = photo ? '📷 Changer la photo' : '📷 Ajouter une photo de profil';
 }
 
 async function changerPortrait(fichier) {
@@ -861,6 +866,10 @@ document.addEventListener('click', e => {
     if (!confirm('Retirer la photo de profil ?')) return;
     M.definirPortrait(edite, '').forEach(effacer);
     return montrerPortrait(personne(edite));
+  }
+  if ((el = c('#fiche-medias [data-retirer]'))) {
+    if (confirm('Supprimer ce fichier de la fiche ?')) retirer(el.dataset.retirer);
+    return;
   }
   if ((el = c('[data-genre]'))) {
     filtreMedias = el.dataset.genre;

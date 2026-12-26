@@ -112,12 +112,13 @@ function delierUnion(id, famId) {
   return true;
 }
 
-function decrireMedia(obje, { titre, note }) {
+function decrireMedia(obje, { titre, note, type }) {
   const m = state.media.get(obje);
   if (!m) return;
   beginUndo('Photo');
   m.title = titre;
   m.note = note;
+  if (type) m.type = type;
   commitUndo('Photo');
   _setDirty(true);
 }
