@@ -507,7 +507,8 @@ function photosDe(p, edition = false) {
 }
 
 const montrerMedias = p => {
-  $('fiche-medias').innerHTML = `<div class="card"><div class="card-body">${photosDe(p || {}, true)}</div></div>`;
+  $('fiche-medias').innerHTML = `<div class="card"><div class="card-body">${photosDe(p || {}, true)}<p class="note">Les médias sont enregistrés dès leur ajout.</p></div></div>${
+    p ? `<div class="valider"><button type="button" class="btn" data-fini="${esc(p.id)}">✓ Terminer et voir sur l’arbre</button></div>` : ''}`;
 };
 function montrerSources(p) {
   const liste = p ? sourcesDe(p) : [];
@@ -557,7 +558,7 @@ async function ajouterFichiers(fichiers) {
     toast('Envoi…');
     try {
       M.ajouterMedia(pour, await envoyer(f));
-      toast('Ajouté');
+      toast('Média enregistré');
     } catch (err) {
       toast(err.message);
     }
@@ -784,6 +785,7 @@ document.addEventListener('click', e => {
     if (M.delierUnion(edite, el.dataset.delier)) { toast('Union retirée'); el.closest('.formgrid').remove(); }
     return;
   }
+  if ((el = c('[data-fini]'))) return surArbre(el.dataset.fini);
   if ((el = c('[data-lignee]'))) { M.lignee(vu, el.dataset.lignee); lignee = true; fermer(); return aller('tree'); }
   if ((el = c('[data-ancrer]'))) { M.ancrer(el.dataset.ancrer); lignee = false; fermer(); return aller('tree'); }
   if (c('#ma-lignee')) { M.seulementLignee(); return dessiner(); }

@@ -131,7 +131,8 @@ function ajouterMedia(id, { chemin, titre }) {
   const p = state.individuals.get(id);
   (p.media ||= []).push(obje);
   commitUndo('Photo');
-  _setDirty(true);                                  // l'arbre part au serveur
+  _setDirty(true);
+  _fullRebuildGraph({ warm: true });      // la photo de la carte                                  // l'arbre part au serveur
 }
 
 /** Détache ; rend le chemin du fichier si plus personne ne l'utilise. */
@@ -144,6 +145,7 @@ function retirerMedia(id, obje) {
   if (!utilise) state.media.delete(obje);
   commitUndo('Photo');
   _setDirty(true);
+  _fullRebuildGraph({ warm: true });      // la photo de la carte
   return chemin;
 }
 

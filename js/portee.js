@@ -6,6 +6,7 @@
 
 import { state } from './state.js';
 import { niveau } from './fiabilite.js';
+import { estImage, urlDe } from './medias.js';
 
 export const TOUTES = 99;   // générations sans limite
 
@@ -153,4 +154,30 @@ export function habillerCarte(node, id, couleur) {
   if (!box) return;
   box.style.stroke = affichage.r.colorerPar === 'patronyme' ? '' : couleur;
   box.classList.toggle('surligne', !!affichage.r.surligner && surlignage().has(id));
+  poserPhoto(node, id, box);
+}
+
+/** La première photo de la personne, en rond sur le coin de sa carte. */
+function poserPhoto(node, id, box) {
+  node.querySelector('.carte-photo')?.remove();
+  const photo = (state.individuals.get(id)?.media || []).map(m => state.media.get(m))
+    .find(m => m?.file && estImage(m.file));
+  if (!photo) return;
+  const svg = node.ownerSVGElement;
+  const creer = (nom, attributs) => {
+    const el = node.ownerDocument.createElementNS('http://www.w3.org/2000/svg', nom);
+    for (const [cle, v] of Object.entries(attributs)) el.setAttribute(cle, v);
+    return el;
+  };
+  if (svg && !node.ownerDocument.getElementById('photo-ronde')) {
+    const rogne = creer('clipPath', { id: 'photo-ronde', clipPathUnits: 'objectBoundingBox' });
+    rogne.append(creer('circle', { cx: .5, cy: .5, r: .5 }));
+    svg.append(rogne);
+  }
+  const R = 15, x = Number(box.getAttribute('x')), y = Number(box.getAttribute('y'));
+  const g = creer('g', { class: 'carte-photo' });
+  g.append(creer('image', { href: urlDe(photo.file), x: x - R, y: y - R, width: 2 * R, height: 2 * R,
+    preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#photo-ronde)' }));
+  g.append(creer('circle', { cx: x, cy: y, r: R, fill: 'none', stroke: box.style.stroke || '#7b8494', 'stroke-width': 1.5 }));
+  node.append(g);
 }
