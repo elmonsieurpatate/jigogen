@@ -5,7 +5,7 @@ zip), MySQL ou MariaDB, et HTTPS. Aucune compilation, aucune dépendance.
 
 1. Copier les fichiers sur le serveur (ou les déployer depuis Git).
 2. Créer une base de données vide et son utilisateur.
-3. Ouvrir `https://votre-site/installer.html` et remplir le formulaire.
+3. Ouvrir `https://votre-site/installer.html` et remplir le formulaire : il crée les tables et votre compte.
 
 La configuration, les photos, les sauvegardes et les sessions vont dans un
 dossier `genea-private/` placé **à côté** du dossier public, jamais dedans.
