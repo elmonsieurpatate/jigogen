@@ -4,7 +4,7 @@
  * Seules des positions sont conservées, aucun nom ni date.
  */
 const CLE = 'genea-dessins';
-const REGLES = 6;                         // à augmenter quand le calcul change
+const REGLES = 7;                         // à augmenter quand le calcul change
 const attentes = new Map(), enCours = new Map();
 let ouvrier, numero = 0;
 

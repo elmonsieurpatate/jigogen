@@ -15,9 +15,9 @@ import { bouton, choix, rond, vide } from '../ui/composants.js';
 import { monter3d } from './arbre-3d.js';
 import { monterParente } from './arbre-parente.js';
 
-const VUES = [['arbre', 'Arbre'], ['temps', 'Temps'], ['force', 'Force'], ['3d', '3D'], ['parente', 'Parenté']];
+const VUES = [['arbre', 'Arbre'], ['epure', 'Arbre 2'], ['temps', 'Temps'], ['force', 'Force'], ['3d', '3D'], ['parente', 'Parenté']];
 const A_PART = { '3d': monter3d, parente: monterParente };   // les vues qui ont leur propre écran
-const PLATES = ['arbre', 'temps', 'force'];
+const PLATES = ['arbre', 'epure', 'temps', 'force'];
 const memoire = localStorage.getItem('genea-arbre');
 let mode = VUES.some(([v]) => v === memoire) ? memoire : 'arbre';
 
@@ -87,6 +87,7 @@ export async function ecranArbre(zone, { ouvrir }) {
   if (arbre.personnes.has(cherchee)) choisi = cherchee;
   if (!arbre.personnes.has(choisi)) choisi = moi;
   const places = dessin.noeuds, estimes = new Set(dessin.temps?.estimes);
+  if (dessin.croisements !== undefined) toile.querySelector('.arbre-compte').append(` · ${dessin.croisements} croisement${dessin.croisements > 1 ? 's' : ''}`);
   const habit = habilleur(arbre, moi);
   plan.innerHTML = liens(dessin) + [...places.keys()].map(id => carte(arbre.personnes.get(id), places.get(id),
     `${id === moi ? 'moi' : ''}${id === choisi ? ' choisi' : ''}`, estimes.has(id), habit(arbre.personnes.get(id)))).join('')
