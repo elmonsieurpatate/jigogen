@@ -1,38 +1,35 @@
 /**
- * La vue « Temps » : la disposition de l'arbre garde l'ordre de gauche à droite,
- * la hauteur suit l'année de naissance, puis les cartes qui se chevaucheraient
- * sont écartées.
+ * La vue « Temps » : le dessin de « Arbre », où seule la hauteur change. Chacun
+ * descend à son année de naissance sans bouger de côté, donc sans changer l'ordre.
  */
-import { moyenne } from './mesures.js';
-
 export const PX_PAR_AN = 6;
 const ANNEE_PAR_DEFAUT = 1900;
 
-/** Chacun à sa hauteur, poussé vers la droite tant que la place est prise. */
+/** Chacun à sa hauteur, poussé vers le bas tant que la place est prise. */
 function poser(gens, annee0, { largeur, hauteur }) {
   const places = new Map();
-  for (const g of [...gens].sort((a, b) => a.x - b.x)) {
-    const y = (Number.isFinite(g.annee) ? g.annee - annee0 : 0) * PX_PAR_AN;
-    const prise = x => [...places.values()].find(p => Math.abs(p.x - x) < largeur - 0.01 && Math.abs(p.y - y) < hauteur);
-    let x = g.x;
+  const hautDe = g => (Number.isFinite(g.annee) ? g.annee - annee0 : 0) * PX_PAR_AN;
+  for (const g of [...gens].sort((a, b) => hautDe(a) - hautDe(b))) {
+    const voisins = [...places.values()].filter(p => Math.abs(p.x - g.x) < largeur - 0.01);
+    let y = hautDe(g);
     // la marge de 0,01 : sans elle, les arrondis feraient boucler sans fin
-    for (let gene = prise(x); gene; gene = prise(x)) x = gene.x + largeur;
-    places.set(g.id, { x, y });
+    const prise = () => voisins.find(p => Math.abs(p.y - y) < hauteur - 0.01);
+    for (let gene = prise(); gene; gene = prise()) y = gene.y + hauteur;
+    places.set(g.id, { x: g.x, y });
   }
   return places;
 }
 
-/** Le losange d'une union : sous le plus jeune des parents, au-dessus des enfants. */
+/** La hauteur du losange : sous le plus jeune des parents, au-dessus des enfants. */
 function losange(parents, enfants, hauteur) {
-  const autour = parents.length ? parents : enfants;
   const premier = Math.min(...enfants.map(p => p.y)), dernier = Math.max(...parents.map(p => p.y));
-  let y = parents.length ? dernier + hauteur : premier - hauteur;
-  if (parents.length && y > premier - hauteur / 2) y = dernier + (premier - dernier) / 2;
-  return { x: moyenne(autour.map(p => p.x)), y };
+  if (!parents.length) return premier - hauteur;
+  const y = dernier + hauteur;
+  return y > premier - hauteur / 2 ? dernier + (premier - dernier) / 2 : y;
 }
 
 /**
- * gens : [{ id, x, annee }] ; unions : [{ id, parents, enfants }].
+ * gens : [{ id, x, annee }] ; unions : [{ id, x, parents, enfants }].
  * Rend { pos: Map id → {x, y}, annee0 }.
  */
 export function placerChronologie(gens, unions, taille) {
@@ -42,7 +39,7 @@ export function placerChronologie(gens, unions, taille) {
   const trouver = ids => ids.map(id => pos.get(id)).filter(Boolean);
   for (const u of unions) {
     const parents = trouver(u.parents), enfants = trouver(u.enfants);
-    if (parents.length || enfants.length) pos.set(u.id, losange(parents, enfants, taille.hauteur));
+    if (parents.length || enfants.length) pos.set(u.id, { x: u.x, y: losange(parents, enfants, taille.hauteur) });
   }
   return { pos, annee0 };
 }

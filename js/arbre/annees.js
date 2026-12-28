@@ -1,6 +1,6 @@
 /**
- * Pour la vue Temps : les générations, comptées de proche en proche, et l'année
- * de naissance de chacun, estimée d'après ses proches quand elle manque.
+ * Les années de naissance, estimées d'après les proches quand elles manquent, et
+ * les générations comptées de proche en proche (pour les vues Temps et 3D).
  */
 import { moyenne } from './mesures.js';
 
@@ -77,4 +77,20 @@ export function completer({ ids }, gen, annee) {
   const pente = g1 === g0 ? ECART : Math.max(15, Math.min(40, (a1 - a0) / (g1 - g0)));
   for (const id of ids) if (!annee.has(id)) annee.set(id, Math.round(a0 + (gen.get(id) - g0) * pente));
   return annee;
+}
+
+/** En 3D, les étages suivent les générations et non les couples de cousins. */
+export function rangsDuTemps(f, naissance) {
+  const g = generations(f), nees = estimer(f, naissance);
+  const gen = aligner(g, nees);
+  completer(f, gen, nees);
+  for (let passe = 0, change = true; change && passe < 4; passe++) {
+    change = false;
+    for (const { par } of f.unions) {
+      if (par.length < 2) continue;
+      const haut = Math.min(...par.map(p => gen.get(p)));
+      for (const p of par) if (gen.get(p) !== haut) { gen.set(p, haut); change = true; }
+    }
+  }
+  return { rang: new Map(f.ids.map(id => [id, gen.get(id) - gen.get(f.sujet)])), nees };
 }

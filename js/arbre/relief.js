@@ -1,5 +1,5 @@
 /** Ce que montre la vue 3D : la hauteur dit l'année de naissance, estimée au besoin. */
-import { rangsDuTemps } from './disposition.js';
+import { rangsDuTemps } from './annees.js';
 import { famille, plusReliee } from './famille.js';
 import { reseau } from './force.js';
 
