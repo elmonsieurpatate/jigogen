@@ -1,0 +1,66 @@
+<?php
+declare(strict_types=1);
+
+// Évolutions de la base, appliquées seules après une mise à jour. db/schema.sql
+// reste le point de départ ; ici on ajoute, on ne supprime rien.
+
+const MIGRATIONS = [
+    // comptes validés par l'administrateur : ceux qui existent restent actifs
+    1 => [
+        "ALTER TABLE users ADD COLUMN status VARCHAR(10) NOT NULL DEFAULT 'active'",
+        "ALTER TABLE users ALTER COLUMN status SET DEFAULT 'pending'",
+    ],
+    // partage d'un arbre par lien et mot de passe ; les vivants sont protégés d'office
+    2 => [
+        'ALTER TABLE trees ADD COLUMN share_token CHAR(32) NULL UNIQUE, ADD COLUMN share_password VARCHAR(255) NULL,
+         ADD COLUMN hide_living TINYINT(1) NOT NULL DEFAULT 1',
+    ],
+    // titre et logo propres à chaque compte
+    3 => [
+        'ALTER TABLE users ADD COLUMN site_title VARCHAR(60) NULL, ADD COLUMN logo MEDIUMTEXT NULL',
+    ],
+];
+
+function versionBase(PDO $pdo): int
+{
+    try {
+        return (int) $pdo->query('SELECT MAX(version) FROM migrations')->fetchColumn();
+    } catch (PDOException) {
+        return 0;                          // la table n'existe pas encore
+    }
+}
+
+function migrer(PDO $pdo): void
+{
+    if (versionBase($pdo) >= array_key_last(MIGRATIONS)) {
+        return;
+    }
+    // deux requêtes en même temps : une seule migre, l'autre attend
+    if ((int) $pdo->query("SELECT GET_LOCK('genea_migration', 20)")->fetchColumn() !== 1) {
+        throw new RuntimeException('migration en cours');
+    }
+    try {
+        $pdo->exec('CREATE TABLE IF NOT EXISTS migrations (
+            version INT UNSIGNED NOT NULL PRIMARY KEY,
+            applied_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB');
+        $faite = versionBase($pdo);
+        foreach (MIGRATIONS as $version => $requetes) {
+            if ($version <= $faite) {
+                continue;
+            }
+            foreach ($requetes as $sql) {
+                try {
+                    $pdo->exec($sql);
+                } catch (PDOException $e) {
+                    if ($e->getCode() !== '42S21') {       // colonne déjà là : reprise d'une migration coupée
+                        throw $e;
+                    }
+                }
+            }
+            $pdo->prepare('INSERT INTO migrations (version) VALUES (?)')->execute([$version]);
+        }
+    } finally {
+        $pdo->query("SELECT RELEASE_LOCK('genea_migration')");
+    }
+}

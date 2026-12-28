@@ -1,0 +1,33 @@
+/** Tout ce qui parle au serveur passe par ici. */
+const API = new URL('../api/', import.meta.url).href;
+/** Le jeton d'un lien de partage (…/?lien=…), vide hors d'une visite par lien. */
+export const lienPartage = new URLSearchParams(globalThis.location?.search ?? '').get('lien') ?? '';
+/** En visite, les lectures disent par quel lien. */
+const visite = chemin => (lienPartage ? `${chemin}${chemin.includes('?') ? '&' : '?'}lien=${encodeURIComponent(lienPartage)}` : chemin);
+const MESSAGES = {
+  account_pending: 'Ce compte attend la validation de l’administrateur.', account_refused: 'Cette demande de compte a été refusée.', account_suspended: 'Ce compte est suspendu.',
+  bad_credentials: 'E-mail ou mot de passe incorrect.', bad_access_code: 'Mot d’accès incorrect.', bad_link_password: 'Mot de passe incorrect, ou lien supprimé.',
+  invalid_email: 'Adresse e-mail invalide.', invalid_password: 'Mot de passe : 10 caractères au moins.',
+  email_taken: 'Cette adresse a déjà un compte.', too_many_attempts: 'Trop d’essais, réessayez dans une heure.',
+  conflict: 'L’arbre a changé ailleurs. Rechargez la page.', not_logged_in: 'Connectez-vous.',
+  file_too_big: '10 Mo au plus par fichier.', bad_type: 'Photo (JPEG, PNG, WebP, GIF) ou PDF.', quota: 'Plus de place.',
+  tree_too_big: 'Fichier trop gros (10 Mo au plus).', invalid_code: 'Entre 6 et 100 caractères, ou rien pour fermer.',
+  invalid_title: 'Titre : 40 caractères au plus.', invalid_logo: 'Image illisible ou trop lourde.', bad_password: 'Mot de passe actuel incorrect.',
+  bad_confirmation: 'La confirmation ne correspond pas.', bad_archive: 'Ce fichier n’est pas une sauvegarde complète.',
+  other_admin: 'Installez d’abord le site avec l’e-mail administrateur de cette sauvegarde.', admin_account: 'Le compte administrateur ne se supprime pas.',
+};
+
+async function appeler(chemin, options = {}) {
+  const r = await fetch(API + chemin, { cache: 'no-store', ...options });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error(d.message || MESSAGES[d.error] || 'Le serveur n’a pas répondu.'), { statut: r.status });
+  return d;
+}
+
+export const lire = chemin => appeler(visite(chemin));
+export const envoyer = (chemin, corps = {}) => appeler(chemin, { method: 'POST', headers: { 'X-Requested-With': 'genea', 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+export const envoyerMorceau = (partie, morceau) => appeler(`sauvegarde-complete.php?partie=${partie}`, { method: 'POST', headers: { 'X-Requested-With': 'genea', 'Content-Type': 'application/octet-stream' }, body: morceau });
+export const adresseSiteComplet = `${API}sauvegarde-complete.php`;
+export const deposer = formulaire => appeler('media.php', { method: 'POST', headers: { 'X-Requested-With': 'genea' }, body: formulaire });
+export const adresseFichier = chemin => (/^https?:/i.test(chemin) ? chemin : API + visite(`media.php?p=${encodeURIComponent(chemin)}`));
+export const adresseSauvegarde = nom => `${API}backups.php?f=${encodeURIComponent(nom)}`;

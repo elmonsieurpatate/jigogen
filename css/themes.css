@@ -1,0 +1,57 @@
+/* Les thèmes repris de Lilou Sky v8. Chacun redéfinit les jetons : tout le site suit. */
+:root[data-palette=v8-sombre]{
+  --bg:#10232d;--surface:#183440;--surface-2:#1d3b47;--line:#31515e;--text:#e3edf0;--muted:#a1bac3;
+  --accent:#7ad7db;--accent-fin:#7ad7db;--accent-ink:#10232d;--accent-soft:#21444f;
+  --danger:#ff6b5e;--warn:#f5b83d;--warn-soft:rgba(245,184,61,.14);
+  --halo:#1d3b47;--hover:#1d3b47;--champ:#1d3b47;--panneau:#183440;--toile:#183440;
+  --side-bg:#183440;--side-bg-2:#183440;--side-actif:#21444f;
+}
+:root[data-palette=v8-clair]{
+  --bg:#f4f7f8;--surface:#fff;--surface-2:#f7fafb;--line:#d9e5e9;--text:#19313b;--muted:#607782;
+  --accent:#0e8297;--accent-fin:#0e8297;--accent-ink:#fff;--accent-soft:#e9f4f6;
+  --danger:#d9443a;--warn:#d98a0b;--warn-soft:rgba(217,138,11,.12);
+  --halo:#f7fafb;--hover:#f7fafb;--champ:#f7fafb;--panneau:#fff;--toile:#fff;
+  --side-bg:#fff;--side-bg-2:#fff;--side-actif:#e9f4f6;
+}
+:root[data-palette=v8-aube]{
+  --bg:#faf0ec;--surface:#fffaf6;--surface-2:#f8ede7;--line:#e4cec7;--text:#452c37;--muted:#71545e;
+  --accent:#8c4660;--accent-fin:#8c4660;--accent-ink:#fff;--accent-soft:#f3e1dc;
+  --danger:#d9443a;--warn:#c4560a;--warn-soft:#fbe5d1;
+  --halo:#f8ede7;--hover:#f8ede7;--champ:#f8ede7;--panneau:#fffaf6;--toile:#fffaf6;
+  --side-bg:#fffaf6;--side-bg-2:#fffaf6;--side-actif:#f3e1dc;
+}
+:root[data-palette=v8-atlas]{
+  --bg:#f4efe4;--surface:#fffcf3;--surface-2:#f5efdf;--line:#d7cdb5;--text:#2c372e;--muted:#54594c;
+  --accent:#426049;--accent-fin:#426049;--accent-ink:#fff;--accent-soft:#eae0ca;
+  --danger:#d9443a;--warn:#c4560a;--warn-soft:#fbe5d1;
+  --halo:#f5efdf;--hover:#f5efdf;--champ:#f5efdf;--panneau:#fffcf3;--toile:#fffcf3;
+  --side-bg:#fffcf3;--side-bg-2:#fffcf3;--side-actif:#eae0ca;
+}
+:root[data-palette=v8-embruns]{
+  --bg:#edf3f3;--surface:#fbfefd;--surface-2:#eff7f5;--line:#c8dbda;--text:#193947;--muted:#49626b;
+  --accent:#24627a;--accent-fin:#24627a;--accent-ink:#fff;--accent-soft:#dbeae7;
+  --danger:#d9443a;--warn:#c4560a;--warn-soft:#fbe5d1;
+  --halo:#eff7f5;--hover:#eff7f5;--champ:#eff7f5;--panneau:#fbfefd;--toile:#fbfefd;
+  --side-bg:#fbfefd;--side-bg-2:#fbfefd;--side-actif:#dbeae7;
+}
+:root[data-palette=v8-herbier]{
+  --bg:#eff2e7;--surface:#fcfdf4;--surface-2:#f3f6e8;--line:#cdd8c2;--text:#2d3e2d;--muted:#526050;
+  --accent:#436542;--accent-fin:#436542;--accent-ink:#fff;--accent-soft:#e2ead7;
+  --danger:#d9443a;--warn:#c4560a;--warn-soft:#fbe5d1;
+  --halo:#f3f6e8;--hover:#f3f6e8;--champ:#f3f6e8;--panneau:#fcfdf4;--toile:#fcfdf4;
+  --side-bg:#fcfdf4;--side-bg-2:#fcfdf4;--side-actif:#e2ead7;
+}
+:root[data-palette=v8-ardoise]{
+  --bg:#eeedf6;--surface:#faf9ff;--surface-2:#f4f2fb;--line:#d2cfe7;--text:#302e4c;--muted:#57556e;
+  --accent:#504d8b;--accent-fin:#504d8b;--accent-ink:#fff;--accent-soft:#e0dff0;
+  --danger:#d9443a;--warn:#c4560a;--warn-soft:#fbe5d1;
+  --halo:#f4f2fb;--hover:#f4f2fb;--champ:#f4f2fb;--panneau:#faf9ff;--toile:#faf9ff;
+  --side-bg:#faf9ff;--side-bg-2:#faf9ff;--side-actif:#e0dff0;
+}
+:root[data-palette=v8-terre]{
+  --bg:#f5ece1;--surface:#fff9ef;--surface-2:#faf0e4;--line:#ddc8b8;--text:#442f27;--muted:#6a5145;
+  --accent:#884832;--accent-fin:#884832;--accent-ink:#fff;--accent-soft:#edddcc;
+  --danger:#d9443a;--warn:#2a63b0;--warn-soft:#dce8f6;
+  --halo:#faf0e4;--hover:#faf0e4;--champ:#faf0e4;--panneau:#fff9ef;--toile:#fff9ef;
+  --side-bg:#fff9ef;--side-bg-2:#fff9ef;--side-actif:#edddcc;
+}

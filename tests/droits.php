@@ -1,0 +1,265 @@
+<?php
+// Les droits, vérifiés par les vraies adresses de l'API, sur une base jetable.
+// GENEA_TEST_DSN="mysql:host=127.0.0.1" GENEA_TEST_USER=root [GENEA_TEST_PASSWORD=…] php tests/droits.php
+declare(strict_types=1);
+
+$serveurSql = getenv('GENEA_TEST_DSN') ?: exit("GENEA_TEST_DSN manque : test non lancé.\n");
+$sqlUser = getenv('GENEA_TEST_USER') ?: 'root';
+$sqlPass = getenv('GENEA_TEST_PASSWORD') ?: '';
+$base = 'genea_test_' . bin2hex(random_bytes(4));
+$prive = sys_get_temp_dir() . "/$base";
+$port = random_int(20000, 40000);
+
+$pdo = new PDO($serveurSql, $sqlUser, $sqlPass, [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
+$pdo->exec("CREATE DATABASE $base CHARACTER SET utf8mb4");
+$pdo->exec("USE $base");
+mkdir($prive, 0700, true);
+file_put_contents("$prive/config.php", '<?php return ' . var_export([
+    'db_dsn' => "$serveurSql;dbname=$base;charset=utf8mb4", 'db_user' => $sqlUser, 'db_password' => $sqlPass,
+    'access_code' => 'mot-de-famille', 'admin_email' => 'admin@exemple.fr'], true) . ';');
+
+// une installation d'avant les migrations : le schéma de départ et un compte existant
+foreach (array_filter(array_map('trim', explode(';', preg_replace('~^--.*$~m', '', file_get_contents(__DIR__ . '/../db/schema.sql'))))) as $sql) {
+    $pdo->exec($sql);
+}
+$creer = fn(string $email) => $pdo->prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)')
+    ->execute([$email, password_hash('motdepasse123', PASSWORD_DEFAULT)]);
+$creer('admin@exemple.fr');
+$creer('ancien@exemple.fr');
+
+$serveur = proc_open(['php', '-S', "127.0.0.1:$port", '-t', __DIR__ . '/..'], [1 => ['file', '/dev/null', 'w'], 2 => ['file', "$prive/php.log", 'w']],
+    $tuyaux, null, ['GENEA_PRIVATE' => $prive] + getenv());
+register_shutdown_function(function () use ($serveur, $pdo, $base, $prive) {
+    proc_terminate($serveur);
+    $pdo->exec("DROP DATABASE $base");
+    exec('rm -rf ' . escapeshellarg($prive));
+});
+for ($i = 0; $i < 50 && !@fsockopen('127.0.0.1', $port); $i++) {
+    usleep(100000);
+}
+
+/** Un navigateur : ses cookies, et [statut, réponse] pour chaque appel. */
+function navigateur(int $port, array $entetes = []): Closure
+{
+    $cookies = [];
+    return function (string $chemin, ?array $corps = null) use ($port, $entetes, &$cookies): array {
+        $h = $entetes;
+        if ($cookies) {
+            $h[] = 'Cookie: ' . implode('; ', $cookies);
+        }
+        if ($corps !== null) {
+            array_push($h, 'Content-Type: application/json', 'X-Requested-With: genea');
+        }
+        $contexte = stream_context_create(['http' => ['method' => $corps === null ? 'GET' : 'POST', 'header' => $h,
+            'content' => $corps === null ? '' : json_encode((object) $corps), 'ignore_errors' => true]]);
+        $reponse = file_get_contents("http://127.0.0.1:$port/api/$chemin", false, $contexte);
+        foreach ($http_response_header as $ligne) {
+            if (preg_match('~^Set-Cookie: ([^=]+)=([^;]*)~i', $ligne, $m)) {
+                $cookies[$m[1]] = "$m[1]=$m[2]";
+            }
+        }
+        preg_match('~ (\d{3})~', $http_response_header[0], $m);
+        return [(int) $m[1], json_decode((string) $reponse, true) ?? []];
+    };
+}
+
+/** Envoie un fichier comme le ferait un formulaire : [statut, réponse]. */
+function deposer(int $port, string $chemin, array $champs, string $contenu, array $entetes): array
+{
+    $h = curl_init("http://127.0.0.1:$port/api/$chemin");
+    $fichier = tempnam(sys_get_temp_dir(), 'genea');
+    file_put_contents($fichier, $contenu);
+    curl_setopt_array($h, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $entetes,
+        CURLOPT_POSTFIELDS => $champs + ['file' => new CURLFile($fichier, 'application/octet-stream', 'x.bin')]]);
+    $reponse = curl_exec($h);
+    unlink($fichier);
+    return [curl_getinfo($h, CURLINFO_RESPONSE_CODE), json_decode((string) $reponse, true) ?? []];
+}
+
+$total = 0;
+function verifie(bool $ok, string $nom): void
+{
+    global $total;
+    if (!$ok) {
+        fwrite(STDERR, "  ✗ $nom\n");
+        exit(1);
+    }
+    $total++;
+    echo "  ✓ $nom\n";
+}
+$connexion = fn(string $email) => ['email' => $email, 'password' => 'motdepasse123'];
+
+$admin = navigateur($port);
+$ancien = navigateur($port);
+$nouveau = navigateur($port);
+verifie($admin('login.php', $connexion('admin@exemple.fr'))[0] === 200, 'l’administrateur se connecte après la migration');
+verifie($ancien('login.php', $connexion('ancien@exemple.fr'))[0] === 200, 'un compte d’avant reste actif');
+
+verifie($nouveau('register.php', $connexion('nouveau@exemple.fr'))[0] === 202, 'inscription sans mot d’accès, mise en attente');
+verifie($nouveau('me.php')[0] === 401, 'elle n’ouvre aucune session');
+[$s, $r] = $nouveau('login.php', $connexion('nouveau@exemple.fr'));
+verifie($s === 403 && $r['error'] === 'account_pending', 'connexion refusée tant qu’elle attend');
+verifie($nouveau('login.php', ['email' => 'nouveau@exemple.fr', 'password' => 'faux-mot-de-passe'])[1]['error'] === 'bad_credentials', 'mauvais mot de passe : l’état du compte reste caché');
+
+foreach ([[$nouveau, 401, 'un inconnu'], [$ancien, 403, 'un propriétaire']] as [$qui, $attendu, $nom]) {
+    verifie($qui('comptes.php')[0] === $attendu, "$nom ne voit pas les comptes");
+    verifie($qui('comptes.php', ['id' => 3, 'action' => 'accepter'])[0] === $attendu, "$nom ne valide personne");
+}
+
+$liste = $admin('comptes.php')[1]['comptes'];
+$id = array_column($liste, 'id', 'email')['nouveau@exemple.fr'];
+verifie(count($liste) === 2 && $liste[0]['status'] === 'pending', 'la demande est en tête, l’administrateur absent de la liste');
+verifie($admin('comptes.php', ['id' => 1, 'action' => 'suspendre'])[0] === 409, 'l’administrateur ne peut pas être suspendu');
+verifie($admin('comptes.php', ['id' => $id, 'action' => 'reactiver'])[0] === 409, 'une action hors de propos est refusée');
+verifie($admin('comptes.php', ['id' => $id, 'action' => 'accepter'])[0] === 200, 'accepter');
+verifie($nouveau('login.php', $connexion('nouveau@exemple.fr'))[0] === 200, 'le compte accepté se connecte');
+verifie($nouveau('tree.php', ['user' => $id, 'filename' => 'a.ged', 'gedcom' => "0 HEAD\n0 TRLR\n", 'version' => 0])[0] === 200, 'et crée son arbre');
+verifie($ancien('tree.php')[1]['gedcom'] === null, 'un autre compte n’en voit rien');
+
+// Dot : sa clé suit l’état du compte
+verifie($nouveau('dot-admin.php', ['action' => 'generer'])[0] === 403, 'seul l’administrateur crée une clé');
+$cle = $admin('dot-admin.php', ['action' => 'generer'])[1]['secrets']['cle'];
+$pdo->exec("UPDATE assistants SET owner_id = $id");
+$dot = navigateur($port, ["Authorization: Bearer $cle"]);
+verifie($dot('dot.php')[0] === 200, 'la clé lit l’arbre de son propriétaire');
+
+verifie($admin('comptes.php', ['id' => $id, 'action' => 'suspendre'])[0] === 200, 'suspendre');
+verifie(!isset($nouveau('tree.php')[1]['gedcom']), 'sa session ne donne plus son arbre');
+verifie($nouveau('media.php', ['supprimer' => 'media/x.jpg'])[0] === 401, 'ni le droit d’écrire');
+verifie($nouveau('backups.php')[0] === 401 && $nouveau('notes.php')[0] === 401, 'ni ses sauvegardes, ni ses notes');
+verifie($dot('dot.php')[0] === 401, 'et sa clé Dot s’arrête');
+verifie($admin('comptes.php', ['id' => $id, 'action' => 'reactiver'])[0] === 200 && $dot('dot.php')[0] === 200, 'réactiver rend l’accès');
+
+verifie($admin('delete-account.php', ['password' => 'motdepasse123'])[0] === 403, 'l’administrateur ne peut pas se supprimer');
+$pdo->exec("DELETE FROM users WHERE email = 'admin@exemple.fr'");
+verifie(navigateur($port)('register.php', $connexion('admin@exemple.fr'))[0] === 409, 'et son adresse ne se réclame pas par l’inscription');
+
+// ── Comportement des écritures, figé avant toute refonte ───────────────
+$pdo->prepare("INSERT INTO users (email, password_hash, status) VALUES ('auteur@exemple.fr', ?, 'active')")->execute([password_hash('motdepasse123', PASSWORD_DEFAULT)]);
+$auteur = navigateur($port);
+$auteur('login.php', $connexion('auteur@exemple.fr'));
+$uid = (int) $pdo->query("SELECT id FROM users WHERE email = 'auteur@exemple.fr'")->fetchColumn();
+$session = ['X-Requested-With: genea', 'Cookie: ' . (function () use ($port) {
+    $c = stream_context_create(['http' => ['method' => 'POST', 'header' => "Content-Type: application/json\r\nX-Requested-With: genea", 'content' => '{"email":"auteur@exemple.fr","password":"motdepasse123"}']]);
+    file_get_contents("http://127.0.0.1:$port/api/login.php", false, $c);
+    preg_match('~Set-Cookie: (genea=[^;]+)~i', implode("\n", $http_response_header), $m);
+    return $m[1];
+})()];
+$image = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+verifie(deposer($port, 'media.php', ['path' => 'media/a.png'], $image, $session)[1]['error'] === 'no_tree', 'pas de fichier sans arbre');
+$auteur('tree.php', ['user' => $uid, 'filename' => 'a.ged', 'gedcom' => "0 HEAD\n0 @I1@ INDI\n1 NAME A /B/\n0 TRLR\n", 'version' => 0]);
+verifie(deposer($port, 'media.php', ['path' => 'media/a.png'], $image, $session)[0] === 201, 'déposer une image');
+verifie(deposer($port, 'media.php', ['path' => 'media/a.png'], $image, $session)[0] === 409, 'un chemin ne s’écrase pas');
+verifie(deposer($port, 'media.php', ['path' => '../x.png'], $image, $session)[0] === 422, 'chemin refusé');
+verifie(deposer($port, 'media.php', ['path' => 'media/b.png'], '<?php echo 1;', $session)[0] === 415, 'type refusé d’après le contenu');
+verifie($auteur('media.php?liste')[1]['chemins'] === ['media/a.png'], 'le fichier est listé');
+verifie($ancien('media.php?p=media/a.png')[0] === 404, 'et invisible d’un autre compte');
+
+[$s, $r] = $auteur('modifier.php', ['version' => 1, 'operations' => [['op' => 'personne.modifier', 'id' => '@I1@', 'champs' => ['profession' => 'potier']]]]);
+verifie($s === 200 && $r['version'] === 2, 'modifier par opérations');
+verifie($auteur('modifier.php', ['version' => 1, 'operations' => []])[0] === 409, 'une version périmée est refusée');
+verifie((int) $pdo->query("SELECT COUNT(*) FROM tree_versions v JOIN trees t ON t.id = v.tree_id WHERE t.user_id = $uid")->fetchColumn() === 1, 'l’arbre d’avant est gardé');
+
+[$s, $r] = $auteur('backups.php', ['motif' => 'essai']);
+verifie($s === 201 && str_ends_with($r['nom'], '_essai.ged'), 'sauvegarder');
+verifie($auteur('backups.php')[1]['sauvegardes'][0]['personnes'] === 1, 'la liste compte les personnes');
+verifie($ancien('backups.php?f=' . $r['nom'])[0] === 404, 'une sauvegarde ne se lit pas d’un autre compte');
+
+$pdo->exec('DELETE FROM assistants');               // une clé pour ce compte
+$pdo->exec("INSERT INTO assistants (owner_id, login, password_hash, token_hash) VALUES ($uid, 'dot', 'x', SHA2('dot_essai', 256))");
+$jeton = ['Authorization: Bearer dot_essai'];
+[$s, $r] = deposer($port, 'dot.php', ['cible' => '@I1@', 'titre' => 'Scan'], $image, $jeton);
+verifie($s === 201 && str_starts_with($r['chemin'], 'media/dot-'), 'Dot dépose un fichier sur une fiche');
+verifie(deposer($port, 'dot.php', ['cible' => '@I1@'], 'texte', $jeton)[0] === 415, 'Dot : type refusé');
+verifie((bool) glob("$prive/backups/$uid/*_avant-dot.ged"), 'une copie précède l’écriture de Dot');
+verifie($auteur('media.php', ['supprimer' => 'media/a.png'])[0] === 200 && !in_array('media/a.png', $auteur('media.php?liste')[1]['chemins'], true), 'supprimer un fichier');
+
+// ── Partage par lien : mot de passe, vivants protégés ──────────────────
+$fiche = "0 HEAD\n0 @I1@ INDI\n1 NAME Julie /Secret/\n1 BIRT\n2 DATE 1990\n1 OBJE\n2 FILE media/julie.png\n0 @I2@ INDI\n1 NAME Paul /Ancien/\n1 BIRT\n2 DATE 1850\n1 OBJE\n2 FILE media/paul.png\n0 TRLR\n";
+verifie($auteur('tree.php', ['user' => $uid, 'filename' => 'a.ged', 'gedcom' => $fiche, 'version' => $auteur('tree.php')[1]['version']])[0] === 200, 'l’arbre à partager');
+foreach (['julie', 'paul', 'libre'] as $n) {
+    deposer($port, 'media.php', ['path' => "media/$n.png"], $image, $session);
+}
+verifie($auteur('lien.php', ['action' => 'creer', 'mot' => 'court'])[0] === 422, 'un mot de passe de lien trop court est refusé');
+$lien = $auteur('lien.php', ['action' => 'creer', 'mot' => 'secret-de-lien'])[1];
+verifie(strlen($lien['lien']) === 32 && $lien['masquer'] === true, 'créer un lien ; les vivants sont protégés d’office');
+$j = $lien['lien'];
+$visiteur = navigateur($port);
+verifie($visiteur("tree.php?lien=$j")[1]['gedcom'] === null, 'sans le mot de passe, rien');
+verifie($visiteur('acces.php', ['lien' => $j, 'mot' => 'faux-mot'])[0] === 403, 'mauvais mot de passe');
+verifie($visiteur('acces.php', ['lien' => $j, 'mot' => 'secret-de-lien'])[0] === 200, 'le bon ouvre');
+$vu = $visiteur("tree.php?lien=$j")[1]['gedcom'];
+verifie(str_contains($vu, 'Paul /Ancien/') && !str_contains($vu, 'Julie') && !str_contains($vu, '1990'), 'le visiteur voit les ancêtres, pas les vivants');
+verifie($visiteur("media.php?lien=$j&liste")[1]['chemins'] === ['media/paul.png'], 'seuls les fichiers des ancêtres sont listés');
+verifie($visiteur("media.php?lien=$j&p=media/julie.png")[0] === 404 && $visiteur("media.php?lien=$j&p=media/libre.png")[0] === 404, 'les autres fichiers sont bloqués');
+verifie($visiteur('tree.php')[1]['gedcom'] === null && $visiteur('modifier.php', ['version' => 3, 'operations' => []])[0] === 401, 'le lien ne donne ni écriture ni autre arbre');
+verifie(str_contains($ancien("tree.php?lien=$j")[1]['gedcom'] ?? '', 'Julie') === false, 'un autre compte n’y gagne rien sans le mot de passe');
+$auteur('lien.php', ['action' => 'masquer', 'masquer' => false]);
+verifie(str_contains($visiteur("tree.php?lien=$j")[1]['gedcom'], 'Julie'), 'le propriétaire peut lever la protection');
+$auteur('lien.php', ['action' => 'creer', 'mot' => 'autre-secret']);
+verifie($visiteur("tree.php?lien=$j")[1]['gedcom'] === null, 'un nouveau lien ferme l’ancien');
+$auteur('lien.php', ['action' => 'supprimer']);
+verifie($auteur('lien.php')[1]['lien'] === null, 'supprimer le lien');
+
+// ── Titre, logo, mot de passe ──────────────────────────────────────────
+$logo = 'data:image/png;base64,' . base64_encode($image);
+[$s, $r] = $auteur('profil.php', ['action' => 'marque', 'titre' => 'Chez nous', 'logo' => $logo]);
+verifie($s === 200 && $r['marque']['titre'] === 'Chez nous', 'chacun choisit son titre et son logo');
+verifie($auteur('tree.php')[1]['marque']['logo'] === $logo && $ancien('tree.php')[1]['marque']['titre'] === '', 'ils ne débordent pas sur un autre compte');
+verifie($auteur('profil.php', ['action' => 'marque', 'titre' => 'x', 'logo' => 'data:text/html;base64,PGI+'])[0] === 422, 'un logo qui n’est pas une image est refusé');
+verifie($auteur('profil.php', ['action' => 'motdepasse', 'ancien' => 'faux', 'nouveau' => 'nouveau-mot-de-passe'])[0] === 403, 'il faut l’ancien mot de passe');
+
+// ── Administration : tout effacer d’un membre ──────────────────────────
+$adresse = $pdo->query("SELECT email FROM users WHERE id = $uid")->fetchColumn();
+verifie($auteur('arbres-admin.php')[0] === 403, 'les arbres des autres sont réservés à l’administrateur');
+$pdo->exec('DELETE FROM attempts');          // la limite par heure est atteinte par les essais
+$creer('admin@exemple.fr');               // effacé plus haut pour un autre essai
+verifie($admin('login.php', $connexion('admin@exemple.fr'))[0] === 200, 'l’administrateur revient');
+$arbres = array_column($admin('arbres-admin.php')[1]['arbres'], null, 'id');
+verifie($arbres[$uid]['arbre']['personnes'] === 2 && $arbres[$uid]['arbre']['fichiers'] > 0, 'le bilan compte personnes et fichiers');
+[$s, $r] = $admin('comptes.php', ['id' => $uid, 'action' => 'motdepasse']);
+verifie($s === 200 && strlen($r['motdepasse']) >= 12, 'un mot de passe neuf pour un membre');
+verifie($admin('comptes.php', ['id' => $uid, 'action' => 'supprimer', 'confirmation' => 'autre@exemple.fr'])[0] === 422, 'sans la bonne adresse retapée, rien ne part');
+$fichiers = $pdo->query("SELECT m.stored_name FROM media m JOIN trees t ON t.id = m.tree_id WHERE t.user_id = $uid")->fetchAll(PDO::FETCH_COLUMN);
+verifie($admin('comptes.php', ['id' => $uid, 'action' => 'supprimer', 'confirmation' => $adresse])[0] === 200, 'supprimer un membre');
+$reste = (int) $pdo->query("SELECT (SELECT COUNT(*) FROM users WHERE id = $uid) + (SELECT COUNT(*) FROM trees WHERE user_id = $uid)")->fetchColumn();
+verifie($reste === 0 && !array_filter($fichiers, fn($f) => is_file("$prive/media/$f")) && !is_dir("$prive/backups/$uid"), 'il ne reste ni compte, ni arbre, ni fichier, ni sauvegarde');
+verifie($auteur('me.php')[0] === 401, 'sa session tombe');
+
+// ── Sauvegarde complète : emporter tout, remettre tout ─────────────────
+// une session d'administrateur pour les envois binaires
+$h = curl_init("http://127.0.0.1:$port/api/login.php");
+curl_setopt_array($h, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HEADER => true,
+    CURLOPT_HTTPHEADER => ['Content-Type: application/json', 'X-Requested-With: genea'],
+    CURLOPT_POSTFIELDS => json_encode($connexion('admin@exemple.fr'))]);
+preg_match_all('~^Set-Cookie: ([^;]+)~mi', (string) curl_exec($h), $m);
+$entetes = ['Cookie: ' . end($m[1]), 'X-Requested-With: genea'];
+$http = function (string $chemin, array $entetes, ?string $corps = null) use ($port): array {
+    $h = curl_init("http://127.0.0.1:$port/api/$chemin");
+    curl_setopt_array($h, [CURLOPT_RETURNTRANSFER => true, CURLOPT_HTTPHEADER => $entetes]
+        + ($corps === null ? [] : [CURLOPT_POSTFIELDS => $corps]));
+    $r = (string) curl_exec($h);
+    return [curl_getinfo($h, CURLINFO_RESPONSE_CODE), $r];
+};
+$compter = fn() => $pdo->query('SELECT (SELECT COUNT(*) FROM users), (SELECT COUNT(*) FROM trees),
+    (SELECT COUNT(*) FROM media), (SELECT COUNT(*) FROM tree_versions), (SELECT SUM(CRC32(gedcom)) FROM trees)')->fetch(PDO::FETCH_NUM);
+$chef = (int) $pdo->query("SELECT id FROM users WHERE email = 'admin@exemple.fr'")->fetchColumn();
+$admin('tree.php', ['user' => $chef, 'filename' => 'chef.ged', 'gedcom' => "0 HEAD\n0 @I1@ INDI\n1 NAME Zoé /Éà/\n0 TRLR\n", 'version' => 0]);
+verifie(deposer($port, 'media.php', ['path' => 'media/garde.png'], $image, $entetes)[0] === 201, 'une photo à emporter');
+verifie($ancien('sauvegarde-complete.php')[0] === 403, 'la sauvegarde complète est réservée à l’administrateur');
+[$s, $zip] = $http('sauvegarde-complete.php', $entetes);
+verifie($s === 200 && str_starts_with($zip, 'PK'), 'tout le site en un fichier');
+$avant = $compter();
+$photo = $pdo->query('SELECT stored_name FROM media LIMIT 1')->fetchColumn();
+$pdo->exec("DELETE FROM users WHERE id <> $chef");
+$pdo->exec('DELETE FROM media');
+unlink("$prive/media/$photo");
+$binaire = [...$entetes, 'Content-Type: application/octet-stream'];
+verifie($http('sauvegarde-complete.php?partie=0', $binaire, substr($zip, 0, 100))[0] === 200
+    && $http('sauvegarde-complete.php?partie=1', $binaire, substr($zip, 100))[0] === 200, 'envoi par morceaux');
+$json = [...$entetes, 'Content-Type: application/json'];
+verifie($http('sauvegarde-complete.php', $json, '{"confirmation":"oui"}')[0] === 422, 'sans confirmation, rien ne change');
+[$s, $r] = $http('sauvegarde-complete.php', $json, '{"confirmation":"RESTAURER"}');
+verifie($s === 200 && $compter() == $avant && is_file("$prive/media/$photo"), 'tout revient à l’identique');
+
+echo "$total vérifications réussies\n";

@@ -1,0 +1,284 @@
+<?php
+declare(strict_types=1);
+require __DIR__ . '/arbres.php';
+require __DIR__ . '/fichiers.php';
+require __DIR__ . '/sauvegardes.php';
+require __DIR__ . '/dot_lib.php';
+require __DIR__ . '/dot_ops.php';
+require __DIR__ . '/notes_lib.php';
+
+// L'API de l'assistant. Mode d'emploi : README_DOT.md.
+//   GET  ?action=personnes&q=   |  fiche&id=  |  sources  |  export  |  media&p=  |  historique
+//   POST {"action":"connexion", "identifiant", "mot_de_passe"}  |  {"action":"deconnexion"}
+//   POST {"operations":[...], "verifier":true|false}
+//   POST multipart : file, cible, titre, description      (cible : fiche, famille ou note:12)
+//   GET  ?action=notes | note&id=   ·   POST {"note": {"action": "creer"|"modifier"|"ajouter"|"deplacer", …}}
+
+const COPIES_GARDEES = 20;
+const JOURNAL_GARDE = 100;
+
+$methode = $_SERVER['REQUEST_METHOD'];
+$multipart = isset($_FILES['file']);
+$corps = $methode === 'POST' && !$multipart ? (json_decode((string) file_get_contents('php://input'), true) ?: []) : [];
+// sans clé, c'est le cookie qui authentifie : l'en-tête maison bloque le CSRF
+if ($methode === 'POST' && dotCle() === '') {
+    exigerMarque();
+}
+dotTables();
+
+if (($corps['action'] ?? '') === 'connexion') {
+    throttle('dot-connexion', 10);
+    $q = db()->prepare('SELECT * FROM assistants WHERE login = ? AND enabled = 1');
+    $q->execute([field($corps, 'identifiant')]);
+    $a = $q->fetch();
+    if (!$a || !password_verify(field($corps, 'mot_de_passe'), $a['password_hash'])) {
+        respond(401, ['error' => 'bad_credentials', 'message' => 'Identifiant ou mot de passe incorrect.']);
+    }
+    startSession();
+    session_regenerate_id(true);
+    $_SESSION = ['dot' => (int) $a['owner_id'], 'dot_empreinte' => hash('sha256', $a['password_hash'])];
+    respond(200);
+}
+if (($corps['action'] ?? '') === 'deconnexion') {
+    logOut();
+    respond(200);
+}
+
+$dot = requireAssistant();
+notesTable();
+try {
+    if (isset($corps['note'])) {
+        ecrireNote((int) $dot['owner_id'], (array) $corps['note']);
+    }
+    if (($_GET['action'] ?? '') === 'notes') {
+        respond(200, ['notes' => listeNotes((int) $dot['owner_id'])]);
+    }
+    if (($_GET['action'] ?? '') === 'note') {
+        respond(200, ['note' => uneNote((int) $dot['owner_id'], $_GET['id'] ?? 0)]);
+    }
+} catch (NoteErreur $e) {
+    respond($e->statut, ['error' => 'refused', 'message' => $e->getMessage()]);
+}
+$arbre = arbreDe((int) $dot['owner_id']) ?? respond(409, ['error' => 'no_tree', 'message' => 'Aucun arbre enregistré.']);
+
+if ($methode !== 'POST') {
+    lire($arbre);
+}
+if ($multipart) {
+    deposer($dot, $arbre);
+}
+if (!isset($corps['operations']) || !is_array($corps['operations'])) {
+    respond(422, ['error' => 'no_operations', 'message' => 'Il manque « operations ».']);
+}
+ecrire($dot, $corps['operations'], !empty($corps['verifier']), json_encode($corps['operations'], JSON_UNESCAPED_UNICODE));
+
+// ── Lecture ──────────────────────────────────────────────────────────────
+
+function resume(Operations $o, string $id): array
+{
+    return ['id' => $id] + array_filter($o->champs($id), fn($v) => $v !== '');
+}
+
+function liens(Gedcom $g, string $id, string $tag): array
+{
+    $l = $g->lignes($id);
+    return array_map(fn($b) => Gedcom::valeur($l[$b[0]]), Gedcom::blocs($l, 1, $tag));
+}
+
+function lire(array $arbre): never
+{
+    $g = new Gedcom($arbre['gedcom']);
+    $o = new Operations($g);
+    switch ($_GET['action'] ?? '') {
+        case 'personnes':
+            $sans = fn(string $s) => mb_strtolower(function_exists('transliterator_transliterate')
+                ? transliterator_transliterate('Any-Latin; Latin-ASCII', $s) : $s);
+            $mots = preg_split('~\s+~', $sans((string) ($_GET['q'] ?? '')), -1, PREG_SPLIT_NO_EMPTY);
+            $liste = [];
+            foreach ($g->ids('INDI') as $id) {
+                $p = resume($o, $id);
+                $foin = $sans(implode(' ', $p));
+                if (array_filter($mots, fn($m) => !str_contains($foin, $m)) === []) {
+                    $liste[] = $p;
+                }
+            }
+            respond(200, ['total' => count($liste), 'personnes' => $liste]);
+
+        case 'fiche':
+            $id = (string) ($_GET['id'] ?? '');
+            if (!preg_match('~^@[^@]+@$~', $id) || !$g->existe($id)) {
+                respond(404, ['error' => 'not_found', 'message' => 'Identifiant inconnu.']);
+            }
+            $fiche = ['id' => $id, 'lignes' => $g->lignes($id)];
+            if ($g->existe($id, 'INDI')) {
+                $fiche['champs'] = $o->champs($id);
+                foreach (['FAMC' => 'familles_parents', 'FAMS' => 'familles_couple'] as $tag => $cle) {
+                    $fiche[$cle] = array_map(fn($f) => [
+                        'id' => $f,
+                        'mari' => array_map(fn($p) => resume($o, $p), liens($g, $f, 'HUSB'))[0] ?? null,
+                        'femme' => array_map(fn($p) => resume($o, $p), liens($g, $f, 'WIFE'))[0] ?? null,
+                        'enfants' => array_map(fn($p) => resume($o, $p), liens($g, $f, 'CHIL')),
+                        'lignes' => $g->lignes($f),
+                    ], liens($g, $id, $tag));
+                }
+            }
+            $refs = [];
+            preg_match_all('~^\d (?:SOUR|OBJE) (@[^@]+@)$~m', implode("\n", $g->lignes($id)), $m);
+            foreach (array_unique($m[1]) as $ref) {
+                $refs[$ref] = $g->lignes($ref);
+                // les fichiers et liens rattachés à l'acte lui-même
+                preg_match_all('~^1 OBJE (@[^@]+@)$~m', implode("\n", $refs[$ref]), $o2);
+                foreach ($o2[1] as $media) {
+                    $refs[$media] = $g->lignes($media);
+                }
+            }
+            $fiche['references'] = (object) $refs;
+            respond(200, $fiche);
+
+        case 'sources':
+            respond(200, ['sources' => array_map(fn($s) => ['id' => $s, 'lignes' => $g->lignes($s)], $g->ids('SOUR'))]);
+
+        case 'export':
+            header('Content-Type: text/plain; charset=utf-8');
+            header('Content-Disposition: attachment; filename="arbre.ged"');
+            header('Cache-Control: no-store');
+            echo $arbre['gedcom'];
+            exit;
+
+        case 'media':
+            $m = mediaDe((int) $arbre['id'], (string) ($_GET['p'] ?? '')) ?? respond(404, ['error' => 'not_found']);
+            servirMedia($m, 'no-store');
+
+        case 'historique':
+            $q = db()->prepare('SELECT id, created_at, resume, annule_at FROM dot_journal WHERE tree_id = ? ORDER BY id DESC');
+            $q->execute([$arbre['id']]);
+            respond(200, ['historique' => array_map(fn($j) => ['resume' => explode("\n", $j['resume'])] + $j, $q->fetchAll())]);
+
+        default:
+            respond(200, ['personnes' => count($g->ids('INDI')), 'familles' => count($g->ids('FAM')),
+                'sources' => count($g->ids('SOUR')), 'version' => (int) $arbre['version']]);
+    }
+}
+
+// ── Écriture ─────────────────────────────────────────────────────────────
+
+/**
+ * Relit l'arbre en le verrouillant, applique $modifier, puis enregistre et
+ * note au journal. Tout ou rien.
+ * @param callable(Operations):array $modifier rend ce qu'on ajoute à la réponse
+ */
+function enregistrer(array $dot, callable $modifier, bool $essai, string $demande, array $medias = []): array
+{
+    db()->beginTransaction();
+    $arbre = arbreDe((int) $dot['owner_id'], true);
+    $o = new Operations(new Gedcom($arbre['gedcom']));
+    try {
+        $reponse = $modifier($o);
+    } catch (OpErreur $e) {
+        db()->rollBack();
+        respond(422, ['error' => 'refused', 'message' => $e->getMessage()]);
+    }
+    $neuf = $o->g->texte();
+    if ($essai || $o->resume === []) {
+        db()->rollBack();
+        return ['enregistre' => false, 'resume' => $o->resume];
+    }
+    if (strlen($neuf) > MAX_GEDCOM) {
+        db()->rollBack();
+        respond(413, ['error' => 'tree_too_big']);
+    }
+    // visible dans GEDCOM > Sauvegardes de l'application
+    sauvegarder((int) $dot['owner_id'], $arbre['gedcom'], 'avant-dot', COPIES_GARDEES, true);
+    db()->prepare('UPDATE trees SET gedcom = ?, version = version + 1 WHERE id = ?')->execute([$neuf, $arbre['id']]);
+    db()->prepare('INSERT INTO dot_journal (tree_id, resume, demande, avant, apres_hash, medias) VALUES (?, ?, ?, ?, ?, ?)')
+        ->execute([$arbre['id'], implode("\n", $o->resume), $demande, $arbre['gedcom'], hash('sha256', $neuf), json_encode($medias)]);
+    $numero = (int) db()->lastInsertId();
+    db()->prepare('DELETE FROM dot_journal WHERE tree_id = ? AND id NOT IN (SELECT id FROM (
+                       SELECT id FROM dot_journal WHERE tree_id = ? ORDER BY id DESC LIMIT ' . JOURNAL_GARDE . ') AS g)')
+        ->execute([$arbre['id'], $arbre['id']]);
+    db()->commit();
+    return ['enregistre' => true, 'journal' => $numero, 'resume' => $o->resume] + $reponse;
+}
+
+function ecrire(array $dot, array $ops, bool $essai, string $demande): never
+{
+    respond(200, enregistrer($dot, fn(Operations $o) => ['ids' => (object) $o->appliquer($ops)], $essai, $demande));
+}
+
+function deposer(array $dot, array $arbre): never
+{
+    $fichier = fichierRecu($_FILES['file'], (int) $arbre['id']);
+    // « note:12 » : la pièce est jointe à une note au lieu d'une fiche
+    $note = preg_match('~^note:(\d+)$~', (string) ($_POST['cible'] ?? ''), $m) ? (int) $m[1] : 0;
+    $chemin = ($note ? 'media/note-' : 'media/dot-') . bin2hex(random_bytes(8)) . ".{$fichier['ext']}";
+    $stocke = rangerFichier($fichier);
+    if ($note) {
+        joindre((int) $dot['owner_id'], $note, $arbre, $chemin, $stocke, $fichier);
+    }
+    $champs = array_intersect_key($_POST, ['cible' => 1, 'titre' => 1, 'description' => 1]);
+    $ok = false;
+    register_shutdown_function(function () use (&$ok, $stocke) {
+        if (!$ok) {
+            effacerFichier($stocke);                  // refusé : pas de fichier orphelin
+        }
+    });
+    $reponse = enregistrer($dot, function (Operations $o) use ($champs, $chemin, $arbre, $stocke, $fichier) {
+        $id = $o->media($champs, $chemin, $fichier['ext']);
+        inscrireMedia((int) $arbre['id'], $chemin, $stocke, $fichier);
+        return ['media' => $id, 'chemin' => $chemin];
+    }, false, json_encode($champs, JSON_UNESCAPED_UNICODE), [$chemin]);
+    $ok = true;
+    respond(201, $reponse);
+}
+
+// ── Notes de recherche ───────────────────────────────────────────────────
+
+/** Créer, compléter, réécrire ou ranger une note. Aucune suppression. */
+function ecrireNote(int $userId, array $n): never
+{
+    $contenu = is_string($n['contenu'] ?? null) ? $n['contenu']
+        : (is_string($n['texte'] ?? null) ? paragraphes($n['texte']) : null);
+    switch ($n['action'] ?? '') {
+        case 'creer':
+            respond(201, ['note' => creerNote($userId, $n['parent'] ?? null, !empty($n['dossier']), $n['titre'] ?? '', (string) $contenu)]);
+        case 'modifier':
+            respond(200, ['note' => modifierNote($userId, $n['id'] ?? 0, $n['version'] ?? 0, $n['titre'] ?? null, $contenu, true)]);
+        case 'ajouter':
+            $a = uneNote($userId, $n['id'] ?? 0);
+            respond(200, ['note' => modifierNote($userId, $a['id'], $a['version'], null, $a['contenu'] . $contenu, true)]);
+        case 'deplacer':
+            deplacerNote($userId, $n['id'] ?? 0, $n['parent'] ?? null);
+            respond(200, ['note' => uneNote($userId, $n['id'] ?? 0)]);
+        default:
+            throw new NoteErreur('« action » attendu : creer, modifier, ajouter ou deplacer.');
+    }
+}
+
+function joindre(int $userId, int $id, array $arbre, string $chemin, string $stocke, array $fichier): never
+{
+    try {
+        $n = uneNote($userId, $id);
+        $titre = titreNote($_POST['titre'] ?? '');
+        if ((int) $n['dossier'] === 1) {                  // vers un dossier : le fichier s'y range
+            $note = creerNote($userId, $id, false, $titre, '', $chemin);
+            inscrireMedia((int) $arbre['id'], $chemin, $stocke, $fichier);
+            respond(201, ['note' => $note, 'chemin' => $chemin]);
+        }
+        if ((int) $n['dossier'] === 2) {
+            throw new NoteErreur('La cible est un fichier : choisis une note ou un dossier.');
+        }
+        $url = 'api/media.php?p=' . rawurlencode($chemin);
+        $html = str_starts_with($fichier['mime'], 'image/')
+            ? '<p><img src="' . $url . '" alt="' . htmlspecialchars($titre) . '"></p>'
+            : '<p><a href="' . $url . '">📄 ' . htmlspecialchars($titre) . '</a></p>';
+        if (is_string($_POST['description'] ?? null)) {
+            $html .= paragraphes($_POST['description']);
+        }
+        $note = modifierNote($userId, $id, $n['version'], null, $n['contenu'] . $html, true);
+    } catch (NoteErreur $e) {
+        effacerFichier($stocke);
+        respond($e->statut, ['error' => 'refused', 'message' => $e->getMessage()]);
+    }
+    inscrireMedia((int) $arbre['id'], $chemin, $stocke, $fichier);
+    respond(201, ['note' => $note, 'chemin' => $chemin]);
+}

@@ -1,0 +1,6 @@
+CLAUDE.md
+.claude/settings.local.json
+node_modules/
+# jamais de données familiales dans le dépôt
+*.ged
+*.gdz

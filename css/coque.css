@@ -1,0 +1,59 @@
+/* La structure : barre du haut, menu de gauche, zone de contenu. */
+main{max-width:720px;margin:0 auto;padding:20px 16px calc(env(safe-area-inset-bottom) + 40px)}
+
+.barre{position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:10px;min-height:var(--hdr-h);padding:env(safe-area-inset-top) 16px 0;border-bottom:1px solid var(--line);background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px)}
+.barre>strong{flex:1;min-width:0;overflow:hidden;font-size:17px;letter-spacing:-.035em;white-space:nowrap;text-overflow:ellipsis}
+.chercher .recherche{width:260px}
+.sous-recherche{position:absolute;top:100%;border-radius:var(--r-l);background:var(--surface);box-shadow:var(--ombre-flottante);right:8px;width:min(420px,calc(100% - 16px));max-height:70dvh;overflow:auto;margin-top:4px}
+.sous-recherche>.aide{padding:8px 12px;border-radius:var(--r-m);background:var(--surface)}
+/* sur téléphone, la recherche n'est qu'une loupe tant qu'on ne la touche pas */
+@media(max-width:760px){
+  .chercher .recherche{justify-content:center;gap:0;width:var(--h);padding:0}
+  .chercher input{width:0;flex:none;padding:0;opacity:0}
+  .chercher .recherche:focus-within{position:absolute;left:8px;right:8px;bottom:calc((var(--hdr-h) - var(--h))/2);z-index:1;justify-content:flex-start;gap:10px;width:auto;padding:0 12px;background:var(--surface)}
+  .chercher .recherche:focus-within input{flex:1;width:auto;opacity:1}
+  #ajouter{width:var(--h);padding:0}
+  #ajouter span{display:none}
+}
+
+/* Le menu : replié au départ, en tiroir sur petit écran. */
+.lateral{position:fixed;inset:0 auto 0 0;z-index:20;display:flex;flex-direction:column;gap:2px;width:var(--side-w);padding:calc(env(safe-area-inset-top) + 12px) 10px calc(env(safe-area-inset-bottom) + 12px);overflow-y:auto;overscroll-behavior:contain;border-right:1px solid var(--line);background:radial-gradient(120% 60% at 0 0,var(--side-bg-2),var(--side-bg) 60%);translate:-105% 0;visibility:hidden;transition:translate .22s,visibility .22s}
+.menu-ouvert .lateral{translate:0;visibility:visible;box-shadow:var(--ombre-flottante)}
+.menu-ouvert{overflow:hidden}
+.voile{position:fixed;inset:0;z-index:19;background:var(--voile);opacity:0;pointer-events:none;transition:opacity .22s}
+.menu-ouvert .voile{opacity:1;pointer-events:auto}
+.lateral>hr{flex:none;width:calc(100% - 16px);margin:10px 8px;border:0;border-top:1px solid var(--line)}
+.lien-menu{position:relative;display:flex;flex:none;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 12px;border-radius:var(--r-m);color:var(--muted);font-weight:600;text-align:left;white-space:nowrap}
+.lien-menu:hover,.lien-menu[aria-current=page]{background:var(--side-actif);color:var(--text)}
+.lien-menu[aria-current=page]::before{content:"";position:absolute;left:-10px;top:8px;bottom:8px;width:4px;border-radius:0 4px 4px 0;background:var(--accent)}
+.lien-menu[aria-current=page] .ico{color:var(--accent)}
+.lien-menu span{flex:1}
+.lien-menu>.ico:last-child:not(:first-child){width:16px;height:16px;transition:rotate .15s}
+.lien-menu[aria-expanded=true]>.ico:last-child{rotate:90deg}
+.sous-menu{flex:none;margin:2px 0 4px 21px;padding-left:12px;border-left:2px solid var(--line)}
+.sous-menu .lien-menu{font-size:13px;font-weight:500}
+.marque{display:flex;flex:none;align-items:center;gap:12px;padding:0 6px 4px}
+.marque img{width:46px;height:46px;border-radius:50%}
+.marque strong{display:block;font-size:16px;letter-spacing:-.02em}
+.marque small{display:block;color:var(--muted);font-size:10px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.menu-bas{margin-top:auto;padding-top:12px;overflow-wrap:anywhere}
+.menu-bas small{display:block;color:var(--muted);font-size:11px}
+.menu-bas .carte{margin:0 2px 10px;padding:12px}
+.menu-profil{display:flex;align-items:center;gap:10px;padding:10px 4px 0;border-top:1px solid var(--line)}
+.menu-profil>span:last-child{flex:1;min-width:0}
+.menu-profil strong{font-size:12px}
+.menu-bas .lien{margin:8px 4px 0}
+@media(max-height:500px){.menu-bas .carte{display:none}}
+
+.sans-menu :is(.barre,.lateral,.voile){display:none}
+
+@media(min-width:900px){
+  /* sur ordinateur, la page prend la largeur ; un formulaire reste lisible */
+  main{max-width:1600px;padding-inline:28px}
+  main form{max-width:720px;margin-inline:auto}
+}
+@media(min-width:1000px) and (min-height:501px){
+  .menu-deplie:not(.sans-menu){padding-left:var(--side-w)}
+  .menu-deplie .lateral{translate:0;visibility:visible}
+  .voile{display:none}
+}

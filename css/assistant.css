@@ -1,0 +1,13 @@
+/* La page de l'assistant (dot.html) : ce qu'elle a en plus des composants. */
+main{max-width:720px}
+.entete{margin-bottom:20px;text-align:center}
+.entete img{width:96px;height:96px;border-radius:50%}
+.carte-corps>*+*{margin-top:10px}
+textarea,pre{font-family:ui-monospace,monospace;font-size:14px}
+pre{max-height:420px;overflow:auto;padding:10px;border:1px solid var(--line);border-radius:var(--r-s);background:var(--champ);white-space:pre-wrap;overflow-wrap:anywhere}
+#resultats button{width:100%;margin-top:6px}
+.journal{list-style:none;padding:0}
+.journal li{padding:12px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+.journal span{display:block;font-size:14px}
+.journal .annule{opacity:.55}
+.erreur:empty{display:none}

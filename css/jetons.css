@@ -1,0 +1,29 @@
+/* Le thème. Seul endroit où l'on écrit une police, un rayon, une hauteur ou
+   une couleur d'interface. */
+@font-face{font-family:"Space Grotesk";font-weight:300 700;font-display:swap;src:url(../vendor/fonts/SpaceGrotesk-wght.ttf) format("truetype")}
+
+:root{
+  color-scheme:light;
+  --bg:#f2f5fc;--surface:#fff;--surface-2:#eef2ff;--line:#d9e1f0;--text:#24345b;--muted:#596988;
+  --accent:#4963ae;--accent-fin:#87a5ee;--accent-ink:#fff;--accent-soft:#e8edff;
+  --ok:#087a42;--ok-soft:#e1f1ed;--danger:#cc2840;--warn:#80521e;--warn-soft:#f7ecda;
+  --halo:#eef2ff;--hover:#f4f6ff;--champ:#f8faff;
+  --side-bg:#e9eef9;--side-bg-2:#eef2ff;--side-actif:rgba(140,147,255,.18);
+  --ombre:0 2px 12px rgba(40,51,87,.05);--ombre-flottante:0 15px 40px rgba(29,36,69,.18);--voile:rgba(5,12,22,.55);
+  --panneau:linear-gradient(140deg,var(--halo),var(--surface) 62%);
+  --toile:#fff;
+  --font:"Space Grotesk","Segoe UI Variable",system-ui,sans-serif;
+  --r-s:8px;--r-m:12px;--r-l:16px;--r-pill:999px;
+  --h:35px;--side-w:240px;--hdr-h:58px;
+}
+:root[data-theme=dark]{
+  color-scheme:dark;
+  --bg:#101426;--surface:#202b45;--surface-2:#293b5b;--line:#384b6a;--text:#edf1ff;--muted:#adb9d6;
+  --accent:#a9bfff;--accent-ink:#142039;--accent-soft:#303f68;
+  --ok:#3ddc84;--ok-soft:#244b4d;--danger:#ff7d8c;--warn:#f3d09e;--warn-soft:#4c3e39;
+  --halo:#293b5b;--hover:#2c3b59;--champ:#18243a;
+  --side-bg:#151b30;--side-bg-2:#293b5b;--side-actif:rgba(140,147,255,.16);
+  --ombre:0 5px 20px rgba(0,0,0,.12);--ombre-flottante:0 18px 42px rgba(0,0,0,.38);
+  --toile:#18203a;
+}
+@media(max-width:760px){:root{--h:42px}}
