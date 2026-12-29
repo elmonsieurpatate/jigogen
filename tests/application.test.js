@@ -123,6 +123,7 @@ const assert = require('assert');
   const naissance = trouver(docs, '@S2@'), mariage = trouver(docs, '@S1@');
   assert.deepStrictEqual([naissance.type, naissance.date, naissance.cote, naissance.niveau], ['naissance', '1721', '3 E 12/4', 3]);
   assert.deepStrictEqual(naissance.etats, ['scan'], 'un acte sans image se voit');
+  assert.strictEqual(roleDe({ ...mariage, annee: 1745, personnes: ['@P@', '@E@'], familles: [] }, '@P@', arbre), 'Mentionné·e', 'pas époux à un autre mariage que le sien');
   assert.deepStrictEqual([roleDe(naissance, '@E@', arbre), roleDe(mariage, '@M@', arbre)], ['Enfant', 'Épouse']);
   const pour = (f, autour) => chercher(docs, ctx, { ...VIERGE, ...f }, autour);
   assert.deepStrictEqual(pour({ personne: '@E@' }).map(r => [r.doc.titre, r.raison]), [['Acte de naissance, 1721', 'Louis Essai · enfant'], ['Naissance de Louis', 'Louis Essai · mentionné·e']]);

@@ -18,6 +18,8 @@ const ressemblance = (a, b) => {
 
 /** Pourquoi ces deux-là se répètent ; '' sinon. */
 function raison(a, b) {
+  // deux sources déjà décrites partagent souvent une page de registre : il faut aussi que les titres se répondent
+  if (a.ref === 'source' && b.ref === 'source' && ressemblance(a.titre, b.titre) < 0.5) return '';
   const pages = new Set(a.liens.map(pageDe));
   if (b.liens.some(u => pages.has(pageDe(u))) && a.type === b.type) return 'même page d’archive';
   if (a.vues.some(f => b.vues.includes(f))) return 'même fichier';
