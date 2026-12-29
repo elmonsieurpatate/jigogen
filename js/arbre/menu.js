@@ -46,15 +46,23 @@ function affichage(id) {
   return choix;
 }
 
-/** `agir` : { fiche(id), redessiner(), lier(id)?, lie()? }. */
+/** Les fils à faire ressortir, dans les vues qui le permettent. */
+function miseEnValeur(id, agir) {
+  if (!agir.lier) return [];
+  const actif = agir.lie().id === id ? agir.lie().mode : '';
+  const un = (mode, texte, detail) => ({ valeur: `liens:${mode}`, texte: `${actif === mode ? '✓ ' : ''}${texte}`, detail });
+  const choix = [un('directs', 'Liens directs', 'ses parents et ses enfants'), un('ascendance', 'Jusqu’en haut', 'tous ses ancêtres')];
+  return [{ titre: 'Mise en valeur', choix: actif ? [...choix, { valeur: 'liens:', texte: 'Enlever' }] : choix }];
+}
+
+/** `agir` : { fiche(id), redessiner(), lier(id?, mode)?, lie()? }. */
 export async function menuCarte(id, pres, agir) {
   const p = etat.arbre.personnes.get(id);
   const individu = [{ valeur: 'apercu', texte: 'Aperçu' }, ...(etat.compte
     ? INDIVIDU.map(([valeur, texte]) => ({ valeur, texte })) : [{ valeur: 'famille', texte: 'Voir la fiche' }])];
-  const liens = agir.lier ? [{ valeur: 'liens', texte: agir.lie() === id ? 'Ne plus mettre ses liens en valeur' : 'Mettre ses liens en valeur', detail: 'vers ses parents et ses enfants' }] : [];
-  const choisi = await menu(p.nom, [...liens, { titre: 'Affichage', choix: affichage(id) }, { titre: 'Individu', choix: individu, ouvert: true }], { pres });
+  const choisi = await menu(p.nom, [...miseEnValeur(id, agir), { titre: 'Affichage', choix: affichage(id) }, { titre: 'Individu', choix: individu, ouvert: true }], { pres });
   if (!choisi) return;
-  if (choisi === 'liens') return agir.lier(id);
+  if (choisi.startsWith('liens:')) { const mode = choisi.slice('liens:'.length); return mode ? agir.lier(id, mode) : agir.lier(); }
   if (choisi === 'apercu') return apercu(id, pres);
   const onglet = INDIVIDU.find(([v]) => v === choisi)?.[2];
   if (onglet) { viser(onglet); return agir.fiche(id); }

@@ -29,7 +29,7 @@ let vue = null;          // le cadrage, gardé d'un passage à l'autre
 let aCadrer = true;
 let choisi = '';
 let cherchee = '';
-const garde = { id: '' };   // la personne dont les fils restent en valeur
+const garde = { id: '', mode: '' };   // les fils qui restent en valeur
 
 /** La prochaine ouverture de l'arbre se fait sur cette personne. */
 export function localiser(id) {
@@ -124,12 +124,12 @@ export async function ecranArbre(zone, { ouvrir }) {
   };
   if (!places.has(garde.id)) garde.id = '';
   const lier = suivreLiens(plan, dessin.bouts, garde);
-  const agir = { fiche: ouvrir, redessiner, lier, lie: () => garde.id };
+  const agir = { fiche: ouvrir, redessiner, lier, lie: () => garde };
 
   zone.onclick = e => {
     const b = e.target.closest('[data-vue],[data-menu],[data-noeud],[data-zoom],[data-voir],[data-moi],[data-tout],[data-deplier],[data-exporter]');
     // un clic ailleurs (le fond, une autre fiche) éteint les fils gardés en valeur
-    if (garde.id && (b ? b.dataset.noeud && b.dataset.noeud !== garde.id : e.target.closest('.arbre-dessin'))) lier(garde.id);
+    if (garde.id && (b ? b.dataset.noeud && b.dataset.noeud !== garde.id : e.target.closest('.arbre-dessin'))) lier();
     if (!b) return;
     if (b.dataset.vue) changerDeVue(e);
     else if (b.dataset.menu) menuCarte(b.dataset.menu, { x: e.clientX, y: e.clientY }, agir);
