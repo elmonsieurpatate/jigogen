@@ -6,8 +6,9 @@ import { adresseFichier } from '../serveur.js';
 import { esc } from '../ui/composants.js';
 import { vie } from '../ui/personne.js';
 
-export function famille(arbre, p) {
-  const etroit = innerWidth < 600;
+/** `serre` : dans le tiroir, qui est étroit même sur un grand écran. */
+export function famille(arbre, p, serre = false) {
+  const etroit = serre || innerWidth < 600;
   const L = etroit ? 108 : 170, H = etroit ? 58 : 70, E = etroit ? 8 : 22, V = 46;
   const gens = ids => ids.map(i => arbre.personnes.get(i)).filter(Boolean);
   const unions = p.enCouple.map(r => arbre.familles.get(r)).filter(Boolean)

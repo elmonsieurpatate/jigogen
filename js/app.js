@@ -60,10 +60,10 @@ const surUneFiche = () => sousPage.startsWith('fiche:');
 
 /** La fiche comme un écran à part entière, avec de quoi revenir. */
 const enPage = p => ({
-  nom: 'Fiche',
+  nom: p.nom,
   ecran: cadre => {
-    cadre.innerHTML = `<div class="outils">${bouton('← Retour', { genre: 'doux', attrs: 'data-retour' })}</div><div></div>`;
-    monterFiche(cadre.lastElementChild, p, id => { location.hash = id ? adresseFiche(id) : 'personnes'; }, situer);
+    cadre.innerHTML = `<div class="outils">${bouton('← Retour', { genre: 'doux', attrs: 'data-revenir' })}</div><div class="fiche-page"></div>`;
+    monterFiche(cadre.lastElementChild, p, id => { location.hash = id ? adresseFiche(id) : 'personnes'; }, situer, { page: true });
   },
 });
 
@@ -114,7 +114,7 @@ function brancher() {
   document.addEventListener('click', e => {
     const lien = e.target.closest('[data-fiche],[data-document]'), ou = e.target.closest('[data-situer]');
     if (ou) situer(ou.dataset.situer);
-    else if (e.target.closest('[data-retour]')) history.back();
+    else if (e.target.closest('[data-revenir]')) history.back();
     else if (lien) {
       e.preventDefault();
       if (lien.dataset.fiche && surUneFiche() && !tiroir.open) location.hash = adresseFiche(lien.dataset.fiche);

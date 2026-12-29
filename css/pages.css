@@ -240,3 +240,20 @@ fieldset.carte{min-width:0;margin-inline:0}
 /* les fils d'une personne : au survol ou depuis son menu ; rien d'autre ne change */
 .arbre-plan :is(.filiation,.mariage).lie{stroke:var(--accent);stroke-width:3;opacity:1}
 .reglage-rang>.champ{flex:1;margin:0}
+/* la fiche : des rubriques en cartes, deux colonnes dès qu'il y a la place */
+.rubrique{min-width:0}
+.fiche-colonnes{display:flex;flex-direction:column;gap:14px}
+.fiche-colonnes>div{display:contents}
+.rubrique.r-infos{order:1}
+.rubrique.r-famille{order:2}
+.rubrique.r-frise{order:3}
+.rubrique.r-documents{order:4}
+.rubrique .frise{margin:0}
+@media(min-width:900px){
+.fiche-colonnes{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:start}
+.fiche-colonnes>div{display:flex;flex-direction:column;gap:14px;min-width:0}
+.fiche-page>form{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+.fiche-page>form>:is([data-sexes],[data-deces],fieldset,.actions,.erreur){grid-column:1/-1}
+}
+.fiche-page>:is(.titre,form){max-width:720px;margin-inline:auto}
+.r-documents .fil:has(>button:only-child){display:none}

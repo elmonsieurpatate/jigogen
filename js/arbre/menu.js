@@ -9,7 +9,7 @@ import { dire } from '../ui/message.js';
 import { ACTIONS, ajouter, cachees, lire, parente, retirer, toutAfficher } from './masques.js';
 
 const pluriel = n => `${n} personne${n > 1 ? 's' : ''}`;
-const INDIVIDU = [['famille', 'Famille', 'famille'], ['chrono', 'Chronologie', 'frise'], ['editer', 'Informations', 'modifier'], ['medias', 'Médias', 'documents']];
+const INDIVIDU = [{ valeur: 'apercu', texte: 'Aperçu' }, { valeur: 'infos', texte: 'Informations' }, { valeur: 'page', texte: 'Ouvrir sa fiche' }];
 
 /** L'essentiel d'une personne ; toucher un proche montre le sien. */
 async function apercu(id, pres) {
@@ -58,15 +58,12 @@ function miseEnValeur(id, agir) {
 /** `agir` : { fiche(id), redessiner(), lier(id?, mode)?, lie()? }. */
 export async function menuCarte(id, pres, agir) {
   const p = etat.arbre.personnes.get(id);
-  const individu = [{ valeur: 'page', texte: 'Ouvrir sa fiche' }, { valeur: 'apercu', texte: 'Aperçu' },
-    ...(etat.compte ? INDIVIDU.map(([valeur, texte]) => ({ valeur, texte })) : [])];
-  const choisi = await menu(p.nom, [...miseEnValeur(id, agir), { titre: 'Affichage', choix: affichage(id) }, { titre: 'Individu', choix: individu, ouvert: true }], { pres });
+  const choisi = await menu(p.nom, [...miseEnValeur(id, agir), { titre: 'Affichage', choix: affichage(id) }, { titre: 'Individu', choix: INDIVIDU, ouvert: true }], { pres });
   if (!choisi) return;
   if (choisi.startsWith('liens:')) { const mode = choisi.slice('liens:'.length); return mode ? agir.lier(id, mode) : agir.lier(); }
   if (choisi === 'page') { location.hash = adresseFiche(id); return; }
   if (choisi === 'apercu') return apercu(id, pres);
-  const onglet = INDIVIDU.find(([v]) => v === choisi)?.[2];
-  if (onglet) { viser(onglet); return agir.fiche(id); }
+  if (choisi === 'infos') { viser('famille'); return agir.fiche(id); }   // le tiroir, sur son premier onglet
   if (choisi === 'partir') { await partirDe(id); dire(`Point de départ : ${p.nom}`); }
   else if (choisi === 'reafficher') { if (lire().some(f => f.id === id)) retirer(id); else toutAfficher(); }
   else {

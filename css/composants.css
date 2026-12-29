@@ -134,7 +134,7 @@
 }
 
 /* ── Tiroir : la fiche monte du bas ; sur grand écran elle se range à droite ── */
-.tiroir{position:fixed;inset:auto 0 0;width:100%;max-width:640px;max-height:92dvh;margin:0 auto;padding:0;overflow:hidden;border:0;border-radius:var(--r-l) var(--r-l) 0 0;background:var(--bg);color:var(--text);box-shadow:var(--ombre-flottante)}
+.tiroir{position:fixed;inset:auto 0 0;width:100%;max-width:640px;max-height:92dvh;margin:0 auto;padding:0;overflow:hidden;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line));border-radius:var(--r-l) var(--r-l) 0 0;background:color-mix(in srgb,var(--surface) 70%,var(--bg));color:var(--text);box-shadow:var(--ombre-flottante)}
 .tiroir[open]{display:flex;flex-direction:column;animation:monter .25s ease}
 .tiroir::backdrop{background:var(--voile)}
 .tiroir-tete{display:flex;flex:none;justify-content:space-between;align-items:center;padding:12px 14px 6px;touch-action:none}
