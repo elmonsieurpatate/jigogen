@@ -13,14 +13,26 @@ import { monterMedias } from './fiche-medias.js';
 import { formulaire } from './edition.js';
 
 const ou = e => [e.date && dateEnClair(e.date), e.lieu].filter(Boolean).join(', ');
-const fait = (nom, e) => (e ? `<dt>${nom}</dt><dd>${esc(ou(e) || 'date inconnue')}</dd>` : '');
 const proprietaire = () => Boolean(etat.compte);
 
 function informations(arbre, p) {
-  const mariages = p.enCouple.map(r => arbre.familles.get(r)?.mariage).filter(Boolean);
   const ans = age(p), generation = generationsDe(arbre, centre()).get(p.id);
   const dit = (nom, valeur) => (valeur || valeur === 0 ? `<dt>${nom}</dt><dd>${esc(valeur)}</dd>` : '');
-  const faits = fait('Naissance', p.naissance) + mariages.map(m => fait('Mariage', m)).join('') + fait('Décès', p.deces)
+  // l'essentiel d'abord, toujours affiché, même inconnu
+  const rang = (nom, html) => `<dt>${nom}</dt><dd>${html || '—'}</dd>`;
+  const evenement = e => (e ? esc(ou(e) || 'date inconnue') : '');
+  const qui = id => arbre.personnes.get(id);
+  const nom = q => `<a class="puce" href="#" data-fiche="${esc(q.id)}">${esc(q.nom)}</a>`;
+  const couples = p.enCouple.map(r => arbre.familles.get(r)).filter(Boolean);
+  const unions = couples.map(f => [qui(f.conjoints.find(c => c !== p.id)), f]).filter(([q]) => q);
+  const conjoints = unions.map(([q, f]) => rang({ M: 'Mari', F: 'Femme' }[q.sexe] ?? 'Conjoint',
+    `${nom(q)}${f.mariage ? `<small>mariage ${esc(ou(f.mariage))}</small>` : ''}${f.divorce ? '<small>divorcés / séparés</small>' : ''}`)).join('');
+  const liens = ids => ids.map(qui).filter(Boolean).map(nom).join('');
+  const faits = rang('Nom', esc(p.patronyme)) + rang('Prénom', esc(p.prenom))
+    + (conjoints || rang({ M: 'Femme', F: 'Mari' }[p.sexe] ?? 'Conjoint', ''))
+    + rang('Naissance', evenement(p.naissance)) + rang('Décès', evenement(p.deces))
+    + rang('Parents', liens(arbre.familles.get(p.chezParents[0])?.conjoints ?? []))
+    + rang('Enfants', liens(couples.flatMap(f => f.enfants)))
     + dit('Âge', ans === null ? '' : `${ans} ans`) + dit('Génération', generation > 0 ? `+${generation}` : generation)
     + dit('Nom de naissance', p.nomNaissance) + dit('Cause du décès', p.cause) + dit('Genre', { M: 'Homme', F: 'Femme' }[p.sexe])
     + dit('Métier', p.metier) + dit('Sûreté', NIVEAUX[p.niveau] ?? 'À documenter');
@@ -45,8 +57,8 @@ function frise(arbre, p) {
   return lignes ? `<ol class="frise">${lignes}</ol>` : vide('Aucune date connue.');
 }
 
-const ONGLETS = { famille: 'Famille', infos: 'Informations', frise: 'Chronologie', documents: 'Médias' };
-let onglet = 'famille', dernier = '', vise = '';
+const ONGLETS = { infos: 'Informations', famille: 'Famille', frise: 'Chronologie', documents: 'Médias' };
+let onglet = 'infos', dernier = '', vise = '';
 
 /** La fiche en pleine page (les autres s'ouvrent par-dessus, dans le tiroir). */
 export const adresseFiche = id => `personnes/${encodeURIComponent(`fiche:${id}`)}`;
@@ -63,7 +75,7 @@ function rubrique(cle, p, titre = '') {   // sans titre : on est dans le tiroir
 
 /** `page` : toutes les rubriques à la fois ; sinon une par onglet. */
 export function monterFiche(zone, p, aller, situer, { page = false } = {}) {
-  if (p.id !== dernier) { onglet = 'famille'; dernier = p.id; }
+  if (p.id !== dernier) { onglet = 'infos'; dernier = p.id; }
   const cible = vise;
   vise = '';
   if (ONGLETS[cible]) onglet = cible;

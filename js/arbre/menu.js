@@ -63,7 +63,7 @@ export async function menuCarte(id, pres, agir) {
   if (choisi.startsWith('liens:')) { const mode = choisi.slice('liens:'.length); return mode ? agir.lier(id, mode) : agir.lier(); }
   if (choisi === 'page') { location.hash = adresseFiche(id); return; }
   if (choisi === 'apercu') return apercu(id, pres);
-  if (choisi === 'infos') { viser('famille'); return agir.fiche(id); }   // le tiroir, sur son premier onglet
+  if (choisi === 'infos') { viser('infos'); return agir.fiche(id); }   // le tiroir, sur son premier onglet
   if (choisi === 'partir') { await partirDe(id); dire(`Point de départ : ${p.nom}`); }
   else if (choisi === 'reafficher') { if (lire().some(f => f.id === id)) retirer(id); else toutAfficher(); }
   else {
