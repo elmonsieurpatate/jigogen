@@ -45,7 +45,7 @@ function branches() {
   const l = lire().filter(f => etat.arbre.personnes.has(f.id));
   if (!l.length) return aide('Sur une fiche, le bouton ≡ puis « Affichage » replie une branche.');
   return l.map(f => rang(esc(etat.arbre.personnes.get(f.id).nom), ACTIONS[f.type],
-    bouton('Réafficher', { genre: 'doux', attrs: `data-deplier="${f.type}" data-de="${esc(f.id)}"` }))).join('');
+    bouton('Supprimer', { genre: 'doux danger', attrs: `data-deplier="${f.type}" data-de="${esc(f.id)}"` }))).join('');
 }
 
 /** Ce que veulent dire les couleurs choisies. */
@@ -71,10 +71,10 @@ function html() {
     section('apparence', 'Apparence', apparence())}`;
 }
 
-/** `changer` : appelé après chaque réglage. Rend { reinitialiser }. */
+/** `changer(supprime)` : appelé après chaque réglage ; vrai quand une branche repliée est supprimée. */
 export function monterFiltres(boite, changer = () => {}) {
   const dessiner = () => { boite.innerHTML = html(); };
-  const appliquer = () => { dessiner(); changer(); };
+  const appliquer = supprime => { dessiner(); changer(supprime); };
   dessiner();
   boite.classList.add('perimetre');
   boite.addEventListener('click', e => {
@@ -89,7 +89,7 @@ export function monterFiltres(boite, changer = () => {}) {
     else if (cle) regler(cle, pas(affichage[cle], Number(sens), maximum(cle)));
     else if (deplier) retirer(de, deplier);
     else return;
-    appliquer();
+    appliquer(Boolean(deplier));
   });
   boite.addEventListener('change', e => {
     const { reglage, interrupteur: cle } = e.target.dataset;

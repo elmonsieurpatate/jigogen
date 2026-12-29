@@ -9,7 +9,10 @@ export function ouvrirPanneau({ recentrer, redessiner }) {
     <div class="panneau-pied">${bouton('Réinitialiser', { genre: 'doux', attrs: 'data-zero' })}${bouton('Recentrer', { attrs: 'data-recentrer' })}</div>`;
   document.body.append(d);
   let change = false;
-  const filtres = monterFiltres(d.querySelector('.tiroir-corps'), () => { change = true; });
+  const filtres = monterFiltres(d.querySelector('.tiroir-corps'), supprime => {
+    change = true;
+    if (supprime) d.close();                 // supprimer un repli : on montre tout de suite le résultat
+  });
   d.addEventListener('click', e => {
     if (e.target.closest('[data-zero]')) filtres.reinitialiser();
     else if (e.target.closest('[data-recentrer]')) d.close('recentrer');
