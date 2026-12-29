@@ -203,7 +203,7 @@ trait OpsFiche
     {
         $id = $this->id($op, 'id', 'OBJE');
         $titre = self::texte($op, 'titre');
-        $note = self::texte($op, 'note', 5000, true);
+        $note = self::texte($op, 'note', 20000, true);
         $l = $this->g->lignes($id);
         foreach (['TITL', 'NOTE'] as $tag) {
             foreach ([2, 1] as $n) {

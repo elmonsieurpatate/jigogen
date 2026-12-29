@@ -606,7 +606,7 @@ final class Operations
     /** Un texte rangé dans les médias : pas de fichier, le texte est la note. */
     private function memo(array $op): void
     {
-        $texte = self::requis($op, 'texte', 5000, true);
+        $texte = self::requis($op, 'texte', 20000, true);
         $this->nouveau($op, $this->attacher($this->cibleDeMedia($op), 'memo:' . bin2hex(random_bytes(6)), 'txt',
             self::texte($op, 'titre') ?: 'Mémo', $texte));
     }

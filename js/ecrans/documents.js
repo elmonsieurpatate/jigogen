@@ -4,7 +4,10 @@ import { etat } from '../donnees.js';
 import { adresseFichier } from '../serveur.js';
 import { badges, bouton, esc, groupe, icone, ligne } from '../ui/composants.js';
 import { lignePersonne } from '../ui/personne.js';
+import { rendre } from '../ui/texte-riche.js';
 
+/** Ce qu'on a écrit soi-même garde sa mise en forme. */
+const ecrit = (titre, texte) => groupe(titre, texte ? `<div class="texte riche">${rendre(texte)}</div>` : '');
 const lien = u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;
 /** Le texte tel quel, adresses cliquables. */
 const enTexte = t => esc(t).replace(/https?:\/\/[^\s<]+[^\s<).,;]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`);
@@ -30,7 +33,7 @@ export function document_(zone, d) {
     ${d.contenus.includes('reference') ? '<p class="aide">Seule la référence est enregistrée : ni scan, ni lien, ni transcription.</p>' : ''}
     ${d.manquants.length ? `<p class="erreur">Absent du serveur : ${esc(d.manquants.join(', '))}</p>` : ''}
     ${groupe('Liens', d.liens.map(u => `<p class="texte">${lien(u)}</p>`).join(''))}
-    ${bloc('Transcription', d.transcription)}${bloc('Commentaire', d.description)}
+    ${ecrit('Transcription', d.transcription)}${ecrit('Commentaire', d.description)}
     ${bloc('Référence', [d.auteur, d.depot, ...d.pages].filter(Boolean).join('\n'))}
     ${groupe(`Personnes (${qui.length})`, qui.slice(0, 40).map(lignePersonne).join(''))}`;
   // une image qui ne vient pas le dit, au lieu de laisser un trou

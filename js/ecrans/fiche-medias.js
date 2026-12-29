@@ -6,13 +6,15 @@ import { adresseFichier, envoyer } from '../serveur.js';
 import { televerser } from '../televersement.js';
 import { barrePages, bouton, champ, choix, esc, groupe, icone, rond, vide, zoneTexte } from '../ui/composants.js';
 import { ILLUSTRATIONS } from '../ui/illustrations.js';
+import { brancherEditeur, editeur, enTexte } from '../ui/texte-riche.js';
 import { menu } from '../ui/menu.js';
 import { dire } from '../ui/message.js';
 import { ligneDocument } from './documents.js';
 
 const VUE = 'medias-vue';
-const AJOUTS = [{ valeur: 'dossier', texte: 'Nouveau dossier' }, { valeur: 'fichier', texte: 'Photo ou PDF' }, { valeur: 'lien', texte: 'Lien vers une page' }, { valeur: 'memo', texte: 'Mémo' }];
+const AJOUTS = [{ valeur: 'dossier', texte: 'Nouveau dossier' }, { valeur: 'fichier', texte: 'Photo ou PDF' }, { valeur: 'lien', texte: 'Lien vers une page' }, { valeur: 'memo', texte: 'Note' }];
 const ici = { personne: '', dossier: '', piece: '', numero: 1 };
+const NEUVE = { id: '', fichier: 'memo:', titre: '', note: '' };   // une note pas encore enregistrée
 const saisir = (question, defaut = '') => prompt(question, defaut)?.replace(/[/\r\n]+/g, ' ').trim().slice(0, 60);
 
 const tuile = (attrs, visuel, titre, detail) => `<div class="element" draggable="true" ${attrs}><button type="button" class="element-ouvrir"><span class="element-visuel">${visuel}</span>
@@ -29,8 +31,8 @@ function lecture(piece) {
   const apercu = genre === 'Image' ? `<a href="${url}" target="_blank" rel="noopener"><img class="scan" src="${url}" alt=""></a>`
     : genre === 'Mémo' ? '' : `<p class="centre">${bouton(genre === 'PDF' ? 'Ouvrir le PDF' : 'Ouvrir le lien', { href: url, attrs: 'target="_blank" rel="noopener noreferrer"' })}</p>`;
   return `${bouton('‹ Retour', { genre: 'doux', attrs: 'data-retour' })}${apercu}
-    <form data-media>${champ('titre', 'Titre', piece.titre)}${zoneTexte('note', genre === 'Mémo' ? 'Texte' : 'Commentaire', piece.note)}
-    <div class="actions">${bouton('Retirer', { genre: 'doux', attrs: 'data-retirer' })}${bouton('Enregistrer', { attrs: 'type="submit"' })}</div></form>`;
+    <form data-media>${champ('titre', 'Titre', piece.titre)}${genre === 'Mémo' ? editeur(piece.note, 'Texte de la note') : zoneTexte('note', 'Commentaire', piece.note)}
+    <div class="actions">${piece.id ? bouton('Retirer', { genre: 'doux', attrs: 'data-retirer' }) : '<span></span>'}${bouton('Enregistrer', { attrs: 'type="submit"' })}</div></form>`;
 }
 
 function explorateur(p, grille) {
@@ -59,9 +61,10 @@ function references(p) {
 export function monterMedias(zone, p, relire) {
   if (ici.personne !== p.id) Object.assign(ici, { personne: p.id, dossier: '', piece: '', numero: 1 });
   if (ici.dossier && !dossiersDe(p).includes(ici.dossier)) ici.dossier = '';
-  const piece = p.pieces.find(x => x.id === ici.piece);
+  const piece = ici.piece === 'neuve' ? NEUVE : p.pieces.find(x => x.id === ici.piece);
   const grille = localStorage.getItem(VUE) !== 'liste';
   zone.innerHTML = piece ? lecture(piece) : explorateur(p, grille) + references(p);
+  const texte = zone.querySelector('.editeur') && brancherEditeur(zone);
 
   const essayer = async (travail, message = 'Enregistré') => {
     try { await travail(); dire(message); relire(); } catch (e) { dire(e.message); }
@@ -101,10 +104,7 @@ export function monterMedias(zone, p, relire) {
     } else if (quoi === 'lien') {
       const url = prompt('Adresse de la page (https://…)')?.trim();
       if (url) await essayer(() => ajouter({ op: 'lien.ajouter', url }));
-    } else if (quoi === 'memo') {
-      const texte = prompt('Texte du mémo')?.trim();
-      if (texte) await essayer(() => ajouter({ op: 'memo.ajouter', texte }));
-    }
+    } else if (quoi === 'memo') { ici.piece = 'neuve'; relire(); }
   };
   const destination = async (titre, exclu) => menu(titre, [{ valeur: '/', texte: 'Médias' },
     ...dossiersDe(personne()).filter(d => d !== exclu && !d.startsWith(`${exclu}/`)).map(d => ({ valeur: d, texte: d.replace(/\//g, ' / ') }))]);
@@ -169,8 +169,11 @@ export function monterMedias(zone, p, relire) {
   zone.onsubmit = e => {
     if (!e.target.matches('[data-media]')) return;
     e.preventDefault();
-    const { titre, note } = e.target.elements;
-    essayer(() => modifier([{ op: 'media.definir', id: piece.id, titre: titre.value.trim(), note: note.value.trim() }]));
+    const titre = e.target.elements.titre.value.trim();
+    const note = texte ? enTexte(texte) : e.target.elements.note.value.trim();
+    if (piece.id) essayer(() => modifier([{ op: 'media.definir', id: piece.id, titre, note }]));
+    else if (!note) dire('La note est vide');
+    else essayer(async () => { await ajouter({ op: 'memo.ajouter', titre, texte: note }); ici.piece = ''; });
   };
   zone.onchange = e => { if (e.target.hasAttribute('data-pieces')) envoyerFichiers([...e.target.files]); };
 

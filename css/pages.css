@@ -257,3 +257,9 @@ fieldset.carte{min-width:0;margin-inline:0}
 }
 .fiche-page>:is(.titre,form){max-width:720px;margin-inline:auto}
 .r-documents .fil:has(>button:only-child){display:none}
+/* une note mise en forme, dans une fiche : la barre ne colle pas et la zone reste basse */
+.editeur .barre-texte{position:static;flex-wrap:wrap;margin:0 0 8px;padding:0;background:none}
+.editeur .note-texte{min-height:180px;margin-bottom:8px}
+:is(.editeur,.riche) :is(p,h3,ul,ol){margin:0 0 6px}
+:is(.editeur,.riche) :is(ul,ol){padding-left:22px}
+:is(.editeur,.riche) a{color:var(--accent)}
