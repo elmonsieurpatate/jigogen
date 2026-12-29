@@ -18,7 +18,9 @@ import { monterParente } from './arbre-parente.js';
 const VUES = [['arbre', 'Arbre'], ['epure', 'Arbre 2'], ['arbre3', 'Arbre 3'], ['temps', 'Temps'], ['force', 'Force'], ['3d', '3D'], ['parente', 'Parenté']];
 const A_PART = { '3d': monter3d, parente: monterParente };   // les vues qui ont leur propre écran
 const PLATES = ['arbre', 'epure', 'arbre3', 'temps', 'force'];
-const memoire = localStorage.getItem('genea-arbre');
+// une vue qui n'a pas survécu à son affichage (iPhone à court de mémoire) n'est pas rouverte
+const ESSAI = 'genea-essai';
+const memoire = localStorage.getItem(ESSAI) ? 'arbre' : localStorage.getItem('genea-arbre');
 let mode = VUES.some(([v]) => v === memoire) ? memoire : 'arbre';
 
 let vue = null;          // le cadrage, gardé d'un passage à l'autre
@@ -79,10 +81,10 @@ export async function ecranArbre(zone, { ouvrir }) {
   const moi = arbre.personnes.has(centre()) ? centre() : arbre.personnes.keys().next().value;
   const dessinDe = v => calculer(arbre, `${etat.gedcom}${cle}`, moi, v);
   let lib, dessin;
+  localStorage.setItem(ESSAI, mode);
   try { [lib, dessin] = await Promise.all([bibliotheque('d3.v7.min.js', 'd3'), dessinDe(mode)]); } catch { return echec(); }
   if (!toile.isConnected) return;          // on a changé d'écran entre-temps
   toile.querySelector('.arbre-attente').remove();
-  PLATES.forEach(v => { dessinDe(v).catch(() => {}); });   // les autres vues seront prêtes
 
   if (arbre.personnes.has(cherchee)) choisi = cherchee;
   if (!arbre.personnes.has(choisi)) choisi = moi;
@@ -99,6 +101,7 @@ export async function ecranArbre(zone, { ouvrir }) {
   else if (aCadrer) cam.ouvrir();
   aCadrer = false;
   cherchee = '';
+  setTimeout(() => localStorage.removeItem(ESSAI), 4000);
 
   // le menu qu'on déplie ou un écran qu'on tourne change la largeur : on recadre
   let largeur = toile.clientWidth, attente = 0;
