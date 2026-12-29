@@ -13,7 +13,7 @@ import { CARTE, PHOTO } from './mesures.js';
 const R = { conjoint: 31, filiation: 53, personne: 600, union: 200, portee: 1000, rayon: 50, rayonUnion: 9 };
 const CADRE = { l: 1100, h: 700 };
 const PETIT = 200;                        // en dessous : repos lent et plusieurs départs
-const DEPARTS = 5;
+const DEPARTS = 2;
 
 /** Les unions qui relient vraiment quelqu'un, et leurs liens. */
 export function reseau({ personnes, familles }) {

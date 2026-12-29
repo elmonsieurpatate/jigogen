@@ -7,6 +7,7 @@
 import { croise, genes, recouvre, sousCarte } from './geometrie.js';
 
 const DECALAGES = [0, -60, 60, -120, 120];
+const PORTEE = 6;                          // liens entre les deux cartes d'une charnière
 const POIDS = { recouvrement: 1e7, croisement: 1e5, sous: 1000, longueur: 0.2 };
 
 /** Ce que coûtent les cartes `lot` là où elles sont ; s'arrête au `plafond`. */
@@ -49,6 +50,21 @@ function morceau(depart, pivots, faits) {
   return { noeuds: file, attaches: attaches.size };
 }
 
+/** Ce qui est à `portee` liens au plus de `depart`. */
+function proches(depart, portee) {
+  const vus = new Set([depart]);
+  let bord = [depart];
+  for (let d = 0; d < portee; d++) {
+    const suite = [];
+    for (const n of bord) for (const l of n.liens) {
+      const autre = l.a === n ? l.b : l.a;
+      if (!vus.has(autre)) { vus.add(autre); suite.push(autre); }
+    }
+    bord = suite;
+  }
+  return vus;
+}
+
 /** Les branches qui ne tiennent que par une carte, ou par deux (cas des boucles). */
 function branches(g) {
   const trouvees = new Map();
@@ -64,7 +80,11 @@ function branches(g) {
   };
   for (const p of g.noeuds) chercher([p]);
   const charnieres = g.noeuds.filter(n => n.liens.length > 1);
-  charnieres.forEach((p, i) => charnieres.slice(i + 1).forEach(q => chercher([p, q])));
+  // deux cartes éloignées ne tiennent presque jamais une branche : toutes les essayer coûtait des secondes
+  charnieres.forEach((p, i) => {
+    const pres = proches(p, PORTEE);
+    for (const q of charnieres.slice(i + 1)) if (pres.has(q)) chercher([p, q]);
+  });
   return [...trouvees.values()];
 }
 

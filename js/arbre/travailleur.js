@@ -7,9 +7,9 @@ import { epurer } from './epure.js';
 import { famille, plusReliee } from './famille.js';
 import { force } from './force.js';
 
-/** « Arbre 1 » et « Temps » essaient aussi de partir de l'ordre de « Force » et d'« Arbre 2 ». */
+/** « Arbre 1 » et « Temps » essaient aussi de partir de l'ordre d'« Arbre 2 ». « Force » n'apportait rien et coûtait cher. */
 function ordonne(arbre, moi, options) {
-  const graines = [force(arbre, moi), disposition(arbre, moi)].map(d => id => d.noeuds.get(id)?.x);
+  const deux = disposition(arbre, moi), graines = [id => deux.noeuds.get(id)?.x];
   return epurer(arbre, famille(arbre, plusReliee(arbre)), graines, options);
 }
 

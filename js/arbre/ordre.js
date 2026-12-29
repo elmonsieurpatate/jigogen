@@ -8,7 +8,7 @@ import { moyenne } from './mesures.js';
 
 const TOURS = 8;
 const SECOUSSES = 400;
-const DUREE = 5000;                       // ms : au-delà, on garde le meilleur
+const DUREE = 1500;                       // ms : au-delà, on garde le meilleur
 
 const zoneDe = (bloc, g) => g.zone?.get(bloc[0]) ?? '';
 const parZone = (a, b, g) => (zoneDe(a, g) < zoneDe(b, g) ? -1 : zoneDe(a, g) > zoneDe(b, g) ? 1 : 0);
@@ -19,13 +19,25 @@ function permis(bloc, autres, g) {
   return [avant, avant + autres.filter(b => !parZone(b, bloc, g)).length];
 }
 
-/** Croisements entre les liens de deux blocs, `a` étant à gauche de `b`. */
-function gene(a, b, g, place) {
+/** Les places des voisins d'un bloc, au-dessus puis au-dessous, rangées : on les compare sans tout recompter. */
+function bouts(bloc, g, place) {
+  return [g.haut, g.bas].map(voisins => {
+    const l = [];
+    for (const id of bloc) for (const v of voisins.get(id) ?? []) l.push(place.get(v));
+    return l.sort((x, y) => x - y);
+  });
+}
+
+/** Croisements entre les liens de deux blocs, le premier étant à gauche : les couples (p, q) où p > q. */
+function gene(a, b) {
   let n = 0;
-  for (const voisins of [g.haut, g.bas]) {
-    const bouts = bloc => bloc.flatMap(id => (voisins.get(id) ?? []).map(v => place.get(v)));
-    const droite = bouts(b);
-    for (const p of bouts(a)) for (const q of droite) if (p > q) n++;
+  for (let k = 0; k < 2; k++) {
+    const gauche = a[k], droite = b[k];
+    let j = 0;
+    for (const p of gauche) {
+      while (j < droite.length && droite[j] < p) j++;
+      n += j;
+    }
   }
   return n;
 }
@@ -38,21 +50,23 @@ function noter(rangee, place) {
 /** Promène chaque bloc sur sa rangée, et le retourne s'il y gagne. */
 function tamiser(rangee, g, place) {
   let gagne = false;
+  // les voisins sont sur d'autres rangées : leurs places ne bougent pas pendant qu'on trie celle-ci
+  const vus = new Map(rangee.map(bloc => [bloc, bouts(bloc, g, place)]));
   for (const bloc of [...rangee]) {
     const depuis = rangee.indexOf(bloc);
     const autres = rangee.filter(b => b !== bloc);
     const [de, a] = permis(bloc, autres, g);
     let cout = 0, meilleur = de ? Infinity : 0, ou = 0, ici = 0;
     autres.forEach((autre, i) => {
-      cout += gene(autre, bloc, g, place) - gene(bloc, autre, g, place);
+      cout += gene(vus.get(autre), vus.get(bloc)) - gene(vus.get(bloc), vus.get(autre));
       if (i + 1 === depuis) ici = cout;
       if (i + 1 >= de && i + 1 <= a && cout < meilleur) { meilleur = cout; ou = i + 1; }
     });
     if (meilleur < ici) { autres.splice(ou, 0, bloc); rangee.splice(0, rangee.length, ...autres); noter(rangee, place); gagne = true; }
     if (bloc.length > 1) {
-      const avant = [...bloc], seul = bloc.reduce((s, id, i) => s + bloc.slice(i + 1).reduce((t, x) => t + gene([id], [x], g, place), 0), 0);
-      const envers = bloc.reduce((s, id, i) => s + bloc.slice(i + 1).reduce((t, x) => t + gene([x], [id], g, place), 0), 0);
-      if (envers < seul) { bloc.splice(0, bloc.length, ...avant.reverse()); noter(rangee, place); gagne = true; }
+      const un = new Map(bloc.map(id => [id, bouts([id], g, place)]));
+      const paires = (envers) => bloc.reduce((s, id, i) => s + bloc.slice(i + 1).reduce((t, x) => t + (envers ? gene(un.get(x), un.get(id)) : gene(un.get(id), un.get(x))), 0), 0);
+      if (paires(true) < paires(false)) { bloc.reverse(); vus.set(bloc, bouts(bloc, g, place)); noter(rangee, place); gagne = true; }
     }
   }
   return gagne;
