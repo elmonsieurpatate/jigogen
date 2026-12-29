@@ -94,8 +94,10 @@ ajouter.innerHTML = `${icone('ajouter')}<span>Ajouter</span>`;
 /** Montrer quelqu'un sur l'arbre, d'où qu'on vienne. */
 function situer(id) {
   localiser(id);
-  if (adresse()[0] === 'arbre' && !adresse()[1]) montrer(true);
-  else location.hash = 'arbre';
+  if (adresse()[0] !== 'arbre') { location.hash = 'arbre'; return; }
+  // déjà sur l'arbre, fiche ouverte comprise : changer l'adresse seule ne redessinerait pas
+  history.replaceState(null, '', '#arbre');
+  montrer(true);
 }
 brancherRecherche(document.getElementById('chercher'), { fiche: id => aller(id), localiser: situer });
 document.getElementById('theme').addEventListener('click', async e => {
