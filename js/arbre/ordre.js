@@ -112,7 +112,7 @@ export function secouer(depart, g, duree = DUREE) {
 export function ordonner(rangees, g) {
   const copie = r => r.map(rangee => rangee.map(bloc => [...bloc]));
   const travail = copie(rangees), place = new Map();
-  travail.forEach(r => noter(r, place));
+  travail.forEach(r => { r.sort((a, b) => parZone(a, b, g)); noter(r, place); });   // chacun dans sa branche dès le départ
   let meilleur = copie(travail), score = total(travail, g);
   const retenir = () => {
     const n = total(travail, g);

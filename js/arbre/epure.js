@@ -4,6 +4,7 @@
  * seulement retourné ensuite). Un lien qui saute des étages passe par un point à
  * chaque étage, pour compter dans le tri et contourner ce qui s'y trouve.
  */
+import { emboiterZones } from './contours.js';
 import { calculerCotes, MATERNEL, PATERNEL } from './cotes.js';
 import { croisementsDe } from './croisements.js';
 import { ordreDeDepart } from './depart.js';
@@ -15,7 +16,7 @@ import { zonesDe } from './zones.js';
 
 const PASSES = 16;
 const PASSAGE = 14;                       // la place d'un lien qui ne fait que passer
-const ENTRE_ZONES = COL / 2;
+const ENTRE_ZONES = COL / 4;
 
 /** Les étages : personnes (pairs), unions (impairs) et points de passage. */
 function etages(f) {
@@ -64,10 +65,15 @@ function rangeesSelon(f, g, cle) {
   });
 }
 
+/** La place que prend chacun sur sa rangée. */
+function largeur(f) {
+  const personne = new Set(f.ids);
+  return id => (personne.has(id) ? COL : id.startsWith('~') ? PASSAGE : MARQUE);
+}
+
 /** Les positions horizontales : chacun près de ses voisins, sans chevauchement. */
 function abscisses(f, g, rangees) {
-  const x = new Map(), personne = new Set(f.ids);
-  const large = id => (personne.has(id) ? COL : id.startsWith('~') ? PASSAGE : MARQUE);
+  const x = new Map(), large = largeur(f);
   for (const r of rangees) r.flat().reduce((ou, id) => { x.set(id, ou); return ou + large(id); }, 0);
   for (let passe = 0; passe < PASSES; passe++) {
     for (const rangee of passe % 2 ? [...rangees].reverse() : rangees) {
@@ -94,21 +100,18 @@ function zonerAutour(f, g, passages) {
   g.zone = zone;
 }
 
-/** Chaque zone est placée seule, puis posée à droite de la précédente : rien ne se mêle. */
-function colonnes(f, g, rangees) {
-  const x = new Map();
-  let bord = 0;
-  for (const cle of [...new Set(g.zone.values())].sort()) {
+/** Chaque zone est ordonnée et placée seule, puis emboîtée contre les autres. */
+function parZones(f, g, rangees) {
+  const local = new Map();
+  for (const cle of new Set(g.zone.values())) {
     const siennes = rangees.map(r => r.filter(bloc => g.zone.get(bloc[0]) === cle)).filter(r => r.length);
     if (!siennes.length) continue;
     const dedans = new Set(siennes.flat(2));
     const garder = table => new Map([...table].filter(([id]) => dedans.has(id)).map(([id, l]) => [id, l.filter(v => dedans.has(v))]));
-    const seul = abscisses(f, { haut: garder(g.haut), bas: garder(g.bas) }, siennes);
-    const gauche = Math.min(...seul.values()), droite = Math.max(...seul.values());
-    for (const [id, v] of seul) x.set(id, bord + v - gauche);
-    bord += droite - gauche + COL + ENTRE_ZONES;
+    for (const [id, v] of abscisses(f, { haut: garder(g.haut), bas: garder(g.bas) }, siennes)) local.set(id, v);
   }
-  return x;
+  const large = largeur(f);
+  return emboiterZones({ rangees, local, zone: g.zone, voisins: g.bas, ecart: (a, b) => (large(a) + large(b)) / 2 + ENTRE_ZONES });
 }
 
 /** En miroir, les croisements ne changent pas : le côté du père reste à gauche. */
@@ -133,7 +136,7 @@ export function ordonnerFamilles(f, graines = [], { zoner = false } = {}) {
     if (!meilleur || essai.croisements < meilleur.croisements) meilleur = essai;
   }
   const rangees = secouer(meilleur, g).rangees;
-  const x = zoner ? colonnes(f, g, rangees) : abscisses(f, g, rangees);
+  const x = zoner ? parZones(f, g, rangees) : abscisses(f, g, rangees);
   if (!zoner) orienter(f, x);                // en zones, le père est déjà à gauche
   for (const u of f.unions) if (u.par.length) x.set(u.id, moyenne(u.par.map(p => x.get(p))));   // le losange sous son couple
   return { x, g, passages };
