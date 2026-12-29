@@ -16,18 +16,12 @@ export function compterCroisements(segments) {
   return n;
 }
 
-/**
- * Les croisements d'un dessin de famille. `losanges` suit l'ordre des unions ;
- * `detours` : les points par lesquels passe un lien qui ne va pas tout droit.
- */
-export function croisementsDe(unions, noeuds, losanges, detours = new Map()) {
+/** Les croisements d'un dessin de famille. `losanges` suit l'ordre des unions. */
+export function croisementsDe(unions, noeuds, losanges) {
   const segments = [];
   unions.forEach((u, i) => {
     for (const p of u.par) segments.push([noeuds.get(p), losanges[i]]);
-    for (const e of u.enf) {
-      const chemin = [losanges[i], ...detours.get(`${u.id} ${e}`) ?? [], noeuds.get(e)];
-      for (let k = 1; k < chemin.length; k++) segments.push([chemin[k - 1], chemin[k]]);
-    }
+    for (const e of u.enf) segments.push([losanges[i], noeuds.get(e)]);
   });
   return compterCroisements(segments);
 }
