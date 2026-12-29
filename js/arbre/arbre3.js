@@ -1,6 +1,6 @@
 /**
  * « Arbre 3 » (expérimental) : une fiche par personne et un point par union,
- * ordonnés par familles, puis des liens à angles droits dans des voies séparées.
+ * rangés par branches autour de la personne centrale (`f.sujet`), puis des liens à angles droits dans des voies séparées.
  */
 import { ordonnerFamilles } from './epure.js';
 import { CARTE, PHOTO, RANG } from './mesures.js';
@@ -24,8 +24,8 @@ function preparer(arbre, f, x, etage) {
   return { nodes, unions };
 }
 
-export function arbre3(arbre, f, graines = []) {
-  const { x, g, passages } = ordonnerFamilles(f, graines);
+export function arbre3(arbre, f) {
+  const { x, g, passages } = ordonnerFamilles(f, [], { zoner: true });
   const colonne = cle => x.get(passages.get(cle)?.at(-1));
   const depart = preparer(arbre, f, x, g.etage);
   const { voies, nombre } = voiesCouples(Object.values(depart.unions));

@@ -11,9 +11,11 @@ import { liens } from './liens.js';
 import { CARTE, COL, MARQUE, moyenne, RANG } from './mesures.js';
 import { ordonner, secouer } from './ordre.js';
 import { serrer } from './placement.js';
+import { zonesDe } from './zones.js';
 
 const PASSES = 16;
 const PASSAGE = 14;                       // la place d'un lien qui ne fait que passer
+const ENTRE_ZONES = COL / 2;
 
 /** Les étages : personnes (pairs), unions (impairs) et points de passage. */
 function etages(f) {
@@ -81,6 +83,34 @@ function abscisses(f, g, rangees) {
   return x;
 }
 
+/** La zone des unions et des points de passage : celle du bout qui les tient. */
+function zonerAutour(f, g, passages) {
+  const zone = zonesDe(f);
+  for (const u of f.unions) zone.set(u.id, zone.get(u.par[0] ?? u.enf[0]));
+  for (const [cle, points] of passages) {
+    const [de] = cle.split(' ');
+    for (const p of points) zone.set(p, zone.get(de));
+  }
+  g.zone = zone;
+}
+
+/** Chaque zone est placée seule, puis posée à droite de la précédente : rien ne se mêle. */
+function colonnes(f, g, rangees) {
+  const x = new Map();
+  let bord = 0;
+  for (const cle of [...new Set(g.zone.values())].sort()) {
+    const siennes = rangees.map(r => r.filter(bloc => g.zone.get(bloc[0]) === cle)).filter(r => r.length);
+    if (!siennes.length) continue;
+    const dedans = new Set(siennes.flat(2));
+    const garder = table => new Map([...table].filter(([id]) => dedans.has(id)).map(([id, l]) => [id, l.filter(v => dedans.has(v))]));
+    const seul = abscisses(f, { haut: garder(g.haut), bas: garder(g.bas) }, siennes);
+    const gauche = Math.min(...seul.values()), droite = Math.max(...seul.values());
+    for (const [id, v] of seul) x.set(id, bord + v - gauche);
+    bord += droite - gauche + COL + ENTRE_ZONES;
+  }
+  return x;
+}
+
 /** En miroir, les croisements ne changent pas : le côté du père reste à gauche. */
 function orienter(f, x) {
   const cotes = calculerCotes(f.ids, f.unions.map(u => ({ pere: u.mari, mere: u.femme, enfants: u.enf })), f.sujet);
@@ -93,16 +123,18 @@ function orienter(f, x) {
  * réservées aux liens qui sautent des étages) }.
  * `graines` : des fonctions id → position, autant d'ordres de départ à essayer.
  */
-export function ordonnerFamilles(f, graines = []) {
+export function ordonnerFamilles(f, graines = [], { zoner = false } = {}) {
   const { g, passages } = etages(f);
+  if (zoner) zonerAutour(f, g, passages);
   const suite = ordreDeDepart(f, () => 9999);
   let meilleur = null;
   for (const cle of [id => suite.get(id), ...graines]) {
     const essai = ordonner(rangeesSelon(f, g, cle), g);
     if (!meilleur || essai.croisements < meilleur.croisements) meilleur = essai;
   }
-  const x = abscisses(f, g, secouer(meilleur, g).rangees);
-  orienter(f, x);
+  const rangees = secouer(meilleur, g).rangees;
+  const x = zoner ? colonnes(f, g, rangees) : abscisses(f, g, rangees);
+  if (!zoner) orienter(f, x);                // en zones, le père est déjà à gauche
   for (const u of f.unions) if (u.par.length) x.set(u.id, moyenne(u.par.map(p => x.get(p))));   // le losange sous son couple
   return { x, g, passages };
 }

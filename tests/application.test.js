@@ -51,6 +51,15 @@ const assert = require('assert');
     '0 @B@ FAM', '1 HUSB @H@', '1 WIFE @G@', '1 CHIL @Y@'].join('\n'));
   const trois = arbre3(remarie, familleDe(remarie, plusReliee(remarie)));
   assert.deepStrictEqual([trois.noeuds.size, trois.losanges.length, trois.defauts], [5, 2, 0], '« Arbre 3 » : une fiche par personne, rien sur les fiches');
+  // trois générations de chaque côté : aucune fiche d'une branche au-delà de la frontière
+  const fiche = (id, chez, couple) => [`0 @${id}@ INDI`, ...(chez ? [`1 FAMC @${chez}@`] : []), ...(couple ? [`1 FAMS @${couple}@`] : [])];
+  const union = (id, h, w, c) => [`0 @${id}@ FAM`, `1 HUSB @${h}@`, `1 WIFE @${w}@`, ...c.map(e => `1 CHIL @${e}@`)];
+  const deux = modele([...fiche('S', 'N'), ...fiche('P', 'NP', 'N'), ...fiche('M', 'NM', 'N'), ...fiche('PP', null, 'NP'), ...fiche('PM', null, 'NP'),
+    ...fiche('MP', null, 'NM'), ...fiche('MM', null, 'NM'), ...fiche('OP', 'NP'), ...fiche('OM', 'NM'),
+    ...union('N', 'P', 'M', ['S']), ...union('NP', 'PP', 'PM', ['P', 'OP']), ...union('NM', 'MP', 'MM', ['M', 'OM'])].join('\n'));
+  const zones = arbre3(deux, familleDe(deux, '@S@'));
+  const xs = liste => liste.map(id => zones.noeuds.get(`@${id}@`).x);
+  assert.ok(Math.max(...xs(['PP', 'PM', 'OP'])) < Math.min(...xs(['S', 'P', 'M'])) && Math.max(...xs(['S', 'P', 'M'])) < Math.min(...xs(['MP', 'MM', 'OM'])), '« Arbre 3 » : paternels, centre, maternels sans mélange');
   const { compterCroisements } = await import('../js/arbre/croisements.js');
   const p = (x, y) => ({ x, y });
   assert.strictEqual(compterCroisements([[p(0, 0), p(10, 10)], [p(10, 0), p(0, 10)], [p(20, 0), p(20, 10)]]), 1);

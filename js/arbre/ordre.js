@@ -1,13 +1,23 @@
 /**
  * L'ordre de gauche à droite qui croise le moins, rangée par rangée. Un bloc (un
  * ménage, ou un point de passage) se déplace d'un seul tenant : chacun est
- * promené sur toute sa rangée et reste là où il gêne le moins.
+ * promené sur sa rangée et reste là où il gêne le moins. `g.zone`, s'il existe,
+ * donne à chacun une branche dont il ne sort pas.
  */
 import { moyenne } from './mesures.js';
 
 const TOURS = 8;
 const SECOUSSES = 400;
 const DUREE = 5000;                       // ms : au-delà, on garde le meilleur
+
+const zoneDe = (bloc, g) => g.zone?.get(bloc[0]) ?? '';
+const parZone = (a, b, g) => (zoneDe(a, g) < zoneDe(b, g) ? -1 : zoneDe(a, g) > zoneDe(b, g) ? 1 : 0);
+
+/** Les rangs où un bloc peut aller parmi `autres` : ceux de sa zone. */
+function permis(bloc, autres, g) {
+  const avant = autres.filter(b => parZone(b, bloc, g) < 0).length;
+  return [avant, avant + autres.filter(b => !parZone(b, bloc, g)).length];
+}
 
 /** Croisements entre les liens de deux blocs, `a` étant à gauche de `b`. */
 function gene(a, b, g, place) {
@@ -31,11 +41,12 @@ function tamiser(rangee, g, place) {
   for (const bloc of [...rangee]) {
     const depuis = rangee.indexOf(bloc);
     const autres = rangee.filter(b => b !== bloc);
-    let cout = 0, meilleur = 0, ou = 0, ici = 0;
+    const [de, a] = permis(bloc, autres, g);
+    let cout = 0, meilleur = de ? Infinity : 0, ou = 0, ici = 0;
     autres.forEach((autre, i) => {
       cout += gene(autre, bloc, g, place) - gene(bloc, autre, g, place);
       if (i + 1 === depuis) ici = cout;
-      if (cout < meilleur) { meilleur = cout; ou = i + 1; }
+      if (i + 1 >= de && i + 1 <= a && cout < meilleur) { meilleur = cout; ou = i + 1; }
     });
     if (meilleur < ici) { autres.splice(ou, 0, bloc); rangee.splice(0, rangee.length, ...autres); noter(rangee, place); gagne = true; }
     if (bloc.length > 1) {
@@ -48,12 +59,12 @@ function tamiser(rangee, g, place) {
 }
 
 /** Trie une rangée par la place moyenne des voisins de la précédente. */
-function barycentre(rangee, voisins, place) {
+function barycentre(rangee, voisins, g, place) {
   const vise = new Map(rangee.map((bloc, i) => {
     const vus = bloc.flatMap(id => (voisins.get(id) ?? []).map(v => place.get(v)));
     return [bloc, vus.length ? moyenne(vus) : i];
   }));
-  rangee.sort((a, b) => vise.get(a) - vise.get(b));
+  rangee.sort((a, b) => parZone(a, b, g) || vise.get(a) - vise.get(b));
   noter(rangee, place);
 }
 
@@ -86,9 +97,10 @@ export function secouer(depart, g, duree = DUREE) {
     const r = rangees[tirer(rangees.length)];
     const lot = r.splice(tirer(r.length), 1 + tirer(4));
     r.splice(tirer(r.length + 1), 0, ...lot);
+    r.sort((a, b) => parZone(a, b, g));
     rangees.forEach(x => noter(x, place));
     const voisinage = i % 2 ? [...rangees].reverse() : rangees;
-    voisinage.slice(1).forEach(x => { if (x !== r) barycentre(x, i % 2 ? g.bas : g.haut, place); });
+    voisinage.slice(1).forEach(x => { if (x !== r) barycentre(x, i % 2 ? g.bas : g.haut, g, place); });
     for (let passe = 0; passe < 3 && rangees.map(x => tamiser(x, g, place)).some(Boolean); passe++);
     const croisements = total(rangees, g);
     if (croisements < meilleur.croisements) meilleur = { rangees, croisements };
@@ -108,7 +120,7 @@ export function ordonner(rangees, g) {
   };
   for (let tour = 0; tour < TOURS && score; tour++) {
     const bas = tour % 2 === 0, ordre = bas ? travail : [...travail].reverse();
-    ordre.slice(1).forEach(r => barycentre(r, bas ? g.haut : g.bas, place));
+    ordre.slice(1).forEach(r => barycentre(r, bas ? g.haut : g.bas, g, place));
     retenir();
     for (let passe = 0; passe < 4 && travail.map(r => tamiser(r, g, place)).some(Boolean); passe++);
     retenir();
