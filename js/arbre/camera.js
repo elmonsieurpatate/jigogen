@@ -12,7 +12,7 @@ const APERCU_MINI = 0.5;                 // sur petit écran, l'aperçu ne desce
 export function camera(d3, toile, plan, places, centre, depart, noter, haut = () => 0) {
   const petit = () => innerWidth < PETIT;
   const lisible = 1.4;
-  let courant = depart ?? d3.zoomIdentity;
+  let courant = depart ? d3.zoomIdentity.translate(depart.x, depart.y).scale(depart.k) : d3.zoomIdentity;
   const zoom = d3.zoom().scaleExtent([0.05, 4]).on('zoom', ({ transform: t }) => {
     courant = t;
     noter(t);

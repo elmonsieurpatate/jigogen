@@ -25,9 +25,17 @@ const ESSAI = 'genea-essai';
 const memoire = localStorage.getItem(ESSAI) ? 'arbre' : localStorage.getItem('genea-arbre');
 let mode = memoire;          // ramené à une vue proposée à chaque ouverture
 
+// le cadrage et la personne choisie survivent aussi à un rechargement de la page (Safari en fait de lui-même)
+const PLACE = 'genea-place';
+let place = JSON.parse(sessionStorage.getItem(PLACE) ?? 'null');     // lue une fois, au chargement
 let vue = null;          // le cadrage, gardé d'un passage à l'autre
 let aCadrer = true;
-let choisi = '';
+let choisi = place?.choisi ?? '';
+let ecriture = 0;
+function retenirPlace() {
+  clearTimeout(ecriture);
+  ecriture = setTimeout(() => sessionStorage.setItem(PLACE, JSON.stringify({ mode, vue, choisi })), 250);
+}
 let cherchee = '';
 const garde = { id: '', mode: '' };   // les fils qui restent en valeur
 
@@ -51,6 +59,8 @@ function toileHtml(total, masques) {
 export async function ecranArbre(zone, { ouvrir }) {
   zone.classList.add('plein');
   mode = vueProposee(mode, etat.vues);
+  if (place?.mode === mode) { vue = place.vue; aCadrer = false; }
+  place = null;
   if (!etat.arbre.personnes.size) { zone.innerHTML = vide('L’arbre est vide.'); return; }
   const voir = () => visible(etat.arbre, horsPortee(etat.arbre, centre(), affichage));
   let vus = voir();
@@ -100,7 +110,7 @@ export async function ecranArbre(zone, { ouvrir }) {
     + [...replis(etat.arbre)].filter(([id]) => places.has(id)).map(([id, l]) => bulles(id, places.get(id), l)).join('');
 
   const suivre = reperes(toile.querySelector('.arbre-annees'), dessin.temps, Math.max(...[...places.values()].map(p => p.y)));
-  const cam = camera(lib, toile, plan, places, moi, vue, t => { vue = t; suivre(t); });
+  const cam = camera(lib, toile, plan, places, moi, vue, t => { vue = t; suivre(t); retenirPlace(); });
   if (places.has(cherchee)) cam.surPersonne(cherchee);
   else if (aCadrer) cam.ouvrir();
   aCadrer = false;
@@ -122,6 +132,7 @@ export async function ecranArbre(zone, { ouvrir }) {
     plan.querySelector('.choisi')?.classList.remove('choisi');
     plan.querySelector(`[data-noeud="${CSS.escape(id)}"]`).classList.add('choisi');
     choisi = id;
+    retenirPlace();
   };
   if (!places.has(garde.id)) garde.id = '';
   const lier = suivreLiens(plan, dessin.bouts, garde);
