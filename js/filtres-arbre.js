@@ -4,7 +4,7 @@ import { ACTIONS, lire, retirer, toutAfficher, visible } from './arbre/masques.j
 import { hauteurs, horsPortee } from './arbre/portee.js';
 import { centre, etat } from './donnees.js';
 import { NIVEAUX } from './filtres.js';
-import { aide, compteur, esc, interrupteur, liste, puces, rond, volet } from './ui/composants.js';
+import { aide, bouton, compteur, esc, interrupteur, liste, puces, volet } from './ui/composants.js';
 
 const COULEURS = [['fiabilite', 'Fiabilité'], ['generation', 'Génération'], ['patronyme', 'Nom'], ['aucun', 'Aucune']];
 const SURLIGNAGES = [['', 'Rien'], ...NIVEAUX.map((n, i) => [`fiabilite:${i}`, n]), ...[0, 1, 2, 3, 4].map(i => [`generation:${i}`, `Génération ${i}`])];
@@ -30,7 +30,8 @@ function maximum(cle) {
 
 function famille() {
   const moi = etat.arbre.personnes.get(centre());
-  return puces('data-prereglage', PREREGLAGES.map(([v, n]) => [v, n]), prereglageActif())
+  // une branche repliée : on n'est plus sur « Toute la famille », quoi que disent les réglages
+  return puces('data-prereglage', PREREGLAGES.map(([v, n]) => [v, n]), lire().length ? '' : prereglageActif())
     + profondeur('profondeurAscendante', 'Ascendants', '', maximum('profondeurAscendante'))
     + profondeur('profondeurDescendante', 'Descendants', '', maximum('profondeurDescendante'))
     + bascule('fratrie', 'Frères et sœurs', moi ? `De ${esc(moi.prenom || moi.nom)}` : '')
@@ -44,7 +45,7 @@ function branches() {
   const l = lire().filter(f => etat.arbre.personnes.has(f.id));
   if (!l.length) return aide('Sur une fiche, le bouton ≡ puis « Affichage » replie une branche.');
   return l.map(f => rang(esc(etat.arbre.personnes.get(f.id).nom), ACTIONS[f.type],
-    rond('ajouter', 'Déplier cette branche', `data-deplier="${f.type}" data-de="${esc(f.id)}"`))).join('');
+    bouton('Réafficher', { genre: 'doux', attrs: `data-deplier="${f.type}" data-de="${esc(f.id)}"` }))).join('');
 }
 
 /** Ce que veulent dire les couleurs choisies. */
@@ -81,7 +82,10 @@ export function monterFiltres(boite, changer = () => {}) {
     if (titre) { const d = titre.parentElement; ouverts[d.open ? 'delete' : 'add'](d.dataset.volet); }
     if (!b) return;
     const { prereglage: nom, compteur: cle, sens, deplier, de } = b.dataset;
-    if (nom) prereglage(nom);
+    if (nom) {
+      prereglage(nom);
+      if (nom === 'tout') toutAfficher();       // « toute la famille » : les branches repliées aussi
+    }
     else if (cle) regler(cle, pas(affichage[cle], Number(sens), maximum(cle)));
     else if (deplier) retirer(de, deplier);
     else return;
