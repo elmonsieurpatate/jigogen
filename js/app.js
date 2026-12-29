@@ -4,12 +4,12 @@ import { brancherRecherche } from './barre-recherche.js';
 import { charger, etat } from './donnees.js';
 import { retenir } from './recents.js';
 import { lire } from './serveur.js';
-import { icone, rond, vide } from './ui/composants.js';
+import { bouton, icone, rond, vide } from './ui/composants.js';
 import { localiser } from './ecrans/arbre.js';
 import { document_ } from './ecrans/documents.js';
 import { formulaire } from './ecrans/edition.js';
 import { ecranEntree } from './ecrans/entree.js';
-import { monterFiche } from './ecrans/fiche.js';
+import { adresseFiche, monterFiche } from './ecrans/fiche.js';
 import { titreDe } from './marque.js';
 import { brancherMenu, dessinerMenu, section as trouver } from './menu.js';
 
@@ -56,11 +56,25 @@ function montrerTiroir(quoi, entree) {
   }
 }
 
+const surUneFiche = () => sousPage.startsWith('fiche:');
+
+/** La fiche comme un écran à part entière, avec de quoi revenir. */
+const enPage = p => ({
+  nom: 'Fiche',
+  ecran: cadre => {
+    cadre.innerHTML = `<div class="outils">${bouton('← Retour', { genre: 'doux', attrs: 'data-retour' })}</div><div></div>`;
+    monterFiche(cadre.lastElementChild, p, id => { location.hash = id ? adresseFiche(id) : 'personnes'; }, situer);
+  },
+});
+
 function montrer(forcer = false) {
   const [s, quoi] = adresse();
-  const entree = trouver(s);
+  const fiche = quoi.startsWith('fiche:') && etat.arbre.personnes.get(quoi.slice('fiche:'.length));
+  const entree = fiche ? enPage(fiche) : trouver(s);
+  // un document ouvert depuis une fiche en page passe par-dessus, sans la quitter
+  if (surUneFiche() && quoi.startsWith('doc:')) return montrerTiroir(quoi, entree);
   // « #notes/12 » est une page ; les fiches, elles, s'ouvrent par-dessus
-  const page = entree.interne && !etat.arbre.personnes.has(quoi) && !quoi.startsWith('doc:') ? quoi : '';
+  const page = fiche ? quoi : entree.interne && !etat.arbre.personnes.has(quoi) && !quoi.startsWith('doc:') ? quoi : '';
   if (s !== section || page !== sousPage || forcer === true) {
     section = s;
     sousPage = page;
@@ -71,7 +85,7 @@ function montrer(forcer = false) {
   }
   dessinerMenu(menu, s);
   document.title = titreDe(etat.marque);
-  montrerTiroir(page ? '' : quoi, entree);
+  montrerTiroir(page ? '' : quoi, surUneFiche() ? enPage(fiche) : entree);
 }
 
 // les pictogrammes de la barre viennent de la même liste que les autres
@@ -93,13 +107,18 @@ document.getElementById('theme').addEventListener('click', async e => {
 });
 
 function brancher() {
-  const fermer = () => { if (adresse()[1]) aller(); };
+  const fermer = () => {
+    if (surUneFiche() && adresse()[1].startsWith('doc:')) history.back();
+    else if (adresse()[1]) aller();
+  };
   document.addEventListener('click', e => {
     const lien = e.target.closest('[data-fiche],[data-document]'), ou = e.target.closest('[data-situer]');
     if (ou) situer(ou.dataset.situer);
+    else if (e.target.closest('[data-retour]')) history.back();
     else if (lien) {
       e.preventDefault();
-      aller(lien.dataset.fiche ?? `doc:${lien.dataset.document}`);
+      if (lien.dataset.fiche && surUneFiche() && !tiroir.open) location.hash = adresseFiche(lien.dataset.fiche);
+      else aller(lien.dataset.fiche ?? `doc:${lien.dataset.document}`);
     } else if (e.target === tiroir || e.target.closest('[data-fermer]')) fermer();
   });
   // « cancel » remonte aussi d'un choix de fichier abandonné : seul celui du tiroir ferme

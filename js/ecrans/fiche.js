@@ -44,6 +44,9 @@ function frise(arbre, p) {
 const ONGLETS = { famille: ['Famille', famille], apercu: ['Aperçu', apercu], frise: ['Chronologie', frise], documents: ['Documents'] };
 let onglet = 'famille', dernier = '', vise = '';
 
+/** La fiche en pleine page (les autres s'ouvrent par-dessus, dans le tiroir). */
+export const adresseFiche = id => `personnes/${encodeURIComponent(`fiche:${id}`)}`;
+
 /** La prochaine fiche s'ouvre sur cet onglet, ou sur « modifier ». */
 export const viser = cible => { vise = cible; };
 

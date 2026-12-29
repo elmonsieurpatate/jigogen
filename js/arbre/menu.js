@@ -1,7 +1,7 @@
 /** Toucher une carte : le menu de la personne, et son aperçu. */
 import { dateCourte } from '../dates.js';
 import { centre, etat, partirDe } from '../donnees.js';
-import { viser } from '../ecrans/fiche.js';
+import { adresseFiche, viser } from '../ecrans/fiche.js';
 import { proches } from '../modele.js';
 import { esc } from '../ui/composants.js';
 import { menu } from '../ui/menu.js';
@@ -58,11 +58,12 @@ function miseEnValeur(id, agir) {
 /** `agir` : { fiche(id), redessiner(), lier(id?, mode)?, lie()? }. */
 export async function menuCarte(id, pres, agir) {
   const p = etat.arbre.personnes.get(id);
-  const individu = [{ valeur: 'apercu', texte: 'Aperçu' }, ...(etat.compte
-    ? INDIVIDU.map(([valeur, texte]) => ({ valeur, texte })) : [{ valeur: 'famille', texte: 'Voir la fiche' }])];
+  const individu = [{ valeur: 'page', texte: 'Ouvrir sa fiche' }, { valeur: 'apercu', texte: 'Aperçu' },
+    ...(etat.compte ? INDIVIDU.map(([valeur, texte]) => ({ valeur, texte })) : [])];
   const choisi = await menu(p.nom, [...miseEnValeur(id, agir), { titre: 'Affichage', choix: affichage(id) }, { titre: 'Individu', choix: individu, ouvert: true }], { pres });
   if (!choisi) return;
   if (choisi.startsWith('liens:')) { const mode = choisi.slice('liens:'.length); return mode ? agir.lier(id, mode) : agir.lier(); }
+  if (choisi === 'page') { location.hash = adresseFiche(id); return; }
   if (choisi === 'apercu') return apercu(id, pres);
   const onglet = INDIVIDU.find(([v]) => v === choisi)?.[2];
   if (onglet) { viser(onglet); return agir.fiche(id); }
