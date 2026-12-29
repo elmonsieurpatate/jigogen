@@ -1,6 +1,7 @@
 /** L'application : chargement, menu, écrans et tiroir (fiche ou document). */
 import { menu as choisirDans } from './ui/menu.js';
 import { brancherRecherche } from './barre-recherche.js';
+import { monterLecteur } from './biblio/lecteur.js';
 import { formDocument } from './biblio/modifier.js';
 import { charger, etat } from './donnees.js';
 import { retenir } from './recents.js';
@@ -48,6 +49,7 @@ function montrerTiroir(quoi, entree) {
   const d = quoi.startsWith('doc:') && etat.documents.find(x => `doc:${x.cle}` === quoi);
   const m = etat.compte && quoi.startsWith('modifier:') && etat.documents.find(x => `modifier:${x.cle}` === quoi);
   if (p) { retenir(p.id); monterFiche(ouvrir(), p, aller, situer); }
+  else if (d && section === 'biblio') monterLecteur(ouvrir(), d, () => montrer(true));
   else if (d) document_(ouvrir(), d);
   else if (m) formDocument(ouvrir(), m, () => aller());
   else if (quoi === 'nouveau' && etat.compte) formulaire(ouvrir(), null, '', id => aller(id));
@@ -83,7 +85,7 @@ function montrer(forcer = false) {
     sousPage = page;
     dessiner(entree, page);
     titre.textContent = entree.nom;
-    ajouter.hidden = !etat.compte;
+    ajouter.hidden = !etat.compte || s === 'biblio';        // la bibliothèque a le sien
     scrollTo(0, 0);
   }
   dessinerMenu(menu, s);

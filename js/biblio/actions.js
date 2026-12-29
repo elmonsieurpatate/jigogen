@@ -1,8 +1,8 @@
-/** Ce que l'explorateur demande, traduit en opérations sur l'arbre. */
+/** Ce que la bibliothèque fait aux documents et aux dossiers : des opérations sur l'arbre. */
 import { etat, modifier } from '../donnees.js';
 import { envoyer } from '../serveur.js';
 import { televerser } from '../televersement.js';
-import { dedans, devoiler, dossierDe, nomDe, parentDe, rangement, sous } from './elements.js';
+import { dedans, dossierDe, nomDe, parentDe, rangement, sous } from './elements.js';
 
 const relatif = id => id.replace(/^\//, '');
 const sansExtension = nom => nom.replace(/\.(jpe?g|png|webp|gif|pdf)$/i, '').trim();
@@ -47,7 +47,7 @@ export async function importer(fichier, parent) {
 /** n : { dossier: chemin } ou { document }. */
 export async function renommer(n, nom, documents) {
   if (n.dossier) return changerDossier(documents, n.dossier, sous(parentDe(n.dossier), nom.replace(/\//g, '-').trim()));
-  await modifier([{ op: 'document.definir', id: modifiable(n.document).cle, titre: devoiler(nom) }]);
+  await modifier([{ op: 'document.definir', id: modifiable(n.document).cle, titre: nom.trim() }]);
 }
 
 export async function deplacer(liste, cible, documents) {

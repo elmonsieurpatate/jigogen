@@ -1,4 +1,4 @@
-/** Les documents et leurs dossiers, sous la forme que l'explorateur attend. Sans écran ni serveur. */
+/** Les dossiers de la bibliothèque et ce qu'on lit d'un document. Sans écran ni serveur. */
 import { enfant, enfants, lire, valeur } from '../gedcom.js';
 
 export const DEFAUT = {
@@ -40,25 +40,12 @@ export function dossierDe(d, { notices }) {
   return n?.place || n?.objets.map(o => notices.get(o)?.place).find(Boolean) || DEFAUT[d.type] || 'Divers';
 }
 
-/** L'explorateur prend ce qui suit un point pour une extension : ceux des titres sont écrits autrement. */
-export const masquer = titre => titre.replace(/\//g, '∕').replace(/\./g, '․').trim() || 'Sans titre';
-export const devoiler = nom => nom.replace(/․/g, '.').trim();
-
-/** Ce qu'il y a dans un document, pour choisir son icône. */
-export const extension = d => (d.vues[0]?.split('.').pop() ?? (d.transcription ? 'txt' : d.liens.length ? 'url' : 'ref')).toLowerCase();
-
-/** { elements, documents: id → document }. Les noms n'ont pas d'extension ; un même titre reçoit un numéro. */
-export function elements(documents, range) {
-  const places = documents.map(d => [d, dossierDe(d, range)]);
-  const dossiers = [...new Set([...range.dossiers, ...places.map(p => p[1])].flatMap(lignee))].sort((a, b) => a.localeCompare(b, 'fr'));
-  const liste = dossiers.map(c => ({ id: `/${c}`, type: 'folder' }));
-  const parId = new Map();
-  for (const [d, chemin] of places) {
-    const titre = masquer(d.titre);
-    let id = `/${chemin}/${titre}`;
-    for (let n = 2; parId.has(id); n++) id = `/${chemin}/${titre} (${n})`;
-    parId.set(id, d);
-    liste.push({ id, type: 'file', date: dateDe(d.titre) });
-  }
-  return { elements: liste, documents: parId };
+/**
+ * Les dossiers, dans l'ordre d'affichage : ceux des documents et ceux faits à la
+ * main. « n » compte aussi les sous-dossiers.
+ */
+export function dossiers(documents, range) {
+  const places = documents.map(d => dossierDe(d, range));
+  return [...new Set([...range.dossiers, ...places].flatMap(lignee))].sort((a, b) => a.localeCompare(b, 'fr'))
+    .map(c => ({ chemin: c, nom: nomDe(c), niveau: c.split('/').length - 1, n: places.filter(p => dedans(p, c)).length }));
 }

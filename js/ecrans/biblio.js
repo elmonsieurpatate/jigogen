@@ -1,120 +1,157 @@
-/** Bibliothèque : un gestionnaire de fichiers, filtrable par personne. */
-import { chercher, contexte } from '../biblio.js';
+/** Bibliothèque : les dossiers et les personnes, la liste, la lecture. */
+import { chercher, contexte, filtrer } from '../biblio.js';
 import * as actions from '../biblio/actions.js';
-import { elements, extension, rangement } from '../biblio/elements.js';
+import { dedans, dossierDe, dossiers, rangement } from '../biblio/elements.js';
+import { monterLecteur, resume } from '../biblio/lecteur.js';
 import { etat } from '../donnees.js';
-import { adresseFichier } from '../serveur.js';
-import { esc, icone, recherche, rond } from '../ui/composants.js';
+import { bouton, esc, icone, recherche, rond, vide } from '../ui/composants.js';
+import { menu } from '../ui/menu.js';
 import { dire } from '../ui/message.js';
-import { estImage } from '../televersement.js';
 import { propositions } from './propositions.js';
 
-let personne = '', chemin = '/', librairie = null;
-
-/** La librairie et sa feuille ne se chargent qu'ici. */
-function charger() {
-  librairie ??= Promise.all([import('../../vendor/explorateur/explorateur.js'), new Promise((oui, non) => {
-    document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'vendor/explorateur/explorateur.css', onload: oui, onerror: non }));
-  })]).then(([m]) => m).catch(e => { librairie = null; throw e; });
-  return librairie;
-}
-
-const dessin = svg => `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${svg}</svg>`)}`;
-const DOSSIER = dessin('<path d="M5 11a3 3 0 0 1 3-3h10l5 5h17a3 3 0 0 1 3 3v21a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="#7b92d8"/><path d="M5 19h38v18a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3z" fill="#9db2f0"/>');
-const feuille = couleur => dessin(`<path d="M11 6a2 2 0 0 1 2-2h16l10 10v28a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2z" fill="#fff" stroke="${couleur}" stroke-width="2"/><path d="M17 22h15M17 29h15M17 36h9" stroke="${couleur}" stroke-width="2"/>`);
-const FEUILLES = { pdf: feuille('#c0453f'), txt: feuille('#4963ae'), url: feuille('#2f855a'), ref: feuille('#8a93a8') };
+/** Ce qu'on regardait, retrouvé au retour. */
+const vu = { dossier: '', q: '', personne: '', choisi: '' };
+const large = () => matchMedia('(min-width:900px)').matches;
+const initiales = nom => nom.split(' ').filter(Boolean).filter((_, i, mots) => !i || i === mots.length - 1).map(m => m[0]).join('');
+const nomPropre = v => v?.replace(/[/\r\n]+/g, ' ').trim().slice(0, 60);
 
 export function ecranBiblio(zone, { ouvrir }) {
   zone.className = 'ecran-biblio';
-  zone.innerHTML = `<div class="biblio-qui"><div class="biblio-choisie"></div>${recherche('Les documents d’une personne…', '')}<div class="propositions"></div></div>
-    <div class="biblio-explorateur"><p class="aide">Chargement…</p></div>`;
+  zone.innerHTML = `<aside class="bib-rail"></aside>
+    <div class="bib-liste"><div class="bib-barre"><button type="button" class="bib-ou" data-ou></button>${recherche('Rechercher', vu.q)}</div>
+      <div class="bib-documents"></div><input type="file" accept="image/*,application/pdf" multiple hidden></div>
+    <div class="bib-lecture"></div>`;
   const q = s => zone.querySelector(s);
-  const champ = q('input'), boite = q('.biblio-explorateur');
-  let ctx, noeuds = new Map(), vue = null, parti = false;
+  const champ = q('.bib-liste input[type=search]'), fichiers = q('input[type=file]');
+  let ctx, range, listes = [], visibles = [];
 
-  const donnees = () => {
+  const rail = () => {
+    const personne = vu.personne && etat.arbre.personnes.get(vu.personne);
+    const nombre = new Map();
+    etat.documents.forEach(d => d.personnes.forEach(id => nombre.set(id, (nombre.get(id) ?? 0) + 1)));
+    const frequentes = [...nombre].sort((a, b) => b[1] - a[1]).map(([id, n]) => [etat.arbre.personnes.get(id), n]).filter(x => x[0]).slice(0, 6);
+    const rang = (attrs, image, nom, n, actif) => `<button type="button" class="bib-rang" ${attrs}${actif ? ' aria-current="true"' : ''}>${image}<span>${esc(nom)}</span>${n === '' ? '' : `<em>${n}</em>`}</button>`;
+    q('.bib-rail').innerHTML = `${etat.compte ? bouton(`${icone('ajouter')}<span>Ajouter</span>`, { attrs: 'data-ajouter' }) : ''}
+      <nav>${rang('data-dossier=""', icone('biblio'), 'Tous', etat.documents.length, !vu.dossier)}
+      ${listes.map(d => `<div class="bib-ligne" style="--niveau:${d.niveau}">${rang(`data-dossier="${esc(d.chemin)}"`, icone('dossier'), d.nom, d.n, vu.dossier === d.chemin)}${
+    etat.compte && vu.dossier === d.chemin ? rond('actions', `Actions pour ${d.nom}`, 'data-gerer') : ''}</div>`).join('')}</nav>
+      <h3>Personnes</h3>${personne ? `<div class="bib-ligne">${rang('', icone('personnes'), personne.nom, '', true)}${rond('fermer', 'Toutes les personnes', 'data-oublier')}</div>`
+    : `<nav>${frequentes.map(([p, n]) => rang(`data-personne="${esc(p.id)}"`, `<i>${esc(initiales(p.nom))}</i>`, p.nom, n)).join('')}</nav>`}
+      ${recherche('Autre personne…', '')}<div class="propositions"></div>`;
+  };
+  const liste = () => {
+    let l = vu.personne ? chercher(etat.documents, ctx, { personne: vu.personne }, {}).liste : etat.documents;
+    // une recherche porte sur toute la bibliothèque, pas sur le seul dossier ouvert
+    if (vu.q.trim()) l = filtrer(l, { q: vu.q }, ctx.gens);
+    else if (vu.dossier) l = l.filter(d => dedans(dossierDe(d, range), vu.dossier));
+    visibles = [...l].sort((a, b) => (a.annee ?? 9999) - (b.annee ?? 9999) || a.titre.localeCompare(b.titre, 'fr'));
+    q('[data-ou]').innerHTML = `${icone('dossier')}<span>${esc(vu.q.trim() ? 'Résultats' : vu.dossier.split('/').pop() || 'Tous')}</span><em>${visibles.length}</em>${icone('suite')}`;
+    q('.bib-documents').innerHTML = visibles.map(d => `<button type="button" class="bib-doc" data-doc="${esc(d.cle)}" draggable="${Boolean(etat.compte)}"${
+      d.cle === vu.choisi ? ' aria-current="true"' : ''}><strong>${esc(d.titre)}</strong><small>${[esc(resume(d)), d.vues.length ? '' : '<b>sans scan</b>'].filter(Boolean).join(' · ')}</small></button>`).join('')
+      || vide('Aucun document ici.');
+  };
+  const lecture = () => {
+    if (!large()) return;
+    const d = visibles.find(x => x.cle === vu.choisi) ?? visibles[0];
+    vu.choisi = d?.cle ?? '';
+    q(`[data-doc="${CSS.escape(vu.choisi)}"]`)?.setAttribute('aria-current', 'true');
+    if (d) monterLecteur(q('.bib-lecture'), d, tout);
+    else q('.bib-lecture').innerHTML = vide('Choisissez un dossier ou importez un document.');
+  };
+  const tout = () => {
     ctx = contexte(etat.arbre, etat.moi);
-    if (!ctx.gens.has(personne)) personne = '';
-    const range = rangement(etat.gedcom);
-    const liste = personne ? chercher(etat.documents, ctx, { personne }, {}).liste : etat.documents;
-    const { elements: items, documents } = elements(liste, range);
-    noeuds = new Map(items.map(x => [x.id, x.type === 'folder' ? { dossier: x.id.slice(1) } : { document: documents.get(x.id) }]));
-    const image = id => noeuds.get(id)?.document?.vues.find(estImage);
-    return {
-      elements: items, chemin: noeuds.has(chemin) ? chemin : '/', lecture: !etat.compte, actions: faire,
-      apercu: id => (image(id) ? `${adresseFichier(image(id))}&mini=1` : null),
-      icone: x => {
-        if (x.type === 'folder') return DOSSIER;
-        const d = noeuds.get(x.id)?.document;
-        return FEUILLES[d ? extension(d) : 'ref'] ?? FEUILLES.ref;
-      },
-      infos: id => {
-        const d = noeuds.get(id)?.document;
-        if (!d) return null;
-        const noms = d.personnes.map(p => etat.arbre.personnes.get(p)?.nom).filter(Boolean);
-        return Object.fromEntries([['Année', d.annee], ['Commune', d.commune], ['Personnes', noms.slice(0, 8).join(', ') + (noms.length > 8 ? ` +${noms.length - 8}` : '')],
-          ['État', d.vues.length ? '' : 'Scan manquant']].filter(x => x[1]));
-      },
-    };
+    range = rangement(etat.gedcom);
+    listes = dossiers(etat.documents, range);
+    if (!ctx.gens.has(vu.personne)) vu.personne = '';
+    if (vu.dossier && !listes.some(d => d.chemin === vu.dossier)) vu.dossier = '';
+    rail();
+    liste();
+    lecture();
   };
-  const bandeau = () => {
-    q('.biblio-choisie').innerHTML = personne ? `<span>${icone('personnes')}${esc(etat.arbre.personnes.get(personne).nom)}</span>${rond('fermer', 'Tous les documents', 'data-oublier')}` : '';
-  };
-  const redessiner = () => {
-    if (parti || !vue) return;
-    chemin = vue.chemin();
-    vue.maj(donnees());
-    bandeau();
-  };
-  /** Écrit, puis montre le résultat ; en cas d'échec, la liste revient à ce que dit le serveur. */
   const essayer = async (travail, message = 'Enregistré') => {
-    try {
-      const retour = await travail();
-      dire(typeof retour === 'string' ? retour : message);
-    } catch (e) { dire(e.message); }
-    redessiner();
-  };
-  const documentsDe = () => etat.documents;
-  const cibles = ids => ids.map(id => noeuds.get(id)).filter(Boolean);
-  const voir = (id, prefixe) => { const d = noeuds.get(id)?.document; if (d) ouvrir(`${prefixe}:${d.cle}`); };
-  const faire = {
-    ajouter: (fichier, parent) => essayer(async () => {
-      if (fichier.type === 'folder') await actions.creerDossier(parent, fichier.name);
-      else if (fichier.file) { dire('Envoi…'); await actions.importer(fichier.file, parent); }
-    }),
-    renommer: (id, nom) => essayer(() => actions.renommer(noeuds.get(id), nom, documentsDe())),
-    deplacer: (ids, cible) => essayer(() => actions.deplacer(cibles(ids), cible, documentsDe())),
-    supprimer: ids => essayer(async () => {
-      const gardes = await actions.supprimer(cibles(ids), documentsDe());
-      return gardes ? `Dossier supprimé, ${gardes} document(s) gardé(s)` : 'Supprimé';
-    }),
-    ouvrir: id => voir(id, 'doc'),
-    modifier: id => voir(id, 'modifier'),
-    telecharger: id => {
-      const d = noeuds.get(id)?.document, f = d?.vues[0] ?? d?.liens[0];
-      if (f) window.open(adresseFichier(f), '_blank', 'noopener');
-      else dire('Ce document n’a pas de fichier.');
-    },
+    try { const retour = await travail(); dire(typeof retour === 'string' ? retour : message); } catch (e) { dire(e.message); }
+    tout();
   };
 
-  zone.oninput = e => { if (e.target === champ) q('.propositions').innerHTML = propositions(ctx.proposes, champ.value, p => `data-personne="${esc(p.id)}"`); };
-  zone.onclick = e => {
-    const b = e.target.closest('[data-personne],[data-oublier]');
-    if (!b) return;
-    personne = b.dataset.personne ?? '';
+  const importer = recus => essayer(async () => {
+    const avant = new Set(etat.documents.map(d => d.cle));
+    for (const [i, f] of recus.entries()) {
+      dire(`Envoi ${i + 1} sur ${recus.length}…`);
+      await actions.importer(f, `/${vu.dossier}`);
+    }
+    Object.assign(vu, { q: '', personne: '', choisi: etat.documents.find(d => !avant.has(d.cle))?.cle ?? vu.choisi });
     champ.value = '';
-    champ.blur();
-    q('.propositions').innerHTML = '';
-    redessiner();
+  }, recus.length > 1 ? `${recus.length} documents importés` : 'Document importé');
+  const creerDossier = () => {
+    const nom = nomPropre(prompt(vu.dossier ? `Nouveau dossier dans « ${vu.dossier} »` : 'Nom du dossier'));
+    if (nom) essayer(async () => { await actions.creerDossier(`/${vu.dossier}`, nom); vu.dossier = [vu.dossier, nom].filter(Boolean).join('/'); });
   };
-  zone.rafraichir = redessiner;
-  zone.quitter = () => { parti = true; if (vue) { chemin = vue.chemin(); vue.detruire(); } };
+  const ajouter = async pres => {
+    const quoi = await menu('Ajouter', [{ valeur: 'fichiers', texte: 'Importer des photos ou PDF' }, { valeur: 'dossier', texte: 'Nouveau dossier' }], { pres });
+    if (quoi === 'fichiers') fichiers.click();
+    else if (quoi === 'dossier') creerDossier();
+  };
+  const gerer = async pres => {
+    const chemin = vu.dossier;
+    const quoi = await menu(chemin.split('/').pop(), [{ valeur: 'renommer', texte: 'Renommer' }, { valeur: 'supprimer', texte: 'Supprimer', genre: 'danger' }], { pres });
+    if (quoi === 'renommer') {
+      const nom = nomPropre(prompt('Nouveau nom', chemin.split('/').pop()));
+      if (nom) essayer(async () => { await actions.renommer({ dossier: chemin }, nom, etat.documents); vu.dossier = [...chemin.split('/').slice(0, -1), nom].join('/'); });
+    } else if (quoi === 'supprimer' && confirm(`Supprimer le dossier « ${chemin} » ? Ses documents sont gardés.`)) {
+      essayer(async () => {
+        const gardes = await actions.supprimer([{ dossier: chemin }], etat.documents);
+        vu.dossier = '';
+        return gardes ? `Dossier supprimé, ${gardes} document(s) gardé(s)` : 'Dossier supprimé';
+      });
+    }
+  };
+  /** Sur un petit écran, la colonne des dossiers devient un menu. */
+  const ou = async pres => {
+    const quoi = await menu('Dossiers', [{ valeur: '/', texte: `Tous (${etat.documents.length})` },
+      ...listes.map(d => ({ valeur: `/${d.chemin}`, texte: `${'   '.repeat(d.niveau)}${d.nom} (${d.n})` })),
+      ...(etat.compte ? [{ valeur: '+', texte: 'Ajouter…' }, ...(vu.dossier ? [{ valeur: '*', texte: `Gérer « ${vu.dossier.split('/').pop()} »…` }] : [])] : [])], { pres });
+    if (quoi === '+') ajouter(pres);
+    else if (quoi === '*') gerer(pres);
+    else if (quoi) { Object.assign(vu, { dossier: quoi.slice(1), q: '' }); champ.value = ''; tout(); }
+  };
 
-  const premieres = donnees();
-  bandeau();
-  charger().then(m => {
-    if (parti) return;
-    boite.innerHTML = '';
-    vue = m.monter(boite, premieres);
-  }).catch(() => { boite.innerHTML = '<p class="erreur">L’explorateur ne s’est pas chargé. Rechargez la page.</p>'; });
+  zone.oninput = e => {
+    if (e.target === champ) { vu.q = champ.value; liste(); }
+    else if (e.target.closest('.bib-rail')) q('.bib-rail .propositions').innerHTML = propositions(ctx.proposes, e.target.value, p => `data-personne="${esc(p.id)}"`);
+  };
+  zone.onclick = e => {
+    const b = e.target.closest('button');
+    if (!b || b.closest('.bib-lecture')) return;
+    const d = b.dataset, pres = { x: e.clientX, y: e.clientY };
+    if (d.doc) {
+      vu.choisi = d.doc;
+      if (!large()) { ouvrir(`doc:${d.doc}`); return; }
+      zone.querySelector('.bib-doc[aria-current]')?.removeAttribute('aria-current');
+      lecture();
+    } else if ('dossier' in d) { Object.assign(vu, { dossier: d.dossier, q: '' }); champ.value = ''; tout(); }
+    else if (d.personne) { Object.assign(vu, { personne: d.personne, dossier: '', q: '' }); champ.value = ''; tout(); }
+    else if (b.hasAttribute('data-oublier')) { vu.personne = ''; tout(); }
+    else if (b.hasAttribute('data-ajouter')) ajouter(pres);
+    else if (b.hasAttribute('data-gerer')) gerer(pres);
+    else if (b.hasAttribute('data-ou')) ou(pres);
+  };
+  fichiers.onchange = () => { const recus = [...fichiers.files]; fichiers.value = ''; if (recus.length) importer(recus); };
+  glisser(zone, { importer, ranger: (cle, vers) => essayer(() => actions.deplacer([{ document: etat.documents.find(d => d.cle === cle) }], `/${vers}`, etat.documents)) });
+  zone.rafraichir = tout;
+  tout();
+}
+
+/** À la souris : un document se glisse sur un dossier ; des fichiers se déposent n'importe où. */
+function glisser(zone, { importer, ranger }) {
+  let pris = '';
+  const cible = e => e.target.closest('[data-dossier]:not([data-dossier=""])');
+  zone.ondragstart = e => { pris = e.target.closest('[data-doc]')?.dataset.doc ?? ''; };
+  zone.ondragend = () => { pris = ''; };
+  zone.ondragover = e => { if (etat.compte && (pris ? cible(e) : e.dataTransfer.types.includes('Files'))) e.preventDefault(); };
+  zone.ondrop = e => {
+    if (!etat.compte) return;
+    e.preventDefault();
+    if (pris && cible(e)) ranger(pris, cible(e).dataset.dossier);
+    else if (!pris && e.dataTransfer.files.length) importer([...e.dataTransfer.files]);
+  };
 }
