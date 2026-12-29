@@ -1,23 +1,38 @@
 /**
- * Ce qu'on voit sur l'arbre : qui, de quelle couleur, qui ressort. Comme en
- * production, tout revient à zéro au rechargement ; rien n'est modifié.
+ * L'état unique de l'affichage : qui l'on voit (périmètre familial) et comment
+ * (apparence). Comme en production, tout revient à zéro au rechargement.
  */
-export const TOUTES = 99;                 // générations sans limite
+export const TOUTES = 99;                 // sans limite
 
-const DEFAUTS = {
+const PERIMETRE = {
   profondeurAscendante: TOUTES,
   profondeurDescendante: TOUTES,
-  collateraux: 'tous',                    // aucun | lignee | tous
-  conjointsCollateraux: 'oui',
+  fratrie: true,                          // les frères et sœurs de la personne centrale
+  collateraux: TOUTES,                    // ceux de ses ancêtres : oncles (1), grands-oncles (2)…
+  enfantsCollateraux: true,               // neveux, cousins et leur descendance
+  conjoints: true,                        // les conjoints de tous ceux-là
+  paternel: true,
+  maternel: true,
+};
+const APPARENCE = {
   colorerPar: 'fiabilite',                // fiabilite | generation | patronyme | aucun
   surligner: '',                          // « fiabilite:2 », « generation:1 » ou rien
 };
-const PORTEE = ['profondeurAscendante', 'profondeurDescendante', 'collateraux', 'conjointsCollateraux'];
 
-export const affichage = { ...DEFAUTS };
-export function regler(cle, valeur) {
-  affichage[cle] = cle.startsWith('profondeur') ? Number(valeur) : valeur;
+export const PREREGLAGES = [
+  ['tout', 'Toute la famille', {}],
+  ['proche', 'Famille proche', { profondeurAscendante: 2, profondeurDescendante: 2, collateraux: 1 }],
+  ['lignee', 'Lignée directe', { fratrie: false, collateraux: 0 }],
+  ['ascendance', 'Ascendance', { profondeurDescendante: 0, fratrie: false, collateraux: 0 }],
+];
+
+export const affichage = { ...PERIMETRE, ...APPARENCE };
+
+export function regler(cle, valeur) { affichage[cle] = valeur; }
+export function prereglage(nom) {
+  const [, , choix] = PREREGLAGES.find(([n]) => n === nom);
+  Object.assign(affichage, PERIMETRE, choix);
 }
-export function toutMontrer() {
-  for (const cle of PORTEE) affichage[cle] = DEFAUTS[cle];
-}
+export const prereglageActif = () => PREREGLAGES.find(([, , choix]) => Object.entries({ ...PERIMETRE, ...choix }).every(([c, v]) => affichage[c] === v))?.[0] ?? '';
+export function toutMontrer() { Object.assign(affichage, PERIMETRE); }
+export function reinitialiser() { Object.assign(affichage, PERIMETRE, APPARENCE); }

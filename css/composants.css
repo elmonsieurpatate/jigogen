@@ -48,6 +48,20 @@
 .coche input{width:20px;height:20px;margin:0;accent-color:var(--accent)}
 @media(max-width:760px){input,select,textarea{font-size:16px}}      /* sinon l'iPhone zoome */
 
+/* ── Interrupteur, compteur, section repliable ── */
+.interrupteur{flex:none;width:44px;height:26px;margin:0;border:1px solid var(--line);border-radius:var(--r-pill);background:var(--champ);appearance:none;cursor:pointer;transition:background .2s}
+.interrupteur::before{content:'';display:block;width:20px;height:20px;margin:2px;border-radius:50%;background:var(--muted);transition:translate .2s}
+.interrupteur:checked{border-color:var(--accent);background:var(--accent)}
+.interrupteur:checked::before{translate:18px;background:var(--accent-ink)}
+.compteur{display:flex;flex:none;align-items:center;gap:4px}
+.compteur output{min-width:52px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
+.compteur .rond:disabled{opacity:.3;cursor:not-allowed}
+.volet{border-top:1px solid var(--line)}
+.volet>summary{display:flex;justify-content:space-between;align-items:center;min-height:46px;padding:0 4px;font-weight:700;cursor:pointer;list-style:none}
+.volet>summary::-webkit-details-marker{display:none}
+.volet>summary .ico{width:16px;height:16px;color:var(--muted);transition:rotate .2s}
+.volet[open]>summary .ico{rotate:90deg}
+
 /* ── Choix exclusif, onglets, puces ── */
 .choix{display:flex;gap:2px;padding:3px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--champ)}
 .choix button{flex:1 0 auto;min-height:calc(var(--h) - 8px);padding:0 12px;border-radius:var(--r-s);color:var(--muted);font-weight:700;white-space:nowrap}
@@ -132,3 +146,22 @@
   .tiroir{inset:16px 16px 16px auto;width:440px;height:calc(100dvh - 32px);max-height:none;margin:0;border-radius:var(--r-l)}
   .tiroir-tete i{visibility:hidden}
 }
+
+/* ── Panneau « Affichage » : un tiroir compact, pied toujours visible ── */
+.panneau{max-height:80dvh}
+.panneau .tiroir-tete{padding:10px 12px 10px 16px;border-bottom:1px solid var(--line)}
+.panneau .tiroir-corps{flex:1;padding:0 12px 8px}
+.panneau-pied{display:flex;justify-content:space-between;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.perimetre .reglage-rang{flex-wrap:nowrap;padding:7px 4px;border:0}
+.perimetre .reglage-rang>div:first-child{flex:1;min-width:0}
+.perimetre .reglage-rang strong{font-weight:600;font-size:14px}
+.perimetre .reglage-rang .champ{flex:0 1 160px}
+.perimetre .puces{margin:0 0 6px;gap:6px}
+.perimetre-compte{margin:10px 4px;color:var(--muted);font-size:13px}
+.perimetre-compte strong{color:var(--text);font-size:18px}
+.legende{display:flex;flex-wrap:wrap;gap:12px;margin:8px 4px;color:var(--muted);font-size:12px}
+.legende span::before{content:'';display:inline-block;width:9px;height:9px;margin-right:5px;border-radius:2px;background:var(--c)}
+.legende .n0{--c:#c0453f}.legende .n1{--c:#b7791f}.legende .n2{--c:#3d6bd6}.legende .n3{--c:#2f855a}
+.legende .homme{--c:#4d86f0}.legende .femme{--c:#ec6aa4}
+@media(min-width:900px){.panneau{max-height:none;width:380px}}
+.carte .perimetre{padding:0 12px 4px}

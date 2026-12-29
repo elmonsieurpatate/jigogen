@@ -19,6 +19,12 @@ export const zoneTexte = (nom, etiquette, valeur = '') => etiquete(etiquette, `<
 export const liste = (nom, etiquette, options, actif = '', attrs = '') => etiquete(etiquette, `<select name="${nom}" ${attrs}>${
   options.map(([v, n]) => `<option value="${esc(v)}"${String(v) === String(actif) ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select>`);
 export const coche = (nom, texte, cochee) => `<label class="coche"><input type="checkbox" name="${nom}"${cochee ? ' checked' : ''}> ${texte}</label>`;
+export const interrupteur = (cle, actif, libelle) => `<input type="checkbox" role="switch" class="interrupteur" data-interrupteur="${esc(cle)}" aria-label="${esc(libelle)}"${actif ? ' checked' : ''}>`;
+/** − valeur + ; `peut` : { moins, plus }. */
+export const compteur = (cle, texte, libelle, peut) => `<div class="compteur" role="group" aria-label="${esc(libelle)}">${
+  [[-1, 'moins', 'Moins', peut.moins], [1, 'ajouter', 'Plus', peut.plus]].map(([sens, nom, mot, possible]) =>
+    rond(nom, `${mot} : ${libelle}`, `data-compteur="${esc(cle)}" data-sens="${sens}"${possible ? '' : ' disabled'}`)).join(`<output>${texte}</output>`)}</div>`;
+export const volet = (cle, titre, corps, ouvert) => `<details class="volet" data-volet="${cle}"${ouvert ? ' open' : ''}><summary>${titre}${icone('suite')}</summary>${corps}</details>`;
 export const recherche = (libelle, valeur = '') => `<label class="recherche">${icone('loupe')}<input type="search" placeholder="${esc(libelle)}" aria-label="${esc(libelle)}" value="${esc(valeur)}" autocomplete="off"></label>`;
 
 /* ── Choix : [valeur, nom, nombre] ; `actif` : la valeur, ou un test ── */
