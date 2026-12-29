@@ -45,6 +45,12 @@ const assert = require('assert');
   assert.ok(Math.abs((pere.x + mere.x) / 2 - petit.x) < 1, 'enfant centré sous ses parents');
   const { epurer } = await import('../js/arbre/epure.js');
   const { famille: familleDe, plusReliee } = await import('../js/arbre/famille.js');
+  const { arbre3 } = await import('../js/arbre/arbre3.js');
+  const remarie = modele(['0 @H@ INDI', '1 FAMS @A@', '1 FAMS @B@', '0 @F@ INDI', '1 FAMS @A@', '0 @G@ INDI', '1 FAMS @B@',
+    '0 @X@ INDI', '1 FAMC @A@', '0 @Y@ INDI', '1 FAMC @B@', '0 @A@ FAM', '1 HUSB @H@', '1 WIFE @F@', '1 CHIL @X@',
+    '0 @B@ FAM', '1 HUSB @H@', '1 WIFE @G@', '1 CHIL @Y@'].join('\n'));
+  const trois = arbre3(remarie, familleDe(remarie, plusReliee(remarie)));
+  assert.deepStrictEqual([trois.noeuds.size, trois.losanges.length, trois.defauts], [5, 2, 0], '« Arbre 3 » : une fiche par personne, rien sur les fiches');
   const { compterCroisements } = await import('../js/arbre/croisements.js');
   const p = (x, y) => ({ x, y });
   assert.strictEqual(compterCroisements([[p(0, 0), p(10, 10)], [p(10, 0), p(0, 10)], [p(20, 0), p(20, 10)]]), 1);

@@ -88,8 +88,12 @@ function orienter(f, x) {
   if (milieu(PATERNEL) > milieu(MATERNEL)) for (const [id, v] of x) x.set(id, -v);
 }
 
-/** `graines` : des fonctions id → position, autant d'ordres de départ à essayer. */
-export function epurer(arbre, f, graines = []) {
+/**
+ * La place horizontale de chacun : { x, g (les étages), passages (les colonnes
+ * réservées aux liens qui sautent des étages) }.
+ * `graines` : des fonctions id → position, autant d'ordres de départ à essayer.
+ */
+export function ordonnerFamilles(f, graines = []) {
   const { g, passages } = etages(f);
   const suite = ordreDeDepart(f, () => 9999);
   let meilleur = null;
@@ -100,6 +104,11 @@ export function epurer(arbre, f, graines = []) {
   const x = abscisses(f, g, secouer(meilleur, g).rangees);
   orienter(f, x);
   for (const u of f.unions) if (u.par.length) x.set(u.id, moyenne(u.par.map(p => x.get(p))));   // le losange sous son couple
+  return { x, g, passages };
+}
+
+export function epurer(arbre, f, graines = []) {
+  const { x, g, passages } = ordonnerFamilles(f, graines);
   const place = id => ({ x: x.get(id), y: f.rang.get(id) * RANG });
   const places = new Map(f.ids.map(id => [id, place(id)]));
   for (const u of f.unions) places.set(u.id, { x: x.get(u.id), y: ((g.etage.get(u.id) - 1) / 2 + 0.3) * RANG });
