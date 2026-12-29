@@ -4,16 +4,17 @@ import { changerDossier, contenu, creerDossier, dossiersDe, genreDe, nomDe, pare
 import { paginer } from '../pages.js';
 import { adresseFichier, envoyer } from '../serveur.js';
 import { televerser } from '../televersement.js';
-import { barrePages, bouton, champ, choix, esc, groupe, icone, rond, vide, zoneTexte } from '../ui/composants.js';
+import { barrePages, bouton,  choix, esc, groupe, icone, rond, vide } from '../ui/composants.js';
 import { ILLUSTRATIONS } from '../ui/illustrations.js';
-import { brancherEditeur, editeur, enTexte } from '../ui/texte-riche.js';
+import { brancherEditeur, enTexte } from '../ui/texte-riche.js';
 import { menu } from '../ui/menu.js';
 import { dire } from '../ui/message.js';
 import { ligneDocument } from './documents.js';
+import { lecture } from './fiche-media.js';
 
 const VUE = 'medias-vue';
 const AJOUTS = [{ valeur: 'dossier', texte: 'Nouveau dossier' }, { valeur: 'fichier', texte: 'Photo ou PDF' }, { valeur: 'lien', texte: 'Lien vers une page' }, { valeur: 'memo', texte: 'Note' }];
-const ici = { personne: '', dossier: '', piece: '', numero: 1 };
+const ici = { personne: '', dossier: '', piece: '', numero: 1, ecrire: false };
 const NEUVE = { id: '', fichier: 'memo:', titre: '', note: '' };   // une note pas encore enregistrée
 const saisir = (question, defaut = '') => prompt(question, defaut)?.replace(/[/\r\n]+/g, ' ').trim().slice(0, 60);
 
@@ -23,16 +24,6 @@ const tuile = (attrs, visuel, titre, detail) => `<div class="element" draggable=
 function vignette(piece) {
   if (genreDe(piece) === 'Image') return `<img src="${esc(adresseFichier(piece.fichier))}" alt="" loading="lazy" draggable="false">`;
   return genreDe(piece) === 'PDF' ? ILLUSTRATIONS.pdf : ILLUSTRATIONS.note;
-}
-
-/** Un média ouvert : on le regarde, on le décrit, on le retire. */
-function lecture(piece) {
-  const genre = genreDe(piece), url = esc(adresseFichier(piece.fichier));
-  const apercu = genre === 'Image' ? `<a href="${url}" target="_blank" rel="noopener"><img class="scan" src="${url}" alt=""></a>`
-    : genre === 'Mémo' ? '' : `<p class="centre">${bouton(genre === 'PDF' ? 'Ouvrir le PDF' : 'Ouvrir le lien', { href: url, attrs: 'target="_blank" rel="noopener noreferrer"' })}</p>`;
-  return `${bouton('‹ Retour', { genre: 'doux', attrs: 'data-retour' })}${apercu}
-    <form data-media>${champ('titre', 'Titre', piece.titre)}${genre === 'Mémo' ? editeur(piece.note, 'Texte de la note') : zoneTexte('note', 'Commentaire', piece.note)}
-    <div class="actions">${piece.id ? bouton('Retirer', { genre: 'doux', attrs: 'data-retirer' }) : '<span></span>'}${bouton('Enregistrer', { attrs: 'type="submit"' })}</div></form>`;
 }
 
 function explorateur(p, grille) {
@@ -59,11 +50,11 @@ function references(p) {
 
 /** `relire` redessine la fiche avec les données fraîches. */
 export function monterMedias(zone, p, relire) {
-  if (ici.personne !== p.id) Object.assign(ici, { personne: p.id, dossier: '', piece: '', numero: 1 });
+  if (ici.personne !== p.id) Object.assign(ici, { personne: p.id, dossier: '', piece: '', numero: 1, ecrire: false });
   if (ici.dossier && !dossiersDe(p).includes(ici.dossier)) ici.dossier = '';
   const piece = ici.piece === 'neuve' ? NEUVE : p.pieces.find(x => x.id === ici.piece);
   const grille = localStorage.getItem(VUE) !== 'liste';
-  zone.innerHTML = piece ? lecture(piece) : explorateur(p, grille) + references(p);
+  zone.innerHTML = piece ? lecture(piece, ici.ecrire) : explorateur(p, grille) + references(p);
   const texte = zone.querySelector('.editeur') && brancherEditeur(zone);
 
   const essayer = async (travail, message = 'Enregistré') => {
@@ -135,8 +126,8 @@ export function monterMedias(zone, p, relire) {
     }
   };
   const actionsPiece = async x => {
-    const quoi = await menu(titreDe(x), [{ valeur: 'ouvrir', texte: 'Ouvrir et décrire' }, { valeur: 'deplacer', texte: 'Déplacer…' }, { valeur: 'supprimer', texte: 'Supprimer', genre: 'danger' }]);
-    if (quoi === 'ouvrir') { ici.piece = x.id; relire(); }
+    const quoi = await menu(titreDe(x), [{ valeur: 'ouvrir', texte: 'Ouvrir' }, { valeur: 'deplacer', texte: 'Déplacer…' }, { valeur: 'supprimer', texte: 'Supprimer', genre: 'danger' }]);
+    if (quoi === 'ouvrir') { Object.assign(ici, { piece: x.id, ecrire: false }); relire(); }
     else if (quoi === 'deplacer') {
       const vers = await destination(`Déplacer « ${titreDe(x)} » vers`);
       if (vers) await essayer(() => modifier([ranger(personne(), x.id, vers === '/' ? '' : vers)]));
@@ -154,11 +145,13 @@ export function monterMedias(zone, p, relire) {
         if (dossier) actionsDossier(dossier); else actionsPiece(p.pieces.find(x => x.id === id));
         return;
       }
-      if (dossier) Object.assign(ici, { dossier, numero: 1 }); else ici.piece = id;
+      if (dossier) Object.assign(ici, { dossier, numero: 1 }); else Object.assign(ici, { piece: id, ecrire: false });
     } else if (b.dataset.aller !== undefined) Object.assign(ici, { dossier: b.dataset.aller, numero: 1 });
     else if (b.dataset.vue) localStorage.setItem(VUE, b.dataset.vue);
     else if (b.dataset.page) ici.numero = Number(b.dataset.page);
-    else if (b.hasAttribute('data-retour')) ici.piece = '';
+    else if (b.hasAttribute('data-retour')) {                 // de l'écriture on revient à la lecture
+      if (ici.ecrire) ici.ecrire = false; else ici.piece = '';
+    } else if (b.hasAttribute('data-ecrire')) ici.ecrire = true;
     else if (b.hasAttribute('data-nouveau')) { nouveau({ x: e.clientX, y: e.clientY }); return; }
     else if (b.hasAttribute('data-retirer')) {
       if (confirm('Retirer ce média ?')) essayer(async () => { ici.piece = ''; await retirer([piece]); }, 'Supprimé');
@@ -171,7 +164,7 @@ export function monterMedias(zone, p, relire) {
     e.preventDefault();
     const titre = e.target.elements.titre.value.trim();
     const note = texte ? enTexte(texte) : e.target.elements.note.value.trim();
-    if (piece.id) essayer(() => modifier([{ op: 'media.definir', id: piece.id, titre, note }]));
+    if (piece.id) essayer(async () => { await modifier([{ op: 'media.definir', id: piece.id, titre, note }]); ici.ecrire = false; });
     else if (!note) dire('La note est vide');
     else essayer(async () => { await ajouter({ op: 'memo.ajouter', titre, texte: note }); ici.piece = ''; });
   };

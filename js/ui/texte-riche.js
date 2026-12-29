@@ -63,7 +63,21 @@ const OUTILS = [['bold', '<b>G</b>', 'Gras'], ['italic', '<i>I</i>', 'Italique']
 /** La barre d'outils et la zone d'écriture ; à brancher avec `brancherEditeur`. */
 export const editeur = (texte, libelle) => `<div class="editeur"><div class="barre-texte" role="toolbar">${
   OUTILS.map(([c, signe, nom]) => `<button type="button" class="rond" data-commande="${c}" title="${nom}" aria-label="${nom}">${signe}</button>`).join('')}</div>
-  <div class="note-texte carte carte-corps" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(libelle)}">${rendre(texte)}</div></div>`;
+  <div class="note-texte carte carte-corps" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(libelle)}">${rendre(texte)}</div>
+  <div class="liens-note"></div></div>`;
+
+/** « www.exemple.fr » devient une adresse complète ; ce qui n'en est pas une, ''. */
+export function adresse(saisie) {
+  const t = saisie.trim();
+  const url = /^[a-z]+:/i.test(t) ? t : /^[^\s/]+\.[a-z]{2,}(\/\S*)?$/i.test(t) ? `https://${t}` : '';
+  return ADRESSE.test(url) ? url : '';
+}
+
+/** Sous la zone d'écriture, où un lien ne se suit pas : chaque adresse, à essayer. */
+function montrerLiens(boite, zone) {
+  const vus = [...new Set(enTexte(zone).match(/https?:\/\/[^\s)\]]+/g) ?? [])];
+  boite.querySelector('.liens-note').innerHTML = vus.length ? `<small>Liens de la note, à toucher pour vérifier :</small>${vus.map(u => lien(esc(u), esc(u))).join('')}` : '';
+}
 
 function appliquer(commande, zone) {
   if (commande === 'formatBlock') {
@@ -71,13 +85,18 @@ function appliquer(commande, zone) {
     document.execCommand(commande, false, titre ? 'p' : 'h3');
   } else if (commande === 'createLink') {
     const choisi = getSelection().rangeCount ? getSelection().getRangeAt(0).cloneRange() : null;
-    const url = prompt('Adresse du lien (https://…)')?.trim();
-    if (!url || !ADRESSE.test(url)) return;
+    const saisie = prompt('Adresse du lien (https://…)');
+    if (!saisie) return;
+    const url = adresse(saisie);
+    if (!url) { alert('Ce n’est pas une adresse. Exemple : https://www.exemple.fr'); return; }
     zone.focus();
     if (choisi) { getSelection().removeAllRanges(); getSelection().addRange(choisi); }
     if (choisi && !choisi.collapsed) document.execCommand(commande, false, url);
     else document.execCommand('insertHTML', false, `<a href="${esc(url)}">${esc(url)}</a>&nbsp;`);
-  } else document.execCommand(commande);
+  } else {
+    document.execCommand(commande);
+    if (commande === 'removeFormat') document.execCommand('unlink');
+  }
 }
 
 /** Rend la zone d'écriture, dont `enTexte` donne le contenu. */
@@ -91,7 +110,10 @@ export function brancherEditeur(racine) {
     if (!b) return;
     if (!zone.contains(getSelection().anchorNode)) zone.focus();
     appliquer(b.dataset.commande, zone);
+    montrerLiens(boite, zone);
   });
+  zone.addEventListener('input', () => montrerLiens(boite, zone));
+  montrerLiens(boite, zone);
   // coller : du texte seul, pour ne pas importer la mise en page d'un autre site
   zone.addEventListener('paste', e => { e.preventDefault(); document.execCommand('insertText', false, e.clipboardData.getData('text/plain')); });
   return zone;

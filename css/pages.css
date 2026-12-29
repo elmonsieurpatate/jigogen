@@ -263,3 +263,7 @@ fieldset.carte{min-width:0;margin-inline:0}
 :is(.editeur,.riche) :is(p,h3,ul,ol){margin:0 0 6px}
 :is(.editeur,.riche) :is(ul,ol){padding-left:22px}
 :is(.editeur,.riche) a{color:var(--accent)}
+.riche a{text-decoration:underline;overflow-wrap:anywhere}
+.liens-note a{display:block;margin-top:4px;overflow-wrap:anywhere;text-decoration:underline}
+.liens-note:not(:empty){margin-bottom:8px}
+.liens-note small{color:var(--muted)}
