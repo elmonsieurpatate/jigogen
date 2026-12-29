@@ -77,9 +77,9 @@ const assert = require('assert');
   assert.strictEqual(epure.noeuds.size, vies.personnes.size, '« Arbre 2 » dessine tout le monde');
   assert.ok(Math.abs(epure.noeuds.get('@I1@').x - epure.noeuds.get('@I2@').x) === COL, 'le couple y reste côte à côte');
   assert.ok(dessin.filiations.length && dessin.losanges.length && !JSON.stringify([dessin.filiations, dessin.couples]).includes('NaN'));
-  const temps = disposition(vies, '@I3@', 'temps');
+  const temps = epurer(vies, familleDe(vies, plusReliee(vies)), [], { temps: true });
   assert.ok(temps.noeuds.get('@I3@').y > temps.noeuds.get('@I1@').y && temps.temps.estimes.includes('@I2@'), 'hauteur selon l’année, estimée au besoin');
-  assert.deepStrictEqual([...temps.noeuds].map(([id, p]) => [id, p.x]), [...dessin.noeuds].map(([id, p]) => [id, p.x]), '« Temps » ne déplace personne de côté');
+  assert.deepStrictEqual([...temps.noeuds].map(([id, p]) => [id, p.x]), [...epure.noeuds].map(([id, p]) => [id, p.x]), '« Temps » garde les places de « Arbre 1 »');
   // deux branches : celle du père à gauche, celle de la mère à droite, sans croisement
   const lignees = modele([...['A M', 'B F', 'C M', 'D F', 'P M', 'M F', 'Moi M'].flatMap((n, i) => [`0 @I${i}@ INDI`, `1 NAME ${n.split(' ')[0]} /X/`, `1 SEX ${n.split(' ')[1]}`,
     ...(i === 4 ? ['1 FAMC @F1@', '1 FAMS @F3@'] : i === 5 ? ['1 FAMC @F2@', '1 FAMS @F3@'] : i === 6 ? ['1 FAMC @F3@'] : [`1 FAMS @F${i < 2 ? 1 : 2}@`])]),

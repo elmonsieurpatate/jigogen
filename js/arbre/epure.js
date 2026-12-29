@@ -1,9 +1,10 @@
 /**
- * « Arbre 2 » : les mêmes étages que « Arbre », mais l'ordre est cherché pour
+ * « Arbre 1 » (et « Temps », à la hauteur près) : les mêmes étages que « Arbre 2 », mais l'ordre est cherché pour
  * croiser le moins possible, sans imposer le père à gauche (le dessin est
  * seulement retourné ensuite). Un lien qui saute des étages passe par un point à
  * chaque étage, pour compter dans le tri et contourner ce qui s'y trouve.
  */
+import { chronologie } from './chrono.js';
 import { emboiterZones } from './contours.js';
 import { calculerCotes, MATERNEL, PATERNEL } from './cotes.js';
 import { croisementsDe } from './croisements.js';
@@ -142,11 +143,12 @@ export function ordonnerFamilles(f, graines = [], { zoner = false } = {}) {
   return { x, g, passages };
 }
 
-export function epurer(arbre, f, graines = []) {
+export function epurer(arbre, f, graines = [], { temps = false } = {}) {
   const { x, g, passages } = ordonnerFamilles(f, graines);
   const place = id => ({ x: x.get(id), y: f.rang.get(id) * RANG });
   const places = new Map(f.ids.map(id => [id, place(id)]));
   for (const u of f.unions) places.set(u.id, { x: x.get(u.id), y: ((g.etage.get(u.id) - 1) / 2 + 0.3) * RANG });
+  const chrono = temps ? chronologie(arbre, f, places) : null;
   const photos = new Set(f.ids.filter(id => arbre.personnes.get(id).photo));
   const traits = liens(f.unions, places, f.ids, { photos, barre: false });
   const etage = id => (g.etage.get(id) / 2) * RANG + (g.etage.get(id) % 2 ? CARTE.h / 2 : 0);
@@ -158,7 +160,8 @@ export function epurer(arbre, f, graines = []) {
       const points = passages.get(`${u.id} ${e}`);
       if (points?.length) {
         const m = places.get(u.id), c = places.get(e);
-        const via = points.map(id => ({ x: x.get(id), y: etage(id) }));
+        // dans le temps, les étages ne disent plus la hauteur : répartis entre les deux bouts
+        const via = points.map((id, i) => ({ x: x.get(id), y: chrono ? m.y + (c.y - m.y) * (i + 1) / (points.length + 1) : etage(id) }));
         detours.set(`${u.id} ${e}`, via);
         traits.filiations[k] = `M${m.x} ${m.y}L${via.map(p => `${p.x} ${p.y}`).join('L')}L${c.x} ${c.y}`;
       }
@@ -166,5 +169,5 @@ export function epurer(arbre, f, graines = []) {
     }
   }
   const croisements = croisementsDe(f.unions, places, f.unions.map(u => places.get(u.id)), detours);
-  return { noeuds: new Map(f.ids.map(id => [id, places.get(id)])), ...traits, temps: null, croisements };
+  return { noeuds: new Map(f.ids.map(id => [id, places.get(id)])), ...traits, temps: chrono, croisements };
 }

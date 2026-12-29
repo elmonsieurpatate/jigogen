@@ -1,7 +1,10 @@
 /**
- * La vue « Temps » : le dessin de « Arbre », où seule la hauteur change. Chacun
+ * La vue « Temps » : le dessin de « Arbre 1 », où seule la hauteur change. Chacun
  * descend à son année de naissance sans bouger de côté, donc sans changer l'ordre.
  */
+import { completer, estimer } from './annees.js';
+import { CARTE, COL, PHOTO } from './mesures.js';
+
 export const PX_PAR_AN = 6;
 const ANNEE_PAR_DEFAUT = 1900;
 
@@ -42,4 +45,15 @@ export function placerChronologie(gens, unions, taille) {
     if (parents.length || enfants.length) pos.set(u.id, { x: u.x, y: losange(parents, enfants, taille.hauteur) });
   }
   return { pos, annee0 };
+}
+
+/** Descend chacun à son année (modifie `places`) ; rend les repères des années. */
+export function chronologie(arbre, f, places) {
+  const annee = p => Number(/\d{4}/.exec(p.naissance?.date ?? '')?.[0]) || null;
+  const nees = completer(f, f.rang, estimer(f, id => annee(arbre.personnes.get(id))));
+  const hauteur = CARTE.h + 14 + (f.ids.some(id => arbre.personnes.get(id).photo) ? PHOTO : 0);
+  const r = placerChronologie(f.ids.map(id => ({ id, x: places.get(id).x, annee: nees.get(id) })),
+    f.unions.map(u => ({ id: u.id, x: places.get(u.id).x, parents: u.par, enfants: u.enf })), { largeur: COL, hauteur });
+  for (const [id, p] of r.pos) places.set(id, p);
+  return { annee0: r.annee0, parAn: PX_PAR_AN, estimes: f.ids.filter(id => !arbre.personnes.get(id).dates[0]) };
 }

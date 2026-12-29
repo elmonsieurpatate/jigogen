@@ -7,15 +7,16 @@ import { epurer } from './epure.js';
 import { famille, plusReliee } from './famille.js';
 import { force } from './force.js';
 
-/** « Arbre 2 » essaie aussi de partir de l'ordre de « Force » et d'« Arbre ». */
-function ordonne(dessiner, arbre, moi) {
-  const graines = [force(arbre, moi), disposition(arbre, moi, 'arbre')].map(d => id => d.noeuds.get(id)?.x);
-  return dessiner(arbre, famille(arbre, plusReliee(arbre)), graines);
+/** « Arbre 1 » et « Temps » essaient aussi de partir de l'ordre de « Force » et d'« Arbre 2 ». */
+function ordonne(arbre, moi, options) {
+  const graines = [force(arbre, moi), disposition(arbre, moi)].map(d => id => d.noeuds.get(id)?.x);
+  return epurer(arbre, famille(arbre, plusReliee(arbre)), graines, options);
 }
 
 function calculer(arbre, moi, vue) {
   if (vue === 'force') return force(arbre, moi);
-  return vue === 'epure' ? ordonne(epurer, arbre, moi) : vue === 'arbre3' ? arbre3(arbre, famille(arbre, moi)) : disposition(arbre, moi, vue);
+  if (vue === 'epure' || vue === 'temps') return ordonne(arbre, moi, { temps: vue === 'temps' });
+  return vue === 'arbre3' ? arbre3(arbre, famille(arbre, moi)) : disposition(arbre, moi);
 }
 
 /** Le nombre de liens qui se croisent, pour comparer les vues entre elles. */

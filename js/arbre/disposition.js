@@ -1,18 +1,15 @@
 /**
- * Où dessiner tout le monde : « arbre » (générations, paternel à gauche et
- * maternel à droite), et « temps », le même dessin avec la hauteur selon l'année
- * de naissance. Ne touche pas au DOM.
+ * Où dessiner tout le monde : générations, paternel à gauche et maternel à
+ * droite. Ne touche pas au DOM.
  */
-import { placerChronologie, PX_PAR_AN } from './chrono.js';
 import { calculerCotes } from './cotes.js';
 import { affiner } from './affinage.js';
-import { completer, estimer } from './annees.js';
 import { balayer, calquesDe } from './calques.js';
 import { ordreDeDepart } from './depart.js';
 import { famille } from './famille.js';
 import { liens } from './liens.js';
 import { lignees } from './lignees.js';
-import { CARTE, COL, moyenne, PHOTO, RANG } from './mesures.js';
+import { COL, moyenne, RANG } from './mesures.js';
 import { ecarts, placer, serrer } from './placement.js';
 
 const NIVEAUX = 4;                        // mariages lointains empilés sous le couple
@@ -48,17 +45,7 @@ function marques(f, dessin, x) {
   }));
 }
 
-/** La vue « Temps » : mêmes places de gauche à droite, hauteurs selon les années. */
-function chronologie(arbre, f, places) {
-  const nees = completer(f, f.rang, estimer(f, id => annee(arbre.personnes.get(id))));
-  const hauteur = CARTE.h + 14 + (f.ids.some(id => arbre.personnes.get(id).photo) ? PHOTO : 0);
-  const r = placerChronologie(f.ids.map(id => ({ id, x: places.get(id).x, annee: nees.get(id) })),
-    f.unions.map(u => ({ id: u.id, x: places.get(u.id).x, parents: u.par, enfants: u.enf })), { largeur: COL, hauteur });
-  for (const [id, p] of r.pos) places.set(id, p);
-  return { annee0: r.annee0, parAn: PX_PAR_AN, estimes: f.ids.filter(id => !arbre.personnes.get(id).dates[0]) };
-}
-
-export function disposition(arbre, moi, vue = 'arbre') {
+export function disposition(arbre, moi) {
   const f = famille(arbre, moi);
   const naissance = id => annee(arbre.personnes.get(id));
   const contexte = { ...f, ...secteursDe(f), lignee: lignees(f) };
@@ -72,8 +59,7 @@ export function disposition(arbre, moi, vue = 'arbre') {
   const losange = marques(f, dessin, x);
   const places = new Map(f.ids.map(id => [id, { x: x.get(id), y: f.rang.get(id) * RANG }]));
   for (const [id, p] of losange) places.set(id, p);
-  const chrono = vue === 'temps' ? chronologie(arbre, f, places) : null;
   const photos = new Set(f.ids.filter(id => arbre.personnes.get(id).photo));
-  const traits = liens(f.unions, places, f.ids, { barre: !chrono, photos });
-  return { noeuds: new Map(f.ids.map(id => [id, places.get(id)])), ...traits, temps: chrono };
+  const traits = liens(f.unions, places, f.ids, { barre: true, photos });
+  return { noeuds: new Map(f.ids.map(id => [id, places.get(id)])), ...traits, temps: null };
 }
