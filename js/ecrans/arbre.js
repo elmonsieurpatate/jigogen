@@ -1,5 +1,7 @@
 /** L'arbre entier : positions calculées en tâche de fond, zoom tactile de d3. */
-import { affichage, toutMontrer } from '../affichage.js';
+import { affichage, regler, toutMontrer } from '../affichage.js';
+import { reglagesArbre } from '../reglages-arbre.js';
+import { menu } from '../ui/menu.js';
 import { calculer } from '../arbre/calcul.js';
 import { camera } from '../arbre/camera.js';
 import { bulles, carte } from '../arbre/carte.js';
@@ -41,7 +43,7 @@ function toileHtml(total, masques) {
     <span class="arbre-compte">${total - masques} personnes${masques ? ` · ${masques} masquées <button type="button" data-tout>Tout afficher</button>` : ''}</span>
     ${choix('data-vue', VUES, mode, 'arbre-vues')}
     ${mode === '3d' ? bouton('Noms', { genre: 'doux', attrs: 'data-noms' }) : ''}
-    <div class="arbre-outils">${PLATES.includes(mode) ? rond('telecharger', 'Exporter en PDF ou SVG', 'data-exporter') : ''}${rond('cible', 'Revenir au centre', 'data-moi')}${rond('voir', 'Tout voir', 'data-voir')}${
+    <div class="arbre-outils">${rond('reglages', 'Options d’affichage', 'data-options')}${PLATES.includes(mode) ? rond('telecharger', 'Exporter en PDF ou SVG', 'data-exporter') : ''}${rond('cible', 'Revenir au centre', 'data-moi')}${rond('voir', 'Tout voir', 'data-voir')}${
       rond('ajouter', 'Zoomer', 'data-zoom="1.3"')}${rond('moins', 'Dézoomer', 'data-zoom="0.77"')}</div></div>`;
 }
 
@@ -49,6 +51,18 @@ function toileHtml(total, masques) {
 const liens = ({ couples, filiations, losanges }) =>
   `${filiations.map(t => `<path class="filiation" d="${t}"/>`).join('')}<path class="mariage" d="${couples.join('')}"/>${
     losanges.map(l => `<path class="losange${l.divorce ? ' divorce' : ''}" d="M${l.x} ${l.y - 6}l6 6-6 6-6-6z"/>`).join('')}`;
+
+/** Le panneau des options, par-dessus le graphe ; l'arbre se redessine en le fermant. */
+async function ouvrirOptions(pres, redessiner) {
+  let change = false;
+  const ferme = menu('Affichage', [{ valeur: 'voir', texte: 'Voir l’arbre' }], { pres, contenu: reglagesArbre() });
+  document.querySelector('dialog.menu').addEventListener('change', e => {
+    regler(e.target.dataset.reglage, e.target.value);
+    change = true;
+  });
+  await ferme;
+  if (change) { aCadrer = true; redessiner(); }
+}
 
 export async function ecranArbre(zone, { ouvrir }) {
   zone.classList.add('plein');
@@ -74,6 +88,10 @@ export async function ecranArbre(zone, { ouvrir }) {
     redessiner();
   };
   const changerDeVue = zone.onclick;
+  toile.querySelector('[data-options]').addEventListener('click', e => {
+    e.stopPropagation();
+    ouvrirOptions({ x: e.clientX, y: e.clientY }, redessiner);
+  });
 
   const echec = () => { zone.innerHTML = vide('L’arbre n’a pas pu être chargé. Rechargez la page.'); };
   if (A_PART[mode]) return A_PART[mode](zone, toile, arbre, { changerDeVue, redessiner, ouvrir }).catch(echec);
