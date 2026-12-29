@@ -29,8 +29,7 @@ export function document_(zone, d) {
     ? bouton('Ouvrir le PDF', { href: adresseFichier(f), attrs: 'target="_blank" rel="noopener"' })
     : `<a href="${esc(adresseFichier(f))}" target="_blank" rel="noopener"><img class="scan" src="${esc(adresseFichier(f))}" alt="${esc(d.titre)}"></a>`)).join('');
   const qui = d.personnes.map(id => etat.arbre.personnes.get(id)).filter(Boolean);
-  const modifier = etat.compte && !d.cle.startsWith('texte:') ? `<div class="outils">${bouton('Modifier', { attrs: `data-modifier="${esc(d.cle)}"` })}</div>` : '';
-  zone.innerHTML = `<h2 class="titre">${esc(d.titre)}</h2>${badges(etiquettes(d))}${modifier}${fichiers}
+  zone.innerHTML = `<h2 class="titre">${esc(d.titre)}</h2>${badges(etiquettes(d))}${fichiers}
     ${d.contenus.includes('reference') ? '<p class="aide">Seule la référence est enregistrée : ni scan, ni lien, ni transcription.</p>' : ''}
     ${d.manquants.length ? `<p class="erreur">Absent du serveur : ${esc(d.manquants.join(', '))}</p>` : ''}
     ${groupe('Liens', d.liens.map(u => `<p class="texte">${lien(u)}</p>`).join(''))}
