@@ -1,0 +1,117 @@
+/**
+ * L'ordre de gauche à droite qui croise le moins, rangée par rangée. Un bloc (un
+ * ménage, ou un point de passage) se déplace d'un seul tenant : chacun est
+ * promené sur toute sa rangée et reste là où il gêne le moins.
+ */
+import { moyenne } from './mesures.js';
+
+const TOURS = 8;
+const SECOUSSES = 400;
+const DUREE = 5000;                       // ms : au-delà, on garde le meilleur
+
+/** Croisements entre les liens de deux blocs, `a` étant à gauche de `b`. */
+function gene(a, b, g, place) {
+  let n = 0;
+  for (const voisins of [g.haut, g.bas]) {
+    const bouts = bloc => bloc.flatMap(id => (voisins.get(id) ?? []).map(v => place.get(v)));
+    const droite = bouts(b);
+    for (const p of bouts(a)) for (const q of droite) if (p > q) n++;
+  }
+  return n;
+}
+
+function noter(rangee, place) {
+  let i = 0;
+  for (const bloc of rangee) for (const id of bloc) place.set(id, i++);
+}
+
+/** Promène chaque bloc sur sa rangée, et le retourne s'il y gagne. */
+function tamiser(rangee, g, place) {
+  let gagne = false;
+  for (const bloc of [...rangee]) {
+    const depuis = rangee.indexOf(bloc);
+    const autres = rangee.filter(b => b !== bloc);
+    let cout = 0, meilleur = 0, ou = 0, ici = 0;
+    autres.forEach((autre, i) => {
+      cout += gene(autre, bloc, g, place) - gene(bloc, autre, g, place);
+      if (i + 1 === depuis) ici = cout;
+      if (cout < meilleur) { meilleur = cout; ou = i + 1; }
+    });
+    if (meilleur < ici) { autres.splice(ou, 0, bloc); rangee.splice(0, rangee.length, ...autres); noter(rangee, place); gagne = true; }
+    if (bloc.length > 1) {
+      const avant = [...bloc], seul = bloc.reduce((s, id, i) => s + bloc.slice(i + 1).reduce((t, x) => t + gene([id], [x], g, place), 0), 0);
+      const envers = bloc.reduce((s, id, i) => s + bloc.slice(i + 1).reduce((t, x) => t + gene([x], [id], g, place), 0), 0);
+      if (envers < seul) { bloc.splice(0, bloc.length, ...avant.reverse()); noter(rangee, place); gagne = true; }
+    }
+  }
+  return gagne;
+}
+
+/** Trie une rangée par la place moyenne des voisins de la précédente. */
+function barycentre(rangee, voisins, place) {
+  const vise = new Map(rangee.map((bloc, i) => {
+    const vus = bloc.flatMap(id => (voisins.get(id) ?? []).map(v => place.get(v)));
+    return [bloc, vus.length ? moyenne(vus) : i];
+  }));
+  rangee.sort((a, b) => vise.get(a) - vise.get(b));
+  noter(rangee, place);
+}
+
+export function total(rangees, g) {
+  const place = new Map();
+  rangees.forEach(r => noter(r, place));
+  let n = 0;
+  for (const r of rangees) {
+    const liens = r.flat().flatMap(id => (g.bas.get(id) ?? []).map(v => [place.get(id), place.get(v)]));
+    for (let i = 0; i < liens.length; i++) for (let j = i + 1; j < liens.length; j++) if ((liens[i][0] - liens[j][0]) * (liens[i][1] - liens[j][1]) < 0) n++;
+  }
+  return n;
+}
+
+/** Un hasard reproductible : le même arbre donne le même dessin. */
+function hasard(graine) {
+  let n = graine;
+  return max => { n = (n * 48271) % 2147483647; return n % max; };
+}
+
+/**
+ * Secoue l'ordre trouvé (quelques blocs voisins sautent ailleurs), retamise, et
+ * garde le résultat s'il croise moins : c'est ce qui défait les nœuds restants.
+ */
+export function secouer(depart, g, duree = DUREE) {
+  const tirer = hasard(20261), fin = Date.now() + duree;
+  let meilleur = depart;
+  for (let i = 0; i < SECOUSSES && meilleur.croisements && Date.now() < fin; i++) {
+    const rangees = meilleur.rangees.map(r => r.map(bloc => [...bloc])), place = new Map();
+    const r = rangees[tirer(rangees.length)];
+    const lot = r.splice(tirer(r.length), 1 + tirer(4));
+    r.splice(tirer(r.length + 1), 0, ...lot);
+    rangees.forEach(x => noter(x, place));
+    const voisinage = i % 2 ? [...rangees].reverse() : rangees;
+    voisinage.slice(1).forEach(x => { if (x !== r) barycentre(x, i % 2 ? g.bas : g.haut, place); });
+    for (let passe = 0; passe < 3 && rangees.map(x => tamiser(x, g, place)).some(Boolean); passe++);
+    const croisements = total(rangees, g);
+    if (croisements < meilleur.croisements) meilleur = { rangees, croisements };
+  }
+  return meilleur;
+}
+
+/** `rangees` : de haut en bas, des listes de blocs. Rend la meilleure trouvée. */
+export function ordonner(rangees, g) {
+  const copie = r => r.map(rangee => rangee.map(bloc => [...bloc]));
+  const travail = copie(rangees), place = new Map();
+  travail.forEach(r => noter(r, place));
+  let meilleur = copie(travail), score = total(travail, g);
+  const retenir = () => {
+    const n = total(travail, g);
+    if (n < score) { score = n; meilleur = copie(travail); }
+  };
+  for (let tour = 0; tour < TOURS && score; tour++) {
+    const bas = tour % 2 === 0, ordre = bas ? travail : [...travail].reverse();
+    ordre.slice(1).forEach(r => barycentre(r, bas ? g.haut : g.bas, place));
+    retenir();
+    for (let passe = 0; passe < 4 && travail.map(r => tamiser(r, g, place)).some(Boolean); passe++);
+    retenir();
+  }
+  return { rangees: meilleur, croisements: score };
+}

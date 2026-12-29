@@ -1,13 +1,12 @@
 /**
  * La vue « Force » : personnes et unions se repoussent, les liens les retiennent,
  * chacun parti de la hauteur de sa génération ; puis on démêle. Plusieurs départs
- * sont essayés sur un petit arbre, et le plus lisible est gardé. « Arbre 2 » est
- * le même calcul avec les parents en haut. d3 est fourni par le travailleur.
+ * sont essayés sur un petit arbre, et le plus lisible est gardé. d3 est fourni
+ * par le travailleur.
  */
 import { nombreDeRangees } from '../bilan.js';
 import { calculerCotes, MATERNEL, PATERNEL } from './cotes.js';
 import { demeler } from './demeler.js';
-import { ETAGE, pente, ranger } from './descente.js';
 import { genes, graphe } from './geometrie.js';
 import { CARTE, PHOTO } from './mesures.js';
 
@@ -31,11 +30,10 @@ export function reseau({ personnes, familles }) {
 }
 
 /** La hauteur de départ : la génération ; une union entre parents et enfants. */
-function hauteurs(arbre, { noeuds, liens }, descend) {
+function hauteurs(arbre, { noeuds, liens }) {
   const rangees = nombreDeRangees(arbre);
   const max = Math.max(1, ...rangees.values());
-  const haut = r => (descend ? r * ETAGE : 30 + r / max * (CADRE.h - 60));
-  const y = new Map([...rangees].map(([id, r]) => [id, haut(r)]));
+  const y = new Map([...rangees].map(([id, r]) => [id, 30 + r / max * (CADRE.h - 60)]));
   for (const n of noeuds.filter(q => q.union)) {
     const proches = liens.filter(l => l.source === n.id || l.target === n.id).map(({ source, target }) => y.get(source === n.id ? target : source));
     y.set(n.id, proches.reduce((s, v) => s + v, 0) / proches.length);
@@ -49,7 +47,7 @@ function hasard(graine) {
   return () => { n = (n * 48271) % 2147483647; return n / 2147483647; };
 }
 
-function simuler(d3, { noeuds, liens }, y, graine, descend) {
+function simuler(d3, { noeuds, liens }, y, graine) {
   const tirer = hasard(graine);
   const places = noeuds.map(n => ({ ...n, x: CADRE.l * (0.2 + 0.6 * tirer()), y: y.get(n.id) }));
   const copie = liens.map(l => ({ ...l }));
@@ -59,14 +57,13 @@ function simuler(d3, { noeuds, liens }, y, graine, descend) {
     .force('charge', d3.forceManyBody().strength(n => -(n.union ? R.union : R.personne) * k).distanceMax(R.portee * k))
     .force('collision', d3.forceCollide(n => (n.union ? R.rayonUnion : R.rayon) * k).strength(0.7))
     .velocityDecay(0.2).alphaDecay(noeuds.length > PETIT ? 0.05 : 0.005).stop();
-  if (descend) pente(d3, simulation, copie, y);
   simulation.tick(Math.ceil(Math.log(simulation.alphaMin()) / Math.log(1 - simulation.alphaDecay())));
-  return descend ? ranger(places, liens) : places;
+  return places;
 }
 
 /** Une disposition démêlée, et ce qu'il y reste de gênes. */
-function essai(d3, arbre, r, y, graine, descend) {
-  const places = simuler(d3, r, y, graine, descend);
+function essai(d3, arbre, r, y, graine) {
+  const places = simuler(d3, r, y, graine);
   const taille = q => (q.union ? { w: 14, h: 14 } : { w: CARTE.l, h: CARTE.h + (arbre.personnes.get(q.id).photo ? PHOTO : 0) });
   const g = demeler(graphe(places.map(n => ({ id: n.id, x: n.x, y: n.y, carte: !n.union, ...taille(n) })), r.liens.map(l => [l.source, l.target])));
   const x = new Map(g.noeuds.map(n => [n.id, n.x]));
@@ -88,14 +85,12 @@ function aRetourner(arbre, moi, places) {
   return paternel !== null && maternel !== null && paternel > maternel;
 }
 
-export function force(arbre, moi, { descend = false } = {}) {
+export function force(arbre, moi) {
   const { d3 } = globalThis;
-  const r = reseau(arbre), y = hauteurs(arbre, r, descend);
-  // « Arbre 2 » a moins de liberté : il lui faut plusieurs départs, même grand
-  const departs = r.noeuds.length <= PETIT ? DEPARTS : descend ? 3 : 1;
-  let meilleur = essai(d3, arbre, r, y, 1, descend);
-  for (let g = 2; g <= departs && meilleur.genes; g++) {
-    const autre = essai(d3, arbre, r, y, g * 7919, descend);
+  const r = reseau(arbre), y = hauteurs(arbre, r);
+  let meilleur = essai(d3, arbre, r, y, 1);
+  for (let g = 2; g <= (r.noeuds.length > PETIT ? 1 : DEPARTS) && meilleur.genes; g++) {
+    const autre = essai(d3, arbre, r, y, g * 7919);
     if (autre.genes < meilleur.genes) meilleur = autre;
   }
   // en miroir, rien ne change entre les cartes : les gênes restent les mêmes
