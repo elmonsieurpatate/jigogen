@@ -14,6 +14,7 @@ import { ecranPersonnes } from './ecrans/personnes.js';
 import { ecranAcces } from './ecrans/admin-acces.js';
 import { ecranArbres } from './ecrans/admin-arbres.js';
 import { ecranMembres } from './ecrans/admin-membres.js';
+import { ecranVues } from './ecrans/admin-vues.js';
 import { ecranSauvegarde } from './ecrans/admin-sauvegarde.js';
 import { ecranCompte } from './ecrans/compte.js';
 import { ecranDot } from './ecrans/dot.js';
@@ -58,6 +59,7 @@ const MENU = [
       { id: 'membres', nom: 'Membres', ecran: ecranMembres, si: admin },
       { id: 'arbres', nom: 'Arbres', ecran: ecranArbres, si: admin },
       { id: 'acces', nom: 'Accès', ecran: ecranAcces, si: admin },
+      { id: 'vues', nom: 'Vues de l’arbre', ecran: ecranVues, si: admin },
       { id: 'dot', nom: 'Assistant Dot', ecran: ecranDot, si: admin },
       { id: 'sauvegarde', nom: 'Sauvegarde complète', ecran: ecranSauvegarde, si: admin },
     ] },

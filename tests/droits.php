@@ -215,6 +215,13 @@ verifie($auteur('arbres-admin.php')[0] === 403, 'les arbres des autres sont rés
 $pdo->exec('DELETE FROM attempts');          // la limite par heure est atteinte par les essais
 $creer('admin@exemple.fr');               // effacé plus haut pour un autre essai
 verifie($admin('login.php', $connexion('admin@exemple.fr'))[0] === 200, 'l’administrateur revient');
+$une = ['arbre' => ['nom' => 'Mon arbre', 'actif' => true], 'epure' => ['actif' => false]];
+verifie($auteur('vues.php', ['vues' => $une])[0] === 403, 'seul l’administrateur règle les vues');
+verifie($admin('vues.php', ['vues' => $une])[0] === 200, 'l’administrateur règle les vues');
+$lues = $nouveau('vues.php')[1]['vues'];
+verifie($lues['arbre']['nom'] === 'Mon arbre' && $lues['epure']['actif'] === false, 'les vues réglées valent pour les visiteurs');
+$aucune = array_fill_keys(['epure', 'arbre', 'arbre3', 'temps', 'force', '3d', 'parente'], ['actif' => false]);
+verifie($admin('vues.php', ['vues' => $aucune])[0] === 422, 'il reste au moins une vue');
 $arbres = array_column($admin('arbres-admin.php')[1]['arbres'], null, 'id');
 verifie($arbres[$uid]['arbre']['personnes'] === 2 && $arbres[$uid]['arbre']['fichiers'] > 0, 'le bilan compte personnes et fichiers');
 [$s, $r] = $admin('comptes.php', ['id' => $uid, 'action' => 'motdepasse']);

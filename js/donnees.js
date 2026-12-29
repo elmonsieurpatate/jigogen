@@ -3,10 +3,11 @@ import { cataloguer } from './documents.js';
 import { modele } from './modele.js';
 import { envoyer, lienPartage, lire } from './serveur.js';
 
-export const etat = { compte: null, compteId: 0, moi: '', gedcom: '', version: 0, fichier: '', arbre: null, documents: [], marque: {} };
+export const etat = { compte: null, compteId: 0, moi: '', gedcom: '', version: 0, fichier: '', arbre: null, documents: [], marque: {}, vues: {} };
 
 export async function charger() {
   etat.compte = lienPartage ? null : await lire('me.php').catch(() => null);
+  etat.vues = await lire('vues.php').then(d => d.vues).catch(() => ({}));
   const t = await lire('tree.php');
   Object.assign(etat, { compteId: t.user ?? 0, gedcom: t.gedcom ?? '', version: t.version ?? 0, fichier: t.filename ?? '', marque: t.marque ?? {} });
   etat.arbre = etat.gedcom ? modele(etat.gedcom) : null;

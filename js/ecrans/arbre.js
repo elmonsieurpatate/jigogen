@@ -13,17 +13,17 @@ import { habilleur } from '../arbre/teinte.js';
 import { bibliotheque } from '../arbre/vendor.js';
 import { centre, etat } from '../donnees.js';
 import { exporterArbre } from '../export/exporter.js';
-import { bouton, choix, rond, vide } from '../ui/composants.js';
+import { bouton, choix, esc, rond, vide } from '../ui/composants.js';
+import { vueProposee, vuesReglees } from '../vues.js';
 import { monter3d } from './arbre-3d.js';
 import { monterParente } from './arbre-parente.js';
 
-const VUES = [['arbre', 'Arbre'], ['epure', 'Arbre 2'], ['arbre3', 'Arbre 3'], ['temps', 'Temps'], ['force', 'Force'], ['3d', '3D'], ['parente', 'Parenté']];
 const A_PART = { '3d': monter3d, parente: monterParente };   // les vues qui ont leur propre écran
 const PLATES = ['arbre', 'epure', 'arbre3', 'temps', 'force'];
 // une vue qui n'a pas survécu à son affichage (iPhone à court de mémoire) n'est pas rouverte
 const ESSAI = 'genea-essai';
 const memoire = localStorage.getItem(ESSAI) ? 'arbre' : localStorage.getItem('genea-arbre');
-let mode = VUES.some(([v]) => v === memoire) ? memoire : 'arbre';
+let mode = memoire;          // ramené à une vue proposée à chaque ouverture
 
 let vue = null;          // le cadrage, gardé d'un passage à l'autre
 let aCadrer = true;
@@ -34,7 +34,7 @@ const garde = { id: '', mode: '' };   // les fils qui restent en valeur
 /** La prochaine ouverture de l'arbre se fait sur cette personne. */
 export function localiser(id) {
   cherchee = id;
-  if (A_PART[mode]) mode = 'arbre';
+  if (A_PART[mode]) mode = 'arbre';        // « vueProposee » choisit une autre si elle est retirée
 }
 
 function toileHtml(total, masques) {
@@ -42,7 +42,7 @@ function toileHtml(total, masques) {
     <svg class="arbre-dessin" width="100%" height="100%"><g class="arbre-plan"></g></svg>
     <p class="arbre-attente">Préparation de l’arbre…</p>
     <span class="arbre-compte">${total - masques} personnes${masques ? ` · ${masques} masquées <button type="button" data-tout>Tout afficher</button>` : ''}</span>
-    ${choix('data-vue', VUES, mode, 'arbre-vues')}
+    ${choix('data-vue', vuesReglees(etat.vues).filter(v => v.actif).map(v => [v.id, esc(v.nom)]), mode, 'arbre-vues')}
     ${mode === '3d' ? bouton('Noms', { genre: 'doux', attrs: 'data-noms' }) : ''}
     <div class="arbre-outils">${rond('curseurs', 'Affichage', 'data-options')}${PLATES.includes(mode) ? rond('telecharger', 'Exporter en PDF ou SVG', 'data-exporter') : ''}${rond('cible', 'Revenir au centre', 'data-moi')}${rond('voir', 'Tout voir', 'data-voir')}${
       rond('ajouter', 'Zoomer', 'data-zoom="1.3"')}${rond('moins', 'Dézoomer', 'data-zoom="0.77"')}</div></div>`;
@@ -50,6 +50,7 @@ function toileHtml(total, masques) {
 
 export async function ecranArbre(zone, { ouvrir }) {
   zone.classList.add('plein');
+  mode = vueProposee(mode, etat.vues);
   if (!etat.arbre.personnes.size) { zone.innerHTML = vide('L’arbre est vide.'); return; }
   const voir = () => visible(etat.arbre, horsPortee(etat.arbre, centre(), affichage));
   let vus = voir();

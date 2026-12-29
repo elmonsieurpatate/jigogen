@@ -52,6 +52,9 @@ function archiver(string $zip): void
         $z->addFile($copie, 'backups/' . basename(dirname($copie)) . '/' . basename($copie));
     }
     $z->addFromString('access_code.txt', accessCode());
+    if (is_file(privateDir() . '/vues.json')) {
+        $z->addFile(privateDir() . '/vues.json', 'vues.json');
+    }
     $ecrit = $z->close();
     array_map('unlink', $temporaires);
     if (!$ecrit) {
@@ -149,6 +152,10 @@ function restaurer(string $zip): void
         }
     }
     file_put_contents(accessCodeFile(), trim((string) $z->getFromName('access_code.txt')), LOCK_EX);
+    $vues = $z->getFromName('vues.json');
+    if ($vues !== false) {
+        file_put_contents(privateDir() . '/vues.json', $vues, LOCK_EX);
+    }
     foreach ($anciens as $ancien) {
         if (!isset($medias[$ancien])) {
             @unlink(mediaDir() . '/' . $ancien);
