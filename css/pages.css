@@ -237,3 +237,8 @@ fieldset.carte{min-width:0;margin-inline:0}
   .galerie{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
   .vignette img,.vignette>.ico{height:160px}
 }
+/* les fils d'une personne : au survol ou depuis son menu */
+.en-valeur :is(.filiation,.mariage,.losange):not(.lie){opacity:.12}
+.en-valeur .noeud:not(.lie){opacity:.35}
+.arbre-plan .filiation.lie{stroke:var(--accent);stroke-width:3;opacity:1}
+.arbre-plan .mariage.lie{stroke-width:2.6;opacity:1}

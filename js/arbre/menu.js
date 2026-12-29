@@ -46,13 +46,15 @@ function affichage(id) {
   return choix;
 }
 
-/** `agir` : { fiche(id), redessiner() }. */
+/** `agir` : { fiche(id), redessiner(), lier(id)?, lie()? }. */
 export async function menuCarte(id, pres, agir) {
   const p = etat.arbre.personnes.get(id);
   const individu = [{ valeur: 'apercu', texte: 'Aperçu' }, ...(etat.compte
     ? INDIVIDU.map(([valeur, texte]) => ({ valeur, texte })) : [{ valeur: 'famille', texte: 'Voir la fiche' }])];
-  const choisi = await menu(p.nom, [{ titre: 'Affichage', choix: affichage(id) }, { titre: 'Individu', choix: individu, ouvert: true }], { pres });
+  const liens = agir.lier ? [{ valeur: 'liens', texte: agir.lie() === id ? 'Ne plus mettre ses liens en valeur' : 'Mettre ses liens en valeur', detail: 'vers ses parents et ses enfants' }] : [];
+  const choisi = await menu(p.nom, [...liens, { titre: 'Affichage', choix: affichage(id) }, { titre: 'Individu', choix: individu, ouvert: true }], { pres });
   if (!choisi) return;
+  if (choisi === 'liens') return agir.lier(id);
   if (choisi === 'apercu') return apercu(id, pres);
   const onglet = INDIVIDU.find(([v]) => v === choisi)?.[2];
   if (onglet) { viser(onglet); return agir.fiche(id); }

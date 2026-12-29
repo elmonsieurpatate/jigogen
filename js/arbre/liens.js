@@ -54,17 +54,18 @@ export function liens(unions, places, ids, { barre = true, photos = new Set() } 
     const p = places.get(id);
     return { id, x0: p.x - CARTE.l / 2, x1: p.x + CARTE.l / 2, y0: p.y - CARTE.h / 2 - (photos.has(id) ? PHOTO : 0), y1: p.y + CARTE.h / 2 };
   });
-  const couples = [], filiations = [], losanges = [];
+  const couples = [], filiations = [], losanges = [], bouts = { couples: [], filiations: [] };
   for (const u of unions) {
     const m = places.get(u.id);
-    for (const p of u.par) couples.push(mariage(places.get(p), m));
+    for (const p of u.par) { couples.push(mariage(places.get(p), m)); bouts.couples.push([p, u.id]); }
     for (const e of u.enf) {
+      bouts.filiations.push([u.id, e]);
       const c = places.get(e);
       const my = hauteurs.get(`${u.id} ${c.y}`) ?? (m.y + c.y) / 2;
       const autres = cartes.filter(k => k.id !== e && !u.par.includes(k.id));
       filiations.push(contourner([m.x, m.y], [c.x, c.y], my, autres) ?? `M${m.x} ${m.y}C${m.x} ${my} ${c.x} ${my} ${c.x} ${c.y}`);
     }
-    losanges.push({ x: m.x, y: m.y, divorce: u.divorce });
+    losanges.push({ id: u.id, x: m.x, y: m.y, divorce: u.divorce });
   }
-  return { couples, filiations, losanges };
+  return { couples, filiations, losanges, bouts };
 }

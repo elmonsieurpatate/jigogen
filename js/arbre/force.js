@@ -101,7 +101,11 @@ export function force(arbre, moi) {
     noeuds: new Map(meilleur.places.filter(n => !n.union).map(n => [n.id, { x: n.x, y: n.y }])),
     couples: r.liens.filter(l => l.conjoint).map(trait),
     filiations: r.liens.filter(l => !l.conjoint).map(trait),
-    losanges: meilleur.places.filter(n => n.union).map(n => ({ x: n.x, y: n.y, divorce: n.divorce })),
+    losanges: meilleur.places.filter(n => n.union).map(n => ({ id: n.id, x: n.x, y: n.y, divorce: n.divorce })),
+    bouts: {
+      couples: r.liens.filter(l => l.conjoint).map(l => [l.source, l.target]),
+      filiations: r.liens.filter(l => !l.conjoint).map(l => [l.source, l.target]),
+    },
     temps: null,
     genes: meilleur.genes,
   };

@@ -3,6 +3,7 @@ import { affichage, toutMontrer } from '../affichage.js';
 import { ouvrirPanneau } from '../arbre/panneau.js';
 import { calculer } from '../arbre/calcul.js';
 import { camera } from '../arbre/camera.js';
+import { suivreLiens, svgLiens } from '../arbre/liaisons.js';
 import { bulles, carte } from '../arbre/carte.js';
 import { replis, retirer, toutAfficher, visible } from '../arbre/masques.js';
 import { menuCarte } from '../arbre/menu.js';
@@ -28,6 +29,7 @@ let vue = null;          // le cadrage, gardé d'un passage à l'autre
 let aCadrer = true;
 let choisi = '';
 let cherchee = '';
+const garde = { id: '' };   // la personne dont les fils restent en valeur
 
 /** La prochaine ouverture de l'arbre se fait sur cette personne. */
 export function localiser(id) {
@@ -45,11 +47,6 @@ function toileHtml(total, masques) {
     <div class="arbre-outils">${rond('curseurs', 'Affichage', 'data-options')}${PLATES.includes(mode) ? rond('telecharger', 'Exporter en PDF ou SVG', 'data-exporter') : ''}${rond('cible', 'Revenir au centre', 'data-moi')}${rond('voir', 'Tout voir', 'data-voir')}${
       rond('ajouter', 'Zoomer', 'data-zoom="1.3"')}${rond('moins', 'Dézoomer', 'data-zoom="0.77"')}</div></div>`;
 }
-
-/** Les liens en SVG : les couleurs viennent de la feuille de style. */
-const liens = ({ couples, filiations, losanges }) =>
-  `${filiations.map(t => `<path class="filiation" d="${t}"/>`).join('')}<path class="mariage" d="${couples.join('')}"/>${
-    losanges.map(l => `<path class="losange${l.divorce ? ' divorce' : ''}" d="M${l.x} ${l.y - 6}l6 6-6 6-6-6z"/>`).join('')}`;
 
 export async function ecranArbre(zone, { ouvrir }) {
   zone.classList.add('plein');
@@ -97,7 +94,7 @@ export async function ecranArbre(zone, { ouvrir }) {
   const places = dessin.noeuds, estimes = new Set(dessin.temps?.estimes);
   if (dessin.croisements !== undefined) toile.querySelector('.arbre-compte').append(` · ${dessin.croisements} croisement${dessin.croisements > 1 ? 's' : ''}${dessin.defauts ? ` · ${dessin.defauts} trait(s) sur une fiche` : ''}`);
   const habit = habilleur(arbre, moi);
-  plan.innerHTML = liens(dessin) + [...places.keys()].map(id => carte(arbre.personnes.get(id), places.get(id),
+  plan.innerHTML = svgLiens(dessin) + [...places.keys()].map(id => carte(arbre.personnes.get(id), places.get(id),
     `${id === moi ? 'moi' : ''}${id === choisi ? ' choisi' : ''}`, estimes.has(id), habit(arbre.personnes.get(id)))).join('')
     + [...replis(etat.arbre)].filter(([id]) => places.has(id)).map(([id, l]) => bulles(id, places.get(id), l)).join('');
 
@@ -125,7 +122,9 @@ export async function ecranArbre(zone, { ouvrir }) {
     plan.querySelector(`[data-noeud="${CSS.escape(id)}"]`).classList.add('choisi');
     choisi = id;
   };
-  const agir = { fiche: ouvrir, redessiner };
+  if (!places.has(garde.id)) garde.id = '';
+  const lier = suivreLiens(plan, dessin.bouts, garde);
+  const agir = { fiche: ouvrir, redessiner, lier, lie: () => garde.id };
 
   zone.onclick = e => {
     const b = e.target.closest('[data-vue],[data-menu],[data-noeud],[data-zoom],[data-voir],[data-moi],[data-tout],[data-deplier],[data-exporter]');

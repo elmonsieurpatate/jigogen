@@ -37,7 +37,11 @@ export function arbre3(arbre, f) {
     noeuds: new Map(f.ids.map(id => { const n = layout.nodes[id]; return [id, { x: n.x + CARTE.l / 2, y: n.y + n.photo + CARTE.h / 2 }]; })),
     couples: layout.edges.filter(e => e.couple).map(e => e.pathD),
     filiations: layout.edges.filter(e => !e.couple).map(e => e.pathD),
-    losanges: unions.map(u => ({ x: u.x, y: u.y, divorce: u.divorce })),
+    losanges: unions.map(u => ({ id: u.id, x: u.x, y: u.y, divorce: u.divorce })),
+    bouts: {
+      couples: layout.edges.filter(e => e.couple).map(e => [e.sourceId, e.targetId]),
+      filiations: layout.edges.filter(e => !e.couple).map(e => [e.sourceId, e.targetId]),
+    },
     temps: null,
     croisements: ponts,
     defauts: controle.overlaps + controle.cardHits + controle.possibleArcHits,
