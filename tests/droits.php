@@ -165,6 +165,14 @@ verifie($s === 201 && str_ends_with($r['nom'], '_essai.ged'), 'sauvegarder');
 verifie($auteur('backups.php')[1]['sauvegardes'][0]['personnes'] === 1, 'la liste compte les personnes');
 verifie($ancien('backups.php?f=' . $r['nom'])[0] === 404, 'une sauvegarde ne se lit pas d’un autre compte');
 
+[$s, $r] = $auteur('notes.php', ['action' => 'creer', 'titre' => 'Piste', 'dossier' => false]);
+$note = $r['note']['id'];
+$auteur('notes.php', ['action' => 'enregistrer', 'id' => $note, 'version' => 1, 'titre' => 'Piste', 'contenu' => '<p>' . str_repeat('x ', 1000) . 'Scaër sabotier</p>']);
+[$s, $r] = $auteur('notes.php', ['action' => 'lier', 'id' => $note, 'liens' => ['documents' => ['@S1@', '<script>'], 'personnes' => ['@I1@']]]);
+verifie($s === 200 && $r['note']['liens'] === ['documents' => ['@S1@'], 'personnes' => ['@I1@']], 'lier une note : des identifiants, rien d’autre');
+verifie($auteur('notes.php?q=' . rawurlencode('sabotier scaër'))[1]['ids'] === [(int) $note] && $auteur('notes.php?q=absent')[1]['ids'] === [], 'chercher dans tout le texte');
+verifie($ancien('notes.php', ['action' => 'lier', 'id' => $note, 'liens' => []])[0] === 404 && $ancien('notes.php?q=sabotier')[1]['ids'] === [], 'les notes d’un autre restent invisibles');
+
 $pdo->exec('DELETE FROM assistants');               // une clé pour ce compte
 $pdo->exec("INSERT INTO assistants (owner_id, login, password_hash, token_hash) VALUES ($uid, 'dot', 'x', SHA2('dot_essai', 256))");
 $jeton = ['Authorization: Bearer dot_essai'];

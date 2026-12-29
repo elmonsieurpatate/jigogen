@@ -6,7 +6,8 @@ import { retenir } from './recents.js';
 import { lire } from './serveur.js';
 import { bouton, icone, rond, vide } from './ui/composants.js';
 import { localiser } from './ecrans/arbre.js';
-import { document_ } from './ecrans/documents.js';
+import { trouver as trouverDocument } from './documents/catalogue.js';
+import { monterDocument } from './documents/vue/detail.js';
 import { formulaire } from './ecrans/edition.js';
 import { ecranEntree } from './ecrans/entree.js';
 import { adresseFiche, monterFiche } from './ecrans/fiche.js';
@@ -27,6 +28,7 @@ const aller = (quoi = '') => { location.hash = quoi ? `${section}/${encodeURICom
 
 function ouvrir() {
   tiroir.innerHTML = `<div class="tiroir-tete"><span></span><i></i>${rond('fermer', 'Fermer', 'data-fermer')}</div><div class="tiroir-corps"></div>`;
+  tiroir.classList.remove('large');
   if (!tiroir.open) tiroir.showModal();
   return tiroir.lastElementChild;
 }
@@ -44,16 +46,25 @@ function dessiner(entree, quoi) {
 /** La fiche, le document ou l'ajout que dit l'adresse, dans le tiroir. */
 function montrerTiroir(quoi, entree) {
   const p = etat.arbre.personnes.get(quoi);
-  const d = quoi.startsWith('doc:') && etat.documents.find(x => `doc:${x.cle}` === quoi);
+  const d = quoi.startsWith('doc:') && trouverDocument(etat.documents, quoi.slice('doc:'.length));
   if (p) { retenir(p.id); monterFiche(ouvrir(), p, aller, situer); }
-  else if (d) document_(ouvrir(), d);
+  else if (d) montrerDocument(d.cle);
   else if (quoi === 'nouveau' && etat.compte) formulaire(ouvrir(), null, '', id => aller(id));
   else if (tiroir.open) {
     tiroir.close();
     if (zone.rafraichir) zone.rafraichir();
-    else if (dessine !== etat.gedcom) dessiner(entree, '');
+    else if (dessine !== etat.gedcom) dessiner(entree, sousPage);
     dessine = etat.gedcom;
   }
+}
+
+/** Le document dans le tiroir, élargi ; après une écriture il suit sa nouvelle clé. */
+function montrerDocument(cle) {
+  const corps = ouvrir();
+  tiroir.classList.add('large');
+  monterDocument(corps, cle, {
+    surChange: neuf => { if (neuf && neuf !== cle) history.replaceState(null, '', `#${section}/${encodeURIComponent(`doc:${neuf}`)}`); },
+  });
 }
 
 const surUneFiche = () => sousPage.startsWith('fiche:');
@@ -71,8 +82,8 @@ function montrer(forcer = false) {
   const [s, quoi] = adresse();
   const fiche = quoi.startsWith('fiche:') && etat.arbre.personnes.get(quoi.slice('fiche:'.length));
   const entree = fiche ? enPage(fiche) : trouver(s);
-  // un document ouvert depuis une fiche en page passe par-dessus, sans la quitter
-  if (surUneFiche() && quoi.startsWith('doc:')) return montrerTiroir(quoi, entree);
+  // un document ouvert depuis une page (fiche, note) passe par-dessus, sans la quitter
+  if (sousPage && s === section && quoi.startsWith('doc:')) return montrerTiroir(quoi, surUneFiche() ? enPage(etat.arbre.personnes.get(sousPage.slice('fiche:'.length))) : entree);
   // « #notes/12 » est une page ; les fiches, elles, s'ouvrent par-dessus
   const page = fiche ? quoi : entree.interne && !etat.arbre.personnes.has(quoi) && !quoi.startsWith('doc:') ? quoi : '';
   if (s !== section || page !== sousPage || forcer === true) {
@@ -110,7 +121,7 @@ document.getElementById('theme').addEventListener('click', async e => {
 
 function brancher() {
   const fermer = () => {
-    if (surUneFiche() && adresse()[1].startsWith('doc:')) history.back();
+    if (sousPage && adresse()[1].startsWith('doc:')) history.back();
     else if (adresse()[1]) aller();
   };
   document.addEventListener('click', e => {

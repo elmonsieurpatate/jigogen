@@ -15,6 +15,9 @@ try {
         if (isset($_GET['id'])) {
             respond(200, ['note' => uneNote($userId, $_GET['id'])]);
         }
+        if (is_string($_GET['q'] ?? null)) {
+            respond(200, ['ids' => chercherNotes($userId, $_GET['q'])]);
+        }
         $notes = listeNotes($userId);
         if (isset($_GET['tout'])) {
             $notes = array_map(fn($n) => uneNote($userId, $n['id']), $notes);
@@ -34,6 +37,8 @@ try {
                 throw new NoteErreur('Aucune version à restaurer.');
             }
             respond(200, ['note' => modifierNote($userId, $n['id'], $n['version'], null, $n['avant'], false)]);
+        case 'lier':
+            respond(200, ['note' => lierNote($userId, $b['id'] ?? 0, $b['liens'] ?? [])]);
         case 'deplacer':
             deplacerNote($userId, $b['id'] ?? 0, $b['parent'] ?? null);
             respond(200);

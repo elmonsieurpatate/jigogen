@@ -1,6 +1,7 @@
 /** Notes : l'explorateur de dossiers. Une note ou un fichier : ecrans/note.js. */
 import { archiveDesNotes } from '../archive-notes.js';
-import { DOSSIER, agir, chemin, destinations, enfants, liste } from '../notes.js';
+import { DOSSIER, agir, chemin, chercher, destinations, enfants, liste } from '../notes.js';
+import { etat } from '../donnees.js';
 import { paginer } from '../pages.js';
 import { telecharger } from '../telecharger.js';
 import { televerser } from '../televersement.js';
@@ -41,7 +42,7 @@ export async function ecranNotes(zone, { quoi, ouvrir }) {
   if (ici && ici.dossier !== DOSSIER) return monterNote(zone, ici, notes, ouvrir);
 
   const dossier = ici?.id ?? null;
-  let cherche = '', numero = 1, grille = localStorage.getItem(VUE) !== 'liste';
+  let cherche = '', trouvees = [], numero = 1, grille = localStorage.getItem(VUE) !== 'liste';
   zone.innerHTML = `<nav class="fil">${fil(notes, dossier)}</nav>
     <div class="explorateur"><aside class="arborescence">${arborescence(notes, dossier)}</aside><div>
       <div class="barre-notes">${recherche('Rechercher')}<div></div>${bouton(`${icone('ajouter')}<span>Nouveau</span>`, { attrs: 'data-nouveau' })}</div>
@@ -50,7 +51,8 @@ export async function ecranNotes(zone, { quoi, ouvrir }) {
   const q = s => zone.querySelector(s);
   const montrer = () => {
     const mot = plier(cherche.trim());
-    const l = mot ? notes.filter(n => plier(`${n.titre} ${n.extrait ?? ''}`).includes(mot)) : enfants(notes, dossier);
+    // le texte entier (serveur), le titre et les noms des personnes liées
+    const l = mot ? notes.filter(n => trouvees.includes(n.id) || plier(`${n.titre} ${n.liens.personnes.map(p => etat.arbre.personnes.get(p)?.nom ?? '').join(' ')}`).includes(mot)) : enfants(notes, dossier);
     const page = paginer(l, numero);
     q('.barre-notes > div').innerHTML = choix('data-vue', [['grille', 'Grille'], ['liste', 'Liste']], grille ? 'grille' : 'liste');
     q('.elements').innerHTML = l.length
@@ -78,7 +80,15 @@ export async function ecranNotes(zone, { quoi, ouvrir }) {
     }
   };
 
-  zone.oninput = e => { if (e.target.type === 'search') { cherche = e.target.value; numero = 1; montrer(); } };
+  let attente = 0;
+  zone.oninput = e => {
+    if (e.target.type !== 'search') return;
+    cherche = e.target.value;
+    numero = 1;
+    clearTimeout(attente);
+    montrer();
+    attente = setTimeout(() => essayer(async () => { trouvees = cherche.trim() ? await chercher(cherche) : []; montrer(); }), 250);
+  };
   zone.onchange = e => essayer(async () => { if (e.target.type === 'file') await importer(e.target.files, dossier); });
   zone.onclick = e => essayer(async () => {
     const b = e.target.closest('[data-voir],[data-actions],[data-nouveau],[data-zip],[data-page],[data-vue]');

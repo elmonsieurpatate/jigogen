@@ -8,6 +8,7 @@ npx eslint js theme.js dot.js
 npm test --silent
 php tests/dot.php
 php tests/vivants.php
+php tests/documents.php
 
 # les tests de l'API, sur un MariaDB jetable démarré pour l'occasion
 base=$(mktemp -d)

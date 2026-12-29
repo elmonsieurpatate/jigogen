@@ -1,5 +1,5 @@
 /** La recherche de la barre du haut : ouvrir une fiche, ou la montrer sur l'arbre. */
-import { personnesProposees } from './biblio.js';
+import { personnesProposees } from './annuaire.js';
 import { etat } from './donnees.js';
 import { chercherPersonnes } from './recherche.js';
 import { aide, esc, groupe, ligne, recherche, rond } from './ui/composants.js';

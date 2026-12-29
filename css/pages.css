@@ -8,10 +8,10 @@
 form.carte>.bouton{width:100%}
 main>.recherche,main>div>.recherche,main>.puces+.choix{margin-bottom:12px}
 details summary{margin:16px 4px 8px;cursor:pointer}
-.scan{display:block;width:100%;margin:12px 0;border-radius:var(--r-l)}
 .fil{display:flex;align-items:center;gap:4px;margin:0 4px 10px;overflow-x:auto;color:var(--muted);white-space:nowrap}
 .fil .ico{width:14px;height:14px}
 .fil a:last-child{color:var(--text);font-weight:600}
+.scan{display:block;width:100%;margin:12px 0;border-radius:var(--r-l)}
 .resultats,.elements,.carte-liste,.recherche+div{scroll-margin-top:calc(var(--hdr-h) + 72px)}
 
 /* ── Fiche ── */
@@ -25,24 +25,6 @@ form .choix{margin:4px 0 12px}
 
 /* ── Bibliothèque ── */
 .propositions{margin-top:8px}
-.barre-biblio{display:flex;gap:8px;margin:12px 0}
-.barre-biblio .choix{flex:1}
-.reglage>.carte{margin-bottom:12px}
-.choisie-tete{display:flex;align-items:center;gap:10px}
-.choisie-tete span{flex:1;min-width:0}
-.choisie-tete strong,.choisie-tete small{display:block}
-.choisie-tete small{color:var(--muted);font-size:13px}
-.filtres{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-.filtres .bouton{grid-column:1/-1}
-.qui{color:var(--accent)}
-.galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
-.vignette{display:flex;flex-direction:column;gap:4px;min-width:0;padding:8px}
-.vignette+.vignette{margin-top:0}
-.vignette img,.vignette>.ico{width:100%;height:120px;border-radius:var(--r-s);background:var(--surface-2);object-fit:cover}
-.vignette>.ico{padding:40px;color:var(--muted)}
-.vignette strong{display:-webkit-box;overflow:hidden;font-size:14px;line-height:1.35;-webkit-line-clamp:3;-webkit-box-orient:vertical}
-.vignette small{font-size:12px}
-.vignette small:not(.qui){color:var(--muted)}
 
 /* ── Vue d'ensemble ── */
 .tete{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
@@ -233,9 +215,7 @@ fieldset.carte{min-width:0;margin-inline:0}
   .carte-page .carte-vue{position:sticky;top:76px}
   .carte-page .plan{height:calc(100dvh - 140px)}
   .carte-liste h2{margin-top:0}
-  main .recherche,main>.choix,main>div>.choix,.propositions,.barre-biblio,.reglage{max-width:720px}
-  .galerie{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
-  .vignette img,.vignette>.ico{height:160px}
+  main .recherche,main>.choix,main>div>.choix,.propositions{max-width:720px}
 }
 /* les fils d'une personne : au survol ou depuis son menu ; rien d'autre ne change */
 .arbre-plan :is(.filiation,.mariage).lie{stroke:var(--accent);stroke-width:3;opacity:1}

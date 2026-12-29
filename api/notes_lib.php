@@ -32,6 +32,36 @@ function notesTable(): void
         KEY (user_id),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    // les documents et les personnes liés à la note
+    if (!db()->query("SHOW COLUMNS FROM notes LIKE 'liens'")->fetch()) {
+        db()->exec('ALTER TABLE notes ADD COLUMN liens TEXT NULL');
+    }
+}
+
+/** @return array{documents: list<string>, personnes: list<string>} des identifiants du GEDCOM, rien d'autre */
+function liensPropres(mixed $liens): array
+{
+    $propres = fn(mixed $l) => array_values(array_unique(array_slice(array_filter(is_array($l) ? $l : [],
+        fn($v) => is_string($v) && preg_match('~^@[A-Za-z0-9_]{1,30}@$~', $v)), 0, 200)));
+    return ['documents' => $propres($liens['documents'] ?? []), 'personnes' => $propres($liens['personnes'] ?? [])];
+}
+
+function lierNote(int $userId, mixed $id, mixed $liens): array
+{
+    $n = uneNote($userId, $id);
+    db()->prepare('UPDATE notes SET liens = ? WHERE user_id = ? AND id = ?')
+        ->execute([json_encode(liensPropres(is_array($liens) ? $liens : [])), $userId, $n['id']]);
+    return uneNote($userId, $n['id']);
+}
+
+/** Les notes dont le titre ou tout le texte contient chaque mot (accents et casse ignorés). @return list<int> */
+function chercherNotes(int $userId, string $saisie): array
+{
+    $mots = array_slice(preg_split('~\s+~u', trim($saisie), -1, PREG_SPLIT_NO_EMPTY), 0, 8);
+    $ou = str_repeat(" AND CONCAT(titre, ' ', contenu) LIKE ?", count($mots));
+    $q = db()->prepare("SELECT id FROM notes WHERE user_id = ?$ou");
+    $q->execute([$userId, ...array_map(fn($m) => '%' . addcslashes(htmlspecialchars($m, ENT_NOQUOTES), '%_\\') . '%', $mots)]);
+    return array_map('intval', array_column($q->fetchAll(), 'id'));
 }
 
 /**
@@ -120,12 +150,13 @@ function titreNote(mixed $v): string
 
 function listeNotes(int $userId): array
 {
-    $q = db()->prepare('SELECT id, parent_id, dossier, titre, version, updated_at, LEFT(contenu, 1500) AS debut
+    $q = db()->prepare('SELECT id, parent_id, dossier, titre, version, updated_at, liens, LEFT(contenu, 1500) AS debut
                         FROM notes WHERE user_id = ? ORDER BY dossier = 1 DESC, titre, id');
     $q->execute([$userId]);
     return array_map(function (array $n): array {
         $debut = (string) $n['debut'];
         unset($n['debut']);
+        $n['liens'] = liensPropres(json_decode((string) $n['liens'], true));
         if ((int) $n['dossier'] === 2) {
             $n['chemin'] = $debut;
         } elseif ((int) $n['dossier'] === 0) {
@@ -138,10 +169,11 @@ function listeNotes(int $userId): array
 
 function uneNote(int $userId, mixed $id): array
 {
-    $q = db()->prepare('SELECT id, parent_id, dossier, titre, contenu, avant, version, updated_at
+    $q = db()->prepare('SELECT id, parent_id, dossier, titre, contenu, avant, version, updated_at, liens
                         FROM notes WHERE user_id = ? AND id = ?');
     $q->execute([$userId, (int) $id]);
-    return $q->fetch() ?: throw new NoteErreur('Note introuvable.', 404);
+    $n = $q->fetch() ?: throw new NoteErreur('Note introuvable.', 404);
+    return ['liens' => liensPropres(json_decode((string) $n['liens'], true))] + $n;
 }
 
 /** Le dossier qui reçoit : null = la racine. */
