@@ -40,7 +40,29 @@ function envoyer(): never
         $treeId = 0;
     }
     // private : jamais dans un cache partagé ; une heure dans le navigateur
-    servirMedia(mediaDe($treeId, $chemin) ?? respond(404, ['error' => 'not_found']), 'private, max-age=3600');
+    $media = mediaDe($treeId, $chemin) ?? respond(404, ['error' => 'not_found']);
+    servirMedia(isset($_GET['mini']) ? miniature($media) : $media, 'private, max-age=3600');
+}
+
+/** Une vignette de 480 px, faite une fois ; l'original si l'image ne s'y prête pas. */
+function miniature(array $media): array
+{
+    $source = mediaDir() . '/' . $media['stored_name'];
+    $nom = '../minis/' . $media['stored_name'] . '.jpg';
+    $mini = mediaDir() . '/' . $nom;
+    if (!is_file($mini)) {
+        $taille = function_exists('imagescale') ? @getimagesize($source) : false;
+        // au-delà de 40 millions de points, la décompression ne tiendrait pas en mémoire
+        if (!$taille || $taille[0] <= 480 || $taille[0] * $taille[1] > 40_000_000) {
+            return $media;
+        }
+        $image = @imagecreatefromstring((string) file_get_contents($source));
+        $petite = $image ? imagescale($image, 480) : false;
+        if (!$petite || (!is_dir(dirname($mini)) && !@mkdir(dirname($mini), 0700, true)) || !imagejpeg($petite, $mini, 78)) {
+            return $media;
+        }
+    }
+    return ['stored_name' => $nom, 'mime' => 'image/jpeg', 'size' => filesize($mini)];
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

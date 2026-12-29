@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/gedcom.php';
 require_once __DIR__ . '/fiche_ops.php';
+require_once __DIR__ . '/document_ops.php';
 
 // Les modifications de l'arbre, par opérations. L'assistant ne fait qu'ajouter,
 // compléter et corriger : jamais supprimer, et remplacer une valeur exige de la
@@ -25,6 +26,7 @@ final class Operations
     private const DESTRUCTRICES = ['personne.supprimer', 'note.remplacer', 'portrait.definir'];
 
     use OpsFiche;
+    use OpsDocument;
 
     public function __construct(public Gedcom $g, private bool $proprietaire = false) {}
 
@@ -40,7 +42,7 @@ final class Operations
                     throw new OpErreur('opération illisible');
                 }
                 $nom = $op['op'] ?? '';
-                if (!$this->proprietaire && (in_array($nom, self::DESTRUCTRICES, true) || isset(self::FICHE[$nom]))) {
+                if (!$this->proprietaire && (in_array($nom, self::DESTRUCTRICES, true) || isset(self::FICHE[$nom]) || isset(self::DOCUMENT[$nom]))) {
                     throw new OpErreur('opération réservée au propriétaire de l’arbre.');
                 }
                 match ($op['op'] ?? '') {
@@ -62,8 +64,8 @@ final class Operations
                     'media.rattacher'   => $this->mediaRattacher($op),
                     'source.transcrire' => $this->sourceTranscrire($op),
                     'memo.ajouter'      => $this->memo($op),
-                    default             => isset(self::FICHE[$op['op'] ?? ''])
-                        ? $this->{self::FICHE[$op['op']]}($op)
+                    default             => ($methode = (self::FICHE + self::DOCUMENT)[$op['op'] ?? ''] ?? '') !== ''
+                        ? $this->$methode($op)
                         : throw new OpErreur('« op » inconnu : ' . json_encode($op['op'] ?? null)),
                 };
             } catch (OpErreur $e) {

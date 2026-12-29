@@ -1,6 +1,7 @@
 /** L'application : chargement, menu, écrans et tiroir (fiche ou document). */
 import { menu as choisirDans } from './ui/menu.js';
 import { brancherRecherche } from './barre-recherche.js';
+import { formDocument } from './biblio/modifier.js';
 import { charger, etat } from './donnees.js';
 import { retenir } from './recents.js';
 import { lire } from './serveur.js';
@@ -45,8 +46,10 @@ function dessiner(entree, quoi) {
 function montrerTiroir(quoi, entree) {
   const p = etat.arbre.personnes.get(quoi);
   const d = quoi.startsWith('doc:') && etat.documents.find(x => `doc:${x.cle}` === quoi);
+  const m = etat.compte && quoi.startsWith('modifier:') && etat.documents.find(x => `modifier:${x.cle}` === quoi);
   if (p) { retenir(p.id); monterFiche(ouvrir(), p, aller, situer); }
   else if (d) document_(ouvrir(), d);
+  else if (m) formDocument(ouvrir(), m, () => aller());
   else if (quoi === 'nouveau' && etat.compte) formulaire(ouvrir(), null, '', id => aller(id));
   else if (tiroir.open) {
     tiroir.close();
@@ -74,7 +77,7 @@ function montrer(forcer = false) {
   // un document ouvert depuis une fiche en page passe par-dessus, sans la quitter
   if (surUneFiche() && quoi.startsWith('doc:')) return montrerTiroir(quoi, entree);
   // « #notes/12 » est une page ; les fiches, elles, s'ouvrent par-dessus
-  const page = fiche ? quoi : entree.interne && !etat.arbre.personnes.has(quoi) && !quoi.startsWith('doc:') ? quoi : '';
+  const page = fiche ? quoi : entree.interne && !etat.arbre.personnes.has(quoi) && !/^(doc|modifier):/.test(quoi) ? quoi : '';
   if (s !== section || page !== sousPage || forcer === true) {
     section = s;
     sousPage = page;
@@ -117,6 +120,7 @@ function brancher() {
     const lien = e.target.closest('[data-fiche],[data-document]'), ou = e.target.closest('[data-situer]');
     if (ou) situer(ou.dataset.situer);
     else if (e.target.closest('[data-revenir]')) history.back();
+    else if (e.target.closest('[data-modifier]')) aller(`modifier:${e.target.closest('[data-modifier]').dataset.modifier}`);
     else if (lien) {
       e.preventDefault();
       if (lien.dataset.fiche && surUneFiche() && !tiroir.open) location.hash = adresseFiche(lien.dataset.fiche);

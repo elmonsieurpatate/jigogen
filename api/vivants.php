@@ -150,6 +150,16 @@ function masquerVivants(string $gedcom, ?int $annee = null): string
             $disparus += array_fill_keys($refs[1], true);
         }
     }
+    // un document et ses fichiers partent ensemble, qu'on ait cité l'un ou l'autre
+    do {
+        $avant = count($disparus);
+        foreach ($sorties as $r) {
+            if (preg_match('~^0 (@[^@]+@) SOUR\b~', $r[0], $m) && preg_match_all('~^\d+ OBJE (@[^@]+@)~m', implode("\n", $r), $refs)
+                && (isset($disparus[$m[1]]) || array_intersect_key(array_flip($refs[1]), $disparus))) {
+                $disparus += [$m[1] => true] + array_fill_keys($refs[1], true);
+            }
+        }
+    } while (count($disparus) > $avant);
     $lignes = [];
     foreach ($sorties as $r) {
         if (preg_match('~^0 (@[^@]+@) (SOUR|NOTE|OBJE)\b~', $r[0], $m) && isset($disparus[$m[1]])) {

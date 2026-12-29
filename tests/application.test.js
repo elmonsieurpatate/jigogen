@@ -140,5 +140,13 @@ const assert = require('assert');
   const { destinations } = await import('../js/notes.js');
   const rangement = [{ id: 1, dossier: 1, parent_id: null }, { id: 2, dossier: 1, parent_id: 1 }, { id: 3, dossier: 1, parent_id: null }];
   assert.deepStrictEqual(destinations(rangement, 1).map(n => n.id), [3], 'un dossier ne se range pas en lui-même');
+  const { dateDe, devoiler, elements, rangement: lireRangement } = await import('../js/biblio/elements.js');
+  const range = lireRangement('0 @S1@ SOUR\n1 TITL Acte\n1 OBJE @O1@\n0 @O1@ OBJE\n1 FILE media/a.jpg\n1 _BIBLIO Scaër/1866\n0 @CL1@ _CLASSEMENT\n1 _DOSSIER Vide\n0 TRLR');
+  const fait = elements([{ cle: '@S1@', titre: 'Acte n. 7', type: 'naissance', vues: ['media/a.jpg'], liens: [] },
+    { cle: '@S2@', titre: 'Acte n. 7', type: 'deces', vues: [], liens: [] }, { cle: '@S3@', titre: 'Acte n. 7', type: 'deces', vues: [], liens: [] }], range);
+  assert.deepStrictEqual(fait.elements.filter(x => x.type === 'folder').map(x => x.id), ['/Décès', '/Scaër', '/Scaër/1866', '/Vide'], 'dossiers choisis, par type, ou vides');
+  assert.deepStrictEqual([...fait.documents.keys()].map(devoiler), ['/Scaër/1866/Acte n. 7', '/Décès/Acte n. 7', '/Décès/Acte n. 7 (2)']);
+  assert.ok([...fait.documents.keys()].every(k => !k.includes('.')), 'pas d’extension inventée par un point du titre');
+  assert.deepStrictEqual([dateDe('Né le 1er août 1866')?.getDate(), dateDe('Recensement 1872')], [1, undefined]);
   console.log('  relecture sans perte et famille — OK');
 })().catch(e => { console.error(e); process.exit(1); });
