@@ -1,5 +1,5 @@
 /** L'état de l'application : le compte, l'arbre et ses documents. */
-import { cataloguer } from './documents/catalogue.js';
+import { cataloguer } from './documents.js';
 import { modele } from './modele.js';
 import { envoyer, lienPartage, lire } from './serveur.js';
 

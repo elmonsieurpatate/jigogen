@@ -1,147 +1,86 @@
-/** Bibliothèque : filtres à gauche, documents au centre, le document lu à droite. */
-import { exporter } from '../documents/export.js';
-import { chercher, contexte, VIERGE } from '../documents/recherche.js';
-import { trouver } from '../documents/catalogue.js';
-import { monterDocument } from '../documents/vue/detail.js';
-import { ouvrirDoublons, proposes } from '../documents/vue/doublons.js';
-import { filtresHtml } from '../documents/vue/filtres.js';
-import { monterFormulaire } from '../documents/vue/formulaire.js';
-import { ouvrirImport } from '../documents/vue/import.js';
-import { entetes, rangee, vignette } from '../documents/vue/liste.js';
-import { modifierPlusieurs } from '../documents/vue/selection.js';
+/** Bibliothèque : chercher une personne ou un texte, filtrer, lire. */
+import { CONTENUS, TYPES } from '../documents.js';
+import { chercher, contexte, rattachement } from '../biblio.js';
 import { etat } from '../donnees.js';
 import { paginer } from '../pages.js';
-import { personnesProposees } from '../annuaire.js';
-import { barrePages, bouton, choix, esc, puces, recherche, rond, vide } from '../ui/composants.js';
-import { dire } from '../ui/message.js';
+import { barrePages, bouton, choix, esc, groupe, puces, recherche, vide } from '../ui/composants.js';
+import { blocPersonne, panneau } from './biblio-filtres.js';
+import { ligneDocument, vignetteDocument } from './documents.js';
 import { propositions } from './propositions.js';
 
-const AUTOUR = [['parents', 'Parents'], ['conjoints', 'Conjoints'], ['enfants', 'Enfants'], ['fratrie', 'Fratrie']];
-const filtre = { ...VIERGE }, autour = {}, coches = new Set();
-let mode = 'liste', numero = 1, selection = false, lu = '';
+const VIERGE = { q: '', type: '', contenu: '', personne: '', nom: '', branche: '', commune: '', de: '', a: '', niveau: '' };
+const PANNEAU = ['nom', 'branche', 'commune', 'de', 'a', 'niveau'];
+const filtre = { ...VIERGE }, autour = {};
+let ouvert = false, mode = 'liste', numero = 1;
 try { mode = localStorage.getItem('documents-vue') === 'galerie' ? 'galerie' : 'liste'; } catch { /* sans mémoire */ }
-const large = () => matchMedia('(min-width:1100px)').matches;
 
 export function ecranBiblio(zone) {
-  const compte = Boolean(etat.compte);
-  zone.innerHTML = `<div class="archives">
-    <details class="arc-filtres"${matchMedia('(min-width:760px)').matches ? ' open' : ''}><summary>Filtres <small></small></summary><div></div></details>
-    <div class="arc-centre">
-      <div class="arc-barre">${recherche('Personne, mot, date, commune…', filtre.q)}<div class="arc-vue"></div>${compte ? bouton('Importer', { attrs: 'data-importer' }) : ''}</div>
-      <div class="arc-propositions"></div><div class="arc-personne"></div>
-      <div class="arc-outils"></div><div class="arc-resultats"></div></div>
-    <aside class="arc-lecture" aria-label="Document"></aside></div>`;
+  zone.innerHTML = `${recherche('Personne, titre, commune…', filtre.q)}
+    <div class="propositions"></div><div class="barre-biblio"></div><div class="reglage"></div><div class="resultats"></div>`;
   const q = s => zone.querySelector(s);
-  const champ = q('input[type=search]');
-  let ctx, gens, resultats = [], nombreDoublons = 0;
+  const champ = q('input');
+  let ctx = contexte(etat.arbre, etat.moi);
+  if (!ctx.gens.has(filtre.personne)) filtre.personne = '';
 
-  const personne = () => {
-    const p = gens.find(x => x.id === filtre.personne);
-    q('.arc-personne').innerHTML = p ? `<div class="arc-choisie"><strong>${esc(p.nom)}</strong><small>${esc(p.detail)}</small>${rond('fermer', 'Ne plus filtrer sur cette personne', 'data-oublier')}</div>
-      <div class="arc-autour"><span>Élargir à</span>${puces('data-autour', AUTOUR, k => Boolean(autour[k]))}</div>` : '';
+  const proposer = () => { q('.propositions').innerHTML = propositions(ctx.proposes, champ.value, p => `data-personne="${esc(p.id)}"`); };
+  const entete = () => {
+    const actifs = PANNEAU.filter(k => filtre[k]).length;
+    q('.barre-biblio').innerHTML = choix('data-mode', [['galerie', 'Galerie'], ['liste', 'Liste']], mode)
+      + bouton(`Filtres${actifs ? ` (${actifs})` : ''}`, { genre: 'doux', attrs: `data-filtres aria-expanded="${ouvert}"` });
   };
-  const montrer = () => {
-    resultats = chercher(etat.documents, ctx, filtre, autour);
-    // la galerie ne montre que ce qui se voit
-    const vus = mode === 'galerie' ? resultats.filter(r => r.doc.vues.length) : resultats;
-    const page = paginer(vus, numero, mode === 'galerie' ? 36 : 60);
+  const reglage = () => {
+    entete();
+    q('.reglage').innerHTML = (filtre.personne ? blocPersonne(ctx.proposes.find(p => p.id === filtre.personne), autour) : '')
+      + (ouvert ? panneau(filtre, etat.documents, ctx) : '');
+  };
+  const resultats = () => {
+    const avec = sauf => chercher(etat.documents, ctx, { ...filtre, [sauf]: '' }, autour).liste;
+    const rangee = (cle, noms, tout) => {
+      const liste = avec(cle);
+      const nombre = v => liste.filter(d => (cle === 'type' ? d.type === v : d.contenus.includes(v))).length;
+      return puces(`data-${cle}`, [['', tout, liste.length], ...Object.entries(noms).map(([v, n]) => [v, n, nombre(v)]).filter(([v, , n]) => n || filtre[cle] === v)], filtre[cle]);
+    };
+    const { liste, proches } = chercher(etat.documents, ctx, filtre, autour);
+    liste.sort((a, b) => (a.annee ?? 9999) - (b.annee ?? 9999) || a.titre.localeCompare(b.titre, 'fr'));
+    const dessin = mode === 'galerie' ? vignetteDocument : ligneDocument;
+    const page = paginer(liste, numero);
     numero = page.page;
-    const actifs = Object.keys(VIERGE).filter(k => filtre[k] && !['q', 'personne'].includes(k)).length;
-    q('.arc-filtres small').textContent = actifs ? `(${actifs})` : '';
-    q('.arc-vue').innerHTML = choix('data-mode', [['liste', 'Liste'], ['galerie', 'Galerie']], mode);
-    q('.arc-outils').innerHTML = `<span>${resultats.length} document${resultats.length > 1 ? 's' : ''}</span>${compte ? `<button type="button" data-selection aria-pressed="${selection}">Sélectionner</button>
-      ${nombreDoublons ? `<button type="button" data-doublons>Doublons (${nombreDoublons})</button>` : ''}<button type="button" data-nouveau>Nouveau</button>` : ''}
-      ${selection ? `<div class="arc-lot"><strong>${coches.size} choisi(s)</strong><button type="button" data-tous>Tous les résultats</button><button type="button" data-lot>Classer et rattacher</button><button type="button" data-exporter>Exporter</button></div>` : ''}`;
-    const etatDe = d => ({ arbre: etat.arbre, cochee: selection ? coches.has(d.cle) : null, actif: d.cle === lu });
-    q('.arc-resultats').innerHTML = !vus.length ? vide(mode === 'galerie' ? 'Aucun document avec image.' : 'Aucun document.') : mode === 'galerie'
-      ? `<div class="doc-galerie">${page.tranche.map(r => vignette(r.doc, etatDe(r.doc))).join('')}</div>${barrePages(page)}`
-      : `<ul class="doc-liste">${entetes}${page.tranche.map(r => rangee(r.doc, { ...etatDe(r.doc), raison: r.raison })).join('')}</ul>${barrePages(page)}`;
+    q('.resultats').innerHTML = rangee('type', TYPES, 'Tout') + rangee('contenu', CONTENUS, 'Tout contenu')
+      + `<p class="aide">${liste.length} document${liste.length > 1 ? 's' : ''} sur ${etat.documents.length}</p>`
+      + (liste.length ? (corps => (mode === 'galerie' ? `<div class="galerie">${corps}</div>` : groupe('', corps)))(
+        page.tranche.map(d => dessin(d, rattachement(d, ctx, filtre.personne, proches))).join('')) : vide('Aucun document.'))
+      + barrePages(page);
   };
-  const lire = cle => {
-    lu = cle;
-    const lecture = q('.arc-lecture');
-    if (cle) monterDocument(lecture, cle, { surChange });
-    else lecture.innerHTML = vide('Choisissez un document pour le lire ici.');
-    lecture.scrollTop = 0;
-    for (const a of zone.querySelectorAll('[data-ouvrir]')) a.closest('li,figure').classList.toggle('actif', a.dataset.ouvrir === cle);
-  };
-  const tout = () => {
-    ctx = contexte(etat.arbre);
-    gens = personnesProposees(etat.arbre);
-    if (!etat.arbre.personnes.has(filtre.personne)) filtre.personne = '';
-    for (const c of coches) if (!etat.documents.some(d => d.cle === c)) coches.delete(c);
-    nombreDoublons = compte ? proposes().length : 0;
-    q('.arc-filtres > div').innerHTML = filtresHtml(filtre, etat.documents);
-    personne();
-    montrer();
-  };
-  /** Après une écriture : la liste suit, le document reste ouvert. */
-  const surChange = cle => { lu = cle; tout(); lire(cle); };
-  const choisis = () => [...coches].map(c => trouver(etat.documents, c)).filter(Boolean);
+  const tout = () => { reglage(); resultats(); };
 
   zone.oninput = e => {
     numero = 1;
-    if (e.target === champ) {
-      filtre.q = champ.value;
-      q('.arc-propositions').innerHTML = propositions(gens, champ.value, p => `data-personne="${esc(p.id)}"`);
-      montrer();
-    } else if (e.target.closest('.arc-filtres')) { filtre[e.target.name] = e.target.value; montrer(); }
+    if (e.target === champ) { filtre.q = champ.value; proposer(); resultats(); }
+    else if (e.target.name) { filtre[e.target.name] = e.target.value; entete(); resultats(); }
   };
-  zone.onchange = e => {
-    const c = e.target.dataset.cocher;
-    if (!c) return;
-    if (e.target.checked) coches.add(c); else coches.delete(c);
-    montrer();
-  };
-  zone.ondragover = e => { if (compte && e.dataTransfer.types.includes('Files')) e.preventDefault(); };
-  zone.ondrop = e => {
-    if (!compte || !e.dataTransfer.files.length) return;
-    e.preventDefault();
-    ouvrirImport({ fichiers: [...e.dataTransfer.files], personnes: filtre.personne ? [{ id: filtre.personne }] : [], surFait: tout });
-  };
-  zone.onclick = async e => {
-    const ouvre = e.target.closest('[data-ouvrir]');
-    if (ouvre) {
-      e.preventDefault();
-      if (large()) lire(ouvre.dataset.ouvrir); else location.hash = `biblio/${encodeURIComponent(`doc:${ouvre.dataset.ouvrir}`)}`;
-      return;
-    }
+  zone.onclick = e => {
     const b = e.target.closest('button');
-    if (!b || b.closest('.arc-lecture')) return;
+    if (!b) return;
     const d = b.dataset;
-    if (d.page) { numero = Number(d.page); montrer(); q('.arc-resultats').scrollIntoView(); return; }
-    if ('importer' in d) return ouvrirImport({ personnes: filtre.personne ? [{ id: filtre.personne }] : [], surFait: tout });
-    if ('doublons' in d) return ouvrirDoublons(() => { tout(); if (large()) lire(trouver(etat.documents, lu)?.cle ?? ''); });
-    if ('nouveau' in d) {
-      const lieu = large() ? q('.arc-lecture') : null;
-      if (!lieu) return ouvrirImport({ surFait: tout });
-      return monterFormulaire(lieu, null, cle => surChange(cle ?? ''), { personnes: filtre.personne ? [{ id: filtre.personne }] : [] });
-    }
-    if ('lot' in d) return coches.size ? modifierPlusieurs(choisis(), tout) : dire('Cochez des documents.');
-    if ('exporter' in d) {
-      if (!coches.size) return dire('Cochez des documents.');
-      dire('Préparation…');
-      const absents = await exporter(choisis(), etat.arbre).catch(err => { dire(err.message); });
-      if (absents) dire(`${absents} fichier(s) introuvable(s), non exporté(s).`);
-      return;
-    }
+    if (d.page) { numero = Number(d.page); resultats(); q('.resultats').scrollIntoView(); return; }
     numero = 1;
     if (d.personne) {
       Object.assign(filtre, { personne: d.personne, q: '' });
       champ.value = '';
       champ.blur();
-      q('.arc-propositions').innerHTML = '';
-      personne();
-    } else if ('oublier' in d) { filtre.personne = ''; personne(); }
-    else if (d.autour) { autour[d.autour] = !autour[d.autour]; personne(); }
-    else if (d.mode) { mode = d.mode; try { localStorage.setItem('documents-vue', mode); } catch { /* sans mémoire */ } }
-    else if ('selection' in d) { selection = !selection; coches.clear(); }
-    else if ('tous' in d) resultats.forEach(r => coches.add(r.doc.cle));
-    else if ('effacer' in d) { Object.assign(filtre, VIERGE); champ.value = ''; return tout(); }
+      proposer();
+    } else if ('oublier' in d) filtre.personne = '';
+    else if (d.autour) autour[d.autour] = d.autour === 'ascendants' ? (autour.ascendants ? 0 : 99) : !autour[d.autour];
+    else if (d.mode) {
+      mode = d.mode;
+      try { localStorage.setItem('documents-vue', mode); } catch { /* sans mémoire */ }
+    } else if ('filtres' in d) ouvert = !ouvert;
+    else if ('effacer' in d) { Object.assign(filtre, VIERGE); champ.value = ''; proposer(); }
+    else if ('type' in d) filtre.type = d.type;
+    else if ('contenu' in d) filtre.contenu = d.contenu;
     else return;
-    montrer();
+    tout();
   };
-  zone.rafraichir = () => { tout(); if (large()) lire(trouver(etat.documents, lu)?.cle ?? ''); };
+  zone.rafraichir = () => { ctx = contexte(etat.arbre, etat.moi); tout(); };
   tout();
-  if (large()) lire(trouver(etat.documents, lu)?.cle ?? '');
 }

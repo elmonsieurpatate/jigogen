@@ -1,7 +1,6 @@
 /** Ce que la liste, le tri et les filtres savent de chaque personne. */
 import { nombreDeRangees } from './bilan.js';
 import { proches, rang } from './modele.js';
-import { vie } from './ui/personne.js';
 
 const VIVANT_JUSQUA = 100;
 
@@ -40,7 +39,3 @@ export function annuaire(arbre, moi, aujourdhui = new Date()) {
     };
   });
 }
-
-/** Ce que les propositions de recherche montrent de chacun. */
-export const personnesProposees = arbre => [...arbre.personnes.values()].map(p =>
-  ({ id: p.id, nom: p.nom, autres: p.variantes, detail: [vie(p), p.naissance?.lieu].filter(Boolean).join(' · ') }));

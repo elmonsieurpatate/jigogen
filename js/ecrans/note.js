@@ -5,7 +5,6 @@ import { estImage, televerser } from '../televersement.js';
 import { bouton, esc, icone, rond, vide } from '../ui/composants.js';
 import { dire } from '../ui/message.js';
 import { actionsSur } from './notes.js';
-import { monterLiens } from './note-liens.js';
 
 const DELAI = 1200;
 const OUTILS = [['undo', '↶', 'Annuler'], ['redo', '↷', 'Rétablir'], ['bold', 'G', 'Gras'], ['italic', 'I', 'Italique'], ['underline', 'S', 'Souligné'],
@@ -13,7 +12,7 @@ const OUTILS = [['undo', '↶', 'Annuler'], ['redo', '↷', 'Rétablir'], ['bold
   ['lien', '🔗', 'Lien'], ['fichier', '🖼', 'Photo ou PDF'], ['insertHorizontalRule', '―', 'Séparateur'], ['removeFormat', '⌫', 'Effacer la mise en forme']];
 
 const entete = (notes, note) => `<nav class="fil"><a href="#notes">Mes notes</a>${chemin(notes, note.parent_id).map(n => `${icone('suite')}<a href="#notes/${n.id}">${esc(n.titre)}</a>`).join('')}</nav>
-  <div class="note-tete"><input class="note-titre" maxlength="200" value="${esc(note.titre)}" aria-label="Titre">${rond('actions', 'Actions', 'data-actions')}</div><p class="note-etat"></p><div class="note-liens"></div>`;
+  <div class="note-tete"><input class="note-titre" maxlength="200" value="${esc(note.titre)}" aria-label="Titre">${rond('actions', 'Actions', 'data-actions')}</div><p class="note-etat"></p>`;
 
 export async function monterNote(zone, resume, notes, ouvrir) {
   let note;
@@ -29,7 +28,6 @@ export async function monterNote(zone, resume, notes, ouvrir) {
         <input type="file" accept="image/*,application/pdf" multiple hidden></div>
       <div class="note-texte carte carte-corps" contenteditable="true" aria-label="Texte de la note">${note.contenu || '<p><br></p>'}</div>`);
 
-  monterLiens(zone.querySelector('.note-liens'), note);
   const titre = zone.querySelector('.note-titre'), texte = zone.querySelector('.note-texte'), message = zone.querySelector('.note-etat');
   let attente = 0, modifie = false, envoi = Promise.resolve(), curseur = null;
 

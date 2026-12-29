@@ -6,7 +6,6 @@ export const NOTE = 0, DOSSIER = 1, FICHIER = 2;
 
 export const liste = () => lire('notes.php').then(d => d.notes);
 export const une = id => lire(`notes.php?id=${id}`).then(d => d.note);
-export const chercher = q => lire(`notes.php?q=${encodeURIComponent(q)}`).then(d => d.ids);
 export const agir = (action, corps) => envoyer('notes.php', { action, ...corps });
 
 export const enfants = (notes, id) => notes.filter(n => (n.parent_id || null) === id);
