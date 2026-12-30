@@ -1,8 +1,13 @@
-/* Retouches pour le site : page entière, vraie carte, vrai arbre, pas de zoom Safari. */
+/* Retouches pour le site : page entière, vrai arbre, vraie carte, lecture seule, pas de zoom Safari. */
 body{margin:0;background:light-dark(#f8f8fc,#171824)}
 html{color-scheme:light dark}
-#v4-arbre{position:absolute;border:0;z-index:1}
-[data-v4-arbre]{min-height:calc(100dvh - 120px)}
-[data-v4-carte]{height:55dvh;min-height:300px;margin-bottom:13px;border:1px solid var(--border);border-radius:8px;position:relative;z-index:0}
+.v4-cadre{position:absolute;border:0;z-index:1}
+[data-v4-cadre]{min-height:calc(100dvh - 120px)}
+.v4-porte{max-width:420px;margin:0 auto;padding:48px 20px;text-align:center;font-family:Inter,system-ui,sans-serif;color:light-dark(#25283b,#edf0f9)}
+.v4-porte a{display:inline-block;margin-top:18px;padding:11px 16px;border-radius:7px;background:#6653bf;color:#fff;text-decoration:none}
+.v4-lien{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+/* la maquette n'enregistre rien : ce qui ajoute à la médiathèque est retiré */
+#jigo-pastel :is([data-mx-new-folder],[data-mx-new-note],[data-mx-upload],[data-mx-folder-actions],.mx-drop,.mx-local-label,.mx-editor-toolbar,.mx-editor-footer){display:none!important}
 @media(max-width:900px){#jigo-pastel input,#jigo-pastel select,#jigo-pastel textarea,#jigo-pastel [contenteditable]{font-size:16px!important}}
 @media(max-width:400px){#jigo-pastel .jg-top .jg-crumb span:first-child+.jg-icon{display:none}}
+#jigo-pastel [data-pf-photo]{display:none!important}

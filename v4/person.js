@@ -1,8 +1,7 @@
 /* Fiches individuelles — données locales de la maquette. Les indices historiques
    restent stables pour conserver les associations de la médiathèque. */
 window.JigoPersons = (() => {
-  const KEY='v4:persons';
-  const empty=()=>({first:'',last:'',alias:'',sex:'Non renseigné',life:'Non renseigné',occupation:'',residence:'',generation:'',sosa:'',certainty:'À vérifier',bio:'',photo:'',events:[],sources:[]});
+    const empty=()=>({app:'',first:'',last:'',alias:'',sex:'Non renseigné',life:'Non renseigné',occupation:'',residence:'',generation:'',sosa:'',certainty:'À vérifier',bio:'',photo:'',events:[],sources:[]});
   const ev=(type,date='',place='',certainty='À vérifier',source='',details='')=>({id:'ev-'+type+'-'+Math.random().toString(36).slice(2),type,date,place,certainty,source,details});
   const person=(first,last,other={})=>({...empty(),first,last,...other});
   const initial=V4.personnes.map(x=>person(x.first,x.last,x));
@@ -21,20 +20,18 @@ window.JigoPersons = (() => {
   const certs=['À vérifier','Hypothèse','Référence indiquée','Probable','Prouvée','Contradictoire'];
   const relations=['parent','partner','child','sibling'];
   function create({app,renderApp,I,esc,onOpen,onMedia,onTree,getCurrent,getTab,names,onNames}){
-    let state;try{state=JSON.parse(localStorage.getItem(KEY)||'null')}catch{}
-    if(!state||!Array.isArray(state.people)||!Array.isArray(state.links))state={people:clone(initial),links:clone(seededLinks)};
+    const state={people:clone(initial),links:clone(seededLinks)};
     state.people=state.people.map(p=>({...empty(),...p,events:p.events||[],sources:p.sources||[]}));
     names.splice(0,names.length,...state.people.map(full));
     let modal=null,feedback='',sort='name',personQuery='';
     const P=id=>state.people[id];
-    const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(state));return true;}catch{feedback='Stockage local saturé ou indisponible. Modifications conservées pour cette session.';return false;}};
     const redraw=()=>renderApp();
     const updateNames=()=>{names.splice(0,names.length,...state.people.map(full));onNames?.();};
     const text=(v)=>v?esc(v):'<span class="pf-unknown">Non renseigné</span>';
     const iconButton=(label,icon,attr)=>'<button type="button" class="pf-icon-button" title="'+esc(label)+'" aria-label="'+esc(label)+'" '+attr+'>'+I(icon)+'</button>';
     const button=(label,icon,attr,primary=false)=>'<button type="button" class="'+(primary?'jg-primary':'jg-button')+' pf-button" '+attr+'>'+I(icon)+'<span>'+esc(label)+'</span></button>';
     const status=(s)=>'<span class="pf-status '+(s==='Prouvée'?'good':s==='Contradictoire'?'danger':s==='À vérifier'||s==='Hypothèse'?'warn':'neutral')+'">'+esc(s||'À vérifier')+'</span>';
-    const avatar=(p,size='')=>'<span class="pf-avatar '+size+' '+(p.sex==='Femme'?'female':p.sex==='Homme'?'male':'')+'">'+(/^data:image\/(png|jpeg|webp|gif);base64,/i.test(p.photo||'')?'<img alt="" src="'+esc(p.photo)+'">':esc([p.first,p.last].filter(Boolean).map(s=>s.trim()[0]).join('').toUpperCase()||'?'))+'</span>';
+    const avatar=(p,size='')=>'<span class="pf-avatar '+size+' '+(p.sex==='Femme'?'female':p.sex==='Homme'?'male':'')+'">'+(p.photo?'<img alt="" src="'+esc(p.photo)+'">':esc([p.first,p.last].filter(Boolean).map(s=>s.trim()[0]).join('').toUpperCase()||'?'))+'</span>';
     const label=(title,value)=>'<div class="pf-field"><dt>'+esc(title)+'</dt><dd>'+text(value)+'</dd></div>';
     const card=(title,icon,html,action='')=>'<section class="pf-card"><header class="pf-card-title"><h3>'+I(icon)+esc(title)+'</h3>'+action+'</header>'+html+'</section>';
     function relationList(id,type){
@@ -67,7 +64,8 @@ window.JigoPersons = (() => {
       const source=p.sources.find(s=>s.id===e.source);
       return '<div class="pf-event"><div class="pf-event-date">'+esc(date(e.date)||'Date inconnue')+'</div><div class="pf-event-marker">'+I(eventIcons[e.type]||'calendar')+'</div><div class="pf-event-info"><b>'+esc(e.type)+'</b><div class="pf-event-place">'+(e.place?I('map-pin')+esc(e.place):'<span class="pf-unknown">Lieu non renseigné</span>')+'</div>'+(e.details?'<p>'+esc(e.details)+'</p>':'')+(source?'<button type="button" class="pf-source-link" data-pf-source="'+esc(source.id)+'">'+I('book-open')+esc(source.title)+'</button>':'')+'</div><div class="pf-event-side">'+(editable?status(e.certainty):'')+(editable?iconButton('Modifier '+e.type,'pencil','data-pf-event="'+esc(e.id)+'"'):'')+'</div></div>';
     }
-    const ordered=p=>[...p.events].sort((a,b)=>(a.date||'9999').localeCompare(b.date||'9999'));
+    const cle=d=>(year(d)||'9999')+String(d||'');
+    const ordered=p=>[...p.events].sort((a,b)=>cle(a.date).localeCompare(cle(b.date)));
     function chronology(p,short=false){const all=ordered(p),rows=short?all.slice(0,4):all;return card(short?'Événements de vie':'Chronologie','calendar-days','<div class="pf-timeline">'+(rows.length?rows.map(e=>eventRow(e,p)).join(''):'<div class="pf-empty">Aucun événement renseigné.</div>')+'</div>',button('Ajouter un événement','plus','data-pf-event="new"')+(short&&all.length>4?button('Tout voir','calendar-days','data-person-tab="timeline"'):''));}
     function sourceList(p,short=false){const rows=short?p.sources.slice(0,3):p.sources;return card('Sources et citations','book-open','<div class="pf-source-list">'+(rows.length?rows.map(s=>'<button type="button" class="pf-source-row" data-pf-source="'+esc(s.id)+'"><span class="pf-source-icon">'+I('file-text')+'</span><span><b>'+esc(s.title)+'</b><small>'+esc([s.type,s.date,s.reference?'Cote : '+s.reference:'Cote à compléter'].filter(Boolean).join(' · '))+'</small></span>'+I('chevron-right')+'</button>').join(''):'<div class="pf-empty">Aucune source associée.</div>')+'</div>',button('Ajouter une source','plus','data-pf-source="new"')+(short&&p.sources.length>3?button('Toutes les sources','book-open','data-person-tab="sources"'):''));}
     function identity(p){return card('Identité','user-round','<dl class="pf-fields">'+label('Prénom(s)',p.first)+label('Nom de naissance',p.last)+label('Variantes / alias',p.alias)+label('Sexe',p.sex==='Non renseigné'?'':p.sex)+label('Statut de vie',p.life==='Non renseigné'?'':p.life)+label('Âge au décès',deathAge(p))+label('Profession',p.occupation)+label('Domicile',p.residence)+label('Génération',p.generation)+label('N° Sosa',p.sosa)+'</dl>',button('Modifier','pencil','data-pf-edit'));}
@@ -87,7 +85,7 @@ window.JigoPersons = (() => {
     }
     function list(query=''){
       const rows=state.people.map((p,id)=>({p,id})).filter(({p})=>norm([full(p),p.alias,p.occupation,p.residence,...p.events.map(e=>e.date+' '+e.place)].join(' ')).includes(norm(query)));
-      rows.sort((a,b)=>sort==='date'?(getEvent(a.p,'Naissance')?.date||'9999').localeCompare(getEvent(b.p,'Naissance')?.date||'9999'):a.p.last.localeCompare(b.p.last,'fr')||a.p.first.localeCompare(b.p.first,'fr'));
+      rows.sort((a,b)=>sort==='date'?cle(getEvent(a.p,'Naissance')?.date).localeCompare(cle(getEvent(b.p,'Naissance')?.date)):a.p.last.localeCompare(b.p.last,'fr')||a.p.first.localeCompare(b.p.first,'fr'));
       return '<div class="pf-list-heading"><div><h1>Personnes</h1><p>'+state.people.length+' fiches individuelles</p></div>'+button('Nouvelle personne','user-plus','data-pf-new',true)+'</div><section class="pf-card pf-people"><div class="pf-list-toolbar"><label class="mx-search">'+I('search')+'<input data-search placeholder="Rechercher par nom, lieu, date…" aria-label="Rechercher une personne" value="'+esc(query)+'"></label><label class="pf-sort"><span>Trier par</span><select data-pf-sort aria-label="Trier les personnes"><option value="name" '+(sort==='name'?'selected':'')+'>Nom</option><option value="date" '+(sort==='date'?'selected':'')+'>Naissance</option></select></label></div><div class="pf-table-scroll"><table class="pf-table"><thead><tr><th>Nom et prénom</th><th>Naissance</th><th>Décès</th><th>Famille</th><th>Fiabilité</th><th></th></tr></thead><tbody>'+rows.map(({p,id})=>'<tr><td><button class="pf-person-cell" type="button" data-person="'+id+'">'+avatar(p,'small')+'<span><b>'+esc(full(p))+'</b><small>'+esc(p.alias||p.occupation||'')+'</small></span></button></td><td><span>'+text(date(getEvent(p,'Naissance')?.date))+'</span><small>'+esc(getEvent(p,'Naissance')?.place||'')+'</small></td><td><span>'+text(date(getEvent(p,'Décès')?.date))+'</span><small>'+esc(getEvent(p,'Décès')?.place||'')+'</small></td><td>'+relationList(id,'parent').length+' parent(s) · '+relationList(id,'child').length+' enfant(s)</td><td>'+status(p.certainty)+'</td><td>'+iconButton('Ouvrir '+full(p),'chevron-right','data-person="'+id+'"')+'</td></tr>').join('')+'</tbody></table>'+(rows.length?'':'<div class="pf-empty">Aucune personne trouvée.</div>')+'</div><div class="pf-list-count">'+rows.length+' résultat'+(rows.length===1?'':'s')+'</div></section>';
     }
     const input=(name,label,value='',placeholder='',required=false)=>'<label>'+esc(label)+'<input name="'+esc(name)+'" value="'+esc(value||'')+'" placeholder="'+esc(placeholder)+'" '+(required?'required':'')+'></label>';
@@ -124,7 +122,7 @@ window.JigoPersons = (() => {
       }
       return '<div class="pf-modal-back"><form class="pf-modal" data-pf-form="'+kind+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header><h2>'+esc(title)+'</h2>'+iconButton('Fermer','x','data-pf-cancel')+'</header><div class="pf-form-body">'+fields+'</div><footer>'+del+'<div class="pf-form-actions">'+button('Annuler','x','data-pf-cancel')+'<button class="jg-primary pf-button" type="submit">'+I('check')+' Enregistrer</button></div></footer></form></div>';
     }
-    function open(kind,opts={}){modal={kind,...opts};feedback='';redraw();requestAnimationFrame(()=>app.querySelector('.pf-modal input')?.focus());}
+    function open(kind){const p=P(getCurrent());location.href=kind==='new'||!p?V4.app+'#personnes/nouveau':p.app;}
     function saveEventFields(p,type,d,place){let e=getEvent(p,type);if(!e&&(d||place)){e={id:uid(),type,date:'',place:'',certainty:'À vérifier',source:'',details:''};p.events.push(e);}if(e){e.date=d;e.place=place;}}
     app.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b)return;const d=b.dataset;
