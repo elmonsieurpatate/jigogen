@@ -2,7 +2,7 @@
 import globals from 'globals';
 
 export default [{
-  files: ['js/**/*.js'],
+  files: ['js/**/*.js', 'v2/js/**/*.js'],
   languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals.browser },
   rules: {
     'no-undef': 'error', 'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none' }],
@@ -11,7 +11,7 @@ export default [{
   },
 }, {
   // les deux scripts classiques
-  files: ['theme.js', 'dot.js'],
+  files: ['theme.js', 'v2/theme.js', 'dot.js'],
   languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals: globals.browser },
   rules: { 'no-undef': 'error' },
 }];

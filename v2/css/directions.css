@@ -1,0 +1,38 @@
+/* Ce qui distingue les directions au-delà des couleurs : forme et mise en page. */
+
+/* B : navigation en haut, une colonne centrée, les vignettes plus grandes. */
+@media(min-width:900px){
+  [data-da=b] .nav{inset:0 0 auto 0;width:auto;height:54px;flex-direction:row;align-items:center;gap:4px;padding:0 20px;border-right:0;border-bottom:1px solid var(--border)}
+  [data-da=b] .nav .marque{margin:0 18px 0 0}
+  [data-da=b] .nav .fin{margin:0 0 0 auto}
+  [data-da=b] main{margin:0;padding-top:54px}
+  [data-da=b] .deux{display:block;height:auto;max-width:880px;margin:0 auto}
+  [data-da=b] .deux>.colonne{border:0;padding-top:18px}
+  [data-da=b] .deux>.detail{overflow:visible}
+  [data-da=b] .deux:not(.ouvert)>.detail,[data-da=b] .deux.ouvert>.colonne{display:none}
+  [data-da=b] .defile{overflow:visible}
+  [data-da=b] .barre-detail{top:54px}
+  [data-da=b] .barre-detail .retour{display:inline-flex}
+}
+[data-da=b] .tete h1{font-size:28px;font-weight:600}
+[data-da=b] .vignette{width:56px;height:68px;border-radius:3px}
+[data-da=b] .vignette.rond{width:48px;height:48px;border-radius:50%}
+[data-da=b] .rang{padding-block:12px}
+[data-da=b] .rang strong{font:600 15.5px/1.35 var(--titre)}
+[data-da=b] .groupe>summary{font:italic 600 14px var(--titre)}
+
+/* C : grands titres, listes en cartes arrondies posées sur un fond gris. */
+@media(min-width:900px){
+  [data-da=c]{--nav-w:78px;--liste-w:420px}
+  [data-da=c] .nav{align-items:stretch;padding-inline:8px}
+  [data-da=c] .nav a,[data-da=c] .nav button{flex-direction:column;justify-content:center;gap:3px;min-height:56px;padding:0;font-size:10.5px}
+  [data-da=c] .nav .marque{min-height:40px}
+  [data-da=c] .nav .marque span{display:none}
+}
+[data-da=c] .tete h1{font-size:30px;font-weight:750;letter-spacing:-.025em}
+[data-da=c] .groupe>summary{border:0;padding:16px 28px 6px;font-size:13px}
+[data-da=c] .groupe .lot{margin:0 12px;overflow:hidden;border-radius:var(--radius);background:var(--card)}
+[data-da=c] .groupe .rang:last-child{border-bottom:0}
+[data-da=c] .vignette{border-radius:10px}
+[data-da=c] .vignette.rond{border-radius:50%}
+[data-da=c] .bloc{padding:14px 16px;border-radius:var(--radius);background:var(--card)}
