@@ -14,7 +14,6 @@ window.V4ext = (() => {
   const teinter = cadre => cadre.contentWindow.postMessage({ theme: theme() }, location.origin);
   addEventListener('message', e => {
     if (e.origin !== location.origin) return;
-    if (e.data.pret) for (const c of Object.values(cadres)) if (c.contentWindow === e.source) teinter(c);
     if (e.data.fiche) window.V4ouvrir(V4.ids.indexOf(e.data.fiche));
   });
   addEventListener('resize', () => { const z = document.querySelector('[data-v4-cadre]'); if (z) placer(cadres[z.dataset.v4Cadre], z); });

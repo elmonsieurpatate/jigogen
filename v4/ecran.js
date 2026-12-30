@@ -7,7 +7,7 @@ const zone = document.getElementById('ecran'), carte = new URLSearchParams(locat
 const dire = message => parent.postMessage(message, location.origin);
 
 /** La page dit clair ou sombre ; le thème enregistré de l'application n'est pas changé. */
-let clarte = '';
+let clarte = parent.document.documentElement.style.colorScheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
 const teinter = () => { if (clarte) { document.documentElement.dataset.theme = clarte; delete document.documentElement.dataset.palette; } };
 
 const dessiner = async () => {
@@ -32,5 +32,5 @@ addEventListener('message', e => {
   if (e.data.localiser) { localiser(e.data.localiser); dessiner(); }
 });
 await charger();
+teinter();               // theme.js a posé le thème de l'application : la page de la v4 l'emporte
 await dessiner();
-dire({ pret: true });
