@@ -35,7 +35,7 @@
   .med-cote>h3{display:none}
   .mediatheque{grid-template-columns:minmax(0,1fr)}
   .med-cote{border-right:0;border-bottom:1px solid var(--trait)}
-  .med-fixes{display:flex;gap:4px;overflow-x:auto}.med-fixes .lien{width:auto;flex:none}
+  .med-fixes{display:flex;flex-wrap:wrap;gap:4px}.med-fixes .lien{width:auto;flex:none}
   .med-grille{grid-template-columns:repeat(2,minmax(0,1fr))}.med-grille.liste{grid-template-columns:minmax(0,1fr)}
   .med-outils .saisie{width:auto;flex:1;min-width:0}
   .med-depot{display:none}

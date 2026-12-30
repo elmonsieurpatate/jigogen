@@ -53,6 +53,7 @@ dl.proprietes dt{color:var(--pale)}dl.proprietes dd{min-height:26px;display:flex
   .matrice table,.matrice tbody{display:table}.matrice thead{display:table-header-group}.matrice tr{display:table-row}.matrice td{display:table-cell!important;height:44px;padding:4px!important;width:auto}
 }
 .lieux{margin:14px;height:calc(100% - 28px);background:var(--fond);border:1px solid var(--trait);border-radius:8px;overflow:hidden}
+@media(max-width:899px){.lieux{height:calc(100dvh - 80px)}.entete>div:first-child{flex:1 1 190px}}
 .metriques{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .metrique{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:12px;background:var(--fond);border:1px solid var(--trait);border-radius:8px}
 .metrique small{display:block;color:var(--pale);font-size:11px}.metrique b{display:block;font-size:25px;font-weight:650;letter-spacing:-.03em;line-height:1.2}

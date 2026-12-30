@@ -1,4 +1,4 @@
-/* Le squelette : navigation latérale, barre, espace de travail, aperçu, onglets du téléphone. */
+/* Le squelette : navigation latérale, barre, espace de travail, aperçu. */
 body{display:grid;grid-template:minmax(0,1fr)/212px minmax(0,1fr) auto;height:100dvh;overflow:hidden;background:var(--page)}
 body.replie{grid-template-columns:56px minmax(0,1fr) auto}
 #nav{display:flex;flex-direction:column;min-height:0;background:var(--fond2);border-right:1px solid var(--trait)}
@@ -35,19 +35,43 @@ body.replie{grid-template-columns:56px minmax(0,1fr) auto}
 /* caché sans perdre sa taille : l’arbre se calcule et garde sa place */
 #arbre.cache{position:absolute;inset:56px 0 0;height:calc(100% - 56px);visibility:hidden}
 #apercu{width:360px;overflow-y:auto;background:var(--fond);border-left:1px solid var(--trait);min-height:0}
-#onglets{display:none}
+.lien.plus,#fermer-menu,#ouvrir-menu{display:none}
+/* Téléphone : le menu en pastilles au-dessus de la page, et la page entière défile. */
 @media(max-width:899px){
-  body,body.replie{display:flex;flex-direction:column}
-  #travail{flex:1}
-  #barre{min-height:52px;padding:0 8px;gap:4px}
-  #arbre.cache{inset:52px 0 0;height:calc(100% - 52px)}
+  body,body.replie{display:block;height:auto;min-height:100dvh;overflow:visible}
+  #travail{min-height:0}
+  #barre{position:sticky;top:0;z-index:5;min-height:52px;padding:0 8px;gap:4px}
+  #page{overflow:visible}
+  #arbre.cache{position:fixed;inset:52px 0 0;height:calc(100dvh - 52px)}
   .fil>:not(b):not(.retour){display:none}.fil b{font-size:17px;padding-left:4px}
-  #nav{position:fixed;inset:0 0 calc(56px + env(safe-area-inset-bottom)) 0;z-index:20;border:0;background:var(--fond);display:none}
-  body.menu #nav{display:flex}
-  .nav-corps .lien,.nav-tete .lien,.nav-pied .lien{min-height:44px;color:var(--encre)}.nav-groupe{padding-top:18px;font-size:12px}
-  #onglets{display:flex;z-index:21;border-top:1px solid var(--trait);background:var(--fond2);padding-bottom:env(safe-area-inset-bottom)}
-  #onglets>*{flex:1;display:grid;justify-items:center;align-content:center;gap:2px;height:56px;color:var(--pale);font-size:10.5px;font-weight:600}
-  #onglets [aria-current]{color:var(--accent)}#onglets .ic{width:22px;height:22px}
+  #nav{display:flex;flex-direction:row;flex-wrap:wrap;align-items:center;gap:2px;padding:calc(10px + env(safe-area-inset-top)) 10px 10px;border-right:0;border-bottom:1px solid var(--trait)}
+  .nav-tete,.nav-corps,.nav-pied{display:contents}
+  .logo{margin-right:8px}
+  .nav-tete .lien{width:auto;min-height:40px;padding:0 10px;margin-right:4px}
+  #nav .lien{width:auto;min-height:38px;padding:0 9px}
+  #nav .lien span{flex:none}
+  #nav .lien[aria-current=page]::before{display:none}
+  #nav :is(.nav-groupe,.rare,.compte-lien,.lien em){display:none}
+  #nav .lien.plus{display:flex}
+  /* « Plus » : tout le menu, groupé, en plein écran */
+  body.menu{height:100dvh;overflow:hidden}
+  body.menu #nav{position:fixed;inset:0;z-index:20;flex-direction:column;flex-wrap:nowrap;align-items:stretch;background:var(--fond);overflow-y:auto;padding-bottom:40px}
+  body.menu #nav :is(.nav-tete,.nav-corps,.nav-pied){display:block;flex:none}
+  body.menu #nav .nav-tete{display:grid;grid-template-columns:1fr auto;gap:8px}
+  body.menu #nav .arbre-choix{grid-column:1/-1;width:100%}
+  body.menu #nav .lien{width:100%;min-height:44px}
+  body.menu #nav .lien span{flex:1}
+  body.menu #nav :is(.rare,.compte-lien){display:flex}
+  body.menu #nav .lien em{display:inline}
+  body.menu #nav .nav-groupe{display:block;padding-top:18px;font-size:12px}
+  body.menu #nav .lien.plus{display:none}
+  body.menu #fermer-menu{display:inline-flex}
+  /* l'arbre garde tout l'écran */
+  body.sur-arbre{display:flex;flex-direction:column;height:100dvh;overflow:hidden}
+  body.sur-arbre:not(.menu) #nav{display:none}
+  body.sur-arbre #travail{flex:1}
+  #ouvrir-menu{display:inline-flex}
+  body.sur-arbre #barre [data-action=clarte]{display:none}
   #apercu{display:none}
 }
 #loupe,#mode-court{display:none}

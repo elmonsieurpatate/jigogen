@@ -69,3 +69,5 @@ dialog.palette input{width:100%;padding:14px 18px;border:0;border-bottom:1px sol
   table,tbody,tr{display:block}thead,td:not(.tete){display:none}
   td.tete{display:block;height:auto;min-height:56px;padding:9px 16px!important}td.tete b,td.tete small{display:block;overflow:hidden;text-overflow:ellipsis}
 }
+/* sous 16 px, Safari sur iPhone zoome à la saisie et laisse la page agrandie */
+@media(max-width:899px){input,select,textarea,[contenteditable]:not(h1){font-size:16px!important}}
