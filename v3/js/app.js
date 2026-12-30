@@ -22,7 +22,7 @@ etat.modes = VUES.map(([id, nom]) => [id, nom]);
 etat.mode = 'arbre';
 etat.lien = true;
 
-const dessinerNav = () => nav($('nav'));
+const dessinerNav = () => nav($('nav'), $('onglets'));
 const AJOUT = { personnes: () => gens.ajouter(rendre), familles: () => gens.ajouter(rendre), actes: () => archives.deposer(rendre), medias: () => bibliotheque.parcourir(), sources: () => ACTIONS.source(), notes: () => recherche.ajouterNote(rendre), pistes: () => recherche.ajouterPiste(rendre), taches: () => recherche.ajouterTache(rendre) };
 const dessinerBarre = () => barre($('barre'));
 
@@ -68,7 +68,6 @@ function rendre() {
   if (!permis(e.role)) { location.hash = 'accueil'; return; }
   const arbre = a === 'arbre';
   cadre.classList.toggle('cache', !arbre);
-  document.body.classList.toggle('sur-arbre', arbre);
   page.hidden = arbre;
   if (arbre) {
     versArbre({});                 // la première visite charge le cadre
@@ -165,7 +164,6 @@ addEventListener('hashchange', () => {
   fermer();
   rendre();
   page.scrollTop = 0;
-  scrollTo(0, 0);                        // sur téléphone, c’est la page entière qui défile
 });
 matchMedia('(min-width:900px)').addEventListener('change', rendre);
 avant = route()[0];
