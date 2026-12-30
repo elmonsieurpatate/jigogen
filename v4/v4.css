@@ -11,7 +11,7 @@ html{color-scheme:light dark}
 #jigo-pastel .mx-local-label{display:none}
 .pf-erreur{margin:0;padding:8px 18px;color:light-dark(#a3243b,#ff9cab);font-size:13px}
 [data-pf-form][aria-busy="true"],[data-mx-form][aria-busy="true"]{opacity:.6;pointer-events:none}
-@media(max-width:900px){#jigo-pastel input,#jigo-pastel select,#jigo-pastel textarea,#jigo-pastel [contenteditable]{font-size:16px!important}}
+@media(max-width:900px){#jigo-pastel [contenteditable]{font-size:16px!important}}
 @media(max-width:400px){#jigo-pastel .jg-top .jg-crumb span:first-child+.jg-icon{display:none}}
 /* logo du compte */
 #jigo-pastel .jg-brand-mark img,#jigo-mobile-header .jgm-brandmark img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
@@ -124,11 +124,6 @@ html{color-scheme:light dark}
 #jigo-pastel .sv-details{margin:0;padding:10px 13px;font-size:var(--t-s);color:var(--muted);white-space:pre-line;border-bottom:1px solid var(--border)}
 #jigo-pastel .sv-pied{display:flex;gap:6px;padding:9px 13px}
 #jigo-pastel .sv-actif{background:var(--accent-fill)!important;color:var(--accent)!important;border-color:transparent!important}
-#jigo-pastel .sv-voile{position:fixed;z-index:40;padding:40px 10px;overflow:auto}
-#jigo-pastel .sv-voile .jg-modal{width:min(440px,100%);margin:auto}
-#jigo-pastel .sv-voile :is(textarea,select){background:var(--background);border:1px solid var(--border);border-radius:var(--rayon-1);padding:9px;width:100%;font:inherit;color:var(--text)}
-#jigo-pastel .sv-voile .jg-modal-actions{flex-wrap:wrap}
-.sv-espace{flex:1}
 @media(max-width:600px){#jigo-pastel .sv-ligne{flex-wrap:wrap}#jigo-pastel .sv-ligne .sv-texte{flex-basis:calc(100% - 34px)}#jigo-pastel .sv-personne{margin-left:30px}}
 /* clair ou sombre : celui du thème choisi, pas celui de l'appareil */
 :root[data-theme="light"]{color-scheme:light}
@@ -138,127 +133,99 @@ body{background:var(--c-fond)}
 #jigo-mobile-header .jgm-menu-list{background:var(--c-surface);border-color:var(--c-trait)}
 #jigo-pastel .jg-menu{max-height:calc(100dvh - 70px);overflow-y:auto}
 #jigo-mobile-header{background:var(--c-surface);color:var(--c-texte);border-bottom-color:var(--c-trait)}
-#jigo-mobile-header #jigo-mobile-menu summary{background:var(--c-accent-doux);color:var(--c-accent);border-color:var(--c-trait)}
 #jigo-pastel .jg-panel:has(.sv-actions){overflow:visible}
 #jigo-pastel .sv-actions{position:relative;flex:none}
 #jigo-pastel .sv-actions .mx-points{position:static}
 #jigo-pastel .sv-actions .mx-pop{top:100%;bottom:auto;right:0;max-width:min(300px,80vw)}
 #jigo-pastel .sv-actions .mx-pop span{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){#jigo-pastel .sv-ligne .sv-texte{flex-basis:calc(100% - 74px)}#jigo-pastel .sv-ligne .sv-actions{order:1}#jigo-pastel .sv-ligne :is(.sv-personne,.jg-status){order:2}}
-/* choisir une personne en tapant son nom */
+/* ---------- choisir une personne (le champ lui-même : controles.css) ---------- */
 .v4-choix{position:relative;display:flex;align-items:center;min-width:0;flex:1}
-#jigo-pastel .v4-choix>input[type=search]{width:100%;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:var(--t-s);color:var(--text);padding:5px 26px 5px 0;-webkit-appearance:none}
 .v4-choix input[type=search]::-webkit-search-cancel-button{display:none}
-.v4-choix-vider{position:absolute;right:0;width:26px;height:26px;border:0;background:none;color:var(--c-discret);font-size:18px;cursor:pointer}
-.v4-choix-liste{position:absolute;top:calc(100% + 8px);left:-8px;z-index:50;width:max(100%,260px);max-width:calc(100vw - 40px);max-height:300px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:5px;background:var(--c-surface);border:1px solid var(--c-trait);border-radius:var(--rayon-2);box-shadow:var(--ombre-2);text-align:left}
+.v4-choix-vider{position:absolute;right:4px;width:30px;height:30px;border:0;background:none;color:var(--c-discret);font-size:18px;cursor:pointer}
+.v4-choix-vider[hidden],#jigo-pastel .v4-choix-vider[hidden]{display:none}
+.v4-choix-liste{position:absolute;top:calc(100% + 6px);left:0;z-index:50;width:max(100%,260px);max-width:calc(100vw - 24px);max-height:300px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:5px;background:var(--c-surface);border:1px solid var(--c-trait);border-radius:var(--rayon-2);box-shadow:var(--ombre-2);text-align:left}
 .v4-choix-liste[hidden]{display:none}
-#jigo-pastel .v4-choix-liste button{display:flex;justify-content:space-between;align-items:center;gap:12px;flex:none;min-height:36px;padding:7px 9px;border-radius:var(--rayon-1);color:var(--c-texte);font-size:13px;text-align:left;cursor:pointer}
+#jigo-pastel .v4-choix-liste button{display:flex;justify-content:space-between;align-items:center;gap:12px;flex:none;min-height:var(--ctl);padding:7px 9px;border-radius:var(--rayon-1);color:var(--c-texte);font-size:var(--ctl-texte);text-align:left;cursor:pointer}
 #jigo-pastel .v4-choix-liste button:hover{background:var(--c-accent-doux)}
 .v4-choix-liste b{font-weight:500}
 .v4-choix-liste small,.v4-choix-liste em{font-size:11px;color:var(--c-discret);white-space:nowrap}
 .v4-choix-liste em{padding:8px 9px;font-style:normal}
-#jigo-pastel .mx-person-filter{position:relative;min-width:230px}
+#jigo-pastel .mx-person-filter{position:relative}
 #jigo-pastel .sv-champ{display:flex;flex-direction:column;gap:5px;font-size:var(--t-xs);color:var(--muted)}
-#jigo-pastel .sv-champ .v4-choix>input[type=search]{background:var(--background);border:1px solid var(--border);border-radius:var(--rayon-1);padding:9px 30px 9px 9px}
-#jigo-pastel .sv-champ .v4-choix-liste{left:0;width:100%}
-#jigo-pastel [data-filtre-cases]{width:100%;background:var(--background);border:1px solid var(--border);border-radius:var(--rayon-1);padding:9px;font:inherit;color:var(--text)}
 #jigo-pastel .mx-check[hidden]{display:none}
-@media(max-width:760px){#jigo-pastel .mx-person-filter{min-width:0;flex:1 1 100%}#jigo-pastel .v4-choix>input[type=search]{font-size:16px}}
-@media(max-width:760px){#jigo-pastel .mx-tools-left{display:flex;flex-direction:column;align-items:stretch;flex:1 1 100%;width:100%;min-width:0}
-  #jigo-pastel .mx-tools-left>:is(.mx-search,.mx-person-filter){flex:none;width:100%;max-width:none}
-  #jigo-pastel .mx-person-filter .v4-choix-liste{left:-36px;width:calc(100% + 45px);max-width:none}}
-/* sur téléphone, le menu est à gauche : bouton ☰, puis un volet sur toute la hauteur */
-@media(max-width:900px){
-  #jigo-mobile-header{justify-content:flex-start}
-  #jigo-mobile-header #jigo-mobile-menu{order:-1;margin:0}
-  #jigo-mobile-header #jigo-mobile-menu summary{width:40px;height:40px;padding:0;justify-content:center;gap:0;font-size:0}
-  #jigo-mobile-menu summary .jgm-chevron{display:none}
-  #jigo-mobile-menu[open] summary::before{content:"";position:fixed;inset:0;background:#10101c80;z-index:100;cursor:pointer}
-  #jigo-mobile-header .jgm-menu-list{position:fixed;top:0;bottom:0;left:0;right:auto;width:min(290px,84vw);height:100dvh;max-height:none;box-sizing:border-box;border:0;border-radius:0;padding:calc(10px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom));box-shadow:8px 0 30px #0004;animation:v4-volet .18s ease-out}
-}
-@keyframes v4-volet{from{transform:translateX(-100%)}}
-@media(prefers-reduced-motion:reduce){#jigo-mobile-header .jgm-menu-list{animation:none}}
-
-/* ===== Téléphone : une seule barre, rien qui dépasse ===== */
-#jigo-pastel{min-height:100dvh}
-.v4-choix-vider[hidden]{display:none}
-#jigo-pastel .v4-piece>:is(b,small){align-self:stretch;text-align:left}
-@media(max-width:900px){
-  /* champs à 16 px : en dessous, l'iPhone zoome quand on les touche */
-  #jigo-pastel :is(input,select,textarea){font-size:16px!important}
-  /* recherche, thème et « Nouveau » montent dans l'en-tête : plus de seconde barre */
-  #jigo-mobile-header{min-height:58px}
-  #jigo-pastel .jg-top{position:fixed;top:0;right:8px;z-index:101;height:58px;padding:0;background:none;border:0}
-  #jigo-pastel .jg-top .jg-crumb{display:none}
-  #jigo-pastel:has(#jigo-mobile-menu[open]) .jg-top{z-index:1}
-  #jigo-pastel .jg-top :is(.jg-search,.jg-iconbtn,.jg-primary){width:40px;min-width:40px;height:40px;min-height:40px;padding:0;justify-content:center;gap:0;font-size:0!important}
-  #jigo-pastel .jg-top .jg-right{display:flex;gap:6px}
-  #jigo-pastel .jg-top .jg-menu{position:fixed;top:62px;right:8px;width:min(290px,calc(100vw - 16px));max-height:calc(100dvh - 76px)}
-  #jigo-pastel .jg-menu button{min-height:44px;font-size:var(--t-m)!important}
-  #jigo-pastel .jg-footer{display:none}
-  #jigo-pastel .jg-content>[data-v4-cadre]{min-height:calc(100dvh - 82px)}
-
-  /* fiche : trois actions égales, onglets tous visibles */
-  #jigo-pastel .pf-head-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
-  #jigo-pastel .pf-head-actions button{flex-direction:column;justify-content:center;gap:5px;height:auto;min-height:62px;padding:8px 4px;white-space:normal;text-align:center;line-height:1.2;font-size:12px!important}
-  #jigo-pastel .pf-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;overflow:visible;border:0;white-space:normal}
-  #jigo-pastel .pf-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;padding:6px 2px!important;border:0;border-radius:var(--rayon-1);white-space:normal;line-height:1.15;font-size:11.5px!important}
-  #jigo-pastel .pf-tabs button[aria-selected=true]{background:var(--c-accent-doux)}
-  #jigo-pastel .pf-photo-button{overflow:visible}
-
-  /* médiathèque et notes */
-  #jigo-pastel .mx-heading{display:none}
-  #jigo-pastel .mx-actions-left{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;width:100%}
-  #jigo-pastel .mx-actions-left button{flex-direction:column;justify-content:center;gap:5px;height:auto;min-height:58px;padding:7px 4px;white-space:normal;text-align:center;line-height:1.2;font-size:12px!important}
-  #jigo-pastel .mx-folder-tile .mx-tile-name,#jigo-pastel .mx-folder-tile .mx-tile-meta{white-space:normal;overflow-wrap:anywhere}
-  #jigo-pastel .mx-grid-tile .mx-preview:not(:has(img,canvas,svg)){padding-top:34px}
-}
-@media(max-width:359px){#jigo-mobile-header .jgm-brand>span:last-child{display:none}}
-@media(max-width:900px){
-  #jigo-pastel header.jg-top button:is(.jg-primary,.jg-iconbtn,.jg-search){font-size:0!important}
-  #jigo-pastel header.jg-top button :is(span:not(.jg-icon),kbd){display:none}
-  #jigo-pastel .pf-head-actions button{align-self:stretch;min-width:0}
-  #jigo-pastel .pf-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
-  #jigo-pastel .pf-tabs button{text-align:center}
-  /* les menus « ⋯ » montent du bas de l'écran : jamais coupés */
-  #jigo-pastel .mx-pop.mx-pop.mx-pop{position:fixed;left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-width:none;max-height:70dvh;overflow-y:auto;z-index:120;box-shadow:0 0 0 100vmax #0006}
-  #jigo-pastel .mx-pop button{min-height:46px;font-size:var(--t-m)}
-}
-.v4-choix-vider[hidden],#jigo-pastel .v4-choix-vider[hidden]{display:none!important}
-@media(max-width:900px){
-  #jigo-pastel .pf-head-actions button{white-space:normal!important;padding:8px 6px!important;overflow-wrap:anywhere;hyphens:auto}
-  #jigo-pastel .pf-sort{white-space:nowrap}
-}
-@media(max-width:359px){#jigo-pastel .mx-folder-tile{grid-column:1/-1}}
-#jigo-pastel .jg-menu .jg-input input{flex:1;width:100%;min-width:0}
-/* personnes : des liens partout, des pastilles pour en choisir plusieurs */
-#jigo-pastel .v4-nom{color:var(--accent);font:inherit;font-weight:var(--w-3);text-decoration:underline;text-underline-offset:3px;padding:6px 2px;cursor:pointer}
 .v4-pastilles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
 .v4-pastille{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 11px;border-radius:99px;background:var(--c-accent-doux);color:var(--c-texte);font-size:13px}
 #jigo-pastel .v4-pastille button{width:30px;height:30px;font-size:18px;color:var(--c-discret);cursor:pointer}
-#jigo-pastel .v4-plusieurs .v4-choix>input[type=search]{border:1px solid var(--border);border-radius:var(--rayon-1);padding:10px 32px 10px 10px;background:var(--background)}
-#jigo-pastel .v4-plusieurs .v4-choix-liste{position:static;width:100%;max-width:none;max-height:240px;margin-top:6px}
 #jigo-pastel .v4-plusieurs .v4-choix{flex-direction:column;align-items:stretch}
+#jigo-pastel .v4-plusieurs .v4-choix-liste{position:static;width:100%;max-width:none;max-height:240px;margin-top:6px}
 #jigo-pastel .v4-plusieurs .v4-choix-vider{display:none}
-#jigo-pastel .v4-retour{display:none}
-#jigo-pastel .mx-inspector :is(.mx-preview,.mx-preview-empty),#jigo-pastel .mx-inspector :is(.mx-preview,.mx-preview-empty) p{text-align:left}
-@media(max-width:900px){
-  /* un document ouvert est un écran : sous la barre, « Retour » en haut à gauche */
-  #jigo-pastel .mx-inspector.mx-inspector{position:fixed;inset:58px 0 0;z-index:60;margin:0;max-height:none;height:auto;overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:0;background:var(--surface);padding-bottom:calc(20px + env(safe-area-inset-bottom));box-shadow:none}
-  #jigo-pastel .mx-inspector .v4-retour{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;color:var(--accent);font-size:var(--t-l);font-weight:var(--w-2)}
-  #jigo-pastel .mx-inspector-head [data-mx-close]{display:none}
-  /* les quatre boutons de l'en-tête : même taille, même contour, même icône */
-  #jigo-mobile-header #jigo-mobile-menu summary,#jigo-pastel header.jg-top button:is(.jg-search,.jg-iconbtn,.jg-primary){box-sizing:border-box;width:40px;min-width:40px;height:40px;min-height:40px;border-radius:10px;border:1px solid var(--c-trait);background:var(--c-surface);color:var(--c-texte);box-shadow:none}
-  #jigo-pastel header.jg-top button.jg-primary{background:var(--c-accent);border-color:var(--c-accent);color:var(--c-surface)}
-  #jigo-pastel header.jg-top button :is(svg,.jg-icon){width:20px!important;height:20px!important}
-  #jigo-mobile-header .jgm-hamburger{width:18px;gap:4px}
-}
-#jigo-pastel .v4-retour-dossier{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;color:var(--accent);font-size:var(--t-l);font-weight:var(--w-2);cursor:pointer}
-#jigo-pastel .v4-retour-dossier{justify-content:flex-start;width:max-content}
-@media(max-width:900px){#jigo-pastel .mx-document-screen .mx-breadcrumb{display:none}}
-/* un nom de personne se touche, partout */
-.v4-lien-personne{color:var(--c-accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
+
+/* ---------- un nom de personne se touche, partout ---------- */
+#jigo-pastel .v4-nom,.v4-lien-personne{color:var(--c-accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
+#jigo-pastel .v4-nom{font:inherit;font-weight:var(--w-3);padding:6px 2px}
 .v4-homonymes{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--c-trait);border-radius:var(--rayon-2);background:var(--c-surface);width:min(320px,90vw)}
 .v4-homonymes:not([open]){display:none}
-#jigo-pastel .v4-homonymes button{min-height:46px;padding:8px 10px;text-align:left;color:var(--c-texte);cursor:pointer}
+#jigo-pastel .v4-homonymes button{min-height:var(--ctl);padding:8px 10px;text-align:left;color:var(--c-texte);cursor:pointer}
+
+/* ---------- divers ---------- */
+#jigo-pastel{min-height:100dvh}
+#jigo-pastel .v4-piece>:is(b,small){align-self:stretch;text-align:left}
+#jigo-pastel .mx-inspector :is(.mx-preview,.mx-preview-empty),#jigo-pastel .mx-inspector :is(.mx-preview,.mx-preview-empty) p{text-align:left}
+#jigo-pastel .v4-retour{display:none}
+@keyframes v4-volet{from{transform:translateX(-100%)}}
+
+/* ---------- téléphone ---------- */
+@media(max-width:900px){
+  /* une seule barre : le menu à gauche, les actions à droite */
+  #jigo-mobile-header{justify-content:flex-start;min-height:58px}
+  #jigo-mobile-header #jigo-mobile-menu{order:-1;margin:0}
+  #jigo-mobile-menu summary .jgm-chevron{display:none}
+  #jigo-mobile-header .jgm-hamburger{width:18px;gap:4px}
+  #jigo-pastel .jg-top{position:fixed;top:0;right:8px;z-index:101;height:58px;padding:0;background:none;border:0}
+  #jigo-pastel .jg-top .jg-crumb{display:none}
+  #jigo-pastel .jg-top .jg-right{display:flex;gap:6px}
+  #jigo-pastel:has(#jigo-mobile-menu[open]) .jg-top{z-index:1}
+  /* le menu est un volet, depuis la gauche */
+  #jigo-mobile-menu[open] summary::before{content:"";position:fixed;inset:0;z-index:100;cursor:pointer}
+  #jigo-mobile-header .jgm-menu-list{position:fixed;top:0;bottom:0;left:0;right:auto;width:min(290px,84vw);height:100dvh;max-height:none;box-sizing:border-box;border:0;border-radius:0;padding:calc(10px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom));box-shadow:8px 0 30px #0004;animation:v4-volet .18s ease-out}
+  /* menus : « Nouveau », recherche, thème sous la barre ; « ⋯ » en bas de l'écran */
+  #jigo-pastel .jg-top .jg-menu{position:fixed;top:62px;right:8px;width:min(290px,calc(100vw - 16px));max-height:calc(100dvh - 76px)}
+  #jigo-pastel .jg-menu button{min-height:44px;font-size:var(--t-m)}
+  #jigo-pastel .mx-pop.mx-pop.mx-pop{position:fixed;left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-width:none;max-height:70dvh;overflow-y:auto;z-index:120;box-shadow:0 0 0 100vmax #0006}
+  #jigo-pastel .mx-pop button{min-height:46px;font-size:var(--t-m)}
+
+  #jigo-pastel .jg-footer{display:none}
+  #jigo-pastel .jg-content>[data-v4-cadre]{min-height:calc(100dvh - 82px)}
+
+  /* fiche : tous les onglets visibles */
+  #jigo-pastel .pf-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px;overflow:visible;border:0;white-space:normal}
+  #jigo-pastel .pf-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;padding:6px 2px;border:0;border-radius:var(--rayon-1);white-space:normal;line-height:1.15;font-size:12px;text-align:center}
+  #jigo-pastel .pf-tabs button[aria-selected=true]{background:var(--c-accent-doux)}
+
+  /* médiathèque : les recherches l'une sous l'autre, un document ouvert est un écran */
+  #jigo-pastel .mx-heading{display:none}
+  #jigo-pastel .mx-tools-left{display:flex;flex-direction:column;align-items:stretch;flex:1 1 100%;width:100%;min-width:0}
+  #jigo-pastel .mx-tools-left>:is(.mx-search,.mx-person-filter){flex:none}
+  #jigo-pastel .mx-tools-right{width:100%;margin:0}
+  #jigo-pastel .mx-tools-right .mx-sort{flex:1;width:auto;min-width:0}
+  #jigo-pastel .mx-folder-tile .mx-tile-name,#jigo-pastel .mx-folder-tile .mx-tile-meta{white-space:normal;overflow-wrap:anywhere}
+  #jigo-pastel .mx-grid-tile .mx-preview:not(:has(img,canvas,svg)){padding-top:34px}
+  #jigo-pastel .mx-inspector.mx-inspector{position:fixed;inset:58px 0 0;z-index:60;margin:0;max-height:none;height:auto;overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:0;background:var(--surface);padding-bottom:calc(20px + env(safe-area-inset-bottom));box-shadow:none}
+  #jigo-pastel .mx-inspector .v4-retour{display:flex}
+  #jigo-pastel .mx-inspector-head [data-mx-close]{display:none}
+}
+@media(max-width:359px){
+  #jigo-mobile-header .jgm-brand>span:last-child{display:none}
+  #jigo-pastel .mx-folder-tile{grid-column:1/-1}
+}
+@media(prefers-reduced-motion:reduce){#jigo-mobile-header .jgm-menu-list{animation:none}}
+
+/* dans le dossier d'une personne : passer à sa fiche */
+#jigo-pastel .v4-vers-fiche{display:flex;padding:8px 10px 0}
+#jigo-pastel .v4-vers-fiche button{flex:1;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:901px){#jigo-pastel .v4-vers-fiche button{flex:none}}
+
+/* dossier ouvert sur téléphone : « retour » remplace le fil d'Ariane, les options restent */
 @media(min-width:901px){#jigo-pastel .v4-retour-dossier{display:none}}
+@media(max-width:900px){#jigo-pastel .mx-document-screen .mx-breadcrumb:has(.v4-retour-dossier)>div{display:none}}

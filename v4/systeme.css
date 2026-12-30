@@ -47,13 +47,7 @@
 .ico{width:16px;height:16px}
 
 /* ── 3. Boutons : primaire, secondaire, icône ── */
-:is(#jigo-pastel .jg-app,#ecran,dialog) :is(.jg-primary,.jg-button,.pf-button,.mx-button,.bouton){
-  min-height:var(--haut);padding:0 var(--e-3)!important;gap:6px!important;border:1px solid var(--c-trait);border-radius:var(--rayon-1);
-  background:var(--c-surface);color:var(--c-texte);font-size:var(--t-s)!important;font-weight:var(--w-2);box-shadow:none;filter:none}
-:is(#jigo-pastel .jg-app,#ecran,dialog) :is(.jg-primary,.pf-button.primary,.mx-button.primary,.bouton:not(.doux)){
-  background:var(--c-primaire)!important;border-color:var(--c-primaire);color:var(--c-sur-primaire)!important}
-:is(#jigo-pastel .jg-app,#ecran,dialog) :is(.jg-iconbtn,.pf-icon-button,.mx-icon-button,.rond){
-  min-width:var(--haut);min-height:var(--haut);border-radius:var(--rayon-1);font-weight:var(--w-2)}
+:is(#jigo-pastel .jg-app,#ecran,dialog) :is(.jg-primary,.jg-button,.pf-button,.mx-button,.bouton){filter:none}
 
 /* ── 4. Onglets et sélecteurs : actif en aplat doux, comme le menu ── */
 #ecran .choix,dialog .choix{gap:2px;padding:3px;border:1px solid var(--c-trait);border-radius:var(--rayon-2);background:var(--c-surface);box-shadow:var(--ombre-1)}
@@ -66,7 +60,7 @@
 
 /* ── 5. Champs, filtres ── */
 .champ>span{font-size:var(--t-xs)}
-.champ :is(input,textarea,select),.recherche{min-height:var(--haut);border-radius:var(--rayon-1);font-size:var(--t-m)}
+.recherche{min-height:var(--haut);border-radius:var(--rayon-1);font-size:var(--t-m)}
 .compteur output{font-size:var(--t-m);font-weight:var(--w-3)}
 .coche{font-size:var(--t-m)}
 .interrupteur{width:36px;height:21px}.interrupteur::before{width:15px;height:15px}.interrupteur:checked::before{translate:15px}
@@ -131,7 +125,6 @@
 
 /* téléphone : les écrans de gestion, de parenté et de carte */
 @media(max-width:900px){
-  input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:16px!important}
   .v4-onglets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
   .v4-onglets button{min-height:44px;line-height:1.2}
   .v4-onglets:has(>button:only-child){display:none}
@@ -161,5 +154,5 @@
 .v4-choix-liste em{padding:8px 9px;font-style:normal}
 .v4-choix-vider[hidden]{display:none}
 .v4-choix-vider[hidden],#jigo-pastel .v4-choix-vider[hidden]{display:none!important}
-.v4-choix>input[type=search]{width:100%;box-sizing:border-box;min-height:44px;padding:8px 32px 8px 10px;border:1px solid var(--c-trait);border-radius:var(--rayon-1);background:var(--c-surface);color:var(--c-texte);font:inherit;font-size:16px}.v4-choix-liste button{display:flex;justify-content:space-between;min-height:40px;padding:8px;border:0;background:none;color:var(--c-texte);font:inherit;text-align:left}.v4-choix-vider[hidden]{display:none}.v4-choix-liste{left:0}
+.v4-choix>input[type=search]{width:100%;box-sizing:border-box}.v4-choix-liste button{display:flex;justify-content:space-between;min-height:40px;padding:8px;border:0;background:none;color:var(--c-texte);font:inherit;text-align:left}.v4-choix-vider[hidden]{display:none}.v4-choix-liste{left:0}
 .v4-choix-vider{top:50%!important;transform:translateY(-50%);border:0!important;background:none!important;min-height:0!important;padding:0!important}

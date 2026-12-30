@@ -25,8 +25,7 @@ window.JigoPersons = (() => {
     const redraw=()=>renderApp();
     const updateNames=()=>{names.splice(0,names.length,...state.people.map(full));onNames?.();};
     const text=(v)=>v?esc(v):'<span class="pf-unknown">Non renseigné</span>';
-    const iconButton=(label,icon,attr)=>'<button type="button" class="pf-icon-button" title="'+esc(label)+'" aria-label="'+esc(label)+'" '+attr+'>'+I(icon)+'</button>';
-    const button=(label,icon,attr,primary=false)=>'<button type="button" class="'+(primary?'jg-primary':'jg-button')+' pf-button" '+attr+'>'+I(icon)+'<span>'+esc(label)+'</span></button>';
+    const button=V4ui.bouton,iconButton=V4ui.icone;
     const status=(s)=>'<span class="pf-status '+(s==='Prouvée'?'good':s==='Contradictoire'?'danger':s==='À vérifier'||s==='Hypothèse'?'warn':'neutral')+'">'+esc(s||'À vérifier')+'</span>';
     const avatar=(p,size='')=>'<span class="pf-avatar '+size+' '+(p.sex==='Femme'?'female':p.sex==='Homme'?'male':'')+'">'+(p.photo?'<img alt="" src="'+esc(p.photo)+'">':esc([p.first,p.last].filter(Boolean).map(s=>s.trim()[0]).join('').toUpperCase()||'?'))+'</span>';
     const label=(title,value)=>'<div class="pf-field"><dt>'+esc(title)+'</dt><dd>'+text(value)+'</dd></div>';
@@ -102,24 +101,24 @@ window.JigoPersons = (() => {
         const e=p.events.find(x=>x.id===modal.id)||{type:modal.type||'Naissance',date:'',place:'',certainty:'À vérifier',source:'',details:''};
         title=modal.id==='new'?'Ajouter un événement':'Modifier un événement';
         fields=select('type','Type',eventTypes,e.type)+input('date','Date',e.date,'AAAA-MM-JJ, année ou vers 1800')+input('place','Lieu',e.place,'Commune, département, pays')+select('certainty','Fiabilité',certs,e.certainty)+select('source','Source associée',[['','Aucune source'],...p.sources.map(s=>[s.id,s.title])],e.source)+area('details','Informations complémentaires',e.details);
-        if(modal.id!=='new')del='<button class="pf-danger" type="button" data-pf-delete="event">Retirer cet événement</button>';
+        if(modal.id!=='new')del=button('Retirer cet événement','trash-2','data-pf-delete="event"','danger');
       }
       if(kind==='source'){
         const s=p.sources.find(x=>x.id===modal.id)||{};
         title=modal.id==='new'?'Ajouter une source':'Source et citation';
         fields=input('title','Titre de la source',s.title,'Ex. Registre paroissial',true)+select('type','Type',['Acte','Registre paroissial','État civil','Recensement','Répertoire','Document militaire','Livre','Site web','Autre'],s.type||'Acte')+input('date','Date / période',s.date)+input('repository','Dépôt / organisme',s.repository)+input('reference','Cote, vue, page, numéro',s.reference)+input('url','Lien vers le document',s.url,'https://…')+area('notes','Citation, transcription ou commentaire',s.notes);
         if(s.url&&/^https?:\/\//i.test(s.url))fields+='<a class="pf-source-url pf-span" target="_blank" rel="noopener noreferrer" href="'+esc(s.url)+'">Consulter la source originale</a>';
-        if(modal.id!=='new')del='<button class="pf-danger" type="button" data-pf-delete="source">Retirer cette source</button>';
+        if(modal.id!=='new')del=button('Retirer cette source','trash-2','data-pf-delete="source"','danger');
       }
       if(kind==='link'){
         const id=getCurrent(),existing=modal.index!==undefined?state.links[modal.index]:null,other=existing?(existing.a===id?existing.b:existing.a):'';
         title=existing?'Modifier un lien familial':'Ajouter un lien familial';
-        if(existing){fields='<div class="pf-span pf-form-person">'+avatar(P(other),'small')+'<b>'+esc(full(P(other)))+'</b></div>'+select('certainty','Fiabilité',certs,existing.certainty)+(existing.type==='partner'?input('relDate','Date de l’union',existing.date)+input('relPlace','Lieu de l’union',existing.place):'')+area('relNotes','Référence et commentaire',existing.notes||'');del='<button class="pf-danger" type="button" data-pf-delete="link">Retirer ce lien</button>';}
+        if(existing){fields='<div class="pf-span pf-form-person">'+avatar(P(other),'small')+'<b>'+esc(full(P(other)))+'</b></div>'+select('certainty','Fiabilité',certs,existing.certainty)+(existing.type==='partner'?input('relDate','Date de l’union',existing.date)+input('relPlace','Lieu de l’union',existing.place):'')+area('relNotes','Référence et commentaire',existing.notes||'');del=button('Retirer ce lien','trash-2','data-pf-delete="link"','danger');}
         else{fields=select('relation','Relation',[['parent','Parent de cette personne'],['partner','Conjoint / conjointe'],['child','Enfant de cette personne'],['sibling','Frère ou sœur']],modal.type||'parent')+select('target','Personne existante',[['','Sélectionner ou créer ci-dessous'],...state.people.map((q,i)=>[i,full(q)]).filter(([i])=>i!==id)],'')+select('certainty','Fiabilité',certs,'À vérifier')+input('relDate','Date de l’union (conjoint)')+input('relPlace','Lieu de l’union (conjoint)')+area('relNotes','Référence et commentaire')+'<div class="pf-form-section pf-span">Ou créer une personne</div>'+input('first','Prénom(s)')+input('last','Nom de naissance')+select('sex','Sexe',['Non renseigné','Homme','Femme','Autre'],'Non renseigné');}
       }
-      return '<div class="pf-modal-back"><form class="pf-modal" data-pf-form="'+kind+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'"><header><h2>'+esc(title)+'</h2>'+iconButton('Fermer','x','data-pf-cancel')+'</header><div class="pf-form-body">'+fields+'</div><footer>'+del+'<div class="pf-form-actions">'+button('Annuler','x','data-pf-cancel')+'<button class="jg-primary pf-button" type="submit">'+I('check')+' Enregistrer</button></div></footer></form></div>';
+      return V4ui.fenetre({titre:title,large:true,fermer:'data-pf-cancel',formulaire:'data-pf-form="'+kind+'"',corps:'<div class="pf-form-body">'+fields+'</div>',actions:del+button('Annuler','x','data-pf-cancel')+button('Enregistrer','check','type="submit"',true)});
     }
-    function open(kind,opts={}){if(!V4.ecriture)return;modal={kind,...opts};feedback='';redraw();requestAnimationFrame(()=>app.querySelector('.pf-modal input')?.focus());}
+    function open(kind,opts={}){if(!V4.ecriture)return;modal={kind,...opts};feedback='';redraw();requestAnimationFrame(()=>app.querySelector('.jg-modal input')?.focus());}
     /** Écrit sur le serveur, relit, puis ferme ; en cas de refus le formulaire reste rempli. */
     async function enregistrer(travail,{form=null,message='Modifications enregistrées.',apres=null}={}){
       if(occupe)return;occupe=true;form?.setAttribute('aria-busy','true');

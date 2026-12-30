@@ -1,7 +1,7 @@
 /* Les pages « Tâches » et « Dossiers & pistes », avec les composants de la maquette. */
 window.V4suivi = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const I = n => `<span class="jg-icon"><i data-lucide="${n}" aria-hidden="true"></i></span>`;
+  const I = V4ui.I;
   const STATUTS = { a_faire: 'À faire', en_cours: 'En cours', fait: 'Terminé' };
   const TEINTES = { a_faire: 'orange', en_cours: 'purple', fait: 'green' };
   const NOMS = { dossier: 'dossier de recherche', piste: 'piste', tache: 'tâche' };
@@ -13,7 +13,7 @@ window.V4suivi = (() => {
   const tous = genre => V4.suivi.filter(x => x.genre === genre);
   const un = id => V4.suivi.find(x => String(x.id) === String(id));
   const jour = d => new Date(`${d}T12:00:00`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' });
-  const bouton = (texte, icone, attrs, fort = false) => `<button type="button" class="${fort ? 'jg-primary' : 'jg-button'}" ${attrs}>${I(icone)}${texte}</button>`;
+  const bouton = V4ui.bouton;
   const nouveau = (genre, texte, parent = '', fort = false) => (V4.ecriture ? bouton(texte, 'plus', `data-sv-nouveau="${genre}" data-parent="${parent}"`, fort) : '');
   const titre = (t, sous, actions) => `<div class="jg-titlebar"><div><div class="jg-pagetitle">${t}</div><div class="jg-caption">${sous}</div></div><div class="jg-toolbar-group">${actions}</div></div>`;
   const vide = t => `<div class="jg-empty">${t}</div>`;
@@ -89,15 +89,15 @@ window.V4suivi = (() => {
     const x = fiche, neuf = !x.id && !x.source, champ = V4.ecriture ? '' : 'disabled';
     const choix = (liste, choisi) => liste.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(choisi ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('');
     const titreFenetre = neuf ? `${x.genre === 'dossier' ? 'Nouveau' : 'Nouvelle'} ${NOMS[x.genre]}` : NOMS[x.genre].replace(/^./, c => c.toUpperCase());
-    return `<div class="jg-modal-back sv-voile"><form class="jg-modal" data-sv-form><h3>${titreFenetre}</h3>
+    return V4ui.fenetre({ titre: titreFenetre, fermer: 'data-sv-fermer', formulaire: 'data-sv-form', corps: `
       <label>Intitulé<input name="titre" maxlength="200" required value="${esc(x.titre)}" ${champ}></label>
       <label>Notes<textarea name="details" rows="4" maxlength="5000" ${champ}>${esc(x.details)}</textarea></label>
       ${x.genre === 'dossier' ? '' : `<label>Dossier<select name="parent" ${champ}>${choix([['', 'Sans dossier'], ...tous('dossier').map(d => [d.id, d.titre])], x.parent_id)}</select></label>`}
       <div class="sv-champ">Personne concernée${V4choix.champ({ choisie: x.personne, identifiant: true, attrs: 'name="personne"', desactive: !V4.ecriture })}</div>
       <label>État<select name="statut" ${champ}>${choix(Object.entries(STATUTS), x.statut)}</select></label>
       ${x.genre === 'tache' ? `<label>Échéance<input type="date" name="echeance" value="${esc(x.echeance)}" ${champ}></label>` : ''}
-      ${erreur ? `<p class="pf-erreur" role="alert">${esc(erreur)}</p>` : ''}
-      <div class="jg-modal-actions">${!neuf && V4.ecriture ? bouton('Supprimer', 'trash-2', 'data-sv-supprimer') : ''}<span class="sv-espace"></span>${bouton('Fermer', 'x', 'data-sv-fermer')}${V4.ecriture ? `<button type="submit" class="jg-primary">${I('check')}Enregistrer</button>` : ''}</div></form></div>`;
+      ${erreur ? `<p class="pf-erreur" role="alert">${esc(erreur)}</p>` : ''}`,
+      actions: `${!neuf && V4.ecriture ? bouton('Supprimer', 'trash-2', 'data-sv-supprimer', 'danger') : ''}${bouton('Fermer', 'x', 'data-sv-fermer')}${V4.ecriture ? bouton('Enregistrer', 'check', 'type="submit"', true) : ''}` });
   }
 
   /** Une ou plusieurs écritures ; la fenêtre reste ouverte si le serveur refuse. */

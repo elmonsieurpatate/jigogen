@@ -1,0 +1,69 @@
+/* Les éléments communs (boutons, champs, rangées d'actions, fenêtre) : définis ici, une seule fois.
+   Leur code est dans ui.js. Les autres feuilles ne font que les placer. */
+:root { --ctl: 36px; --ctl-rayon: 10px; --ctl-texte: 14px; --ctl-saisie: 14px; }
+/* au doigt : plus haut, et 16 px dans les champs pour que l'iPhone ne zoome pas */
+@media (max-width: 900px) { :root { --ctl: 44px; --ctl-saisie: 16px; } }
+
+/* ---------- boutons ---------- */
+:is(#jigo-pastel, #ecran, #jigo-mobile-header) :is(.jg-button, .jg-primary, .jg-iconbtn, .jg-search, .bouton, .puce, .rond, .mx-view-switch button, details > summary[aria-label]) {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: var(--ctl); min-height: var(--ctl); padding: 0 14px;
+  border: 1px solid var(--c-trait); border-radius: var(--ctl-rayon);
+  background: var(--c-surface); color: var(--c-texte); box-shadow: none;
+  font: 500 var(--ctl-texte)/1.2 Inter, system-ui, sans-serif; letter-spacing: 0; white-space: nowrap; text-decoration: none; cursor: pointer;
+}
+:is(#jigo-pastel, #ecran, #jigo-mobile-header) :is(.jg-button, .jg-primary, .bouton) :is(svg, .jg-icon) { width: 18px; height: 18px; flex: none; }
+/* l'action principale */
+:is(#jigo-pastel, #ecran) :is(.jg-primary, .jg-primary.jg-primary.bouton:not(.doux)) { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-surface); }
+:is(#jigo-pastel, #ecran) :is(.bouton.danger, .jg-button.danger) { color: light-dark(#b73a52, #ff9aaa); }
+:is(#jigo-pastel, #ecran) :is(.jg-button, .jg-primary, .bouton):disabled { opacity: .45; cursor: not-allowed; }
+/* une icône seule : un carré */
+:is(#jigo-pastel, #ecran, #jigo-mobile-header) :is(.jg-iconbtn, .rond, .mx-view-switch button, details > summary[aria-label]) { width: var(--ctl); min-width: var(--ctl); padding: 0; flex: none; }
+:is(#jigo-pastel, #ecran, #jigo-mobile-header) :is(.jg-iconbtn, .mx-view-switch button, .jg-search) :is(svg, .jg-icon) { width: 20px; height: 20px; }
+#jigo-pastel .mx-view-switch { display: inline-flex; flex: none; gap: 6px; border: 0; padding: 0; background: none; }
+#jigo-pastel .mx-view-switch button[aria-pressed="true"] { background: var(--c-accent-doux); color: var(--c-accent); }
+
+/* ---------- retour et liens d'action ---------- */
+:is(#jigo-pastel, #ecran) :is(.pf-back, .v4-retour, .v4-retour-dossier, .jg-link, .mx-drop button) {
+  height: var(--ctl); min-height: var(--ctl); align-items: center; gap: 4px; padding: 0 4px; border: 0; background: none;
+  color: var(--c-accent); font: 500 var(--ctl-texte)/1.2 Inter, system-ui, sans-serif; white-space: nowrap; cursor: pointer;
+}
+:is(#jigo-pastel, #ecran) :is(.pf-back, .jg-link, .mx-drop button) { display: inline-flex; }
+
+/* ---------- champs ---------- */
+:is(#jigo-pastel, #ecran) :is(input:not([type=checkbox], [type=radio], [type=hidden], [type=file], [type=range], [type=color]), select, textarea, .jg-input, .mx-search, .mx-person-filter) {
+  box-sizing: border-box; height: var(--ctl); min-height: var(--ctl); padding: 0 12px;
+  border: 1px solid var(--c-trait); border-radius: var(--ctl-rayon); background-color: var(--c-surface); color: var(--c-texte);
+  font: 400 var(--ctl-saisie)/1.2 Inter, system-ui, sans-serif;
+}
+:is(#jigo-pastel, #ecran) textarea { height: auto; min-height: 96px; padding: 10px 12px; line-height: 1.5; }
+/* un champ avec son icône : le cadre est autour, le champ dedans n'en a pas */
+:is(#jigo-pastel, #ecran) :is(.jg-input, .mx-search, .mx-person-filter) { display: flex; align-items: center; gap: 8px; }
+:is(#jigo-pastel, #ecran) :is(.jg-input, .mx-search, .mx-person-filter) input:not([type=checkbox], [type=radio]) { flex: 1; width: 100%; min-width: 0; height: 100%; min-height: 0; padding: 0; border: 0; outline: 0; background: none; }
+:is(#jigo-pastel, #ecran) :is(.jg-input, .mx-search, .mx-person-filter):focus-within, :is(#jigo-pastel, #ecran) :is(input, select, textarea):focus-visible { border-color: var(--c-accent); }
+:is(#jigo-pastel, #ecran) .v4-choix > input[type=search] { width: 100%; padding-right: 36px; -webkit-appearance: none; }
+
+/* ---------- rangées d'actions : toutes pareilles ---------- */
+#jigo-pastel :is(.mx-actions-left, .pf-head-actions, .jg-titleactions, .mx-inspector-actions) { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 900px) {
+  #jigo-pastel :is(.mx-actions-left, .pf-head-actions, .mx-inspector-actions) { width: 100%; }
+  #jigo-pastel :is(.mx-actions-left, .pf-head-actions, .mx-inspector-actions) > button { flex: 1 1 auto; }
+  /* l'en-tête du téléphone : quatre carrés identiques */
+  #jigo-pastel header.jg-top button:is(.jg-search, .jg-primary) { width: var(--ctl); min-width: var(--ctl); padding: 0; gap: 0; font-size: 0; }
+  #jigo-pastel header.jg-top button :is(kbd, span:not(.jg-icon)) { display: none; }
+  #jigo-mobile-header details > summary[aria-label] { font-size: 0; gap: 0; }
+  #jigo-pastel header.jg-top button .jg-icon, #jigo-pastel header.jg-top button svg { width: 20px; height: 20px; }
+}
+#ecran .puce[aria-pressed="true"] { background: var(--c-accent-doux); border-color: var(--c-accent); color: var(--c-accent); }
+
+/* ---------- la fenêtre ---------- */
+#jigo-pastel .jg-modal-back { position: fixed; inset: 0; z-index: 1100; display: flex; padding: 12px; overflow: auto; background: #17132770; backdrop-filter: blur(2px); }
+#jigo-pastel .jg-modal { display: flex; flex-direction: column; width: min(440px, 100%); max-height: calc(100dvh - 24px); margin: auto; overflow: hidden; background: var(--c-surface); color: var(--c-texte); border: 1px solid var(--c-trait); border-radius: var(--rayon-2); box-shadow: var(--ombre-2); }
+#jigo-pastel .jg-modal.large { width: min(650px, 100%); }
+#jigo-pastel .jg-modal > header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--c-trait); }
+#jigo-pastel .jg-modal h2 { margin: 0; font-size: var(--t-xl); font-weight: var(--w-3); letter-spacing: -.3px; }
+#jigo-pastel .jg-modal-corps { display: flex; flex-direction: column; gap: 13px; min-height: 0; overflow-y: auto; padding: 14px; }
+#jigo-pastel .jg-modal-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--c-trait); }
+#jigo-pastel .jg-modal-actions .danger { margin-right: auto; }
+#jigo-pastel .jg-modal label, #jigo-pastel .jg-modal .sv-champ { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: var(--t-m); font-weight: var(--w-2); color: var(--c-discret); }
+#jigo-pastel .jg-modal :is(input:not([type=checkbox], [type=radio]), select, textarea) { width: 100%; min-width: 0; }

@@ -1,7 +1,7 @@
 /* Une seule règle pour toute fenêtre posée par-dessus un écran (formulaire, image en grand) :
    « retour » (Safari, geste, bouton) la ferme, et rien d'autre. */
 (() => {
-  const COUCHES = [['dialog[open]', '[data-fermer]'], ['.pf-modal-back', '[data-pf-cancel]'], ['.mx-modal-backdrop', '[data-mx-cancel]'], ['.jg-modal-back', '[data-sv-fermer], [data-close]']];
+  const COUCHES = [['dialog[open]', '[data-fermer]'], ['.jg-modal-back', '.jg-modal header button']];
   const ouverte = () => COUCHES.find(([c]) => document.querySelector(c));
   let avant = false;
   new MutationObserver(() => {

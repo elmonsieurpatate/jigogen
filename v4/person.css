@@ -1,7 +1,6 @@
 /* Fiches individuelles : mêmes tokens que la navigation et la médiathèque. */
 #jigo-pastel .pf-screen{min-width:0;width:100%;font-size:var(--t-l);line-height:1.5;color:var(--text)}
 #jigo-pastel .pf-topline{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px}
-#jigo-pastel .pf-back{font-size:var(--t-m)!important;font-weight:var(--w-2);color:var(--accent)!important;gap:4px!important}
 #jigo-pastel .pf-record-id{font-size:var(--t-s);color:var(--muted)}
 #jigo-pastel .pf-header{display:flex;align-items:center;justify-content:space-between;gap:20px;margin-bottom:19px;flex-wrap:wrap}
 #jigo-pastel .pf-heading{display:flex;gap:15px;align-items:center;min-width:0}
@@ -24,8 +23,6 @@
 #jigo-pastel .pf-status.warn{background:var(--orange-fill);color:var(--orange)}
 #jigo-pastel .pf-status.danger{background:var(--rose-fill);color:var(--rose)}
 #jigo-pastel .pf-status.neutral{background:var(--accent-fill);color:var(--accent)}
-#jigo-pastel .pf-head-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
-#jigo-pastel .pf-button{font-size:var(--t-m)!important;min-height:36px;font-weight:var(--w-2);white-space:nowrap!important}
 #jigo-pastel .pf-tabs{display:flex;gap:21px;border-bottom:1px solid var(--border);margin-bottom:20px;align-items:center;overflow-x:auto;scrollbar-width:none;white-space:nowrap}
 #jigo-pastel .pf-tabs::-webkit-scrollbar{display:none}
 #jigo-pastel .pf-tabs button{font-size:var(--t-m)!important;padding:11px 1px 12px!important;border-bottom:2px solid transparent;flex:none;color:var(--muted);white-space:nowrap;font-weight:var(--w-2)}
@@ -40,15 +37,13 @@
 #jigo-pastel .pf-vital-label{font-size:var(--t-s);color:var(--muted);font-weight:var(--w-2);margin-bottom:2px}
 #jigo-pastel .pf-vital strong{font-size:var(--t-xl);font-weight:var(--w-3);line-height:1.3;display:block;overflow-wrap:anywhere}
 #jigo-pastel .pf-vital-place{color:var(--muted);font-size:var(--t-m);margin-top:4px;display:block;overflow-wrap:anywhere}
-#jigo-pastel .pf-icon-button{width:31px;height:32px;border-radius:var(--rayon-1);color:var(--muted)!important;flex:none}
-#jigo-pastel .pf-icon-button:hover{background:var(--accent-fill)!important;color:var(--accent)!important}
+#jigo-pastel .pf-icon-button{flex:none}
 #jigo-pastel .pf-overview{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:15px;align-items:start}
 #jigo-pastel .pf-stack{display:flex;flex-direction:column;gap:15px;min-width:0}
 #jigo-pastel .pf-card{background:var(--surface);border:1px solid var(--border);border-radius:var(--rayon-2);min-width:0;overflow:hidden}
 #jigo-pastel .pf-card-title{min-height:55px;display:flex;align-items:center;justify-content:space-between;padding:11px 14px;gap:8px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
 #jigo-pastel .pf-card-title h3{margin:0;display:flex;align-items:center;gap:8px;font-size:var(--t-l);font-weight:var(--w-3);letter-spacing:-.15px}
 #jigo-pastel .pf-card-title h3 .jg-icon{color:var(--accent)}
-#jigo-pastel .pf-card-title .pf-button{min-height:30px;font-size:var(--t-s)!important;padding:6px 8px!important}
 #jigo-pastel .pf-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:0;padding:3px 15px 9px;column-gap:18px}
 #jigo-pastel .pf-field{min-width:0;padding:10px 0 9px;border-bottom:1px solid var(--border)}
 #jigo-pastel .pf-field:nth-last-child(-n+2){border-bottom:none}
@@ -98,9 +93,7 @@
 #jigo-pastel .pf-feedback{background:var(--accent-fill);color:var(--accent);font-weight:var(--w-2);border-radius:var(--rayon-1);padding:8px 12px;margin-bottom:10px;font-size:var(--t-m)}
 #jigo-pastel .pf-list-heading{display:flex;gap:12px;justify-content:space-between;align-items:center;margin:0 0 18px;flex-wrap:wrap}
 #jigo-pastel .pf-list-toolbar{display:flex;gap:12px;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);padding:13px 15px;flex-wrap:wrap}
-#jigo-pastel .pf-list-toolbar .mx-search{max-width:450px;min-width:200px}
 #jigo-pastel .pf-sort{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:var(--t-s)}
-#jigo-pastel .pf-sort select{padding:7px;border-radius:var(--rayon-1);border:1px solid var(--border);background:var(--background);color:var(--text);font:inherit;font-size:var(--t-m)}
 #jigo-pastel .pf-table-scroll{overflow:auto;width:100%}
 #jigo-pastel .pf-table{width:100%;border-collapse:collapse;font-size:var(--t-m)}
 #jigo-pastel .pf-table th{color:var(--muted);background:var(--background);font-size:var(--t-s);font-weight:var(--w-2);text-align:left;padding:10px 13px;white-space:nowrap}
@@ -111,23 +104,13 @@
 #jigo-pastel .pf-person-cell{justify-content:flex-start!important;gap:9px!important;text-align:left!important;width:100%}
 #jigo-pastel .pf-person-cell b{font-weight:var(--w-3);font-size:var(--t-m);overflow-wrap:anywhere}
 #jigo-pastel .pf-list-count{border-top:1px solid var(--border);padding:10px 15px;color:var(--muted);font-size:var(--t-s)}
-#jigo-pastel .pf-modal-back{position:fixed;inset:0;z-index:1100;display:flex;align-items:center;justify-content:center;background:#17132770;backdrop-filter:blur(2px);padding:16px}
-#jigo-pastel .pf-modal{width:min(650px,100%);display:flex;flex-direction:column;max-height:90dvh;background:var(--surface);border:1px solid var(--border);border-radius:var(--rayon-2);box-shadow:var(--shade);overflow:hidden}
-#jigo-pastel .pf-modal header{display:flex;align-items:center;justify-content:space-between;padding:14px 19px;border-bottom:1px solid var(--border);gap:10px}
-#jigo-pastel .pf-modal h2{font-size:var(--t-xl);font-weight:var(--w-3);margin:0;letter-spacing:-.3px}
-#jigo-pastel .pf-form-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px;padding:17px 19px;overflow-y:auto;min-height:0}
-#jigo-pastel .pf-modal label{display:flex;flex-direction:column;gap:5px;font-size:var(--t-m);color:var(--muted);font-weight:var(--w-2);min-width:0}
-#jigo-pastel .pf-modal input,#jigo-pastel .pf-modal select,#jigo-pastel .pf-modal textarea{font:inherit;font-size:var(--t-l);line-height:1.3;border-radius:var(--rayon-1);min-height:42px;width:100%;padding:9px 10px;border:1px solid var(--border);color:var(--text);background:var(--background);min-width:0}
-#jigo-pastel .pf-modal textarea{resize:vertical;min-height:95px}
+#jigo-pastel .pf-form-body{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 16px;}
 #jigo-pastel .pf-span{grid-column:1/-1}
 #jigo-pastel .pf-form-section{font-size:var(--t-m);font-weight:var(--w-3);padding:7px 0 0;border-top:1px solid var(--border);color:var(--text)}
 #jigo-pastel .pf-form-person{display:flex;gap:10px;align-items:center}
-#jigo-pastel .pf-modal footer{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 19px;border-top:1px solid var(--border);flex-wrap:wrap}
-#jigo-pastel .pf-form-actions{margin-left:auto;display:flex;gap:8px}
-#jigo-pastel .pf-danger{color:var(--rose)!important;font-size:var(--t-m)!important;min-height:35px}
 #jigo-pastel .pf-source-url{color:var(--accent);font-size:var(--t-m)}
 @media(min-width:1200px){#jigo-pastel .pf-vital{padding:19px}#jigo-pastel .pf-card-title{padding:13px 18px}#jigo-pastel .pf-fields{padding:5px 19px 10px}#jigo-pastel .pf-family{padding:0 16px 10px}}
 @media(max-width:1100px){#jigo-pastel .pf-event{grid-template-columns:minmax(70px,.7fr) 28px minmax(0,1fr);gap:7px}#jigo-pastel .pf-event-side{grid-column:3;flex-direction:row;align-items:center;justify-content:space-between}#jigo-pastel .pf-table th:nth-child(4),#jigo-pastel .pf-table td:nth-child(4){display:none}}
 @media(max-width:850px){#jigo-pastel .pf-overview{grid-template-columns:minmax(0,1fr)}#jigo-pastel .pf-stack{gap:12px}#jigo-pastel .pf-overview .pf-stack:nth-child(2){grid-row:2}#jigo-pastel .pf-vitals{gap:9px}#jigo-pastel .pf-tabs{gap:18px}#jigo-pastel .pf-family-page .pf-family{gap:9px;padding:10px}}
-@media(max-width:600px){#jigo-pastel .pf-header{gap:12px}#jigo-pastel .pf-heading{gap:12px}#jigo-pastel .pf-avatar.large{width:59px;height:59px;font-size:var(--t-xl)}#jigo-pastel .pf-heading h1{font-size:var(--t-xl)}#jigo-pastel .pf-heading p{font-size:var(--t-m)}#jigo-pastel .pf-head-actions{width:100%}#jigo-pastel .pf-head-actions .pf-button{flex:1}#jigo-pastel .pf-topline{margin-bottom:13px}#jigo-pastel .pf-tabs{gap:15px;margin-bottom:14px}#jigo-pastel .pf-tabs button{font-size:var(--t-m)!important}#jigo-pastel .pf-vitals{grid-template-columns:minmax(0,1fr)}#jigo-pastel .pf-vital{padding:13px}#jigo-pastel .pf-vital strong{font-size:var(--t-l)}#jigo-pastel .pf-fields{column-gap:12px;padding-left:13px;padding-right:13px}#jigo-pastel .pf-field dd{font-size:var(--t-m)}#jigo-pastel .pf-card-title{padding:10px 12px}#jigo-pastel .pf-card-title h3{font-size:var(--t-m)}#jigo-pastel .pf-family-page .pf-family{grid-template-columns:minmax(0,1fr)}#jigo-pastel .pf-modal-back{padding:8px}#jigo-pastel .pf-modal{max-height:89dvh}#jigo-pastel .pf-form-body{padding:13px;grid-template-columns:minmax(0,1fr)}#jigo-pastel .pf-modal header,#jigo-pastel .pf-modal footer{padding:12px 13px}#jigo-pastel .pf-table td,#jigo-pastel .pf-table th{padding:8px}#jigo-pastel .pf-table td:first-child{min-width:160px}#jigo-pastel .pf-table th:nth-child(3),#jigo-pastel .pf-table td:nth-child(3),#jigo-pastel .pf-table th:nth-child(5),#jigo-pastel .pf-table td:nth-child(5){display:none}}
+@media(max-width:600px){#jigo-pastel .pf-header{gap:12px}#jigo-pastel .pf-heading{gap:12px}#jigo-pastel .pf-avatar.large{width:59px;height:59px;font-size:var(--t-xl)}#jigo-pastel .pf-heading h1{font-size:var(--t-xl)}#jigo-pastel .pf-heading p{font-size:var(--t-m)}#jigo-pastel .pf-topline{margin-bottom:13px}#jigo-pastel .pf-tabs{gap:15px;margin-bottom:14px}#jigo-pastel .pf-tabs button{font-size:var(--t-m)!important}#jigo-pastel .pf-vitals{grid-template-columns:minmax(0,1fr)}#jigo-pastel .pf-vital{padding:13px}#jigo-pastel .pf-vital strong{font-size:var(--t-l)}#jigo-pastel .pf-fields{column-gap:12px;padding-left:13px;padding-right:13px}#jigo-pastel .pf-field dd{font-size:var(--t-m)}#jigo-pastel .pf-card-title{padding:10px 12px}#jigo-pastel .pf-card-title h3{font-size:var(--t-m)}#jigo-pastel .pf-family-page .pf-family{grid-template-columns:minmax(0,1fr)}#jigo-pastel .pf-form-body{grid-template-columns:minmax(0,1fr)}#jigo-pastel .pf-table td,#jigo-pastel .pf-table th{padding:8px}#jigo-pastel .pf-table td:first-child{min-width:160px}#jigo-pastel .pf-table th:nth-child(3),#jigo-pastel .pf-table td:nth-child(3),#jigo-pastel .pf-table th:nth-child(5),#jigo-pastel .pf-table td:nth-child(5){display:none}}
 @media(max-width:850px){#jigo-pastel .pf-overview .pf-stack{display:contents}#jigo-pastel .pf-overview>.pf-stack:first-child>.pf-card:nth-child(1){order:1}#jigo-pastel .pf-overview>.pf-stack:nth-child(2)>.pf-card:nth-child(1){order:2}#jigo-pastel .pf-overview>.pf-stack:first-child>.pf-card:nth-child(2){order:3}#jigo-pastel .pf-overview>.pf-stack:nth-child(2)>.pf-card:nth-child(2){order:4}#jigo-pastel .pf-overview>.pf-stack:first-child>.pf-card:nth-child(3){order:5}}

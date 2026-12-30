@@ -2,7 +2,7 @@
    Les accents ne comptent pas, et « premier prénom + nom » suffit s'il ne désigne qu'une personne. */
 window.V4liens = (() => {
   // on ne touche ni à la saisie, ni à ce qui ouvre déjà autre chose (dossier, fichier, ligne de personne)
-  const SAUF = 'input,textarea,select,option,[contenteditable="true"],script,style,svg,nav,.jg-sidebar,#jigo-mobile-header,.jg-menu,[data-person],[data-person-back],[data-sv-personne],.v4-lien-personne,.pf-person-cell,.pf-heading,.mx-sidebar,.mx-folder-tile,.mx-tile-name,.mx-file-name,.mx-crumb,.v4-retour-dossier,.mx-main-toolbar,.v4-choix,.v4-pastilles,.pf-modal,.mx-modal,form';
+  const SAUF = 'input,textarea,select,option,[contenteditable="true"],script,style,svg,nav,.jg-sidebar,#jigo-mobile-header,.jg-menu,[data-person],[data-person-back],[data-sv-personne],.v4-lien-personne,.pf-person-cell,.pf-heading,.mx-sidebar,.mx-folder-tile,.mx-tile-name,.mx-file-name,.mx-crumb,.v4-retour-dossier,.mx-main-toolbar,.v4-choix,.v4-pastilles,.jg-modal,form';
   const plat = s => Array.from(s, c => (c.length > 1 ? '_'.repeat(c.length) : c.normalize('NFD')[0].toLowerCase())).join('');
   const motsDe = t => [...plat(t).matchAll(/[a-z0-9]+/g)].map(m => ({ mot: m[0], de: m.index, a: m.index + m[0].length }));
 
