@@ -1,6 +1,6 @@
 # Refonte v2 : audit, architecture, direction
 
-État : **maquettes à valider** sur `/v2/`. L'application actuelle n'est pas modifiée.
+État : **trois prototypes à comparer** sur `/v2/`. L'application actuelle n'est pas modifiée.
 Les arbres (calculs, disposition, liens, rendu) ne sont pas touchés.
 
 ## 1. Inventaire
@@ -29,39 +29,20 @@ sur Arbre, Bibliothèque et Notes.
 | Cohérence | 40 | Bibliothèque, médias d'une fiche et Notes sont trois explorateurs différents. |
 | Maintenabilité | 65 | Modules clairs et testés, mais `pages.css` monolithique et composants maison. |
 
-## 3. Bibliothèque de composants
+## 3. Démarche retenue : page blanche
 
-| | Basecoat UI 1.5 | Franken UI 2.1 | Web Awesome 3 |
+Les premières maquettes (Basecoat UI, trois habillages d'une même organisation) ont été refusées et
+supprimées : changer de bibliothèque ne change ni la densité ni l'organisation. Les trois prototypes
+ne reprennent rien de l'interface actuelle et ne partagent qu'une famille inventée
+(`v2/commun/donnees.js`). Sans bibliothèque de composants : HTML, CSS et modules ES.
+
+| | A · `revue/` | B · `etabli/` | C · `poche/` |
 |---|---|---|---|
-| Forme | classes CSS + petit JS natif | UIkit + Tailwind | composants web |
-| Sans compilation | oui (CSS prêt, ~40 Ko compressé) | oui, mais ~1 Mo de CSS et JS | oui, 15 Mo de distribution |
-| Thèmes | variables shadcn, clair et sombre, 8 styles | variables | variables, offre Pro payante |
-| Licence | MIT | MIT | MIT (partie libre) |
+| Idée | la famille se lit | un poste de travail | on circule de carte en carte |
+| Navigation | 3 rubriques en tête | rail / barre basse, palette Ctrl K | pile d'écrans, colonnes sur ordinateur |
+| Documents | index par décennie | tableau triable + inspecteur | photothèque, glisser d'un acte à l'autre |
+| Fiche | biographie annotée de ses preuves | matrice faits / preuves | en-tête, frise, onglets |
+| Notes | journal daté | liste + éditeur, cases | murs de cartes, ajout rapide |
 
-**Choix : Basecoat UI**, auto-hébergée dans `v2/vendor/`. HTML ordinaire, adapté au PHP et au
-JavaScript natif, sans React. Icônes : Lucide (ISC), seules celles utilisées.
-
-## 4. Architecture proposée
-
-- **Cinq entrées** : Arbre, Documents, Personnes, Notes, Plus. Barre du bas sur téléphone.
-- **Une recherche** globale (personnes, documents, notes) ; Ctrl K au clavier.
-- **Un « Ajouter »** contextuel : il ajoute ce que montre l'écran.
-- **Plus** : Accueil et recherches à faire, Carte, Données (importer, exporter, sauvegarder,
-  rattacher, qualité : une page à onglets), Partage, Compte et apparence, Administration (une page).
-- **Documents** : liste groupée tout de suite ; filtres dans un panneau ; filtres actifs toujours
-  visibles et retirables ; chaque ligne dit s'il y a un scan, un lien, une transcription.
-- **Fiche** : essentiel, vie en frise, famille, documents, puis notes.
-- **Code** : jetons (`css/jetons.css`), charpente, pages ; données lues par les modules existants.
-
-## 5. Les trois directions (menu « Maquette » sur `/v2/`)
-
-- **A · Atelier** : neutre et dense, barre latérale, trois colonnes. Style Linear.
-- **B · Carnet** : papier et empattements, navigation en haut, une colonne. Style Notion.
-- **C · Natif** : grands titres, listes en cartes, rail d'icônes. Style iOS.
-
-Recommandation : **A**, la plus rapide à parcourir avec 290 documents.
-
-## 6. Limites des maquettes
-
-Lecture seule ; « Modifier » ouvre l'application actuelle. Trois écrans (Documents, fiche, Notes).
-L'édition, l'import, l'administration et la migration viennent après validation.
+Rien n'est enregistré : les cases cochées et les notes saisies disparaissent au rechargement.
+L'arbre n'est dessiné dans aucun prototype ; ses moteurs ne sont pas touchés.
