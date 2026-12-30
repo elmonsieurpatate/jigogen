@@ -167,3 +167,14 @@ body{background:var(--c-fond)}
 @media(max-width:760px){#jigo-pastel .mx-tools-left{display:flex;flex-direction:column;align-items:stretch;flex:1 1 100%;width:100%;min-width:0}
   #jigo-pastel .mx-tools-left>:is(.mx-search,.mx-person-filter){flex:none;width:100%;max-width:none}
   #jigo-pastel .mx-person-filter .v4-choix-liste{left:-36px;width:calc(100% + 45px);max-width:none}}
+/* sur téléphone, le menu est à gauche : bouton ☰, puis un volet sur toute la hauteur */
+@media(max-width:900px){
+  #jigo-mobile-header{justify-content:flex-start}
+  #jigo-mobile-header #jigo-mobile-menu{order:-1;margin:0}
+  #jigo-mobile-header #jigo-mobile-menu summary{width:40px;height:40px;padding:0;justify-content:center;gap:0;font-size:0}
+  #jigo-mobile-menu summary .jgm-chevron{display:none}
+  #jigo-mobile-menu[open] summary::before{content:"";position:fixed;inset:0;background:#10101c80;z-index:100;cursor:pointer}
+  #jigo-mobile-header .jgm-menu-list{position:fixed;top:0;bottom:0;left:0;right:auto;width:min(290px,84vw);height:100dvh;max-height:none;box-sizing:border-box;border:0;border-radius:0;padding:calc(10px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom));box-shadow:8px 0 30px #0004;animation:v4-volet .18s ease-out}
+}
+@keyframes v4-volet{from{transform:translateX(-100%)}}
+@media(prefers-reduced-motion:reduce){#jigo-mobile-header .jgm-menu-list{animation:none}}
