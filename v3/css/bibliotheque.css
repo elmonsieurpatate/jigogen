@@ -1,0 +1,62 @@
+/* La médiathèque : un panneau, la bibliothèque puis le dossier ouvert. */
+.mediatheque{display:grid;grid-template-columns:230px minmax(0,1fr);min-height:480px;background:var(--fond);border:1px solid var(--trait);border-radius:8px;overflow:hidden}
+.med-cote{display:flex;flex-direction:column;min-width:0;padding:8px 6px;border-right:1px solid var(--trait)}
+.med-cote h3,.med-resultats h3{padding:8px 8px 5px;color:var(--pale);font-size:10.5px;font-weight:600;letter-spacing:.03em;text-transform:uppercase}
+.med-cote .lien .ic{color:var(--alerte)}
+.med-contenu{display:flex;flex-direction:column;min-width:0}
+.med-contenu>.ariane{flex:none;min-height:38px;padding:0 14px}
+.med-outils{display:flex;align-items:center;gap:8px;padding:0 14px 10px;border-bottom:1px solid var(--trait)}
+.med-outils .saisie{width:220px;margin-right:auto}.med-outils .segments .ic{width:15px;height:15px}
+.med-resultats{flex:1;padding:0 14px 14px}.med-resultats h3{padding:14px 0 8px}
+.med-grille{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:10px}
+.med-dossier{display:flex;align-items:center;min-width:0;border:1px solid var(--trait);border-radius:6px}
+.med-dossier:hover{border-color:var(--trait2);background:var(--survol)}
+.med-dossier a{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px}
+.med-dossier a>.ic{width:24px;height:24px;color:var(--alerte);fill:var(--alerte-doux)}
+.med-dossier span,.med-nom{min-width:0;display:grid}
+.med-dossier :is(b,small),.med-nom :is(b,small){overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.med-dossier b,.med-nom b{font-size:12px;font-weight:600}.med-dossier small,.med-nom small,.med-selection small{color:var(--pale);font-size:11px}
+.med-fichier{display:flex;flex-direction:column;min-width:0;border:1px solid var(--trait);border-radius:7px;overflow:hidden;text-align:left}
+.med-fichier[aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.med-image{display:grid;place-items:center;height:110px;overflow:hidden;background:var(--page);color:var(--accent)}
+.med-image svg:not(.ic),.med-image img{width:100%;height:100%;object-fit:cover}.med-image .ic{width:28px;height:28px}
+.med-nom{padding:8px 9px}
+.med-grille.liste{grid-template-columns:minmax(0,1fr);gap:4px}
+.med-grille.liste .med-fichier{flex-direction:row;align-items:center}
+.mediatheque[data-espace=notes] .med-image{background:var(--doux)}
+.mediatheque[data-espace=notes] .med-image .ic{width:18px;height:18px}
+.med-grille.liste .med-image{width:56px;height:44px;flex:none}
+.med-selection{position:sticky;bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:14px;padding:10px 12px;background:var(--doux);border:1px solid var(--trait2);border-radius:7px}
+.med-selection>span{flex:1;min-width:160px;display:grid}
+.med-depot{display:flex;align-items:center;justify-content:center;gap:7px;flex-wrap:wrap;margin:0 14px 14px;padding:10px;border:1px dashed var(--trait2);border-radius:6px;color:var(--pale);font-size:12px}
+.med-depot.survole{background:var(--doux);border-color:var(--accent);color:var(--accent)}
+.med-apercu img,.med-apercu svg{width:100%;height:auto;max-height:60vh}
+@media(max-width:899px){
+  .med-cote>h3{display:none}
+  .mediatheque{grid-template-columns:minmax(0,1fr)}
+  .med-cote{border-right:0;border-bottom:1px solid var(--trait)}
+  .med-fixes{display:flex;gap:4px;overflow-x:auto}.med-fixes .lien{width:auto;flex:none}
+  .med-grille{grid-template-columns:repeat(2,minmax(0,1fr))}.med-grille.liste{grid-template-columns:minmax(0,1fr)}
+  .med-outils .saisie{width:auto;flex:1;min-width:0}
+  .med-depot{display:none}
+}
+/* les dossiers, en retrait */
+.med-arbre h3{display:flex;align-items:center;justify-content:space-between}
+.dos{display:flex;align-items:center;border-radius:6px;padding-left:calc(var(--niveau) * 14px)}
+.dos:hover{background:var(--survol)}
+.dos:has([aria-current=page]){background:var(--doux);color:var(--accent);font-weight:600}
+.dos-pli{display:grid;place-items:center;width:20px;height:30px;flex:none;color:var(--pale)}.dos-pli .ic{width:12px;height:12px}
+.dos-nom{flex:1;min-width:0;display:flex;align-items:center;gap:7px;min-height:30px}
+.dos-nom .ic{color:var(--alerte)}.dos-nom span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dos-nom em{font-style:normal;font-size:11px;color:var(--pale)}
+.dos>.btn{width:26px;min-height:26px;opacity:0}.dos:hover>.btn,.dos>.btn:focus-visible{opacity:1}
+@media(hover:none){.dos>.btn{opacity:1}}
+.survole{outline:2px dashed var(--accent);outline-offset:-2px}
+.med-contenu>.ariane,.page>.ariane{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.ariane a{color:var(--pale)}.ariane a:hover{color:var(--encre)}.ariane>.ic{flex:none;width:12px;height:12px;color:var(--pale)}.ariane>.btn{margin-left:auto}
+.page>.ariane{margin-bottom:10px}
+.page>.panneau .editeur{max-width:none;padding:18px 22px 30px}
+.destinations{max-height:56vh;overflow-y:auto}
+.destinations .lien{padding-left:calc(8px + var(--niveau) * 18px)}
+@media(max-width:899px){.med-arbre{display:none}}
+.med-dossier b{white-space:normal;line-height:1.3}

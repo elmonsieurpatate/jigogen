@@ -1,0 +1,67 @@
+/* La mise en page des écrans. Des colonnes et des traits, pas de cartes. */
+.page{max-width:1120px;margin:0 auto;padding:22px 23px 60px}
+.page.etroite{max-width:860px}
+.entete{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:18px}
+.entete h1{font-size:25px;font-weight:650;letter-spacing:-.035em;line-height:1.2}
+.entete-actions{display:flex;flex-wrap:wrap;gap:6px}
+.panneau{min-width:0;margin-top:14px;background:var(--fond);border:1px solid var(--trait);border-radius:8px;overflow:hidden}
+.entete+.panneau,.entete+.sous-nav+.panneau{margin-top:0}
+.panneau>h2,.volet h2,.editeur h2{display:flex;align-items:center;gap:8px;padding:12px 15px;border-bottom:1px solid var(--trait);font-size:13px;font-weight:600}
+h2 em{font-style:normal;font-weight:500;color:var(--pale)}h2 .btn{margin:-6px 0 -6px auto}
+.panneau-corps{padding:0 15px}.panneau-corps>:is(.actions,.nuancier,.texte-acte,p,.reperes-vie,.chrono){margin-block:12px}
+.panneau .outils{padding:10px 14px}
+.sous-nav{margin-bottom:14px}
+.volet .panneau,.editeur .panneau{margin-top:18px}
+.sous{color:var(--pale);margin-top:2px}
+.outils{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:8px 14px;border-bottom:1px solid var(--trait)}
+.outils .filtre{margin-left:auto}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+dl.proprietes{display:grid;grid-template-columns:130px minmax(0,1fr);gap:6px 12px;margin-top:18px;align-items:center}
+dl.proprietes dt{color:var(--pale)}dl.proprietes dd{min-height:26px;display:flex;flex-wrap:wrap;align-items:center}
+.onglets-page{display:flex;gap:2px;margin-top:20px;border-bottom:1px solid var(--trait);overflow-x:auto;scrollbar-width:none}
+.onglets-page button{padding:0 10px;min-height:calc(var(--h) + 6px);color:var(--pale);font-weight:550;white-space:nowrap;border-bottom:2px solid transparent}
+.onglets-page [aria-pressed=true]{color:var(--encre);border-color:var(--encre)}
+.chrono li{display:grid;grid-template-columns:48px 1fr auto;gap:12px;align-items:center;min-height:48px;padding:6px 0;border-bottom:1px solid var(--trait)}
+.chrono time{font-variant-numeric:tabular-nums;font-weight:600}.chrono small{display:block;color:var(--pale)}
+.visionneuse{max-width:640px;margin-top:16px;border:1px solid var(--trait);border-radius:8px;overflow:hidden;background:var(--fond2)}
+.visionneuse button{display:block;width:100%}.visionneuse svg{width:100%;height:auto;max-height:52vh}
+.visionneuse.grand{overflow:auto}.visionneuse.grand svg{width:200%;max-height:none}
+.volet{padding:0 16px 24px}.volet-tete{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;height:46px;background:var(--fond);z-index:2}
+.volet h1{font-size:18px}
+.vignettes{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:16px 12px;padding:16px 20px}
+.vignettes a{min-width:0}
+.vignettes svg,.vignettes .sans{width:100%;height:auto;aspect-ratio:4/3;border-radius:6px;border:1px solid var(--trait)}
+.vignettes b{display:block;margin-top:6px;font-size:12.5px;font-weight:550;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.vignettes small{color:var(--pale)}
+.editeur{padding:24px 32px 60px;max-width:760px}
+.editeur h1{font-size:22px;outline:0}
+.barre-texte{display:flex;gap:2px;margin:14px 0 10px;padding-bottom:6px;border-bottom:1px solid var(--trait)}
+.corps-note{min-height:160px;outline:0;line-height:1.7;font-size:15px}
+.lieux{display:grid;grid-template-columns:320px minmax(0,1fr);height:100%}
+.lieux>*{min-height:0}.lieux-liste{overflow-y:auto;border-right:1px solid var(--trait)}
+#plan{height:100%;background:var(--fond2);z-index:0}
+.reperes-vie{display:flex;align-items:flex-end;gap:6px;height:90px;margin-top:12px}
+.reperes-vie div{flex:1;display:grid;justify-items:center;gap:4px;font-size:11px;color:var(--pale)}.reperes-vie i{width:100%;max-width:36px;border-radius:3px;background:var(--doux)}
+.chiffres{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:8px;color:var(--pale)}.chiffres b{color:var(--encre);font-weight:650}
+.matrice td,.matrice th{text-align:center}.matrice :is(td,th):first-child{text-align:left;width:52%;white-space:normal}
+.texte-acte{margin-top:6px;font-style:italic;line-height:1.7}
+@media(max-width:899px){
+  .page{padding:16px 12px 60px}.entete h1{font-size:22px}
+  .outils{padding:8px 12px}.outils .filtre{flex:1 1 150px;width:auto;margin:0}.long{display:none}
+  dl.proprietes{grid-template-columns:96px minmax(0,1fr)}
+  .vignettes{padding:12px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .lieux{grid-template-columns:1fr;grid-template-rows:45% 55%}.lieux-liste{grid-row:2;border:0;border-top:1px solid var(--trait)}
+  .matrice table,.matrice tbody{display:table}.matrice thead{display:table-header-group}.matrice tr{display:table-row}.matrice td{display:table-cell!important;height:44px;padding:4px!important;width:auto}
+}
+.lieux{margin:14px;height:calc(100% - 28px);background:var(--fond);border:1px solid var(--trait);border-radius:8px;overflow:hidden}
+.metriques{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.metrique{display:flex;align-items:flex-start;gap:10px;min-width:0;padding:12px;background:var(--fond);border:1px solid var(--trait);border-radius:8px}
+.metrique small{display:block;color:var(--pale);font-size:11px}.metrique b{display:block;font-size:25px;font-weight:650;letter-spacing:-.03em;line-height:1.2}
+.tuile{display:grid;place-items:center;width:31px;height:31px;flex:none;border-radius:7px;background:var(--doux);color:var(--accent)}
+.tuile.bleu{background:var(--bleu-doux);color:var(--bleu)}.tuile.vert{background:var(--ok-doux);color:var(--ok)}.tuile.orange{background:var(--alerte-doux);color:var(--alerte)}.tuile.rose{background:var(--rose-doux);color:var(--rose)}
+.tableau-de-bord{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:13px;align-items:start;margin-top:14px}
+.tableau-de-bord .panneau{margin:0}
+.histogramme{display:flex;align-items:flex-end;gap:6px;height:130px;margin:16px 0 6px;border-bottom:1px solid var(--trait)}
+.histogramme div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:3px;height:100%;font-size:10.5px;color:var(--pale)}
+.histogramme i{width:100%;max-width:22px;border-radius:3px 3px 0 0;background:var(--accent);opacity:.7}
+.reperes{display:flex;gap:6px;margin-bottom:12px;font-size:10px;color:var(--pale)}.reperes span{flex:1;text-align:center}
+@media(max-width:899px){.metriques{grid-template-columns:repeat(2,minmax(0,1fr))}.tableau-de-bord{grid-template-columns:minmax(0,1fr)}}
