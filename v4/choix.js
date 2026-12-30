@@ -32,7 +32,7 @@ window.V4choix = (() => {
     if (select.dataset.habille) return;
     select.dataset.habille = '1';
     const choisi = select.selectedOptions[0];
-    select.insertAdjacentHTML('afterend', champ({ placeholder: 'Chercher une personne…' }));
+    select.insertAdjacentHTML('afterend', champ({ placeholder: select.options[0]?.value === '' ? select.options[0].textContent : 'Chercher une personne…' }));
     const boite = select.nextElementSibling;
     boite.dataset.choix = 'select';
     parties(boite).texte.value = choisi?.value ? choisi.textContent : '';

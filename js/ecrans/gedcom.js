@@ -28,15 +28,17 @@ const emploi = () => carte(`<ol class="frise carte-corps">${MODE_EMPLOI.map(([t,
 
 /** `vers` : la carte à montrer, selon l'entrée de menu touchée. */
 export function ecranGedcom(vers) {
-  return (zone, { recharger }) => {
+  return (zone, { recharger, seulement }) => {
     const compte = Boolean(etat.compte), arbre = Boolean(etat.arbre);
-    zone.innerHTML = `<div class="tete"><div><h1>GEDCOM</h1><p>Le format d’échange de tous les logiciels de généalogie.</p></div></div>${
-      compte ? corps('sauvegardes', 'Sauvegardes', 'Des copies de mon arbre, à restaurer au besoin') : ''}${arbre ? exporter() : ''}${
-      compte && arbre ? corps('rattacher', 'Rattacher l’arbre d’un proche', 'Ajoute sa famille à la mienne, sans rien remplacer') : ''}${
-      compte ? `<div class="deux-cartes">${corps('importer', 'Importer un fichier', '.ged ou .zip', apercu(null))}${emploi()}</div>` : ''}`;
+    // « seulement » : la nouvelle interface sépare les sauvegardes des échanges de fichiers
+    const garde = seulement !== 'echange', echange = seulement !== 'sauvegardes';
+    zone.innerHTML = `${seulement ? '' : '<div class="tete"><div><h1>GEDCOM</h1><p>Le format d’échange de tous les logiciels de généalogie.</p></div></div>'}${
+      compte && garde ? corps('sauvegardes', 'Sauvegardes', 'Des copies de mon arbre, à restaurer au besoin') : ''}${arbre && echange ? exporter() : ''}${
+      compte && arbre && echange ? corps('rattacher', 'Rattacher l’arbre d’un proche', 'Ajoute sa famille à la mienne, sans rien remplacer') : ''}${
+      compte && echange ? `<div class="deux-cartes">${corps('importer', 'Importer un fichier', '.ged ou .zip', apercu(null))}${emploi()}</div>` : ''}`;
     const q = id => zone.querySelector(`#corps-${id}`);
-    if (compte) monterSauvegardes(q('sauvegardes'), { recharger });
-    if (compte && arbre) monterRattacher(q('rattacher'), { recharger });
+    if (compte && garde) monterSauvegardes(q('sauvegardes'), { recharger });
+    if (compte && arbre && echange) monterRattacher(q('rattacher'), { recharger });
     let choisi = null;
     q('importer')?.addEventListener('change', async e => {
       try { choisi = await ouvrir(e.target.files[0]); q('importer').innerHTML = apercu(choisi); } catch (err) { dire(err.message); }
@@ -54,6 +56,6 @@ export function ecranGedcom(vers) {
         } else if (await importerOuvert(choisi)) await recharger('personnes');
       } catch (err) { dire(err.message); }
     };
-    if (vers !== 'sauvegardes') zone.querySelector(`.gedcom-${vers}`)?.scrollIntoView();
+    if (!seulement && vers !== 'sauvegardes') zone.querySelector(`.gedcom-${vers}`)?.scrollIntoView();
   };
 }

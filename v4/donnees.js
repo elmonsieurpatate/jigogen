@@ -171,7 +171,9 @@ async function preparer() {
       families: familles.filter(f => f.conjoints.length > 1).map(f => [f.conjoints.map(nom).join(' – '), dateEnClair(f.mariage?.date ?? '') || '—', 'Union', f.mariage?.lieu || '—', `${f.enfants.length} enfant(s)`, `fiche:${place.get(f.conjoints[0])}`]),
       sources: [...citees].sort((x, y) => x[0].localeCompare(y[0], 'fr')).map(([t, n]) => [t, '—', 'Source', `${n} personne(s)`, 'Référence', `${APP}#biblio`]),
       quality: alertes.sort((x, y) => rang(arbre.personnes.get(x.ids[0]).naissance?.date) - rang(arbre.personnes.get(y.ids[0]).naissance?.date))
-        .map(a => [nom(a.ids[0]), '—', a.texte, '—', 'À vérifier', `fiche:${place.get(a.ids[0])}`]),
+        .map(a => [nom(a.ids[0]), '—', a.texte, '—', 'À vérifier', `fiche:${place.get(a.ids[0])}`])
+        // puis les fiches comptées « à vérifier » sur l'accueil : le même nombre des deux côtés
+        .concat([...arbre.personnes.values()].filter(p => (p.niveau ?? -1) < 2).map(p => [nom(p.id), '—', 'Fiche à prouver', '—', 'À vérifier', `fiche:${place.get(p.id)}`])),
       share: [page('Partage', `${APP}#partage`)], import: [page('Importer un GEDCOM', `${APP}#importer`), page('Exporter', `${APP}#exporter`), page('Rattacher un proche', `${APP}#rattacher`)],
       backup: [page('Sauvegardes', `${APP}#sauvegardes`)], admin: [page('Administration et compte', APP)],
     },

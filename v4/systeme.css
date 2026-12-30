@@ -156,3 +156,11 @@
 .v4-choix-vider[hidden],#jigo-pastel .v4-choix-vider[hidden]{display:none!important}
 .v4-choix>input[type=search]{width:100%;box-sizing:border-box}.v4-choix-liste button{display:flex;justify-content:space-between;min-height:40px;padding:8px;border:0;background:none;color:var(--c-texte);font:inherit;text-align:left}.v4-choix-vider[hidden]{display:none}.v4-choix-liste{left:0}
 .v4-choix-vider{top:50%!important;transform:translateY(-50%);border:0!important;background:none!important;min-height:0!important;padding:0!important}
+
+/* parenté : le libellé au-dessus de son champ */
+#ecran .parente-champ{display:flex;flex-direction:column;gap:5px;min-width:0;font-size:12px;color:var(--c-discret);text-align:left}
+
+.v4-onglets[hidden]{display:none}
+#ecran .parente-champ .v4-choix{width:100%;margin:0;padding:0}
+@media(max-width:900px){#ecran .parente-choix{padding:12px;margin:0 auto}}
+@media(max-width:900px){.v4-gestion .v4-onglets[hidden]+div .tete{display:none}}

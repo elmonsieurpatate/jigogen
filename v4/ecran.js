@@ -16,7 +16,7 @@ async function parente() {
 /** Les écrans de gestion et d'administration de l'application, en onglets. */
 const GESTION = {
   share: [['partage', 'Partage']],
-  import: [['importer', 'Importer'], ['exporter', 'Exporter'], ['rattacher', 'Rattacher un proche']],
+  import: [['importer', 'Importer']],
   backup: [['sauvegardes', 'Sauvegardes'], ['sauvegarde', 'Sauvegarde complète', true]],
   admin: [['reglages', 'Logo et paramètres'], ['compte', 'Mon compte'], ['membres', 'Membres', true], ['arbres', 'Arbres', true], ['acces', 'Accès', true], ['vues', 'Vues de l’arbre', true], ['dot', 'Assistant Dot', true]],
 };
@@ -26,12 +26,13 @@ async function gestion() {
   zone.classList.add('v4-gestion');
   const onglets = GESTION[params.get('page')].filter(([, , admin]) => !admin || etat.compte?.admin);
   onglet ||= onglets[0][0];
-  zone.innerHTML = `<nav class="v4-onglets">${onglets.map(([id, nom]) => `<button type="button" data-onglet="${id}" aria-selected="${id === onglet}">${nom}</button>`).join('')}</nav><div></div>`;
+  zone.innerHTML = `<nav class="v4-onglets"${onglets.length > 1 ? '' : ' hidden'}>${onglets.map(([id, nom]) => `<button type="button" data-onglet="${id}" aria-selected="${id === onglet}">${nom}</button>`).join('')}</nav><div></div>`;
   const corps = zone.lastElementChild;
   zone.querySelector('nav').onclick = e => { const b = e.target.closest('[data-onglet]'); if (b) { onglet = b.dataset.onglet; dessiner(); } };
   corps.rafraichir = null;
   await section(onglet).ecran(corps, {
     quoi: '',
+    seulement: { importer: 'echange', sauvegardes: 'sauvegardes' }[onglet],
     ouvrir: () => {},
     async recharger() { await charger(); dire({ relu: true }); await dessiner(); },
   });

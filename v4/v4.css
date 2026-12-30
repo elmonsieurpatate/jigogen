@@ -172,7 +172,6 @@ body{background:var(--c-fond)}
 #jigo-pastel{min-height:100dvh}
 #jigo-pastel .v4-piece>:is(b,small){align-self:stretch;text-align:left}
 #jigo-pastel .mx-inspector :is(.mx-preview,.mx-preview-empty),#jigo-pastel .mx-inspector :is(.mx-preview,.mx-preview-empty) p{text-align:left}
-#jigo-pastel .v4-retour{display:none}
 @keyframes v4-volet{from{transform:translateX(-100%)}}
 
 /* ---------- téléphone ---------- */
@@ -183,8 +182,10 @@ body{background:var(--c-fond)}
   #jigo-mobile-menu summary .jgm-chevron{display:none}
   #jigo-mobile-header .jgm-hamburger{width:18px;gap:4px}
   #jigo-pastel .jg-top{position:fixed;top:0;right:8px;z-index:101;height:58px;padding:0;background:none;border:0}
-  #jigo-pastel .jg-top .jg-crumb{display:none}
   #jigo-pastel .jg-top .jg-right{display:flex;gap:6px}
+  /* « retour » : à droite du menu, à la place du nom du site */
+  #jigo-pastel .jg-top>[data-retour]{position:fixed;top:7px;left:60px}
+  body:has(#jigo-pastel [data-retour]) #jigo-mobile-header .jgm-brand{visibility:hidden}
   #jigo-pastel:has(#jigo-mobile-menu[open]) .jg-top{z-index:1}
   /* le menu est un volet, depuis la gauche */
   #jigo-mobile-menu[open] summary::before{content:"";position:fixed;inset:0;z-index:100;cursor:pointer}
@@ -212,7 +213,6 @@ body{background:var(--c-fond)}
   #jigo-pastel .mx-folder-tile .mx-tile-name,#jigo-pastel .mx-folder-tile .mx-tile-meta{white-space:normal;overflow-wrap:anywhere}
   #jigo-pastel .mx-grid-tile .mx-preview:not(:has(img,canvas,svg)){padding-top:34px}
   #jigo-pastel .mx-inspector.mx-inspector{position:fixed;inset:58px 0 0;z-index:60;margin:0;max-height:none;height:auto;overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:0;background:var(--surface);padding-bottom:calc(20px + env(safe-area-inset-bottom));box-shadow:none}
-  #jigo-pastel .mx-inspector .v4-retour{display:flex}
   #jigo-pastel .mx-inspector-head [data-mx-close]{display:none}
 }
 @media(max-width:359px){
@@ -226,6 +226,25 @@ body{background:var(--c-fond)}
 #jigo-pastel .v4-vers-fiche button{flex:1;overflow:hidden;text-overflow:ellipsis}
 @media(min-width:901px){#jigo-pastel .v4-vers-fiche button{flex:none}}
 
-/* dossier ouvert sur téléphone : « retour » remplace le fil d'Ariane, les options restent */
-@media(min-width:901px){#jigo-pastel .v4-retour-dossier{display:none}}
-@media(max-width:900px){#jigo-pastel .mx-document-screen .mx-breadcrumb:has(.v4-retour-dossier)>div{display:none}}
+
+/* ---------- titre et outils, pareils sur tous les écrans ---------- */
+#jigo-pastel .jg-toolbar,#jigo-pastel .jg-toolbar-group{flex-wrap:nowrap;min-width:0}
+#jigo-pastel .jg-toolbar-group:has(>.jg-input){flex:1}
+#jigo-pastel .jg-toolbar .jg-input,#jigo-pastel .pf-search{flex:1 1 0;min-width:0}
+#jigo-pastel .mx-breadcrumb[hidden]{display:none}
+@media(max-width:900px){
+  /* le titre de l'écran est dans la barre, à côté de « retour » */
+  #jigo-pastel .jg-top .jg-crumb{display:block;position:fixed;top:0;left:112px;right:164px;height:58px;line-height:58px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:14px}
+  #jigo-pastel .jg-top .jg-crumb>:not(b){display:none}
+  #jigo-pastel .jg-titlebar>div:first-child{display:none}
+  #jigo-pastel .jg-titlebar{margin-bottom:12px}
+  #jigo-pastel .jg-titlebar:has(.jg-titleactions:empty){display:none}
+  #jigo-pastel .pf-sort>span{display:none}
+}
+@media(max-width:900px){#jigo-pastel:not(:has([data-retour])) .jg-top .jg-crumb{display:none}}
+
+/* le titre n'est écrit qu'une fois : dans la barre */
+@media(max-width:900px){
+  #jigo-pastel .pf-list-heading>div:first-child{display:none}
+  #jigo-pastel .jg-top .jg-crumb{left:110px;right:158px;font-size:13px}
+}

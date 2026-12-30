@@ -24,9 +24,10 @@ function selections(arbre, { a, b }) {
     .map(p => [p.id, p.dates[0] ? `${nom(p)} (${p.dates[0]})` : nom(p)]);
   const couples = [...arbre.familles].map(([id, f]) => [id, f.conjoints.map(c => arbre.personnes.get(c)?.nom).filter(Boolean)])
     .filter(([, noms]) => noms.length === 2).map(([id, noms]) => [id, noms.join(' + ')]).sort((x, y) => x[1].localeCompare(y[1], 'fr'));
-  return `${liste('couple', '', [['', 'Un couple…'], ...couples], '', 'aria-label="Choisir un couple"')}${
-    liste('a', '', [['', 'Première personne…'], ...gens], a, 'aria-label="Première personne"')}${
-    liste('b', '', [['', 'Deuxième personne…'], ...gens], b, 'aria-label="Deuxième personne"')}`;
+  const champ = (libelle, select) => `<label class="parente-champ">${libelle}${select}</label>`;
+  return champ('Première personne', liste('a', '', [['', 'Son nom…'], ...gens], a, 'aria-label="Première personne"'))
+    + champ('Deuxième personne', liste('b', '', [['', 'Son nom…'], ...gens], b, 'aria-label="Deuxième personne"'))
+    + champ('Ou bien les deux d’un couple', liste('couple', '', [['', 'Un des deux noms…'], ...couples], '', 'aria-label="Choisir un couple"'));
 }
 
 function resume(arbre, res) {
@@ -53,7 +54,7 @@ export async function monterParente(zone, toile, arbre, { changerDeVue, redessin
     choix.innerHTML = selections(arbre, { a, b });
     plan.innerHTML = '';
     places.clear();
-    if (!a || !b || a === b) { bilan.innerHTML = aide('Choisissez un couple ou deux personnes.'); return; }
+    if (!a || !b || a === b) { bilan.innerHTML = aide('Choisissez deux personnes pour voir ce qui les relie.'); return; }
     const res = parente(arbre, a, b);
     if (!res.ancetres.length) {
       bilan.innerHTML = aide('Aucun ancêtre commun dans l’arbre affiché. Cela ne prouve rien : des parents manquent peut-être.');
