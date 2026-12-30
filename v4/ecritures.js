@@ -242,5 +242,6 @@ export function ecritures(relire) {
     return ajoutes;
   }
 
-  return { faire, fiche, evenement, retirerEvenement, source, retirerSource, lienAjouter, lienModifier, lienRetirer, photo, ranger, creer, renommer, ecrireNote, associer, jeter, supprimerDossier, importer };
+  const suivi = element => faire(() => envoyer('suivi.php', element));
+  return { faire, suivi, fiche, evenement, retirerEvenement, source, retirerSource, lienAjouter, lienModifier, lienRetirer, photo, ranger, creer, renommer, ecrireNote, associer, jeter, supprimerDossier, importer };
 }

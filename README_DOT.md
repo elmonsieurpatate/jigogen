@@ -1,9 +1,15 @@
 # Accès de l'assistant (Dot) à Jigo Tree
 
-Dot peut **lire, ajouter et corriger** les données généalogiques et **déposer des
-scans**. Il ne peut rien supprimer, ni remplacer l'arbre, ni toucher aux comptes,
-aux sauvegardes ou au mot d'accès. Aucun secret ni donnée familiale ne doit être
+Dot agit **à la place du propriétaire sur les données** : arbre (y compris les
+retraits), scans, médiathèque et ses dossiers, notes, dossiers de recherche,
+pistes et tâches. Il ne touche ni aux comptes, ni aux sauvegardes, ni au mot
+d'accès, ni au partage, et ne remplace pas l'arbre par un autre fichier. Rien de
+ce qu'il fait n'est définitif : l'arbre est sauvegardé et l'opération annulable,
+le reste passe par la corbeille. Aucun secret ni donnée familiale ne doit être
 écrit dans ce dépôt.
+
+**Consigne à Dot** : avant de retirer ou de supprimer quelque chose, le dire à
+Julien et attendre son accord.
 
 Adresse du site : `https://genea.turnjoy.dev`
 
@@ -174,3 +180,63 @@ lire, créer, compléter, réécrire et ranger ; il ne peut rien supprimer. Sur
   les dossiers peuvent s'imbriquer (`parent`).
 - Le propriétaire peut revenir au texte d'avant la dernière intervention de Dot
   tant qu'il n'a pas modifié la note.
+
+## Retirer et corriger (mêmes droits que le propriétaire)
+
+Dans la liste `operations`, en plus de la section 4 :
+
+| Opération | Champs |
+|---|---|
+| `personne.supprimer` | `id` |
+| `fiche.definir` | `id`, `champs` (ceux de la section 4), `alias`, `domicile`, `generation`, `sosa`, `certitude`, `resume` : remplace sans `ancien` |
+| `evenement.definir` | `cible`, `type`, `date`, `lieu`, `details`, `certitude`, `nom` (si EVEN), `rang` (absent : nouveau) |
+| `evenement.retirer` | `cible`, `type`, `rang` (0 : le premier) |
+| `parents.definir` | `id`, `pere`, `mere` (vide : aucun) |
+| `fratrie.ajouter` | `id`, `autre` |
+| `union.definir` | `famille`, `champs` : `mariage.date`, `mariage.lieu`, `divorce`, `divorce.date` |
+| `union.retirer` | `famille` (sans enfants) |
+| `lien.definir` | `famille`, `enfant` (filiation), `certitude`, `note` |
+| `citation.definir` | `cible`, `titre`, `source`, `genre`, `date`, `depot`, `url`, `cote`, `note` |
+| `citation.retirer` | `cible`, `source` |
+| `media.lier` | `id` (@O…@), `personnes` (la liste complète) |
+| `media.definir` | `id`, `titre`, `note` |
+| `media.retirer` | `cible`, `media` |
+| `portrait.definir` | `id`, `chemin` (photo déjà envoyée ; vide : retirer) |
+| `note.remplacer` | `cible`, `texte` |
+
+## Médiathèque et dossiers
+
+`GET ?action=mediatheque` donne les médias de l'arbre (`cle` `o@O3@`), les notes
+et leurs dossiers (`n12` = note, fichier ou dossier 12) et le classement.
+
+- Créer ou renommer un dossier : `note.creer` avec `"dossier": true`,
+  `note.modifier` avec `titre` et `version`.
+- Ranger un dossier, un texte ou un fichier joint : `{"note":{"action":"deplacer",…}}`.
+- Ranger n'importe quel document, le mettre à la corbeille ou l'en sortir :
+
+```json
+{"classer":[
+  {"cle":"o@O3@","dossier":"note-12"},
+  {"cle":"n14","corbeille":true},
+  {"cle":"n15","personnes":["@I1@","@I2@"]}
+]}
+```
+
+  `dossier` : `note-12` (dossier 12), `p:@I1@` (dossier d'une personne),
+  `research`, `unclassified`, `type-naissance`… ou `null` (place d'origine).
+- Envoyer un fichier dans un dossier : multipart avec `cible=note:12`.
+
+## Dossiers de recherche, pistes et tâches
+
+`GET ?action=suivi`, puis `{"suivi": {…}}` :
+
+```json
+{"suivi":{"action":"creer","genre":"dossier","titre":"Question fictive","personne":"@I1@"}}
+{"suivi":{"action":"creer","genre":"piste","parent":1,"titre":"Registre à dépouiller"}}
+{"suivi":{"action":"creer","genre":"tache","parent":1,"titre":"Écrire à la mairie","echeance":"2027-02-01"}}
+{"suivi":{"action":"modifier","id":3,"statut":"fait"}}
+{"suivi":{"action":"supprimer","id":3}}
+```
+
+`statut` : `a_faire`, `en_cours`, `fait`. `supprimer` met à la corbeille ;
+`restaurer` l'en sort.

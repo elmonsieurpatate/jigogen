@@ -144,7 +144,7 @@ async function preparer() {
   const index = liste => liste.filter(id => place.has(id)).map(id => place.get(id));
   const nom = id => arbre.personnes.get(id)?.nom ?? '';
   const parRef = enregistrements();
-  const [notes, classement] = etat.compte ? await Promise.all([lire('notes.php?tout=1').then(d => d.notes), lire('classement.php').then(d => d.classement)]) : [[], {}];
+  const [notes, classement, suivi] = etat.compte ? await Promise.all([lire('notes.php?tout=1').then(d => d.notes), lire('classement.php').then(d => d.classement), lire('suivi.php').then(d => d.suivi)]) : [[], {}, []];
 
   const b = bilan(arbre), alertes = incoherences(arbre).filter(a => a.ids.length);
   const citees = new Map();
@@ -160,13 +160,16 @@ async function preparer() {
     stats: { personnes: b.personnes, generations: b.generations, sources: b.citations, verifier: b.aVerifier, debut: b.premiere ?? '?', fin: b.derniere ?? '?' },
     barres: b.periodes.map(x => x[1]), debut: b.periodes[0]?.[0] ?? 0,
     recents: b.recents.map(p => ({ i: place.get(p.id), nom: p.nom, initiales: (p.prenom[0] ?? '') + (p.patronyme[0] ?? ''), teinte: p.sexe === 'F' ? 'rose' : 'blue' })),
-    afaire: b.aFaire.map(x => ({ titre: x.titre, qui: x.detail })),
+    suivi,
+    propositions: b.aFaire.map(x => ({ titre: x.titre, qui: x.detail, personne: x.id })),
+    // l'accueil montre d'abord vos tâches, puis ce que l'arbre suggère
+    afaire: [...suivi.filter(x => x.genre === 'tache' && x.statut !== 'fait').map(x => ({ titre: x.titre, qui: nom(x.personne) || 'Tâche' })),
+      ...b.aFaire.map(x => ({ titre: x.titre, qui: x.detail }))].slice(0, 5),
     actes: etat.documents.filter(d => ['naissance', 'mariage', 'deces', 'recensement', 'militaire'].includes(d.type))
       .map(d => [d.titre, String(d.annee ?? '—'), TYPES[d.type], d.commune || '—', d.vues.length ? 'Image' : d.liens.length ? 'Lien' : 'Référence', adresseDocument(d.cle), d.vues.map(v => ({ src: adresseFichier(v), pdf: /\.pdf$/i.test(v) }))]),
     tables: {
       families: familles.filter(f => f.conjoints.length > 1).map(f => [f.conjoints.map(nom).join(' – '), dateEnClair(f.mariage?.date ?? '') || '—', 'Union', f.mariage?.lieu || '—', `${f.enfants.length} enfant(s)`, `fiche:${place.get(f.conjoints[0])}`]),
       sources: [...citees].sort((x, y) => x[0].localeCompare(y[0], 'fr')).map(([t, n]) => [t, '—', 'Source', `${n} personne(s)`, 'Référence', `${APP}#biblio`]),
-      research: [], tasks: b.aFaire.map(x => [x.titre, '—', 'À faire', x.detail, 'À faire', `fiche:${place.get(x.id)}`]),
       quality: alertes.sort((x, y) => rang(arbre.personnes.get(x.ids[0]).naissance?.date) - rang(arbre.personnes.get(y.ids[0]).naissance?.date))
         .map(a => [nom(a.ids[0]), '—', a.texte, '—', 'À vérifier', `fiche:${place.get(a.ids[0])}`]),
       share: [page('Partage', `${APP}#partage`)], import: [page('Importer un GEDCOM', `${APP}#importer`), page('Exporter', `${APP}#exporter`), page('Rattacher un proche', `${APP}#rattacher`)],
@@ -214,7 +217,7 @@ try {
     window.V4relire = relire;
     marquer();
     document.documentElement.classList.toggle('v4-lecture', !window.V4.ecriture);
-    for (const src of ['../vendor/leaflet/leaflet.js', 'v4.js', 'vignettes.js', 'galerie.js', 'media.js', 'person.js', 'app.js']) await charge(src);
+    for (const src of ['../vendor/leaflet/leaflet.js', 'v4.js', 'vignettes.js', 'suivi.js', 'galerie.js', 'media.js', 'person.js', 'app.js']) await charge(src);
   }
 } catch (e) {
   console.error(e);

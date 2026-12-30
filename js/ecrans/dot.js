@@ -22,7 +22,7 @@ async function monterDot(zone) {
     const { acces, journal } = donnees;
     const etat = !acces ? 'Aucun accès pour l’instant.'
       : `${acces.enabled ? 'Accès actif' : 'Accès coupé'} · dernière utilisation : ${acces.last_used_at || 'jamais'}`;
-    zone.innerHTML = `<h2>Accès Dot</h2>${carte(`${aide('Votre assistant peut lire et compléter l’arbre, sans rien supprimer.')}<p>${esc(etat)}</p>${secrets(donnees.secrets)}
+    zone.innerHTML = `<h2>Accès Dot</h2>${carte(`${aide('Votre assistant agit à votre place sur les données : arbre, médiathèque, notes, dossiers et tâches. Il ne touche ni aux comptes ni aux sauvegardes.')}<p>${esc(etat)}</p>${secrets(donnees.secrets)}
       <div class="outils">${bouton(acces ? 'Nouveau mot de passe et nouvelle clé' : 'Créer l’accès', { attrs: 'data-generer' })}${
       acces ? bouton(acces.enabled ? 'Couper l’accès' : 'Réactiver l’accès', { genre: 'doux', attrs: 'data-bascule' }) : ''}</div>`, { classe: 'carte-corps' })}
       <h2>Modifications de Dot</h2>${journal.length ? `<div class="groupe">${journal.map(modification).join('')}</div>` : vide('Aucune.')}`;

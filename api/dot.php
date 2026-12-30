@@ -5,7 +5,7 @@ require __DIR__ . '/fichiers.php';
 require __DIR__ . '/sauvegardes.php';
 require __DIR__ . '/dot_lib.php';
 require __DIR__ . '/dot_ops.php';
-require __DIR__ . '/notes_lib.php';
+require __DIR__ . '/suivi_lib.php';
 
 // L'API de l'assistant. Mode d'emploi : README_DOT.md.
 //   GET  ?action=personnes&q=   |  fiche&id=  |  sources  |  export  |  media&p=  |  historique
@@ -13,6 +13,8 @@ require __DIR__ . '/notes_lib.php';
 //   POST {"operations":[...], "verifier":true|false}
 //   POST multipart : file, cible, titre, description      (cible : fiche, famille ou note:12)
 //   GET  ?action=notes | note&id=   ·   POST {"note": {"action": "creer"|"modifier"|"ajouter"|"deplacer", …}}
+//   GET  ?action=mediatheque        ·   POST {"classer": {…} | [{…}, …]}   (dossier, corbeille, personnes)
+//   GET  ?action=suivi              ·   POST {"suivi": {"action": "creer"|"modifier"|"supprimer"|"restaurer", …}}
 
 const COPIES_GARDEES = 20;
 const JOURNAL_GARDE = 100;
@@ -46,9 +48,23 @@ if (($corps['action'] ?? '') === 'deconnexion') {
 
 $dot = requireAssistant();
 notesTable();
+suiviTable();
 try {
     if (isset($corps['note'])) {
         ecrireNote((int) $dot['owner_id'], (array) $corps['note']);
+    }
+    if (isset($corps['suivi'])) {
+        respond(200, ['element' => ecrireSuivi((int) $dot['owner_id'], (array) $corps['suivi'])]);
+    }
+    if (isset($corps['classer'])) {
+        $demandes = array_is_list((array) $corps['classer']) ? (array) $corps['classer'] : [$corps['classer']];
+        foreach (array_slice($demandes, 0, 200) as $d) {
+            classer((int) $dot['owner_id'], (array) $d);
+        }
+        respond(200, ['classement' => (object) listeClassement((int) $dot['owner_id'])]);
+    }
+    if (($_GET['action'] ?? '') === 'suivi') {
+        respond(200, ['suivi' => listeSuivi((int) $dot['owner_id']), 'corbeille' => listeSuivi((int) $dot['owner_id'], true)]);
     }
     if (($_GET['action'] ?? '') === 'notes') {
         respond(200, ['notes' => listeNotes((int) $dot['owner_id'])]);
@@ -62,7 +78,7 @@ try {
 $arbre = arbreDe((int) $dot['owner_id']) ?? respond(409, ['error' => 'no_tree', 'message' => 'Aucun arbre enregistré.']);
 
 if ($methode !== 'POST') {
-    lire($arbre);
+    lire($arbre, (int) $dot['owner_id']);
 }
 if ($multipart) {
     deposer($dot, $arbre);
@@ -85,7 +101,7 @@ function liens(Gedcom $g, string $id, string $tag): array
     return array_map(fn($b) => Gedcom::valeur($l[$b[0]]), Gedcom::blocs($l, 1, $tag));
 }
 
-function lire(array $arbre): never
+function lire(array $arbre, int $proprietaire): never
 {
     $g = new Gedcom($arbre['gedcom']);
     $o = new Operations($g);
@@ -138,6 +154,13 @@ function lire(array $arbre): never
         case 'sources':
             respond(200, ['sources' => array_map(fn($s) => ['id' => $s, 'lignes' => $g->lignes($s)], $g->ids('SOUR'))]);
 
+        case 'mediatheque':
+            $medias = [];
+            foreach ($g->ids('OBJE') as $id) {
+                $medias[] = ['cle' => "o$id", 'id' => $id, 'lignes' => $g->lignes($id)];
+            }
+            respond(200, ['medias' => $medias, 'notes' => listeNotes($proprietaire), 'classement' => (object) listeClassement($proprietaire)]);
+
         case 'export':
             header('Content-Type: text/plain; charset=utf-8');
             header('Content-Disposition: attachment; filename="arbre.ged"');
@@ -171,7 +194,8 @@ function enregistrer(array $dot, callable $modifier, bool $essai, string $demand
 {
     db()->beginTransaction();
     $arbre = arbreDe((int) $dot['owner_id'], true);
-    $o = new Operations(new Gedcom($arbre['gedcom']));
+    // Dot agit pour le propriétaire : avant chaque écriture l'arbre est sauvegardé et l'opération annulable
+    $o = new Operations(new Gedcom($arbre['gedcom']), true);
     try {
         $reponse = $modifier($o);
     } catch (OpErreur $e) {

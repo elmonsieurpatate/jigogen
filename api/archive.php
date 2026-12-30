@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/dot_lib.php';
 require_once __DIR__ . '/notes_lib.php';
+require_once __DIR__ . '/suivi_lib.php';
 require_once __DIR__ . '/sauvegardes.php';
 
 // La sauvegarde complète du site : un .zip avec toutes les tables (une ligne
@@ -9,7 +10,7 @@ require_once __DIR__ . '/sauvegardes.php';
 // accès à la base sont propres à chaque hébergeur).
 
 /** Dans l'ordre d'écriture : les parents avant les enfants. */
-const TABLES = ['users', 'trees', 'tree_versions', 'media', 'notes', 'classement', 'assistants', 'dot_journal'];
+const TABLES = ['users', 'trees', 'tree_versions', 'media', 'notes', 'classement', 'suivi', 'assistants', 'dot_journal'];
 const FORMAT = 1;
 const NOM_MEDIA = '~^media/([a-f0-9]{32})$~';
 const NOM_COPIE = '~^backups/(\d+)/([^/]+)$~';
@@ -19,6 +20,7 @@ function toutesLesTables(): void
     db();                                   // migrations
     dotTables();
     notesTable();
+    suiviTable();
 }
 
 /** Écrit l'archive dans `$zip` (chemin d'un fichier à créer). */
