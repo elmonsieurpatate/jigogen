@@ -3,6 +3,9 @@
 window.V4choix = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const simple = v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const motsDe = v => simple(v).split(/[\s,'’-]+/).filter(Boolean);
+  /** Tous les mots saisis sont-ils dans le texte, dans n'importe quel ordre ? Sert à toutes les recherches. */
+  window.V4contient = (texte, saisie) => { const t = simple(texte); return motsDe(saisie).every(m => t.includes(m)); };
   const nom = p => `${p.first} ${p.last}`.trim();
   const annee = (p, type) => /\d{4}/.exec(p.events.find(e => e.type === type)?.date ?? '')?.[0];
   const dates = p => [annee(p, 'Naissance'), annee(p, 'Décès')].some(Boolean) ? `${annee(p, 'Naissance') ?? '?'} – ${annee(p, 'Décès') ?? ''}` : '';
@@ -23,9 +26,8 @@ window.V4choix = (() => {
 
   function proposer(boite) {
     const { texte, liste } = parties(boite);
-    const mots = simple(texte.value).split(/\s+/).filter(Boolean);
     const trouvees = V4.personnes.map((p, i) => ({ p, i }))
-      .filter(({ p }) => { const foin = simple(`${nom(p)} ${p.alias ?? ''}`); return mots.every(m => foin.includes(m)); })
+      .filter(({ p }) => V4contient(`${nom(p)} ${p.alias ?? ''}`, texte.value))
       .sort((a, b) => nom(a.p).localeCompare(nom(b.p), 'fr'));
     liste.innerHTML = trouvees.slice(0, MONTREES).map(({ p, i }) => `<button type="button" role="option" data-choisir="${esc(boite.dataset.choix === 'id' ? V4.ids[i] : i)}" data-nom="${esc(nom(p))}"><b>${esc(nom(p))}</b><small>${esc(dates(p))}</small></button>`).join('')
       + (trouvees.length > MONTREES ? `<em>${trouvees.length - MONTREES} autres : précisez le nom.</em>` : '')
@@ -86,8 +88,7 @@ window.V4choix = (() => {
   // dans la fenêtre « Associer » : filtrer les cases à cocher
   document.addEventListener('input', e => {
     if (!e.target.matches('[data-filtre-cases]')) return;
-    const mots = simple(e.target.value).split(/\s+/).filter(Boolean);
-    for (const l of e.target.closest('form').querySelectorAll('.mx-check')) l.hidden = !mots.every(m => simple(l.textContent).includes(m));
+    for (const l of e.target.closest('form').querySelectorAll('.mx-check')) l.hidden = !V4contient(l.textContent, e.target.value);
   });
 
   return { champ };

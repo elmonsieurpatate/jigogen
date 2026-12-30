@@ -79,11 +79,11 @@ window.JigoMedia = (() => {
     function searchResults(){
       const q=normalize(search),filter=personFilter===''?null:Number(personFilter),hasSearch=Boolean(q)||filter!==null;
       return data.files.filter(f=>{
-        if(folder===TRASH)return f.folder===TRASH&&(!notes||f.kind==='note')&&(!q||normalize(f.name+' '+plain(f.body)).includes(q));
+        if(folder===TRASH)return f.folder===TRASH&&(!notes||f.kind==='note')&&(!q||V4contient(f.name+' '+plain(f.body),q));
         if(f.folder===TRASH||notes&&f.kind!=='note')return false;
         if(scope!==null&&!linkedPeople(f).includes(scope)&&!inScope(f.folder))return false;
         if(filter!==null&&!linkedPeople(f).includes(filter))return false;
-        if(q&&!normalize([f.name,f.format,pathLabel(f.folder),...personNames(f),plain(f.body)].join(' ')).includes(q))return false;
+        if(q&&!V4contient([f.name,f.format,pathLabel(f.folder),...personNames(f),plain(f.body)].join(' '),q))return false;
         if(hasSearch||folder===ALL)return true;
         if(notes&&folder===root())return true;
         if(scope!==null&&folder===root())return f.folder===folder||!inScope(f.folder)&&linkedPeople(f).includes(scope);
