@@ -108,3 +108,8 @@
 @media(max-width:760px){#ecran .arbre-vues button{padding:0 9px;font-size:var(--t-s)}#ecran .arbre-outils{top:auto;bottom:calc(env(safe-area-inset-bottom) + var(--e-3));right:50%;translate:50% 0}}
 .perimetre .reglage-rang{gap:var(--e-3)}
 .perimetre .reglage-rang>div:first-child{min-width:min-content}
+
+/* les onglets des écrans de gestion */
+.v4-onglets{display:flex;flex-wrap:wrap;gap:var(--e-1);margin-bottom:var(--e-4)}
+.v4-onglets button{min-height:var(--haut);padding:0 var(--e-3);border:1px solid var(--c-trait);border-radius:var(--rayon-1);background:var(--c-surface);color:var(--c-discret);font:inherit;font-size:var(--t-m);cursor:pointer}
+.v4-onglets button[aria-selected="true"]{background:var(--c-accent-doux);color:var(--c-accent);border-color:transparent;font-weight:var(--w-3)}

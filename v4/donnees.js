@@ -8,6 +8,7 @@ import { centre, charger, etat } from '../js/donnees.js';
 import { TYPES, typeDe } from '../js/documents.js';
 import { enfant, enfants, lire as arbreGedcom, valeur } from '../js/gedcom.js';
 import { dateEnClair, enVie, rang } from '../js/modele.js';
+import { LOGO, TITRE } from '../js/marque.js';
 import { adresseFichier, lire } from '../js/serveur.js';
 import { ecritures } from './ecritures.js';
 
@@ -154,13 +155,14 @@ async function preparer() {
 
   return {
     personnes: fiches(gens, parRef), ids, liens: liensFamiliaux(parRef, index), ...mediatheque(notes, classement, parRef, ids), famille, initiale: famille.split(' ').pop()[0],
-    compte: etat.compte?.email ?? 'Visiteur', ecriture: Boolean(etat.compte), app: APP,
+    compte: etat.compte?.email ?? 'Visiteur', ecriture: Boolean(etat.compte), admin: Boolean(etat.compte?.admin), app: APP,
+    marque: { logo: etat.marque.logo || LOGO, titre: etat.marque.titre || '', nom: etat.marque.titre || TITRE },
     stats: { personnes: b.personnes, generations: b.generations, sources: b.citations, verifier: b.aVerifier, debut: b.premiere ?? '?', fin: b.derniere ?? '?' },
     barres: b.periodes.map(x => x[1]), debut: b.periodes[0]?.[0] ?? 0,
     recents: b.recents.map(p => ({ i: place.get(p.id), nom: p.nom, initiales: (p.prenom[0] ?? '') + (p.patronyme[0] ?? ''), teinte: p.sexe === 'F' ? 'rose' : 'blue' })),
     afaire: b.aFaire.map(x => ({ titre: x.titre, qui: x.detail })),
     actes: etat.documents.filter(d => ['naissance', 'mariage', 'deces', 'recensement', 'militaire'].includes(d.type))
-      .map(d => [d.titre, String(d.annee ?? '—'), TYPES[d.type], d.commune || '—', d.vues.length ? 'Image' : d.liens.length ? 'Lien' : 'Référence', adresseDocument(d.cle)]),
+      .map(d => [d.titre, String(d.annee ?? '—'), TYPES[d.type], d.commune || '—', d.vues.length ? 'Image' : d.liens.length ? 'Lien' : 'Référence', adresseDocument(d.cle), d.vues.map(v => ({ src: adresseFichier(v), pdf: /\.pdf$/i.test(v) }))]),
     tables: {
       families: familles.filter(f => f.conjoints.length > 1).map(f => [f.conjoints.map(nom).join(' – '), dateEnClair(f.mariage?.date ?? '') || '—', 'Union', f.mariage?.lieu || '—', `${f.enfants.length} enfant(s)`, `fiche:${place.get(f.conjoints[0])}`]),
       sources: [...citees].sort((x, y) => x[0].localeCompare(y[0], 'fr')).map(([t, n]) => [t, '—', 'Source', `${n} personne(s)`, 'Référence', `${APP}#biblio`]),
@@ -181,9 +183,22 @@ function reporter(cible, neuf) {
     else cible[k] = v;
   }
 }
+/** Le logo et le titre du compte, dans l'en-tête du téléphone et l'onglet. */
+function marquer() {
+  const { logo, titre, nom } = window.V4.marque;
+  const image = () => Object.assign(document.createElement('img'), { src: logo, alt: '' });
+  const entete = document.querySelector('#jigo-mobile-header .jgm-brand');
+  entete?.querySelector('.jgm-brandmark')?.replaceChildren(image());
+  if (titre && entete) entete.lastElementChild.textContent = titre;
+  document.title = nom;
+  let icone = document.querySelector('link[rel="icon"]');
+  if (!icone) document.head.append(icone = Object.assign(document.createElement('link'), { rel: 'icon' }));
+  icone.href = logo;
+}
 async function relire() {
   await charger();
   reporter(window.V4, await preparer());
+  marquer();
   dispatchEvent(new Event('v4-relu'));
 }
 
@@ -196,8 +211,10 @@ try {
   else {
     window.V4 = await preparer();
     window.V4api = ecritures(relire);
+    window.V4relire = relire;
+    marquer();
     document.documentElement.classList.toggle('v4-lecture', !window.V4.ecriture);
-    for (const src of ['../vendor/leaflet/leaflet.js', 'v4.js', 'media.js', 'person.js', 'app.js']) await charge(src);
+    for (const src of ['../vendor/leaflet/leaflet.js', 'v4.js', 'vignettes.js', 'galerie.js', 'media.js', 'person.js', 'app.js']) await charge(src);
   }
 } catch (e) {
   console.error(e);
