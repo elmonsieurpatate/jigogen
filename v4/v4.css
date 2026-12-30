@@ -178,3 +178,56 @@ body{background:var(--c-fond)}
 }
 @keyframes v4-volet{from{transform:translateX(-100%)}}
 @media(prefers-reduced-motion:reduce){#jigo-mobile-header .jgm-menu-list{animation:none}}
+
+/* ===== Téléphone : une seule barre, rien qui dépasse ===== */
+#jigo-pastel{min-height:100dvh}
+.v4-choix-vider[hidden]{display:none}
+#jigo-pastel .v4-piece>:is(b,small){align-self:stretch;text-align:left}
+@media(max-width:900px){
+  /* champs à 16 px : en dessous, l'iPhone zoome quand on les touche */
+  #jigo-pastel :is(input,select,textarea){font-size:16px!important}
+  /* recherche, thème et « Nouveau » montent dans l'en-tête : plus de seconde barre */
+  #jigo-mobile-header{min-height:58px}
+  #jigo-pastel .jg-top{position:fixed;top:0;right:8px;z-index:101;height:58px;padding:0;background:none;border:0}
+  #jigo-pastel .jg-top .jg-crumb{display:none}
+  #jigo-pastel:has(#jigo-mobile-menu[open]) .jg-top{z-index:1}
+  #jigo-pastel .jg-top :is(.jg-search,.jg-iconbtn,.jg-primary){width:40px;min-width:40px;height:40px;min-height:40px;padding:0;justify-content:center;gap:0;font-size:0!important}
+  #jigo-pastel .jg-top .jg-right{display:flex;gap:6px}
+  #jigo-pastel .jg-top .jg-menu{position:fixed;top:62px;right:8px;width:min(290px,calc(100vw - 16px));max-height:calc(100dvh - 76px)}
+  #jigo-pastel .jg-menu button{min-height:44px;font-size:var(--t-m)!important}
+  #jigo-pastel .jg-footer{display:none}
+  #jigo-pastel .jg-content>[data-v4-cadre]{min-height:calc(100dvh - 82px)}
+
+  /* fiche : trois actions égales, onglets tous visibles */
+  #jigo-pastel .pf-head-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+  #jigo-pastel .pf-head-actions button{flex-direction:column;justify-content:center;gap:5px;height:auto;min-height:62px;padding:8px 4px;white-space:normal;text-align:center;line-height:1.2;font-size:12px!important}
+  #jigo-pastel .pf-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px;overflow:visible;border:0;white-space:normal}
+  #jigo-pastel .pf-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:54px;padding:6px 2px!important;border:0;border-radius:var(--rayon-1);white-space:normal;line-height:1.15;font-size:11.5px!important}
+  #jigo-pastel .pf-tabs button[aria-selected=true]{background:var(--c-accent-doux)}
+  #jigo-pastel .pf-photo-button{overflow:visible}
+
+  /* médiathèque et notes */
+  #jigo-pastel .mx-heading{display:none}
+  #jigo-pastel .mx-actions-left{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:8px;width:100%}
+  #jigo-pastel .mx-actions-left button{flex-direction:column;justify-content:center;gap:5px;height:auto;min-height:58px;padding:7px 4px;white-space:normal;text-align:center;line-height:1.2;font-size:12px!important}
+  #jigo-pastel .mx-folder-tile .mx-tile-name,#jigo-pastel .mx-folder-tile .mx-tile-meta{white-space:normal;overflow-wrap:anywhere}
+  #jigo-pastel .mx-grid-tile .mx-preview:not(:has(img,canvas,svg)){padding-top:34px}
+}
+@media(max-width:359px){#jigo-mobile-header .jgm-brand>span:last-child{display:none}}
+@media(max-width:900px){
+  #jigo-pastel header.jg-top button:is(.jg-primary,.jg-iconbtn,.jg-search){font-size:0!important}
+  #jigo-pastel header.jg-top button :is(span:not(.jg-icon),kbd){display:none}
+  #jigo-pastel .pf-head-actions button{align-self:stretch;min-width:0}
+  #jigo-pastel .pf-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+  #jigo-pastel .pf-tabs button{text-align:center}
+  /* les menus « ⋯ » montent du bas de l'écran : jamais coupés */
+  #jigo-pastel .mx-pop.mx-pop.mx-pop{position:fixed;left:8px;right:8px;top:auto;bottom:calc(8px + env(safe-area-inset-bottom));max-width:none;max-height:70dvh;overflow-y:auto;z-index:120;box-shadow:0 0 0 100vmax #0006}
+  #jigo-pastel .mx-pop button{min-height:46px;font-size:var(--t-m)}
+}
+.v4-choix-vider[hidden],#jigo-pastel .v4-choix-vider[hidden]{display:none!important}
+@media(max-width:900px){
+  #jigo-pastel .pf-head-actions button{white-space:normal!important;padding:8px 6px!important;overflow-wrap:anywhere;hyphens:auto}
+  #jigo-pastel .pf-sort{white-space:nowrap}
+}
+@media(max-width:359px){#jigo-pastel .mx-folder-tile{grid-column:1/-1}}
+#jigo-pastel .jg-menu .jg-input input{flex:1;width:100%;min-width:0}
