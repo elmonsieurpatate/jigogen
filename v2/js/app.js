@@ -7,6 +7,7 @@ import * as admin from './pages/admin.js';
 import { accueil } from './pages/accueil.js';
 import * as archives from './pages/archives.js';
 import * as compte from './pages/compte.js';
+import * as explorateur from './pages/explorateur.js';
 import * as gestion from './pages/gestion.js';
 import * as lieux from './pages/lieux.js';
 import * as gens from './pages/personnes.js';
@@ -23,7 +24,7 @@ etat.lien = true;
 /** La navigation : un seul emplacement par fonction. [adresse, nom, icône] */
 const NAV = [
   ['', [['accueil', 'Accueil', 'accueil'], ['arbre', 'Arbre', 'arbre']]],
-  ['Personnes', [['personnes', 'Personnes', 'personnes'], ['familles', 'Familles', 'familles'], ['arbre/parente', 'Parentés', 'lien'], ['lieux', 'Lieux et carte', 'lieu']]],
+  ['Personnes', [['personnes', 'Personnes', 'personnes'], ['familles', 'Familles', 'familles'], ['arbre/parente', 'Parentés', 'chaine'], ['lieux', 'Lieux et carte', 'lieu']]],
   ['Archives', [['actes', 'Actes', 'actes'], ['sources', 'Sources', 'sources'], ['medias', 'Photos et médias', 'medias']]],
   ['Recherche', [['notes', 'Notes', 'notes'], ['pistes', 'Pistes', 'pistes'], ['taches', 'Tâches', 'taches']], 'membre'],
   ['Gestion de l’arbre', [['partage', 'Partage', 'partage'], ['echange', 'Import et export', 'echange'], ['sauvegardes', 'Sauvegardes', 'sauvegarde'], ['qualite', 'Qualité des données', 'qualite']], 'membre'],
@@ -58,7 +59,7 @@ function dessinerNav() {
 const AJOUT = { personnes: () => gens.ajouter(rendre), familles: () => gens.ajouter(rendre), actes: () => archives.deposer(rendre), medias: () => archives.deposer(rendre, true), sources: () => ACTIONS.source(), notes: () => recherche.ajouterNote(rendre), pistes: () => recherche.ajouterPiste(rendre), taches: () => recherche.ajouterTache(rendre) };
 function dessinerBarre() {
   const e = trouver(), [a, b] = route();
-  const detail = b && (a === 'personnes' ? qui(b)?.complet : a === 'actes' ? acte(b)?.titre : a === 'sources' ? sources.find(s => s.id === b)?.cote : a === 'notes' ? notes.find(n => n.id === b)?.titre : '');
+  const detail = b && (a === 'personnes' ? qui(b)?.complet : a === 'actes' ? acte(b)?.titre : a === 'sources' ? sources.find(s => s.id === b)?.cote : a === 'notes' ? notes.find(n => n.id === b)?.titre : a === 'medias' ? acte(b)?.titre : '');
   const arbre = a === 'arbre';
   $('barre').innerHTML = `${ico('volet', 'Réduire ou agrandir le menu', 'data-action="replier" id="replier"')}<div class="fil">${detail ? `<a class="btn nu icone retour" href="#${a}" aria-label="Retour">${ic('g')}</a>` : ''}${e.g && !detail ? `<span>${e.g}</span><span>/</span>` : ''}${detail ? `<a href="#${a}">${e.n}</a><span>/</span><b>${esc(detail)}</b>` : `<b>${e.n}</b>`}</div>
     ${arbre ? `<div class="segments modes">${etat.modes.map(([id, n]) => `<button type="button" data-mode="${id}" aria-pressed="${id === etat.mode}">${n}</button>`).join('')}</div>${btn(`${etat.modes.find(m => m[0] === etat.mode)[1]} ${ic('bas')}`, 'data-action="modes" id="mode-court"')}` : ''}
@@ -68,8 +69,8 @@ function dessinerBarre() {
 function contenu(a, b, c) {
   const PAGES = {
     accueil, personnes: () => (b ? gens.fiche(b) : gens.liste()), familles: gens.familles, lieux: lieux.page,
-    actes: () => (b ? archives.lecture(b) : archives.liste()), sources: () => archives.listeSources(b), medias: archives.medias,
-    notes: () => recherche.carnet(b), pistes: recherche.listePistes, taches: recherche.listeDesTaches,
+    actes: () => (b ? archives.lecture(b) : archives.liste()), sources: () => archives.listeSources(b),
+    pistes: recherche.listePistes, taches: recherche.listeDesTaches,
     partage: gestion.partage, echange: gestion.echange, sauvegardes: gestion.copies, qualite: gestion.qualite,
     admin: () => admin.admin(b, c), compte: compte.compte, plan: compte.plan, connexion: compte.connexion,
   };
@@ -102,9 +103,9 @@ function rendre() {
     versArbre({});                 // la première visite charge le cadre
     const voulu = b === 'parente' ? 'parente' : etat.mode === 'parente' ? 'arbre' : etat.mode;
     if (voulu !== etat.mode) { etat.mode = voulu; if (pret) choisirMode(voulu); }
-  } else page.innerHTML = contenu(a, b, c);
+  } else if (a === 'notes' || a === 'medias') explorateur.monter(page, a);
+  else page.innerHTML = contenu(a, b, c);
   if (a === 'lieux') lieux.monter();
-  page.querySelector('.dossiers [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const volet = $('apercu');
   volet.hidden = !(a === 'personnes' && !b && etat.apercu && qui(etat.apercu) && large());
   volet.innerHTML = volet.hidden ? '' : gens.apercu(etat.apercu);
@@ -147,11 +148,12 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   if (e.target.matches('select[data-action]')) avis('Enregistré');
 });
+let minuterie = 0;
 document.addEventListener('input', e => {
   const t = e.target;
   if (t.dataset.note && t.dataset.champ) {
     const n = notes.find(x => x.id === t.dataset.note);
-    if (t.dataset.champ === 'titre') n.titre = t.textContent;
+    if (t.dataset.champ === 'titre') { n.titre = t.textContent; clearTimeout(minuterie); minuterie = setTimeout(explorateur.titrer, 600); }
     else { n.html = t.innerHTML; n.texte = t.textContent; }
   } else if (t.matches('#page input.filtre[type=search]')) {
     etat.q = t.value;

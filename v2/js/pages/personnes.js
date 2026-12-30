@@ -47,7 +47,7 @@ const frise = p => `<ol class="chrono">${preuves(p).map(f => `<li><time>${f.an}<
 const ONGLETS = {
   vie: p => section('Chronologie', frise(p)),
   famille: p => [['Parents', parents(p)], ['Conjoint', couples(p).map(c => c.avec)], ['Enfants', enfants(p)], ['Frères et sœurs', fratrie(p)]].map(([n, l]) => section(n, lignes(l.map(x => rangee({ avant: pastille(x), nom: x.complet, detail: vie(x), href: `#personnes/${x.id}` }))))).join('')
-    + `<div class="actions">${['Parent', 'Conjoint', 'Enfant', 'Frère ou sœur'].map(n => btn(`${ic('plus')} ${n}`, `data-action="proche" data-lien="${n}"`)).join('')}${btn(`${ic('lien')} Gérer les unions`, 'data-action="unions"')}</div>`,
+    + `<div class="actions">${['Parent', 'Conjoint', 'Enfant', 'Frère ou sœur'].map(n => btn(`${ic('plus')} ${n}`, `data-action="proche" data-lien="${n}"`)).join('')}${btn(`${ic('chaine')} Gérer les unions`, 'data-action="unions"')}</div>`,
   actes: p => section('Actes et sources', lignes(actesDe(p.id).map(a => rangee({ nom: a.titre, detail: `${source(a.source).cote}, ${a.page}`, href: `#actes/${a.id}`, apres: etiquette(a.scan ? 'Image' : 'Référence', a.scan ? 'ok' : 'alerte') }))), btn(`${ic('plus')} Joindre`, 'data-action="deposer"', 'nu')),
   medias: p => { const l = actesDe(p.id).filter(a => a.scan); return section('Médias', l.length ? `<div class="vignettes">${l.map(a => `<a href="#actes/${a.id}">${scan(a)}<b>${esc(a.titre)}</b></a>`).join('')}</div>` : '<p class="vide">Aucun média.</p>', btn(`${ic('plus')} Ajouter`, 'data-action="deposer"', 'nu')); },
   notes: p => section('Notes de recherche', lignes(notesDe(p.id).map(n => rangee({ nom: n.titre, detail: n.date, href: `#notes/${n.id}` }))), btn(`${ic('plus')} Note`, 'data-action="note"', 'nu')),
@@ -71,7 +71,7 @@ export function actionsFiche(p, rendre, situer) {
   menu(p.complet, [
     ['Partir de cette personne dans l’arbre', () => situer(p.id), 'arbre'],
     ['Marquer vivante ou décédée', () => formulaire('Protection', [['etat', 'Statut', 'select', [['auto', 'Automatique (selon les dates)'], ['vivant', 'Vivante : masquée aux visiteurs'], ['mort', 'Décédée : visible']]]], 'Enregistrer', () => avis('Statut enregistré')), 'droits'],
-    ['Gérer les unions et les liens', () => unionsDe(p), 'lien'],
+    ['Gérer les unions et les liens', () => unionsDe(p), 'chaine'],
     ['Supprimer la personne', () => confirmer('Supprimer cette personne ?', `${esc(p.complet)} sera retirée de l’arbre. Une sauvegarde est faite avant.`, 'Supprimer', () => { personnes.splice(personnes.indexOf(p), 1); location.hash = 'personnes'; avis('Supprimée de la maquette'); rendre(); }), 'x'],
   ]);
 }

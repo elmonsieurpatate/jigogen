@@ -1,19 +1,14 @@
 /** Recherche : notes, pistes, tâches. */
-import { acte, notes, pistes, plier, qui, taches } from '../donnees.js';
+import { acte, notes, pistes, qui, taches } from '../donnees.js';
 import { etat } from '../etat.js';
-import { barre, dansLeDossier, dossierDe, ranger } from './dossiers.js';
-import { btn, esc, etiquette, filtre, formulaire, ic, ico, lignes, puce, rangee, segments, section, tableau, avis } from '../ui.js';
+import { ranger } from './classement.js';
+import { btn, esc, etiquette, formulaire, ic, ico, lignes, puce, segments, section, tableau, avis } from '../ui.js';
 
-export function carnet(id) {
-  const l = notes.filter(n => dansLeDossier('notes', n.id) && plier(`${n.titre} ${n.texte}`).includes(plier(etat.q)));
-  const n = notes.find(x => x.id === id) ?? l[0];
-  return `<div class="deux${id ? ' ouvert' : ''}"><div class="liste-laterale">${barre('notes')}${filtre(etat.q, 'Chercher dans les notes')}
-    ${lignes(l.map(x => rangee({ nom: x.titre, detail: `${x.date}${dossierDe('notes', x.id) ? ` · ${dossierDe('notes', x.id)}` : ''}`, href: `#notes/${x.id}`, classe: x.id === n?.id ? 'choisi' : '' })))}</div>
-    <article class="editeur">${n ? `<h1 contenteditable data-note="${n.id}" data-champ="titre">${esc(n.titre)}</h1>${btn(`${ic('dossier')} ${esc(dossierDe('notes', n.id) || 'Ranger dans un dossier')}`, `data-action="deplacer" data-espace="notes" data-id="${n.id}"`)}<div class="barre-texte">${[['bold', '<b>G</b>', 'Gras'], ['italic', '<i>I</i>', 'Italique'], ['insertUnorderedList', '•', 'Liste']].map(([c, t, nom]) => btn(t, `data-action="format" data-cmd="${c}" title="${nom}"`, 'nu icone')).join('')}${ico('lien', 'Lier une personne', `data-action="lier-note" data-id="${n.id}"`)}${ico('x', 'Supprimer la note', `data-action="supprimer-note" data-id="${n.id}"`)}</div>
-      <div class="corps-note" contenteditable data-note="${n.id}" data-champ="html">${n.html ?? esc(n.texte)}</div>
-      ${section('Liens', `<p>${n.qui.map(puce).join('')}${n.actes.map(a => `<a class="puce" href="#actes/${a}">&nbsp;${esc(acte(a).titre)}</a>`).join('')}</p>`)}
-      ${section('Tâches', listeTaches(taches.filter(t => t.note === n.id)), btn(`${ic('plus')} Tâche`, `data-action="tache" data-note="${n.id}"`, 'nu'))}` : '<p class="vide">Aucune note.</p>'}</article></div>`;
-}
+/** L'éditeur d'une note, affiché par l'explorateur. */
+export const editeurNote = n => `<article class="editeur"><h1 contenteditable data-note="${n.id}" data-champ="titre">${esc(n.titre)}</h1><div class="barre-texte">${[['bold', '<b>G</b>', 'Gras'], ['italic', '<i>I</i>', 'Italique'], ['insertUnorderedList', '•', 'Liste']].map(([cmd, t, nom]) => btn(t, `data-action="format" data-cmd="${cmd}" title="${nom}"`, 'nu icone')).join('')}${ico('chaine', 'Lier une personne', `data-action="lier-note" data-id="${n.id}"`)}${ico('x', 'Supprimer la note', `data-action="supprimer-note" data-id="${n.id}"`)}</div>
+  <div class="corps-note" contenteditable data-note="${n.id}" data-champ="html">${n.html ?? esc(n.texte)}</div>
+  ${section('Liens', `<p>${n.qui.map(puce).join('')}${n.actes.map(a => `<a class="puce" href="#actes/${a}">&nbsp;${esc(acte(a).titre)}</a>`).join('')}</p>`)}
+  ${section('Tâches', listeTaches(taches.filter(t => t.note === n.id)), btn(`${ic('plus')} Tâche`, `data-action="tache" data-note="${n.id}"`, 'nu'))}</article>`;
 export const listeTaches = l => lignes(l.map(t => `<div class="${t.faite ? 'faite' : ''}"><label class="coche"><input type="checkbox" data-action="cocher" data-id="${t.id}"${t.faite ? ' checked' : ''} aria-label="${esc(t.titre)}"></label><span class="texte"><b>${esc(t.titre)}</b><small>${[t.qui && qui(t.qui)?.complet, t.echeance && `pour le ${t.echeance}`].filter(Boolean).map(esc).join(' · ')}</small></span></div>`));
 export function ajouterTache(rendre, note = '') {
   formulaire('Nouvelle tâche', [['titre', 'À faire'], ['echeance', 'Échéance']], 'Ajouter', v => { if (v.titre) taches.unshift({ id: `t${Date.now()}`, ...v, faite: false, note, qui: '' }); rendre(); });

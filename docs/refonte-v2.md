@@ -44,3 +44,9 @@ enregistré ni envoyé (hors les tuiles OpenStreetMap de la carte, comme aujourd
 - L'emplacement de chaque fonction existante est listé dans la page « Plan de la maquette ».
 
 Demanderait du travail côté serveur : plusieurs arbres par compte, pistes et tâches saisies.
+
+### Dossiers des notes et des médias
+
+Arborescence à plusieurs niveaux avec [Pierre Trees](https://trees.software/) 1.5.0 (Apache-2.0),
+regroupé en un seul fichier dans `v2/vendor/pierre-trees/` (licences à côté). Pas de React.
+Pour le reconstruire : `esbuild` sur `export { FileTree } from "@pierre/trees"`, format ESM, minifié.

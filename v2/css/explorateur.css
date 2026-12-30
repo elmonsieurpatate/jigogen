@@ -1,0 +1,32 @@
+/* L'explorateur : trois colonnes. Pierre Trees est habillé avec les jetons de la maquette. */
+.explorateur{display:grid;grid-template-columns:290px minmax(0,1fr);height:100%}
+.explorateur.apercu[data-espace=medias]{grid-template-columns:280px minmax(0,1fr) minmax(300px,38%)}
+.explorateur.apercu[data-espace=notes]{grid-template-columns:280px 220px minmax(0,1fr)}
+.explorateur:not(.apercu) .ex-apercu{display:none}
+.ex-arbre,.ex-liste,.ex-apercu{min-width:0;min-height:0}
+.ex-arbre{display:flex;flex-direction:column;background:var(--fond2);border-right:1px solid var(--trait)}
+.ex-liste,.ex-apercu{overflow-y:auto;padding:0 14px 60px}
+.ex-apercu{border-left:1px solid var(--trait)}
+.ex-outils{display:flex;gap:6px;padding:8px}
+.ex-tree{flex:1;min-height:0}
+.ex-tree>*{display:block;height:100%;--trees-bg-override:var(--fond2);--trees-fg-override:var(--encre);--trees-fg-muted-override:var(--pale);--trees-bg-muted-override:var(--survol);--trees-selected-bg-override:var(--doux);--trees-selected-fg-override:var(--encre);--trees-border-color-override:var(--trait);--trees-accent-override:var(--accent);--trees-focus-ring-color-override:var(--accent);--trees-selected-focused-border-color-override:transparent;--trees-font-family-override:"Inter",system-ui,sans-serif;--trees-font-size-override:var(--fs);--trees-border-radius-override:6px;--trees-padding-inline-override:8px}
+.ex-tete{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:2px;min-height:46px;background:var(--fond)}
+.ariane{flex:1;min-width:0;display:flex;align-items:center;gap:4px;overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.ariane a{color:var(--pale)}.ariane a:hover{color:var(--encre)}.ariane>.ic{flex:none;width:12px;height:12px;color:var(--pale)}
+.ex-vig{flex:none;display:grid;place-items:center;width:40px;height:40px;overflow:hidden;border-radius:6px;background:var(--fond2);color:var(--pale)}
+.ex-vig svg:not(.ic){width:100%;height:100%}
+.ex-apercu .editeur{padding:4px 0;max-width:760px}
+.apercu-media .visionneuse{margin:0 0 12px}
+.apercu-media h2{margin:0 0 8px}
+.apercu-media dl{display:grid;grid-template-columns:70px 1fr;gap:6px 10px;margin:0 0 16px}
+.apercu-media dt{color:var(--pale)}.apercu-media dd{margin:0}
+.destinations{max-height:56vh;overflow-y:auto}
+.destinations .lien{padding-left:calc(8px + var(--niveau) * 18px)}
+@media(min-width:900px){.explorateur.apercu[data-espace=notes] .ex-liste .ariane>:not(b){display:none}}
+@media(max-width:899px){
+  .explorateur,.explorateur.apercu[data-espace]{display:block}
+  .ex-arbre{height:100%;border:0;background:var(--fond)}
+  .ex-tree>*{--trees-bg-override:var(--fond);--trees-font-size-override:15px}
+  .explorateur.ouvert .ex-arbre,.explorateur:not(.ouvert) .ex-liste,.explorateur.apercu .ex-liste{display:none}
+  .ex-liste,.ex-apercu{height:100%;border:0;padding:0 16px 40px}
+}
