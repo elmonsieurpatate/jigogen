@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require_once __DIR__ . '/gedcom.php';
 require_once __DIR__ . '/fiche_ops.php';
+require_once __DIR__ . '/maquette_ops.php';
 
 // Les modifications de l'arbre, par opérations. L'assistant ne fait qu'ajouter,
 // compléter et corriger : jamais supprimer, et remplacer une valeur exige de la
@@ -24,7 +25,7 @@ final class Operations
     /** Réservées au propriétaire de l'arbre. */
     private const DESTRUCTRICES = ['personne.supprimer', 'note.remplacer', 'portrait.definir'];
 
-    use OpsFiche;
+    use OpsFiche, OpsMaquette;
 
     public function __construct(public Gedcom $g, private bool $proprietaire = false) {}
 

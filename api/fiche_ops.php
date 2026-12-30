@@ -11,6 +11,8 @@ trait OpsFiche
         'union.definir' => 'unionDefinir', 'union.retirer' => 'unionRetirer',
         'fiabilite.definir' => 'fiabiliteDefinir', 'source.noter' => 'sourceNoter', 'source.retirer' => 'sourceRetirer',
         'media.definir' => 'mediaDefinir', 'media.retirer' => 'mediaRetirer', 'dossiers.definir' => 'dossiersDefinir',
+        'fiche.definir' => 'ficheDefinir', 'evenement.definir' => 'evenementDefinir', 'evenement.retirer' => 'evenementRetirer',
+        'citation.definir' => 'citationDefinir', 'citation.retirer' => 'citationRetirer', 'lien.definir' => 'lienDefinir', 'media.lier' => 'mediaLier',
     ];
 
     /** @return list<string> les identifiants que porte « 1 TAG » */

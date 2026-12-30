@@ -9,7 +9,7 @@ require_once __DIR__ . '/sauvegardes.php';
 // accès à la base sont propres à chaque hébergeur).
 
 /** Dans l'ordre d'écriture : les parents avant les enfants. */
-const TABLES = ['users', 'trees', 'tree_versions', 'media', 'notes', 'assistants', 'dot_journal'];
+const TABLES = ['users', 'trees', 'tree_versions', 'media', 'notes', 'classement', 'assistants', 'dot_journal'];
 const FORMAT = 1;
 const NOM_MEDIA = '~^media/([a-f0-9]{32})$~';
 const NOM_COPIE = '~^backups/(\d+)/([^/]+)$~';

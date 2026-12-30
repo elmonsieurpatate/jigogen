@@ -32,6 +32,16 @@ function notesTable(): void
         KEY (user_id),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    // le rangement de la médiathèque de la v4 (voir classement.php)
+    db()->exec('CREATE TABLE IF NOT EXISTS classement (
+        user_id   INT UNSIGNED NOT NULL,
+        cle       VARCHAR(40) NOT NULL,
+        dossier   VARCHAR(60) NULL,
+        corbeille TINYINT(1) NOT NULL DEFAULT 0,
+        personnes TEXT NULL,
+        PRIMARY KEY (user_id, cle),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
 }
 
 /**

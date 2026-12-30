@@ -1,0 +1,15 @@
+/* Retouches pour le site : page entière, vrai arbre, vraie carte, pas de zoom Safari. */
+body{margin:0;background:light-dark(#f8f8fc,#171824)}
+html{color-scheme:light dark}
+.v4-cadre{position:absolute;border:0;z-index:1}
+[data-v4-cadre]{min-height:calc(100dvh - 120px)}
+.v4-porte{max-width:420px;margin:0 auto;padding:48px 20px;text-align:center;font-family:Inter,system-ui,sans-serif;color:light-dark(#25283b,#edf0f9)}
+.v4-porte a{display:inline-block;margin-top:18px;padding:11px 16px;border-radius:7px;background:#6653bf;color:#fff;text-decoration:none}
+.v4-lien{display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+/* un visiteur lit sans rien changer */
+.v4-lecture #jigo-pastel :is([data-pf-new],[data-pf-edit],[data-pf-event],[data-pf-source="new"],[data-pf-link],[data-pf-link-edit],[data-pf-photo] .pf-photo-edit,[data-create-person],[data-mx-new-folder],[data-mx-new-note],[data-mx-upload],[data-mx-folder-actions],.mx-drop,.mx-editor-toolbar,.mx-editor-footer,.mx-inspector-actions button:not([data-mx-download])){display:none!important}
+#jigo-pastel .mx-local-label{display:none}
+.pf-erreur{margin:0;padding:8px 18px;color:light-dark(#a3243b,#ff9cab);font-size:13px}
+[data-pf-form][aria-busy="true"],[data-mx-form][aria-busy="true"]{opacity:.6;pointer-events:none}
+@media(max-width:900px){#jigo-pastel input,#jigo-pastel select,#jigo-pastel textarea,#jigo-pastel [contenteditable]{font-size:16px!important}}
+@media(max-width:400px){#jigo-pastel .jg-top .jg-crumb span:first-child+.jg-icon{display:none}}
