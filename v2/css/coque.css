@@ -1,0 +1,47 @@
+/* Le squelette : navigation latérale, barre, espace de travail, aperçu, onglets du téléphone. */
+body{display:grid;grid-template:minmax(0,1fr)/244px minmax(0,1fr) auto;height:100dvh;overflow:hidden}
+body.replie{grid-template-columns:52px minmax(0,1fr) auto}
+#nav{display:flex;flex-direction:column;min-height:0;background:var(--fond2);border-right:1px solid var(--trait)}
+.nav-tete,.nav-pied{display:grid;gap:2px;padding:8px}
+.nav-pied{border-top:1px solid var(--trait)}
+.nav-corps{flex:1;overflow-y:auto;padding:0 8px 16px}
+.nav-groupe{display:flex;align-items:center;gap:6px;width:100%;margin-top:12px;padding:3px 8px;color:var(--pale);font-size:11.5px;font-weight:600;text-align:left}
+.nav-groupe .ic{width:12px;height:12px;transition:rotate .15s}.nav-groupe[aria-expanded=false] .ic{rotate:-90deg}
+.lien{display:flex;align-items:center;gap:9px;width:100%;min-height:var(--h);padding:0 8px;border-radius:6px;color:var(--pale);font-weight:500;text-align:left;white-space:nowrap}
+.lien:hover{background:var(--survol);color:var(--encre)}
+.lien[aria-current=page]{background:var(--survol);color:var(--encre);font-weight:600}
+.lien span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
+.lien em{font:normal 500 11.5px/1 inherit;color:var(--pale)}
+.marque{display:grid;place-items:center;width:20px;height:20px;flex:none;border-radius:5px;background:var(--accent);color:var(--accent-encre);font-size:11px;font-weight:700}
+.arbre-choix span{color:var(--encre);font-weight:600}
+.replie #nav :is(.lien span,.lien em,.nav-groupe,.arbre-choix .ic){display:none}
+.replie #nav .lien{justify-content:center;padding:0}
+#travail{position:relative;display:flex;flex-direction:column;min-width:0;min-height:0}
+#barre{display:flex;align-items:center;gap:6px;min-height:46px;padding:0 10px;border-bottom:1px solid var(--trait)}
+.fil{display:flex;align-items:center;gap:6px;min-width:0;margin-right:auto;white-space:nowrap;overflow:hidden}
+.fil a,.fil span{color:var(--pale)}.fil b{font-weight:600;overflow:hidden;text-overflow:ellipsis}
+#page{flex:1;overflow-y:auto;min-height:0;outline:0}
+#arbre{flex:1;min-height:0;width:100%;border:0}
+/* caché sans perdre sa taille : l’arbre se calcule et garde sa place */
+#arbre.cache{position:absolute;inset:46px 0 0;height:calc(100% - 46px);visibility:hidden}
+#apercu{width:360px;overflow-y:auto;border-left:1px solid var(--trait);min-height:0}
+#onglets{display:none}
+@media(max-width:899px){
+  body,body.replie{display:flex;flex-direction:column}
+  #travail{flex:1}
+  #barre{min-height:52px;padding:0 8px}
+  .fil>:not(b):not(.retour){display:none}.fil b{font-size:17px;padding-left:4px}
+  #nav{position:fixed;inset:0 0 calc(56px + env(safe-area-inset-bottom)) 0;z-index:20;border:0;background:var(--fond);display:none}
+  body.menu #nav{display:flex}
+  .nav-corps .lien,.nav-tete .lien,.nav-pied .lien{min-height:44px;color:var(--encre)}.nav-groupe{margin-top:18px;font-size:12.5px}
+  #onglets{display:flex;z-index:21;border-top:1px solid var(--trait);background:var(--fond2);padding-bottom:env(safe-area-inset-bottom)}
+  #onglets>*{flex:1;display:grid;justify-items:center;align-content:center;gap:2px;height:56px;color:var(--pale);font-size:10.5px;font-weight:600}
+  #onglets [aria-current]{color:var(--accent)}#onglets .ic{width:22px;height:22px}
+  #apercu{display:none}
+}
+#loupe,#mode-court{display:none}
+@media(max-width:1299px){.modes{display:none!important}#mode-court{display:inline-flex}}
+@media(max-width:899px){
+  #loupe{display:inline-flex}#replier{display:none}
+  #barre .btn.plein span{display:none}
+}

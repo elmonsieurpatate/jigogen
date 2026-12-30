@@ -95,3 +95,51 @@ export function scan(a) {
   }
   return `<svg viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(a.titre)}"><rect width="400" height="300" fill="#efe4c8"/><path d="M62 0v300" stroke="#a5473a" stroke-opacity=".35"/><text x="12" y="44" font-family="Ecriture" font-size="15" fill="#5a4530">N° ${a.id.slice(1)}</text><text x="10" y="64" font-family="Ecriture" font-size="12" fill="#5a4530">${a.an}</text><text x="74" y="26" font-family="Ecriture" font-size="17" fill="#2e2113">${esc(a.titre.slice(0, 40))}</text>${lignes.slice(0, 13).map((l, i) => `<path d="M70 ${52 + i * 19}H388" stroke="#8b7a58" stroke-opacity=".25"/><text x="${74 + (i % 3) * 2}" y="${49 + i * 19}" font-family="Ecriture" font-size="13.5" fill="#35281a" textLength="${l.length > 30 ? 308 : l.length * 7}" lengthAdjust="spacingAndGlyphs">${esc(l)}</text>`).join('')}</svg>`;
 }
+
+/** Lieux de la famille : les villages inventés sont placés en Bretagne pour la carte. */
+export const lieux = { Plouénec: [48.12, -3.62], Kergaduc: [48.07, -3.55], 'Port-Lanvern': [47.83, -3.86], Moëlan: [47.81, -3.63], Quimper: [47.99, -4.1], Brest: [48.39, -4.49], Nantes: [47.22, -1.55], Verdun: [49.16, 5.38] };
+export const taches = [
+  ...notes.flatMap(n => n.taches.map(([titre, faite], i) => ({ id: `${n.id}-${i}`, titre, faite, note: n.id, qui: n.qui[0], echeance: faite ? '' : ['15 janvier', '1er février', ''][i % 3] }))),
+  { id: 't9', titre: 'Scanner la boîte verte d’Henriette', faite: false, note: '', qui: 'henriette', echeance: '20 janvier' },
+];
+export const pistes = [
+  { id: 'p1', titre: 'Le second témoin de 1864 serait un frère d’Yves', qui: 'yves', etat: 'En cours', confiance: 'Faible', suite: 'Naissances 1830-1845 de Plouénec' },
+  { id: 'p2', titre: 'Jean serait mort à Port-Lanvern et non à Plouénec', qui: 'jean', etat: 'En cours', confiance: 'Moyenne', suite: 'Courrier à la mairie' },
+  { id: 'p3', titre: 'Jeanne aurait travaillé à la conserverie Le Bris', qui: 'jeanne', etat: 'À ouvrir', confiance: 'Moyenne', suite: 'Listes de paie, archives d’entreprise' },
+  { id: 'p4', titre: 'Joseph figure au monument aux morts de Plouénec', qui: 'joseph', etat: 'Confirmée', confiance: 'Forte', suite: 'Photo du monument jointe' },
+];
+export const membres = [
+  { id: 1, nom: 'Vous', email: 'admin@exemple.fr', role: 'Administrateur', etat: 'Actif', depuis: '2 mars 2026', contenu: '13 personnes · 18 pièces' },
+  { id: 2, nom: 'Lucie K.', email: 'lucie@exemple.fr', role: 'Membre', etat: 'Actif', depuis: '14 juin 2026', contenu: '42 personnes · 7 pièces' },
+  { id: 3, nom: 'Marc T.', email: 'marc@exemple.fr', role: 'Membre', etat: 'Suspendu', depuis: '3 juillet 2026', contenu: 'Aucun arbre' },
+  { id: 4, nom: 'Nadia G.', email: 'nadia@exemple.fr', role: 'Membre', etat: 'En attente', depuis: '28 décembre 2026', contenu: 'Aucun arbre' },
+  { id: 5, nom: 'Paul M.', email: 'paul@exemple.fr', role: 'Membre', etat: 'En attente', depuis: '29 décembre 2026', contenu: 'Aucun arbre' },
+];
+export const sauvegardes = [
+  { id: 'b1', date: '29 décembre 2026, 18:02', motif: 'Manuelle', personnes: 13 },
+  { id: 'b2', date: '21 décembre 2026, 09:40', motif: 'Avant import', personnes: 12 },
+  { id: 'b3', date: '2 décembre 2026, 22:15', motif: 'Avant assistant', personnes: 12 },
+];
+export const journal = [
+  { id: 'j1', date: '28 décembre, 00:30', resume: 'Ajout de la naissance de Louis Kerlann (3 E 12/9, vue 33)', annulee: false },
+  { id: 'j2', date: '22 décembre, 21:12', resume: 'Profession de Jeanne Guéguen complétée', annulee: false },
+];
+
+/** Le GEDCOM de la famille inventée, pour les moteurs d'arbre existants. */
+export function gedcom() {
+  const ref = id => `@${id.toUpperCase()}@`;
+  const ev = (tag, an, lieu) => (an ? [`1 ${tag}`, `2 DATE ${an}`, ...(lieu ? [`2 PLAC ${lieu}`] : [])] : []);
+  const fam = i => `@F${i}@`;
+  const lignes = ['0 HEAD', '1 GEDC', '2 VERS 5.5.1', '1 CHAR UTF-8'];
+  for (const p of personnes) {
+    const enfantDe = unions.findIndex(([a, b]) => a === p.pere && b === p.mere);
+    lignes.push(`0 ${ref(p.id)} INDI`, `1 NAME ${p.prenom} /${p.nom}/`, `1 SEX ${p.sexe}`, ...ev('BIRT', p.n, p.nl), ...ev('DEAT', p.d, p.dl), `1 OCCU ${p.metier}`);
+    if (enfantDe >= 0) lignes.push(`1 FAMC ${fam(enfantDe)}`);
+    unions.forEach((u, i) => { if (u.slice(0, 2).includes(p.id)) lignes.push(`1 FAMS ${fam(i)}`); });
+  }
+  unions.forEach(([h, f, an, lieu], i) => {
+    lignes.push(`0 ${fam(i)} FAM`, `1 HUSB ${ref(h)}`, `1 WIFE ${ref(f)}`, ...ev('MARR', an, lieu));
+    personnes.filter(p => p.pere === h && p.mere === f).forEach(p => lignes.push(`1 CHIL ${ref(p.id)}`));
+  });
+  return [...lignes, '0 TRLR', ''].join('\n');
+}

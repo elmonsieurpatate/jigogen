@@ -1,12 +1,11 @@
-<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Jigo Tree · trois prototypes</title>
-<script src="commun/theme.js"></script><link rel="stylesheet" href="commun/socle.css"><link rel="stylesheet" href="comparer.css"></head>
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><title>Jigo Tree · maquette</title>
+<script src="js/stockage.js"></script>
+<link rel="stylesheet" href="css/jetons.css"><link rel="stylesheet" href="css/coque.css"><link rel="stylesheet" href="css/composants.css"><link rel="stylesheet" href="css/pages.css"></head>
 <body>
-<header><h1>Trois prototypes</h1>
-  <div class="choix" role="group" aria-label="Écran">
-    <button data-ecran="0" aria-pressed="true">Actes</button><button data-ecran="1">Fiche</button><button data-ecran="2">Notes</button></div>
-  <div class="choix" role="group" aria-label="Format"><button data-format="tel" aria-pressed="true">Mobile</button><button data-format="bureau">Ordinateur</button></div>
-  <div class="choix" role="group" aria-label="Thème"><button data-theme-choix="clair" aria-pressed="true">Clair</button><button data-theme-choix="sombre">Sombre</button></div>
-</header>
-<p class="note">Famille inventée. Rien n’est relié à vos données ; l’application et ses arbres sont inchangés. Chaque cadre est utilisable.</p>
-<main></main>
-<script type="module" src="comparer.js"></script></body></html>
+<nav id="nav" aria-label="Menu principal"></nav>
+<div id="travail"><header id="barre"></header><main id="page" tabindex="-1"></main><iframe id="arbre" title="Arbre" class="cache"></iframe></div>
+<aside id="apercu" aria-label="Aperçu" hidden></aside>
+<nav id="onglets" aria-label="Accès rapide"></nav>
+<dialog id="dialogue"></dialog><div id="avis" role="status"></div>
+<script type="module" src="js/app.js"></script></body></html>

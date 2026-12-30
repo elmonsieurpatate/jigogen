@@ -29,20 +29,18 @@ sur Arbre, Bibliothèque et Notes.
 | Cohérence | 40 | Bibliothèque, médias d'une fiche et Notes sont trois explorateurs différents. |
 | Maintenabilité | 65 | Modules clairs et testés, mais `pages.css` monolithique et composants maison. |
 
-## 3. Démarche retenue : page blanche
+## 3. Maquette complète sur `/v2/`
 
-Les premières maquettes (Basecoat UI, trois habillages d'une même organisation) ont été refusées et
-supprimées : changer de bibliothèque ne change ni la densité ni l'organisation. Les trois prototypes
-ne reprennent rien de l'interface actuelle et ne partagent qu'une famille inventée
-(`v2/commun/donnees.js`). Sans bibliothèque de composants : HTML, CSS et modules ES.
+Les habillages Basecoat puis les trois prototypes d'écrans ont été refusés et supprimés. `/v2/` est
+désormais **une seule application**, navigable en entier, sur une famille inventée. Rien n'est
+enregistré ni envoyé (hors les tuiles OpenStreetMap de la carte, comme aujourd'hui).
 
-| | A · `revue/` | B · `etabli/` | C · `poche/` |
-|---|---|---|---|
-| Idée | la famille se lit | un poste de travail | on circule de carte en carte |
-| Navigation | 3 rubriques en tête | rail / barre basse, palette Ctrl K | pile d'écrans, colonnes sur ordinateur |
-| Documents | index par décennie | tableau triable + inspecteur | photothèque, glisser d'un acte à l'autre |
-| Fiche | biographie annotée de ses preuves | matrice faits / preuves | en-tête, frise, onglets |
-| Notes | journal daté | liste + éditeur, cases | murs de cartes, ajout rapide |
+- Ordinateur : navigation latérale rétractable, sélecteur d'arbre, recherche globale (Ctrl K),
+  espace de travail, aperçu de la personne à droite de la liste.
+- Téléphone : Accueil, Arbre, Personnes, Archives et Menu en bas ; le menu reprend toute la
+  navigation ; les tableaux deviennent des listes.
+- Arbre : `v2/arbre.html` appelle `ecranArbre` de l'application, sans copie ni modification des
+  moteurs. Ses réglages sont gardés à part (`v2/js/stockage.js`).
+- L'emplacement de chaque fonction existante est listé dans la page « Plan de la maquette ».
 
-Rien n'est enregistré : les cases cochées et les notes saisies disparaissent au rechargement.
-L'arbre n'est dessiné dans aucun prototype ; ses moteurs ne sont pas touchés.
+Demanderait du travail côté serveur : plusieurs arbres par compte, pistes et tâches saisies.

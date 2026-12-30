@@ -1,0 +1,9 @@
+/* L'arbre garde son rendu ; seuls ses jetons et ses commandes suivent la maquette.
+   Les onglets de vues sont repris par la barre de la maquette. */
+:root[data-theme]{--bg:#fbfbfa;--surface:#fff;--surface-2:#f2f2ef;--line:#e6e5e1;--text:#1c1c1a;--muted:#6b6a65;--accent:#2b6a57;--accent-ink:#fff;--accent-soft:#e6f0ec;--toile:#fbfbfa;--font:"Inter",system-ui,sans-serif;--ombre:0 1px 3px #0000000f;--r-m:8px}
+:root[data-theme=dark]{--bg:#141413;--surface:#1c1c1b;--surface-2:#252523;--line:#2e2e2b;--text:#e8e7e3;--muted:#9a9890;--accent:#6fbda3;--accent-ink:#0f1c17;--accent-soft:#1d2e28;--toile:#141413}
+@font-face{font-family:"Inter";font-weight:100 900;src:url(../fonts/inter-latin-wght-normal.woff2) format("woff2")}
+html,body{height:100%;margin:0;overflow:hidden}
+body #ecran{position:fixed;inset:0;margin:0;padding:0;max-width:none}
+#ecran .arbre-toile{height:100%}
+#ecran .arbre-vues{display:none}
