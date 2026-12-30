@@ -8,6 +8,7 @@ export const etat = {
   replie: localStorage.getItem('replie') === '1',
   groupesFermes: new Set(['Administration']),
   q: '',
+  dossier: '',              // le dossier ouvert (notes ou médias)
   vue: '',                  // l'onglet de la page courante
   apercu: '',
 };

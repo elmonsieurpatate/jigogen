@@ -69,3 +69,10 @@ dialog.palette input{width:100%;padding:14px 18px;border:0;border-bottom:1px sol
   table,tbody,tr{display:block}thead,td:not(.tete){display:none}
   td.tete{display:block;height:auto;min-height:56px;padding:9px 16px!important}td.tete b,td.tete small{display:block;overflow:hidden;text-overflow:ellipsis}
 }
+.a-cocher{display:flex;align-items:center;gap:10px;min-height:var(--h)}
+.dossiers-barre{display:flex;align-items:center;gap:4px}
+.dossiers{flex:1;min-width:0;display:flex;align-items:center;gap:6px;padding:8px 0;overflow-x:auto;scrollbar-width:none}
+.dossiers>*{flex:none}
+.dossiers button[aria-pressed]{display:inline-flex;align-items:center;gap:5px;min-height:var(--h);padding:0 10px;border:1px solid var(--trait);border-radius:99px;font-weight:550}
+.dossiers [aria-pressed=true]{background:var(--doux);border-color:var(--accent)}
+.dossiers em{font-style:normal;color:var(--pale);font-size:11.5px}

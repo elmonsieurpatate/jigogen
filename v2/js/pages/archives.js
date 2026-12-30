@@ -1,7 +1,8 @@
 /** Archives : actes, sources, médias. */
 import { TYPES, acte, actes, plier, qui, scan, source, sources, vie } from '../donnees.js';
 import { etat } from '../etat.js';
-import { btn, esc, etiquette, filtre, formulaire, ic, lignes, puce, rangee, section, tableau, titre, avis } from '../ui.js';
+import { barre, dansLeDossier, dossierDe, ranger } from './dossiers.js';
+import { btn, esc, etiquette, filtre, formulaire, ic, ico, lignes, puce, rangee, section, tableau, titre, avis } from '../ui.js';
 
 const pieces = a => (a.scan ? etiquette('Image', 'ok') : a.lien ? etiquette('Lien', 'alerte') : etiquette('Référence', 'danger'));
 const dePersonne = a => !etat.personne || a.qui.includes(etat.personne) || (etat.proches && a.qui.some(id => [qui(etat.personne).pere, qui(etat.personne).mere].includes(id) || [qui(id).pere, qui(id).mere].includes(etat.personne)));
@@ -35,11 +36,11 @@ export const champsActe = a => [['titre', 'Titre', 'text', a?.titre], ['date', '
 export function transcrire(a, rendre) {
   formulaire('Transcription', [['texte', 'Texte de l’acte', 'textarea', a.texte]], 'Enregistrer', v => { a.texte = v.texte; avis('Transcription enregistrée'); rendre(); });
 }
-export function deposer(rendre) {
+export function deposer(rendre, media = false) {
   formulaire('Ajouter un document', [['fichier', 'Fichier (image, PDF)', 'file'], ['titre', 'Titre'], ['type', 'Type', 'select', Object.entries(TYPES)], ['an', 'Année', 'number'], ['source', 'Source', 'select', sources.map(s => [s.id, `${s.cote} · ${s.titre}`])]], 'Ajouter', v => {
     const id = `a${actes.length + 1}`;
-    actes.push({ id, type: v.type, titre: v.titre || 'Sans titre', an: Number(v.an) || 1900, date: v.an, lieu: '', qui: [], source: v.source, page: '', scan: Boolean(v.fichier?.name), lien: false, texte: '' });
-    location.hash = `actes/${id}`;
+    actes.push({ id, type: v.type, titre: v.titre || 'Sans titre', an: Number(v.an) || 1900, date: v.an, lieu: '', qui: [], source: v.source, page: '', scan: media || Boolean(v.fichier?.name), lien: false, texte: '' });
+    if (media) ranger('medias', id, etat.dossier); else location.hash = `actes/${id}`;
     rendre();
   });
 }
@@ -51,7 +52,7 @@ export function listeSources(id) {
   return `<div class="page">${titre('Sources', 'Les fonds et dépôts consultés')}${section('Toutes les sources', lignes(sources.map(s => rangee({ nom: s.titre, detail: `${s.depot} · ${s.cote}`, href: `#sources/${s.id}`, apres: etiquette(`${actes.filter(a => a.source === s.id).length} pièces`) }))), etat.role === 'visiteur' ? '' : btn(`${ic('plus')} Source`, 'data-action="source"', 'nu'))}</div>`;
 }
 export function medias() {
-  const l = actes.filter(a => a.scan && plier(a.titre).includes(plier(etat.q)) && (!etat.vue || (etat.vue === 'photo') === (a.type === 'photo')));
-  return `<div class="outils"><div class="segments">${[['', 'Tout'], ['photo', 'Photos'], ['actes', 'Images d’actes']].map(([k, n]) => `<button type="button" data-vue="${k}" aria-pressed="${etat.vue === k}">${n}</button>`).join('')}</div>${filtre(etat.q)}</div>
-    <div class="vignettes">${l.map(a => `<a href="#actes/${a.id}">${scan(a)}<b>${esc(a.titre)}</b><small>${a.an}</small></a>`).join('')}</div>`;
+  const l = actes.filter(a => a.scan && dansLeDossier('medias', a.id) && plier(a.titre).includes(plier(etat.q)) && (!etat.vue || (etat.vue === 'photo') === (a.type === 'photo')));
+  return `<div class="outils"><div class="segments">${[['', 'Tout'], ['photo', 'Photos'], ['actes', 'Images d’actes']].map(([k, n]) => `<button type="button" data-vue="${k}" aria-pressed="${etat.vue === k}">${n}</button>`).join('')}</div>${filtre(etat.q)}</div>${barre('medias')}
+    <div class="vignettes">${l.map(a => `<figure><a href="#actes/${a.id}">${scan(a)}<b>${esc(a.titre)}</b></a><figcaption><small>${a.an}${dossierDe('medias', a.id) ? ` · ${esc(dossierDe('medias', a.id))}` : ''}</small>${ico('dossier', `Ranger « ${a.titre} » dans un dossier`, `data-action="deplacer" data-espace="medias" data-id="${a.id}"`)}</figcaption></figure>`).join('')}</div>${l.length ? '' : '<p class="vide">Ce dossier est vide. Le bouton « ⋯ » permet d’y ranger des éléments.</p>'}`;
 }

@@ -3,6 +3,7 @@ import { acte, journal, membres, notes, personnes, qui, sauvegardes, taches } fr
 import { ARBRES, etat } from './etat.js';
 import * as admin from './pages/admin.js';
 import * as archives from './pages/archives.js';
+import * as dossiers from './pages/dossiers.js';
 import * as gestion from './pages/gestion.js';
 import * as lieux from './pages/lieux.js';
 import * as gens from './pages/personnes.js';
@@ -39,8 +40,10 @@ return {
   transcrire: b => archives.transcrire(acte(b.dataset.id), rendre),
   'lien-externe': () => avis('Lien fictif : il ouvrirait le site des archives'),
   source: () => dialogueAvis('Nouvelle source', [['titre', 'Titre'], ['depot', 'Dépôt'], ['cote', 'Cote']], 'Ajouter', 'Source ajoutée (simulation)'),
-  dossier: () => {},
-  'nouveau-dossier': () => formulaire('Nouveau dossier', [['nom', 'Nom']], 'Créer', v => { if (v.nom) { recherche.dossiers.push(v.nom); etat.vue = v.nom; rendre(); } }),
+  'ouvrir-dossier': b => { etat.dossier = b.dataset.nom; if (route()[1]) location.hash = route()[0]; else rendre(); },
+  'nouveau-dossier': b => dossiers.creer(b.dataset.espace, rendre),
+  'actions-dossier': b => dossiers.actions(b.dataset.espace, rendre),
+  deplacer: b => dossiers.deplacer(b.dataset.espace, b.dataset.id, rendre),
   format: b => { document.execCommand(b.dataset.cmd); },
   'lier-note': b => formulaire('Lier une personne', [['qui', 'Personne', 'select', personnes.map(p => [p.id, p.complet])]], 'Lier', v => { const n = notes.find(x => x.id === b.dataset.id); if (!n.qui.includes(v.qui)) n.qui.push(v.qui); rendre(); }),
   'supprimer-note': b => confirmer('Supprimer la note ?', 'Elle disparaît de la maquette.', 'Supprimer', () => { notes.splice(notes.findIndex(n => n.id === b.dataset.id), 1); location.hash = 'notes'; rendre(); }),

@@ -48,3 +48,6 @@ dl.proprietes dt{color:var(--pale)}dl.proprietes dd{min-height:26px;display:flex
   .lieux{grid-template-columns:1fr;grid-template-rows:45% 55%}.lieux-liste{grid-row:2;border:0;border-top:1px solid var(--trait)}
   .matrice table,.matrice tbody{display:table}.matrice thead{display:table-header-group}.matrice tr{display:table-row}.matrice td{display:table-cell!important;height:44px;padding:4px!important;width:auto}
 }
+.vignettes figure{min-width:0}.vignettes figcaption{display:flex;align-items:center;justify-content:space-between;gap:6px}
+.vignettes~.vide{padding-top:16px}
+.outils~.dossiers-barre{padding:0 12px 0 20px}

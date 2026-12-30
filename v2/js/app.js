@@ -55,7 +55,7 @@ function dessinerNav() {
     + `<button type="button" data-action="menu" aria-expanded="${menuOuvert}"${menuOuvert || !quatre.some(q => q[0] === route()[0]) ? ' aria-current="page"' : ''}>${ic(menuOuvert ? 'x' : 'menu')}Menu</button>`;
 }
 
-const AJOUT = { personnes: () => gens.ajouter(rendre), familles: () => gens.ajouter(rendre), actes: () => archives.deposer(rendre), medias: () => archives.deposer(rendre), sources: () => ACTIONS.source(), notes: () => recherche.ajouterNote(rendre), pistes: () => recherche.ajouterPiste(rendre), taches: () => recherche.ajouterTache(rendre) };
+const AJOUT = { personnes: () => gens.ajouter(rendre), familles: () => gens.ajouter(rendre), actes: () => archives.deposer(rendre), medias: () => archives.deposer(rendre, true), sources: () => ACTIONS.source(), notes: () => recherche.ajouterNote(rendre), pistes: () => recherche.ajouterPiste(rendre), taches: () => recherche.ajouterTache(rendre) };
 function dessinerBarre() {
   const e = trouver(), [a, b] = route();
   const detail = b && (a === 'personnes' ? qui(b)?.complet : a === 'actes' ? acte(b)?.titre : a === 'sources' ? sources.find(s => s.id === b)?.cote : a === 'notes' ? notes.find(n => n.id === b)?.titre : '');
@@ -104,6 +104,7 @@ function rendre() {
     if (voulu !== etat.mode) { etat.mode = voulu; if (pret) choisirMode(voulu); }
   } else page.innerHTML = contenu(a, b, c);
   if (a === 'lieux') lieux.monter();
+  page.querySelector('.dossiers [aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   const volet = $('apercu');
   volet.hidden = !(a === 'personnes' && !b && etat.apercu && qui(etat.apercu) && large());
   volet.innerHTML = volet.hidden ? '' : gens.apercu(etat.apercu);
@@ -144,8 +145,7 @@ document.addEventListener('click', e => {
   else if (x.groupe) { if (!etat.groupesFermes.delete(x.groupe)) etat.groupesFermes.add(x.groupe); dessinerNav(); }
 });
 document.addEventListener('change', e => {
-  if (e.target.dataset.action === 'dossier') { etat.vue = e.target.value; rendre(); }
-  else if (e.target.matches('select[data-action]')) avis('Enregistré');
+  if (e.target.matches('select[data-action]')) avis('Enregistré');
 });
 document.addEventListener('input', e => {
   const t = e.target;
@@ -185,7 +185,7 @@ let avant = '';
 addEventListener('hashchange', () => {
   const [a, b] = route();
   // changer de rubrique remet les filtres à zéro ; ouvrir un détail les garde
-  if (a !== avant) { etat.q = ''; etat.vue = ''; etat.apercu = ''; }
+  if (a !== avant) { etat.q = ''; etat.vue = ''; etat.dossier = ''; etat.apercu = ''; }
   else if (b && a === 'personnes') etat.vue = '';
   avant = a;
   document.body.classList.remove('menu');
