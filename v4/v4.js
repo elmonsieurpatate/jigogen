@@ -15,8 +15,8 @@ window.V4ext = (() => {
     document.body.append(cadre);
     return cadre;
   }
-  const theme = () => document.documentElement.style.colorScheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-  const teinter = cadre => cadre.contentWindow.postMessage({ theme: theme() }, location.origin);
+  const teinter = cadre => cadre.contentWindow.postMessage({ theme: window.theme.choix() }, location.origin);
+  addEventListener('storage', () => { window.theme.choisir(window.theme.choix()); Object.values(cadres).forEach(teinter); });
   addEventListener('message', e => {
     if (e.origin !== location.origin) return;
     if (e.data.fiche) window.V4ouvrir(V4.ids.indexOf(e.data.fiche));

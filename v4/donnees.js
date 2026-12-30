@@ -163,8 +163,8 @@ async function preparer() {
     suivi,
     propositions: b.aFaire.map(x => ({ titre: x.titre, qui: x.detail, personne: x.id })),
     // l'accueil montre d'abord vos tâches, puis ce que l'arbre suggère
-    afaire: [...suivi.filter(x => x.genre === 'tache' && x.statut !== 'fait').map(x => ({ titre: x.titre, qui: nom(x.personne) || 'Tâche' })),
-      ...b.aFaire.map(x => ({ titre: x.titre, qui: x.detail }))].slice(0, 5),
+    afaire: [...suivi.filter(x => x.genre === 'tache' && (x.statut === 'a_faire' || x.statut === 'en_cours')).map(x => ({ titre: x.titre, qui: nom(x.personne) || 'Tâche' })),
+      ...b.aFaire.filter(x => !suivi.some(s => s.titre === x.titre && s.personne === x.id)).map(x => ({ titre: x.titre, qui: x.detail }))].slice(0, 5),
     actes: etat.documents.filter(d => ['naissance', 'mariage', 'deces', 'recensement', 'militaire'].includes(d.type))
       .map(d => [d.titre, String(d.annee ?? '—'), TYPES[d.type], d.commune || '—', d.vues.length ? 'Image' : d.liens.length ? 'Lien' : 'Référence', adresseDocument(d.cle), d.vues.map(v => ({ src: adresseFichier(v), pdf: /\.pdf$/i.test(v) }))]),
     tables: {

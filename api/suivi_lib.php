@@ -7,7 +7,7 @@ require_once __DIR__ . '/notes_lib.php';
 // api/dot.php (Dot). Les refus sortent en NoteErreur.
 
 const SUIVI_GENRES = ['dossier', 'piste', 'tache'];
-const SUIVI_STATUTS = ['a_faire', 'en_cours', 'fait'];
+const SUIVI_STATUTS = ['a_faire', 'en_cours', 'fait', 'ignore'];   // ignore : suggestion écartée
 const MAX_SUIVI = 2000;
 
 function suiviTable(): void

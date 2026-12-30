@@ -238,5 +238,5 @@ et leurs dossiers (`n12` = note, fichier ou dossier 12) et le classement.
 {"suivi":{"action":"supprimer","id":3}}
 ```
 
-`statut` : `a_faire`, `en_cours`, `fait`. `supprimer` met à la corbeille ;
+`statut` : `a_faire`, `en_cours`, `fait` (`ignore` : suggestion écartée). `supprimer` met à la corbeille ;
 `restaurer` l'en sort.

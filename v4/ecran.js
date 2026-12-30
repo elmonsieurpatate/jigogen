@@ -8,10 +8,6 @@ const zone = document.getElementById('ecran'), vue = new URLSearchParams(locatio
 const dire = message => parent.postMessage(message, location.origin);
 const params = new URLSearchParams(location.search);
 
-/** La page dit clair ou sombre ; le thème enregistré de l'application n'est pas changé. */
-let clarte = parent.document.documentElement.style.colorScheme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-const teinter = () => { if (clarte) { document.documentElement.dataset.theme = clarte; delete document.documentElement.dataset.palette; } };
-
 async function parente() {
   zone.classList.add('plein');
   zone.innerHTML = '<div class="arbre-toile"><svg class="arbre-dessin" width="100%" height="100%"><g class="arbre-plan"></g></svg><p class="arbre-attente">Préparation…</p></div>';
@@ -59,14 +55,12 @@ zone.addEventListener('click', e => { const b = e.target.closest('[data-fiche]')
 addEventListener('message', e => {
   if (e.origin !== location.origin) return;
   if (e.data.theme) {
-    const avant = clarte;
-    clarte = e.data.theme;
-    teinter();
-    if (avant !== clarte && zone.querySelector('.arbre-3d')) dessiner();
+    const avant = document.documentElement.dataset.theme + (document.documentElement.dataset.palette ?? '');
+    window.theme.choisir(e.data.theme);
+    if (avant !== document.documentElement.dataset.theme + (document.documentElement.dataset.palette ?? '') && zone.querySelector('.arbre-3d')) dessiner();
   }
   if (e.data.localiser) { localiser(e.data.localiser); dessiner(); }
 });
 await charger();
 if (params.get('localiser')) localiser(params.get('localiser'));
-teinter();               // theme.js a posé le thème de l'application : la page de la v4 l'emporte
 await dessiner();

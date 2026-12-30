@@ -3,7 +3,7 @@
    La référence est le menu latéral : fin, pastel, actif en aplat doux. */
 
 /* ── 1. Jetons ── */
-:root,:root[data-theme],:root[data-palette],#jigo-pastel .jg-app{
+:root,:root[data-theme],:root #jigo-pastel .jg-app{
   /* couleurs (clair, sombre) */
   --c-fond:light-dark(#f8f8fc,#171824);--c-surface:light-dark(#fff,#212331);--c-nav:light-dark(#fcfbff,#1c1e2c);
   --c-texte:light-dark(#25283b,#edf0f9);--c-discret:light-dark(#6d7189,#a7abc4);--c-trait:light-dark(#e9e9f1,#36394b);
@@ -22,12 +22,21 @@
   --rayon-1:6px;--rayon-2:10px;--haut:32px;--trait-icone:1.7;
   --ombre-1:0 1px 3px light-dark(#30305a0d,#0004);--ombre-2:0 12px 30px light-dark(#30305a1f,#0007);
 }
-@media(pointer:coarse){:root,:root[data-theme],:root[data-palette],#jigo-pastel .jg-app{--haut:38px}}
+@media(pointer:coarse){:root,:root[data-theme],:root #jigo-pastel .jg-app{--haut:38px}}
+
+/* les thèmes « v8 » de l'application (css/themes.css) : leurs couleurs deviennent celles de la v4 */
+:root[data-palette]{
+  --c-fond:var(--bg);--c-surface:var(--surface);--c-nav:var(--side-bg);--c-texte:var(--text);--c-discret:var(--muted);--c-trait:var(--line);
+  --c-accent:var(--accent);--c-accent-doux:var(--accent-soft);--c-primaire:var(--accent-fin);--c-sur-primaire:var(--accent-ink);
+  --c-survol:var(--hover);--c-danger:var(--danger);
+  --font:var(--police);--r-s:var(--rayon-1);--r-m:var(--rayon-2);--r-l:var(--rayon-2);--r-pill:var(--rayon-1);--h:var(--haut)}
+:root[data-palette] #jigo-pastel .jg-app{--c-fond:inherit;--c-surface:inherit;--c-nav:inherit;--c-texte:inherit;--c-discret:inherit;--c-trait:inherit;
+  --c-accent:inherit;--c-accent-doux:inherit;--c-primaire:inherit;--c-sur-primaire:inherit;--c-survol:inherit;--c-danger:inherit}
 
 /* les noms qu'emploient les deux mondes (maquette, application) pointent sur les mêmes jetons */
 #jigo-pastel .jg-app{--background:var(--c-fond);--surface:var(--c-surface);--nav:var(--c-nav);--text:var(--c-texte);--muted:var(--c-discret);--border:var(--c-trait);
   --accent:var(--c-accent);--accent-fill:var(--c-accent-doux);--primary:var(--c-primaire);--primary-text:var(--c-sur-primaire);--shade:var(--ombre-2)}
-:root,:root[data-theme],:root[data-palette]{--bg:var(--c-fond);--surface:var(--c-surface);--surface-2:var(--c-survol);--line:var(--c-trait);--text:var(--c-texte);--muted:var(--c-discret);
+:root:not([data-palette]){--bg:var(--c-fond);--surface:var(--c-surface);--surface-2:var(--c-survol);--line:var(--c-trait);--text:var(--c-texte);--muted:var(--c-discret);
   --accent:var(--c-accent);--accent-fin:var(--c-primaire);--accent-ink:var(--c-sur-primaire);--accent-soft:var(--c-accent-doux);
   --ok:var(--c-ok);--ok-soft:var(--c-ok-doux);--warn:var(--c-attention);--warn-soft:var(--c-attention-doux);--danger:var(--c-danger);
   --halo:var(--c-nav);--hover:var(--c-survol);--champ:var(--c-surface);--toile:var(--c-surface);--panneau:var(--c-surface);--voile:var(--c-voile);
@@ -117,3 +126,5 @@
 #ecran.v4-gestion{max-width:none;margin:0;padding:0 2px 24px}
 #ecran.v4-gestion h1{font-size:var(--t-xl);letter-spacing:-.6px;line-height:1.2;margin-bottom:6px}
 #ecran.v4-gestion form{max-width:640px;margin-inline:0}
+#ecran.v4-gestion .reglage-rang{flex-wrap:wrap}
+#ecran.v4-gestion .reglage-rang select{min-width:min(190px,100%)}

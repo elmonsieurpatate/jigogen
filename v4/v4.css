@@ -130,3 +130,18 @@ html{color-scheme:light dark}
 #jigo-pastel .sv-voile .jg-modal-actions{flex-wrap:wrap}
 .sv-espace{flex:1}
 @media(max-width:600px){#jigo-pastel .sv-ligne{flex-wrap:wrap}#jigo-pastel .sv-ligne .sv-texte{flex-basis:calc(100% - 34px)}#jigo-pastel .sv-personne{margin-left:30px}}
+/* clair ou sombre : celui du thème choisi, pas celui de l'appareil */
+:root[data-theme="light"]{color-scheme:light}
+:root[data-theme="dark"]{color-scheme:dark}
+body{background:var(--c-fond)}
+#jigo-mobile-header .jgm-brand>span:last-child>span,#jigo-mobile-header .jgm-link svg{color:var(--c-accent)}
+#jigo-mobile-header .jgm-menu-list{background:var(--c-surface);border-color:var(--c-trait)}
+#jigo-pastel .jg-menu{max-height:calc(100dvh - 70px);overflow-y:auto}
+#jigo-mobile-header{background:var(--c-surface);color:var(--c-texte);border-bottom-color:var(--c-trait)}
+#jigo-mobile-header #jigo-mobile-menu summary{background:var(--c-accent-doux);color:var(--c-accent);border-color:var(--c-trait)}
+#jigo-pastel .jg-panel:has(.sv-actions){overflow:visible}
+#jigo-pastel .sv-actions{position:relative;flex:none}
+#jigo-pastel .sv-actions .mx-points{position:static}
+#jigo-pastel .sv-actions .mx-pop{top:100%;bottom:auto;right:0;max-width:min(300px,80vw)}
+#jigo-pastel .sv-actions .mx-pop span{overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){#jigo-pastel .sv-ligne .sv-texte{flex-basis:calc(100% - 74px)}#jigo-pastel .sv-ligne .sv-actions{order:1}#jigo-pastel .sv-ligne :is(.sv-personne,.jg-status){order:2}}
