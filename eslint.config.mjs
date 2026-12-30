@@ -2,7 +2,7 @@
 import globals from 'globals';
 
 export default [{
-  files: ['js/**/*.js', 'v2/js/**/*.js', 'v3/js/**/*.js'],
+  files: ['js/**/*.js', 'v2/js/**/*.js', 'v3/js/**/*.js', 'v4/**/*.js'],
   languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals.browser },
   rules: {
     'no-undef': 'error', 'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none' }],
