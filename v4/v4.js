@@ -4,7 +4,7 @@ window.V4ext = (() => {
   let cherche = '', gardee = null;
   function placer(cadre, zone) {
     const r = zone.getBoundingClientRect();
-    Object.assign(cadre.style, { top: `${r.top + scrollY}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${Math.max(360, innerHeight - r.top - scrollY)}px` });
+    Object.assign(cadre.style, { top: `${r.top + scrollY}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${Math.max(360, r.height)}px` });
   }
   function creer(vue) {            // créé une fois : l'arbre garde sa place quand on revient
     const gestion = vue.startsWith('gestion-');

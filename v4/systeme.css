@@ -113,3 +113,7 @@
 .v4-onglets{display:flex;flex-wrap:wrap;gap:var(--e-1);margin-bottom:var(--e-4)}
 .v4-onglets button{min-height:var(--haut);padding:0 var(--e-3);border:1px solid var(--c-trait);border-radius:var(--rayon-1);background:var(--c-surface);color:var(--c-discret);font:inherit;font-size:var(--t-m);cursor:pointer}
 .v4-onglets button[aria-selected="true"]{background:var(--c-accent-doux);color:var(--c-accent);border-color:transparent;font-weight:var(--w-3)}
+/* les écrans de gestion, au gabarit des pages de la maquette : même titre, calés à gauche */
+#ecran.v4-gestion{max-width:none;margin:0;padding:0 2px 24px}
+#ecran.v4-gestion h1{font-size:var(--t-xl);letter-spacing:-.6px;line-height:1.2;margin-bottom:6px}
+#ecran.v4-gestion form{max-width:640px;margin-inline:0}

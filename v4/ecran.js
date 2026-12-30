@@ -27,6 +27,7 @@ const GESTION = {
 let onglet = '';
 async function gestion() {
   const { section } = await import('../js/menu.js');
+  zone.classList.add('v4-gestion');
   const onglets = GESTION[params.get('page')].filter(([, , admin]) => !admin || etat.compte?.admin);
   onglet ||= onglets[0][0];
   zone.innerHTML = `<nav class="v4-onglets">${onglets.map(([id, nom]) => `<button type="button" data-onglet="${id}" aria-selected="${id === onglet}">${nom}</button>`).join('')}</nav><div></div>`;
