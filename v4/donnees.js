@@ -217,7 +217,7 @@ try {
     window.V4relire = relire;
     marquer();
     document.documentElement.classList.toggle('v4-lecture', !window.V4.ecriture);
-    for (const src of ['../vendor/leaflet/leaflet.js', 'v4.js', 'vignettes.js', 'choix.js', 'suivi.js', 'galerie.js', 'media.js', 'person.js', 'app.js']) await charge(src);
+    for (const src of ['../vendor/leaflet/leaflet.js', 'v4.js', 'vignettes.js', 'choix.js', 'nav.js', 'liens.js', 'suivi.js', 'galerie.js', 'media.js', 'person.js', 'app.js']) await charge(src);
   }
 } catch (e) {
   console.error(e);

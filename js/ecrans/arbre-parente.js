@@ -30,7 +30,7 @@ function selections(arbre, { a, b }) {
 }
 
 function resume(arbre, res) {
-  const nom = id => esc(arbre.personnes.get(id).nom);
+  const nom = id => `<a href="#" data-fiche="${esc(id)}">${esc(arbre.personnes.get(id).nom)}</a>`;
   const groupes = parCouples(arbre, res.ancetres);
   const titre = g => degre(g.na, g.nb, g.ids.length === 1);
   const detail = g => `<p><strong>${g.ids.map(nom).join(' et ')}</strong><br>${g.na} et ${g.nb} générations · ${esc(titre(g))} ${badge(VERDICTS[g.force])}</p>`;
@@ -60,6 +60,7 @@ export async function monterParente(zone, toile, arbre, { changerDeVue, redessin
       return;
     }
     bilan.innerHTML = resume(arbre, res);
+    bilan.onclick = e => { const lien = e.target.closest('[data-fiche]'); if (lien) { e.preventDefault(); ouvrir(lien.dataset.fiche); } };
     const dessin = disposerParente(res);
     for (const [id, p] of dessin.places) places.set(id, p);
     const cote = c => (c.size > 1 ? 'commun' : c.has('a') ? 'cote-a' : 'cote-b');

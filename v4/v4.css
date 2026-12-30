@@ -231,3 +231,34 @@ body{background:var(--c-fond)}
 }
 @media(max-width:359px){#jigo-pastel .mx-folder-tile{grid-column:1/-1}}
 #jigo-pastel .jg-menu .jg-input input{flex:1;width:100%;min-width:0}
+/* personnes : des liens partout, des pastilles pour en choisir plusieurs */
+#jigo-pastel .v4-nom{color:var(--accent);font:inherit;font-weight:var(--w-3);text-decoration:underline;text-underline-offset:3px;padding:6px 2px;cursor:pointer}
+.v4-pastilles{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.v4-pastille{display:inline-flex;align-items:center;gap:4px;padding:4px 4px 4px 11px;border-radius:99px;background:var(--c-accent-doux);color:var(--c-texte);font-size:13px}
+#jigo-pastel .v4-pastille button{width:30px;height:30px;font-size:18px;color:var(--c-discret);cursor:pointer}
+#jigo-pastel .v4-plusieurs .v4-choix>input[type=search]{border:1px solid var(--border);border-radius:var(--rayon-1);padding:10px 32px 10px 10px;background:var(--background)}
+#jigo-pastel .v4-plusieurs .v4-choix-liste{position:static;width:100%;max-width:none;max-height:240px;margin-top:6px}
+#jigo-pastel .v4-plusieurs .v4-choix{flex-direction:column;align-items:stretch}
+#jigo-pastel .v4-plusieurs .v4-choix-vider{display:none}
+#jigo-pastel .v4-retour{display:none}
+#jigo-pastel .mx-inspector :is(.mx-preview,.mx-preview-empty),#jigo-pastel .mx-inspector :is(.mx-preview,.mx-preview-empty) p{text-align:left}
+@media(max-width:900px){
+  /* un document ouvert est un écran : sous la barre, « Retour » en haut à gauche */
+  #jigo-pastel .mx-inspector.mx-inspector{position:fixed;inset:58px 0 0;z-index:60;margin:0;max-height:none;height:auto;overflow-y:auto;overscroll-behavior:contain;border:0;border-radius:0;background:var(--surface);padding-bottom:calc(20px + env(safe-area-inset-bottom));box-shadow:none}
+  #jigo-pastel .mx-inspector .v4-retour{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;color:var(--accent);font-size:var(--t-l);font-weight:var(--w-2)}
+  #jigo-pastel .mx-inspector-head [data-mx-close]{display:none}
+  /* les quatre boutons de l'en-tête : même taille, même contour, même icône */
+  #jigo-mobile-header #jigo-mobile-menu summary,#jigo-pastel header.jg-top button:is(.jg-search,.jg-iconbtn,.jg-primary){box-sizing:border-box;width:40px;min-width:40px;height:40px;min-height:40px;border-radius:10px;border:1px solid var(--c-trait);background:var(--c-surface);color:var(--c-texte);box-shadow:none}
+  #jigo-pastel header.jg-top button.jg-primary{background:var(--c-accent);border-color:var(--c-accent);color:var(--c-surface)}
+  #jigo-pastel header.jg-top button :is(svg,.jg-icon){width:20px!important;height:20px!important}
+  #jigo-mobile-header .jgm-hamburger{width:18px;gap:4px}
+}
+#jigo-pastel .v4-retour-dossier{display:flex;align-items:center;gap:4px;min-height:44px;padding:0 12px;color:var(--accent);font-size:var(--t-l);font-weight:var(--w-2);cursor:pointer}
+#jigo-pastel .v4-retour-dossier{justify-content:flex-start;width:max-content}
+@media(max-width:900px){#jigo-pastel .mx-document-screen .mx-breadcrumb{display:none}}
+/* un nom de personne se touche, partout */
+.v4-lien-personne{color:var(--c-accent);text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:3px;cursor:pointer}
+.v4-homonymes{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--c-trait);border-radius:var(--rayon-2);background:var(--c-surface);width:min(320px,90vw)}
+.v4-homonymes:not([open]){display:none}
+#jigo-pastel .v4-homonymes button{min-height:46px;padding:8px 10px;text-align:left;color:var(--c-texte);cursor:pointer}
+@media(min-width:901px){#jigo-pastel .v4-retour-dossier{display:none}}

@@ -14,7 +14,7 @@ window.V4choix = (() => {
   /** `valeurs` : ce que porte chaque personne (son rang, ou son identifiant). */
   function champ({ choisie = '', identifiant = false, attrs = '', placeholder = 'Chercher une personne…', desactive = false } = {}) {
     const i = choisie === '' || choisie === null ? -1 : identifiant ? V4.ids.indexOf(choisie) : Number(choisie);
-    const p = V4.personnes[i];
+    const p = window.V4?.personnes[i];
     return `<span class="v4-choix" data-choix="${identifiant ? 'id' : 'rang'}">
       <input type="search" data-choix-texte value="${p ? esc(nom(p)) : ''}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" autocomplete="off" role="combobox" aria-expanded="false" ${desactive ? 'disabled' : ''}>
       <button type="button" class="v4-choix-vider" aria-label="Effacer la personne" ${p && !desactive ? '' : 'hidden'}>×</button>
@@ -22,14 +22,38 @@ window.V4choix = (() => {
       <span class="v4-choix-liste" role="listbox" hidden></span></span>`;
   }
 
+  /** Plusieurs personnes : des pastilles que l'on retire, et le même champ pour en ajouter. */
+  const pastille = (i, champNom) => `<span class="v4-pastille">${esc(nom(V4.personnes[i]))}<button type="button" data-retirer aria-label="Retirer">×</button><input type="hidden" name="${champNom}" value="${i}"></span>`;
+  const plusieurs = (rangs, champNom) => `<div class="v4-plusieurs" data-nom="${champNom}"><div class="v4-pastilles">${rangs.map(i => pastille(i, champNom)).join('')}</div>${champ({ attrs: 'data-ajouter', placeholder: 'Ajouter une personne…' })}</div>`;
+
+  /** Un <select> de personnes déjà en place devient le même champ de recherche. */
+  const SELECTS = 'select[name="target"], select[data-moi-choix], select[aria-label="Première personne"], select[aria-label="Deuxième personne"], select[aria-label="Choisir un couple"]';
+  function habiller(select) {
+    if (select.dataset.habille) return;
+    select.dataset.habille = '1';
+    const choisi = select.selectedOptions[0];
+    select.insertAdjacentHTML('afterend', champ({ placeholder: 'Chercher une personne…' }));
+    const boite = select.nextElementSibling;
+    boite.dataset.choix = 'select';
+    parties(boite).texte.value = choisi?.value ? choisi.textContent : '';
+    parties(boite).valeur.value = choisi?.value ?? '';
+    parties(boite).vider.hidden = !choisi?.value;
+    select.hidden = true;
+    parties(boite).valeur.addEventListener('change', e => { e.stopPropagation(); select.value = e.target.value; select.dispatchEvent(new Event('change', { bubbles: true })); });
+  }
+  const habillerTout = () => document.querySelectorAll(SELECTS).forEach(habiller);
+  new MutationObserver(habillerTout).observe(document.documentElement, { childList: true, subtree: true });
+
   const parties = boite => ({ texte: boite.querySelector('[data-choix-texte]'), valeur: boite.querySelector('input[type=hidden]'), liste: boite.querySelector('.v4-choix-liste'), vider: boite.querySelector('.v4-choix-vider') });
 
   function proposer(boite) {
     const { texte, liste } = parties(boite);
-    const trouvees = V4.personnes.map((p, i) => ({ p, i }))
-      .filter(({ p }) => V4contient(`${nom(p)} ${p.alias ?? ''}`, texte.value))
-      .sort((a, b) => nom(a.p).localeCompare(nom(b.p), 'fr'));
-    liste.innerHTML = trouvees.slice(0, MONTREES).map(({ p, i }) => `<button type="button" role="option" data-choisir="${esc(boite.dataset.choix === 'id' ? V4.ids[i] : i)}" data-nom="${esc(nom(p))}"><b>${esc(nom(p))}</b><small>${esc(dates(p))}</small></button>`).join('')
+    const gens = boite.dataset.choix === 'select'
+      ? [...boite.previousElementSibling.options].filter(o => o.value).map(o => ({ valeur: o.value, libelle: o.textContent, detail: '', foin: o.textContent }))
+      : V4.personnes.map((p, i) => ({ valeur: String(boite.dataset.choix === 'id' ? V4.ids[i] : i), libelle: nom(p), detail: dates(p), foin: `${nom(p)} ${p.alias ?? ''}` }))
+        .sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'));
+    const trouvees = gens.filter(g => V4contient(g.foin, texte.value));
+    liste.innerHTML = trouvees.slice(0, MONTREES).map(g => `<button type="button" role="option" data-choisir="${esc(g.valeur)}" data-nom="${esc(g.libelle)}"><b>${esc(g.libelle)}</b><small>${esc(g.detail)}</small></button>`).join('')
       + (trouvees.length > MONTREES ? `<em>${trouvees.length - MONTREES} autres : précisez le nom.</em>` : '')
       + (trouvees.length ? '' : '<em>Personne de ce nom.</em>');
     liste.hidden = false;
@@ -75,8 +99,11 @@ window.V4choix = (() => {
     const { texte, valeur, liste } = parties(boite);
     if (liste.hidden) return;
     if (!texte.value.trim()) return retenir(boite, '', '');
-    const i = valeur.value === '' ? -1 : boite.dataset.choix === 'id' ? V4.ids.indexOf(valeur.value) : Number(valeur.value);
-    texte.value = V4.personnes[i] ? nom(V4.personnes[i]) : '';
+    if (boite.dataset.choix === 'select') texte.value = boite.previousElementSibling.value ? boite.previousElementSibling.selectedOptions[0].textContent : '';
+    else {
+      const i = valeur.value === '' ? -1 : boite.dataset.choix === 'id' ? V4.ids.indexOf(valeur.value) : Number(valeur.value);
+      texte.value = V4.personnes[i] ? nom(V4.personnes[i]) : '';
+    }
     fermer(boite);
   }
   document.addEventListener('keydown', e => {
@@ -85,11 +112,13 @@ window.V4choix = (() => {
     if (e.key === 'Escape') abandonner(boite);
     if (e.key === 'Enter') { e.preventDefault(); const o = boite.querySelector('.v4-choix-liste:not([hidden]) [data-choisir]'); if (o) retenir(boite, o.dataset.choisir, o.dataset.nom); }
   });
-  // dans la fenêtre « Associer » : filtrer les cases à cocher
-  document.addEventListener('input', e => {
-    if (!e.target.matches('[data-filtre-cases]')) return;
-    for (const l of e.target.closest('form').querySelectorAll('.mx-check')) l.hidden = !V4contient(l.textContent, e.target.value);
+  document.addEventListener('change', e => {
+    if (!e.target.matches('[data-ajouter]') || !e.target.value) return;
+    const zone = e.target.closest('.v4-plusieurs'), i = e.target.value, champNom = zone.dataset.nom;
+    if (![...zone.querySelectorAll(`input[name="${champNom}"]`)].some(x => x.value === i)) zone.querySelector('.v4-pastilles').insertAdjacentHTML('beforeend', pastille(i, champNom));
+    retenir(e.target.closest('.v4-choix'), '', '');
   });
+  document.addEventListener('click', e => e.target.closest('[data-retirer]')?.closest('.v4-pastille').remove());
 
-  return { champ };
+  return { champ, plusieurs };
 })();
