@@ -2,7 +2,10 @@
 @font-face{font-family:"Inter";font-weight:100 900;font-display:swap;src:url(../fonts/inter-latin-wght-normal.woff2) format("woff2")}
 @font-face{font-family:"Ecriture";src:url(../fonts/dancing-script-latin-500-normal.woff2) format("woff2")}
 :root{--fond:#fff;--fond2:#f8f8f7;--survol:#efefec;--trait:#e8e7e3;--trait2:#d9d8d2;--encre:#1c1c1a;--pale:#65645f;--accent:#2b6a57;--accent-encre:#fff;--doux:#e7f0ec;--ok:#1f7a4a;--alerte:#97570a;--danger:#b4232f;--ombre:0 8px 30px #0000001f,0 0 0 1px #0000000f;--h:30px;--fs:13.5px}
-:root[data-theme=sombre]{--fond:#171716;--fond2:#1d1d1b;--survol:#282826;--trait:#2b2b28;--trait2:#3a3a36;--encre:#e9e8e4;--pale:#9b9a93;--accent:#6fbda3;--accent-encre:#0e1b16;--doux:#1e302a;--ok:#62c98f;--alerte:#e0a34e;--danger:#f4808a;--ombre:0 10px 40px #000a,0 0 0 1px #ffffff14;color-scheme:dark}
+:root[data-theme=dark]{--fond:#171716;--fond2:#1d1d1b;--survol:#282826;--trait:#2b2b28;--trait2:#3a3a36;--encre:#e9e8e4;--pale:#9b9a93;--accent:#6fbda3;--accent-encre:#0e1b16;--doux:#1e302a;--ok:#62c98f;--alerte:#e0a34e;--danger:#f4808a;--ombre:0 10px 40px #000a,0 0 0 1px #ffffff14;color-scheme:dark}
+/* les palettes de l’application redéfinissent ses jetons : la maquette les suit */
+:root[data-palette]{--fond:var(--bg);--fond2:var(--surface);--survol:var(--surface-2);--trait:var(--line);--trait2:var(--line);--encre:var(--text);--pale:var(--muted);--accent-encre:var(--accent-ink);--doux:var(--accent-soft)}
+:root[data-palette=v8-clair]{--pale:#506670}             /* sinon un peu juste à lire */
 @media(max-width:899px){:root{--h:40px;--fs:15px}}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--fond);color:var(--encre);font:400 var(--fs)/1.45 "Inter",system-ui,sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:none}

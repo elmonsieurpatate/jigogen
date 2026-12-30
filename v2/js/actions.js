@@ -7,7 +7,7 @@ import * as gestion from './pages/gestion.js';
 import * as lieux from './pages/lieux.js';
 import * as gens from './pages/personnes.js';
 import * as recherche from './pages/recherche.js';
-import { avis, confirmer, formulaire, menu } from './ui.js';
+import { avis, confirmer, formulaire, info, menu, nuancier } from './ui.js';
 
 export function creerActions(coque) {
 const { rendre, route, situer, palette, dessinerNav, choisirMode } = coque;
@@ -18,6 +18,7 @@ return {
   menu: () => { document.body.classList.toggle('menu'); dessinerNav(); },
   replier: () => { etat.replie = !etat.replie; localStorage.setItem('replie', etat.replie ? '1' : ''); rendre(); },
   palette,
+  themes: () => info('Thème', nuancier()),
   arbres: () => menu('Choisir un arbre', ARBRES.map(([id, n, d]) => [`${n} — ${d}`, () => { etat.arbre = id; rendre(); avis(`${n} (mêmes données dans la maquette)`); }, 'arbre'])),
   modes: () => menu('Mode d’affichage', etat.modes.map(([id, n]) => [n, () => { if (id === 'parente') location.hash = 'arbre/parente'; else { if (route()[1]) location.hash = 'arbre'; etat.mode = 'arbre'; choisirMode(id); } }, id === etat.mode ? 'qualite' : 'arbre'])),
   ajouter: () => (coque.AJOUT[route()[0]] ?? (() => menu('Ajouter', [['Une personne', () => gens.ajouter(rendre), 'personnes'], ['Un document', () => archives.deposer(rendre), 'actes'], ['Une note', () => recherche.ajouterNote(rendre), 'notes'], ['Une tâche', () => recherche.ajouterTache(rendre), 'taches']])))(),

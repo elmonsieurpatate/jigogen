@@ -1,12 +1,12 @@
 /** Compte et préférences, plus le plan de la maquette. */
 import { personnes } from '../donnees.js';
 import { etat } from '../etat.js';
-import { btn, esc, ic, lignes, rangee, section, segments, titre } from '../ui.js';
+import { btn, esc, ic, lignes, nuancier, rangee, section, segments, titre } from '../ui.js';
 import { page } from './gestion.js';
 
 const reglage = (nom, detail, action) => rangee({ nom, detail, apres: action });
 export const compte = () => page('Compte et préférences', etat.role === 'visiteur' ? 'Vous consultez avec le mot d’accès' : 'admin@exemple.fr',
-  section('Apparence', lignes([reglage('Thème', 'Gardé sur cet appareil', segments('theme', [['clair', 'Clair'], ['sombre', 'Sombre']], etat.theme))]))
+  section('Thème <em>gardé sur cet appareil</em>', nuancier())
   + section('Mon arbre', lignes([reglage('Moi', 'Le point de départ de l’arbre', `<select class="saisie filtre" data-action="avis" aria-label="Moi">${personnes.map(p => `<option${p.id === 'louis' ? ' selected' : ''}>${esc(p.complet)}</option>`).join('')}</select>`)]))
   + (etat.role === 'visiteur' ? section('Compte', lignes([reglage('Se connecter', 'Pour modifier et garder vos notes', btn('Connexion', 'data-action="connexion"'))]))
     : section('Sécurité', lignes([reglage('Mot de passe', '10 caractères au moins', btn('Changer', 'data-action="mdp"')), reglage('Déconnexion', 'Sur cet appareil', btn('Se déconnecter', 'data-action="connexion"'))]))

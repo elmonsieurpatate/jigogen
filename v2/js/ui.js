@@ -17,6 +17,8 @@ export const puce = id => `<a class="puce" href="#personnes/${id}">${pastille(qu
 export const etiquette = (texte, genre = '') => `<span class="etiquette ${genre}">${esc(texte)}</span>`;
 export const segments = (attribut, choix, actif) => `<div class="segments">${choix.map(([v, n]) => `<button type="button" data-${attribut}="${v}" aria-pressed="${v === actif}">${n}</button>`).join('')}</div>`;
 export const filtre = (valeur, nom = 'Filtrer…') => `<input type="search" class="saisie filtre" placeholder="${nom}" aria-label="${nom}" value="${esc(valeur)}">`;
+/** Les thèmes de l'application, chacun avec un aperçu de ses couleurs. */
+export const nuancier = () => `<div class="nuancier">${window.theme.liste.map(t => `<button type="button" data-nuance="${t.id}" aria-pressed="${t.id === window.theme.choix()}"><i></i><span>${esc(t.nom)}</span></button>`).join('')}</div>`;
 export const titre = (t, sous = '') => `<h1>${esc(t)}</h1>${sous ? `<p class="sous">${sous}</p>` : ''}`;
 export const section = (t, corps, action = '') => `<h2>${t}${action}</h2>${corps}`;
 /** Une rangée de liste : lien si `href`, sinon simple ligne. */

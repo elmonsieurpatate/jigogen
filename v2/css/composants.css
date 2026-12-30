@@ -44,6 +44,23 @@ dialog.palette input{width:100%;padding:14px 18px;border:0;border-bottom:1px sol
 .palette .menu-liste{max-height:52vh;overflow-y:auto}
 #avis{position:fixed;left:50%;bottom:72px;translate:-50% 0;z-index:40;pointer-events:none}
 #avis p{padding:8px 14px;border-radius:8px;background:var(--encre);color:var(--fond);white-space:nowrap;font-size:13px}
+/* le nuancier : un aperçu du fond et de l'accent de chaque thème */
+.nuancier{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:8px;padding-top:8px}
+.nuancier button{display:grid;gap:6px;padding:6px;border:1px solid var(--trait);border-radius:8px;text-align:left;font-size:12px}
+.nuancier [aria-pressed=true]{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent)}
+.nuancier i{display:block;height:36px;border:1px solid var(--trait);border-radius:5px;background:var(--a);position:relative}
+.nuancier i::after{content:"";position:absolute;right:6px;bottom:6px;width:14px;height:14px;border-radius:50%;background:var(--b)}
+.nuancier [data-nuance=clair]{--a:#fff;--b:#2b6a57}
+.nuancier [data-nuance=sombre]{--a:#171716;--b:#6fbda3}
+.nuancier [data-nuance=systeme]{--a:linear-gradient(135deg,#fff 50%,#171716 50%);--b:#4a9a82}
+.nuancier [data-nuance=v8-sombre]{--a:#10232d;--b:#7ad7db}
+.nuancier [data-nuance=v8-clair]{--a:#f4f7f8;--b:#0e8297}
+.nuancier [data-nuance=v8-aube]{--a:#faf0ec;--b:#8c4660}
+.nuancier [data-nuance=v8-atlas]{--a:#f4efe4;--b:#426049}
+.nuancier [data-nuance=v8-embruns]{--a:#edf3f3;--b:#24627a}
+.nuancier [data-nuance=v8-herbier]{--a:#eff2e7;--b:#436542}
+.nuancier [data-nuance=v8-ardoise]{--a:#eeedf6;--b:#504d8b}
+.nuancier [data-nuance=v8-terre]{--a:#f5ece1;--b:#884832}
 .vide{padding:48px 20px;text-align:center;color:var(--pale)}
 @media(max-width:899px){
   dialog{width:100%;max-width:100%;margin:auto 0 0;border-radius:16px 16px 0 0;max-height:88dvh;padding-bottom:env(safe-area-inset-bottom)}

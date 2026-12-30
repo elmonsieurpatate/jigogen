@@ -27,7 +27,8 @@ addEventListener('hashchange', () => {
 });
 addEventListener('message', e => {
   if (e.origin !== location.origin) return;
-  if (e.data.theme) document.documentElement.dataset.theme = e.data.theme === 'sombre' ? 'dark' : 'light';
+  // les couleurs suivent d'elles-mêmes ; seule la 3D doit être redessinée, sans déplacer les autres vues
+  if (e.data.theme) { window.theme.choisir(e.data.theme); if (zone.querySelector('.arbre-3d')) dessiner(); }
   if (e.data.localiser) { localiser(`@${e.data.localiser.toUpperCase()}@`); dessiner(); }
 });
 dessiner();

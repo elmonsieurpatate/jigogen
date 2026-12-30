@@ -62,7 +62,7 @@ function dessinerBarre() {
   const arbre = a === 'arbre';
   $('barre').innerHTML = `${ico('volet', 'Réduire ou agrandir le menu', 'data-action="replier" id="replier"')}<div class="fil">${detail ? `<a class="btn nu icone retour" href="#${a}" aria-label="Retour">${ic('g')}</a>` : ''}${e.g && !detail ? `<span>${e.g}</span><span>/</span>` : ''}${detail ? `<a href="#${a}">${e.n}</a><span>/</span><b>${esc(detail)}</b>` : `<b>${e.n}</b>`}</div>
     ${arbre ? `<div class="segments modes">${etat.modes.map(([id, n]) => `<button type="button" data-mode="${id}" aria-pressed="${id === etat.mode}">${n}</button>`).join('')}</div>${btn(`${etat.modes.find(m => m[0] === etat.mode)[1]} ${ic('bas')}`, 'data-action="modes" id="mode-court"')}` : ''}
-    ${ico('loupe', 'Rechercher', 'data-action="palette" id="loupe"')}${AJOUT[a] && etat.role !== 'visiteur' && !detail ? btn(`${ic('plus')}<span>Nouveau</span>`, 'data-action="ajouter" aria-label="Nouveau"', 'plein') : ''}`;
+    ${ico('theme', 'Thèmes', 'data-action="themes"')}${ico('loupe', 'Rechercher', 'data-action="palette" id="loupe"')}${AJOUT[a] && etat.role !== 'visiteur' && !detail ? btn(`${ic('plus')}<span>Nouveau</span>`, 'data-action="ajouter" aria-label="Nouveau"', 'plein') : ''}`;
 }
 
 function contenu(a, b, c) {
@@ -99,7 +99,7 @@ function rendre() {
   cadre.classList.toggle('cache', !arbre);
   page.hidden = arbre;
   if (arbre) {
-    versArbre({ theme: etat.theme });
+    versArbre({});                 // la première visite charge le cadre
     const voulu = b === 'parente' ? 'parente' : etat.mode === 'parente' ? 'arbre' : etat.mode;
     if (voulu !== etat.mode) { etat.mode = voulu; if (pret) choisirMode(voulu); }
   } else page.innerHTML = contenu(a, b, c);
@@ -129,8 +129,8 @@ document.addEventListener('click', e => {
   const t = e.target;
   if (t === $('dialogue')) return fermer();
   if (t.closest('[data-fermer]')) fermer();
-  const b = t.closest('[data-action],[data-va],[data-vue],[data-theme-choix],[data-theme],[data-role],[data-groupe],[data-mode]');
-  if (!b || b === document.documentElement) return;
+  const b = t.closest('[data-action],[data-va],[data-vue],[data-nuance],[data-role],[data-groupe],[data-mode]');
+  if (!b) return;
   const x = b.dataset;
   if (x.action) { if (b.tagName !== 'SELECT') ACTIONS[x.action](b); }
   else if (x.mode) { if (x.mode === 'parente') location.hash = 'arbre/parente'; else { if (route()[1]) location.hash = 'arbre'; etat.mode = 'arbre'; choisirMode(x.mode); } }
@@ -139,7 +139,7 @@ document.addEventListener('click', e => {
     // grand écran : un clic sur une ligne de personne ouvre d'abord l'aperçu
     if (p === 'personnes' && route()[0] === 'personnes' && !route()[1] && large() && b.tagName === 'TR' && etat.apercu !== id) { etat.apercu = id; rendre(); } else location.hash = x.va;
   } else if ('vue' in x) { etat.vue = x.vue; rendre(); }
-  else if (x.theme) { etat.theme = x.theme; localStorage.setItem('theme', x.theme); document.documentElement.dataset.theme = x.theme; if (cadre.src) versArbre({ theme: x.theme }); rendre(); }
+  else if (x.nuance) { window.theme.choisir(x.nuance); if (cadre.src) versArbre({ theme: x.nuance }); fermer(); rendre(); }
   else if (x.role) { etat.role = x.role; rendre(); }
   else if (x.groupe) { if (!etat.groupesFermes.delete(x.groupe)) etat.groupesFermes.add(x.groupe); dessinerNav(); }
 });
@@ -194,6 +194,5 @@ addEventListener('hashchange', () => {
   page.scrollTop = 0;
 });
 matchMedia('(min-width:900px)').addEventListener('change', rendre);
-document.documentElement.dataset.theme = etat.theme;
 avant = route()[0];
 rendre();

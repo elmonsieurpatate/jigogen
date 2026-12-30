@@ -18,7 +18,7 @@ export async function monter() {
   carte?.remove();
   carte = L.map(plan).setView([48, -3.4], 8);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, attribution: '© OpenStreetMap' }).addTo(carte);
-  ronds = new Map(Object.entries(lieux).map(([nom, pos]) => [nom, L.circleMarker(pos, { radius: 6 + usages(nom).length, color: '#fff', weight: 2, fillColor: '#2b6a57', fillOpacity: 0.9 })
+  ronds = new Map(Object.entries(lieux).map(([nom, pos]) => [nom, L.circleMarker(pos, { radius: 6 + usages(nom).length, color: '#fff', weight: 2, fillColor: getComputedStyle(document.documentElement).getPropertyValue('--accent').trim(), fillOpacity: 0.9 })
     .addTo(carte).bindPopup(`<strong>${esc(nom)}</strong><br>${usages(nom).map(([id, t]) => `<a href="#personnes/${id}">${esc(t)}</a>`).join('<br>')}`)]));
 }
 export function viser(nom) {
