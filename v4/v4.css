@@ -145,3 +145,25 @@ body{background:var(--c-fond)}
 #jigo-pastel .sv-actions .mx-pop{top:100%;bottom:auto;right:0;max-width:min(300px,80vw)}
 #jigo-pastel .sv-actions .mx-pop span{overflow:hidden;text-overflow:ellipsis}
 @media(max-width:600px){#jigo-pastel .sv-ligne .sv-texte{flex-basis:calc(100% - 74px)}#jigo-pastel .sv-ligne .sv-actions{order:1}#jigo-pastel .sv-ligne :is(.sv-personne,.jg-status){order:2}}
+/* choisir une personne en tapant son nom */
+.v4-choix{position:relative;display:flex;align-items:center;min-width:0;flex:1}
+#jigo-pastel .v4-choix>input[type=search]{width:100%;min-width:0;border:0;outline:0;background:transparent;font:inherit;font-size:var(--t-s);color:var(--text);padding:5px 26px 5px 0;-webkit-appearance:none}
+.v4-choix input[type=search]::-webkit-search-cancel-button{display:none}
+.v4-choix-vider{position:absolute;right:0;width:26px;height:26px;border:0;background:none;color:var(--c-discret);font-size:18px;cursor:pointer}
+.v4-choix-liste{position:absolute;top:calc(100% + 8px);left:-8px;z-index:50;width:max(100%,260px);max-width:calc(100vw - 40px);max-height:300px;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;padding:5px;background:var(--c-surface);border:1px solid var(--c-trait);border-radius:var(--rayon-2);box-shadow:var(--ombre-2);text-align:left}
+.v4-choix-liste[hidden]{display:none}
+#jigo-pastel .v4-choix-liste button{display:flex;justify-content:space-between;align-items:center;gap:12px;flex:none;min-height:36px;padding:7px 9px;border-radius:var(--rayon-1);color:var(--c-texte);font-size:13px;text-align:left;cursor:pointer}
+#jigo-pastel .v4-choix-liste button:hover{background:var(--c-accent-doux)}
+.v4-choix-liste b{font-weight:500}
+.v4-choix-liste small,.v4-choix-liste em{font-size:11px;color:var(--c-discret);white-space:nowrap}
+.v4-choix-liste em{padding:8px 9px;font-style:normal}
+#jigo-pastel .mx-person-filter{position:relative;min-width:230px}
+#jigo-pastel .sv-champ{display:flex;flex-direction:column;gap:5px;font-size:var(--t-xs);color:var(--muted)}
+#jigo-pastel .sv-champ .v4-choix>input[type=search]{background:var(--background);border:1px solid var(--border);border-radius:var(--rayon-1);padding:9px 30px 9px 9px}
+#jigo-pastel .sv-champ .v4-choix-liste{left:0;width:100%}
+#jigo-pastel [data-filtre-cases]{width:100%;background:var(--background);border:1px solid var(--border);border-radius:var(--rayon-1);padding:9px;font:inherit;color:var(--text)}
+#jigo-pastel .mx-check[hidden]{display:none}
+@media(max-width:760px){#jigo-pastel .mx-person-filter{min-width:0;flex:1 1 100%}#jigo-pastel .v4-choix>input[type=search]{font-size:16px}}
+@media(max-width:760px){#jigo-pastel .mx-tools-left{display:flex;flex-direction:column;align-items:stretch;flex:1 1 100%;width:100%;min-width:0}
+  #jigo-pastel .mx-tools-left>:is(.mx-search,.mx-person-filter){flex:none;width:100%;max-width:none}
+  #jigo-pastel .mx-person-filter .v4-choix-liste{left:-36px;width:calc(100% + 45px);max-width:none}}

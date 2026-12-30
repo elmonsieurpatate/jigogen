@@ -88,13 +88,12 @@ window.V4suivi = (() => {
     if (!fiche) return '';
     const x = fiche, neuf = !x.id && !x.source, champ = V4.ecriture ? '' : 'disabled';
     const choix = (liste, choisi) => liste.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(choisi ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('');
-    const gens = V4.ids.map((id, i) => [id, nom(i)]).sort((a, b) => a[1].localeCompare(b[1], 'fr'));
     const titreFenetre = neuf ? `${x.genre === 'dossier' ? 'Nouveau' : 'Nouvelle'} ${NOMS[x.genre]}` : NOMS[x.genre].replace(/^./, c => c.toUpperCase());
     return `<div class="jg-modal-back sv-voile"><form class="jg-modal" data-sv-form><h3>${titreFenetre}</h3>
       <label>Intitulé<input name="titre" maxlength="200" required value="${esc(x.titre)}" ${champ}></label>
       <label>Notes<textarea name="details" rows="4" maxlength="5000" ${champ}>${esc(x.details)}</textarea></label>
       ${x.genre === 'dossier' ? '' : `<label>Dossier<select name="parent" ${champ}>${choix([['', 'Sans dossier'], ...tous('dossier').map(d => [d.id, d.titre])], x.parent_id)}</select></label>`}
-      <label>Personne concernée<select name="personne" ${champ}>${choix([['', 'Aucune'], ...gens], x.personne)}</select></label>
+      <div class="sv-champ">Personne concernée${V4choix.champ({ choisie: x.personne, identifiant: true, attrs: 'name="personne"', desactive: !V4.ecriture })}</div>
       <label>État<select name="statut" ${champ}>${choix(Object.entries(STATUTS), x.statut)}</select></label>
       ${x.genre === 'tache' ? `<label>Échéance<input type="date" name="echeance" value="${esc(x.echeance)}" ${champ}></label>` : ''}
       ${erreur ? `<p class="pf-erreur" role="alert">${esc(erreur)}</p>` : ''}
