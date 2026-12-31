@@ -23,5 +23,33 @@
       <header><h2>${esc(titre)}</h2>${icone('Fermer', 'x', fermer)}</header><div class="jg-modal-corps">${corps}</div><footer class="jg-modal-actions">${actions}</footer></${balise}></div>`;
   };
 
+  let dernier = null, ouvert = false;
+  function modalCourante() { return document.querySelector('.jg-modal[aria-modal="true"]'); }
+  function adapterFenetre() {
+    const m=modalCourante();
+    if(Boolean(m)!==ouvert) {
+      ouvert=Boolean(m);
+      if(ouvert){dernier=document.activeElement;document.body.classList.add('v4-modal-ouverte');}
+      else {document.body.classList.remove('v4-modal-ouverte');if(dernier?.isConnected)dernier.focus({preventScroll:true});dernier=null;}
+    }
+    const fond=document.querySelector('.jg-shell');
+    if(fond)fond.inert=Boolean(m&&!fond.contains(m));
+    const barre=document.getElementById('jigo-mobile-header');
+    if(barre)barre.inert=Boolean(m);
+  }
+  new MutationObserver(adapterFenetre).observe(document.body,{childList:true,subtree:true});
+  document.addEventListener('keydown',e=>{
+    const m=modalCourante();if(!m)return;
+    if(e.key==='Escape'){e.preventDefault();m.querySelector('header button')?.click();return;}
+    if(e.key!=='Tab')return;
+    const elements=[...m.querySelectorAll('button:not([disabled]),input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],summary')].filter(n=>n.getClientRects().length);
+    const premier=elements[0],dernier=elements.at(-1);
+    if(!premier)return;
+    if(e.shiftKey&&(document.activeElement===premier||!m.contains(document.activeElement))){e.preventDefault();dernier.focus();}
+    else if(!e.shiftKey&&(document.activeElement===dernier||!m.contains(document.activeElement))){e.preventDefault();premier.focus();}
+  });
+  const ajuster=()=>document.documentElement.style.setProperty('--v4-espace-visible',`${globalThis.visualViewport?.height??innerHeight}px`);
+  globalThis.visualViewport?.addEventListener('resize',ajuster);ajuster();
+
   window.V4ui = { esc, I, bouton, icone, fenetre };
 })();

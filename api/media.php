@@ -40,7 +40,7 @@ function envoyer(): never
         $treeId = 0;
     }
     // private : jamais dans un cache partagé ; une heure dans le navigateur
-    servirMedia(mediaDe($treeId, $chemin) ?? respond(404, ['error' => 'not_found']), 'private, max-age=3600');
+    servirMedia(mediaDe($treeId, $chemin) ?? respond(404, ['error' => 'not_found']), 'private, no-store');
 }
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {

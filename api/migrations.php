@@ -19,6 +19,20 @@ const MIGRATIONS = [
     3 => [
         'ALTER TABLE users ADD COLUMN site_title VARCHAR(60) NULL, ADD COLUMN logo MEDIUMTEXT NULL',
     ],
+    // Accusés de réception d'opérations GEDCOM : un nouvel essai du même envoi
+    // ne crée pas une deuxième personne après une réponse perdue.
+    4 => [
+        'CREATE TABLE IF NOT EXISTS tree_mutations (
+            tree_id INT UNSIGNED NOT NULL,
+            mutation_id CHAR(32) NOT NULL,
+            payload_hash CHAR(64) NOT NULL,
+            response_json MEDIUMTEXT NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            PRIMARY KEY (tree_id,mutation_id),
+            KEY (tree_id,created_at),
+            FOREIGN KEY (tree_id) REFERENCES trees(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+    ],
 ];
 
 function versionBase(PDO $pdo): int

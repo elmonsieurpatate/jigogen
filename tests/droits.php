@@ -155,10 +155,22 @@ verifie(deposer($port, 'media.php', ['path' => 'media/b.png'], '<?php echo 1;', 
 verifie($auteur('media.php?liste')[1]['chemins'] === ['media/a.png'], 'le fichier est listé');
 verifie($ancien('media.php?p=media/a.png')[0] === 404, 'et invisible d’un autre compte');
 
-[$s, $r] = $auteur('modifier.php', ['version' => 1, 'operations' => [['op' => 'personne.modifier', 'id' => '@I1@', 'champs' => ['profession' => 'potier']]]]);
+$mutation=['user'=>$uid,'version'=>1,'mutation'=>str_repeat('a',32),'operations'=>[['op'=>'personne.modifier','id'=>'@I1@','champs'=>['profession'=>'potier']]]];
+[$s,$r]=$auteur('modifier.php',$mutation);
 verifie($s === 200 && $r['version'] === 2, 'modifier par opérations');
-verifie($auteur('modifier.php', ['version' => 1, 'operations' => []])[0] === 409, 'une version périmée est refusée');
+[$s,$rejeu]=$auteur('modifier.php',$mutation);
+verifie($s===200&&$rejeu['version']===2&&$auteur('tree.php')[1]['version']===2,'le même envoi a un accusé identique sans seconde écriture');
+$mutation['operations'][0]['champs']['profession']='autre';
+verifie($auteur('modifier.php',$mutation)[0]===409,'une autre opération ne réutilise pas le même identifiant');
+verifie($auteur('modifier.php', ['user' => $uid, 'version' => 1, 'operations' => []])[0] === 409, 'une version périmée est refusée');
+verifie($auteur('modifier.php', ['user' => $uid + 1, 'version' => 2, 'operations' => []])[0] === 401, 'un autre compte ne peut pas écrire');
 verifie((int) $pdo->query("SELECT COUNT(*) FROM tree_versions v JOIN trees t ON t.id = v.tree_id WHERE t.user_id = $uid")->fetchColumn() === 1, 'l’arbre d’avant est gardé');
+$avantNotes=count($auteur('notes.php')[1]['notes']);
+verifie($auteur('notes.php',['action'=>'creer','titre'=>'Invalide','personnes'=>['pas-un-identifiant']])[0]===422,'classement incorrect refuse la création de note');
+verifie(count($auteur('notes.php')[1]['notes'])===$avantNotes,'pas de note orpheline après rejet');
+$avantSuivi=count($auteur('suivi.php')[1]['suivi']);
+verifie($auteur('suivi.php',['operations'=>[['action'=>'creer','genre'=>'tache','titre'=>'Une piste'],['action'=>'creer','genre'=>'invalide']]])[0]===422,'lot de tâches invalide refusé');
+verifie(count($auteur('suivi.php')[1]['suivi'])===$avantSuivi,'aucune moitié de lot de suivi conservée');
 
 [$s, $r] = $auteur('backups.php', ['motif' => 'essai']);
 verifie($s === 201 && str_ends_with($r['nom'], '_essai.ged'), 'sauvegarder');

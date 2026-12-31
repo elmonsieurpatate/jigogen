@@ -1,0 +1,16 @@
+/* ═════════ 13. Visionneuse plein écran ═════════ */
+.v4-vue { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; padding: 0; border: 0; background: #0f101a; color: #fff; font-family: var(--police); }
+.v4-vue[open] { display: flex; flex-direction: column; }
+.v4-vue header { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 14px 10px; }
+.v4-vue header div { display: flex; flex: 1; flex-direction: column; min-width: 0; }
+.v4-vue header :is(b, small) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.v4-vue header small { font-size: var(--t-s); opacity: .65; }
+.v4-vue :is(header button, header a, .v4-fleche) { display: grid; place-items: center; min-width: 44px; min-height: 44px; padding: 0 10px; border: 1px solid #ffffff2e; border-radius: var(--rayon); background: #23253a; color: #fff; font: inherit; text-decoration: none; cursor: pointer; }
+.v4-scene { display: grid; flex: 1; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; min-height: 0; padding: 8px 8px calc(8px + env(safe-area-inset-bottom)); }
+.v4-scene img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.v4-scene iframe { width: 100%; height: 100%; border: 0; background: #fff; }
+.v4-vue .v4-fleche { position: absolute; top: 50%; font-size: 26px; }
+.v4-fleche.avant { left: 8px; } .v4-fleche.apres { right: 8px; }
+.v4-pages { width: 100%; height: 100%; overflow: auto; text-align: center; }
+.v4-pages canvas { display: block; max-width: 100%; margin: 0 auto 8px; background: #fff; }
+

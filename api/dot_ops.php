@@ -106,6 +106,22 @@ final class Operations
         if ($v !== '' && !preg_match("~^(?:(?:ABT|CAL|EST|BEF|AFT) )?$d$|^BET $d AND $d$|^FROM $d(?: TO $d)?$~", $v)) {
             throw new OpErreur("date « $v » : format GEDCOM attendu (12 JAN 1919, JAN 1919, 1919, ABT 1919).");
         }
+        if ($v !== '') {
+            preg_match_all('~(?<![A-Z0-9])(?:(\d{1,2}) )?(?:(' . self::MOIS . ') )?(\d{3,4})(?!\d)~', $v, $dates, PREG_SET_ORDER | PREG_UNMATCHED_AS_NULL);
+            $mois = array_flip(explode('|', self::MOIS));
+            $bornes = [];
+            foreach ($dates as [, $jour, $m, $an]) {
+                $numero = $m === null ? 1 : $mois[$m] + 1;
+                $j = $jour === null ? 1 : (int) $jour;
+                if (!checkdate($numero, $j, (int) $an)) throw new OpErreur("date civile impossible : $v.");
+                // Une date partielle couvre l'année ou le mois entier.
+                $dernierMois = $m === null ? 12 : $numero;
+                $dernierJour = $jour === null ? 31 : $j;
+                while (!checkdate($dernierMois, $dernierJour, (int) $an)) $dernierJour--;
+                $bornes[] = [(int) $an * 10000 + $numero * 100 + $j, (int) $an * 10000 + $dernierMois * 100 + $dernierJour];
+            }
+            if (count($bornes) === 2 && $bornes[0][0] > $bornes[1][1]) throw new OpErreur("intervalle inversé : $v.");
+        }
         return $v;
     }
 
@@ -392,6 +408,13 @@ final class Operations
             Gedcom::blocs($this->g->lignes($fam), 1, $tag));
         if (in_array($personne, $deja, true)) {
             return;
+        }
+        $parents = [...$this->liens($fam, 'HUSB'), ...$this->liens($fam, 'WIFE')];
+        if ($tag === 'CHIL') {
+            foreach ($parents as $parent) $this->verifierParent($personne, $parent);
+        } else {
+            if (in_array($personne, $parents, true)) throw new OpErreur('Les deux conjoints doivent être distincts.');
+            foreach ($this->liens($fam, 'CHIL') as $enfant) $this->verifierParent($enfant, $personne);
         }
         if ($tag !== 'CHIL' && $deja) {
             throw new OpErreur("la famille $fam a déjà un $role ({$deja[0]}).");
@@ -685,22 +708,16 @@ final class Operations
     {
         $id = $this->id($op, 'id', 'INDI');
         $nom = $this->nomComplet($id);
-        $pointe = fn(string $l, string $cible) => (bool) preg_match('~^1 [A-Z]+ ' . preg_quote($cible, '~') . '$~', $l);
         foreach ($this->g->ids('FAM') as $fam) {
-            $lignes = $this->g->lignes($fam);
-            $reste = array_values(array_filter($lignes, fn($l) => !$pointe($l, $id)));
-            if (count($reste) === count($lignes)) {
-                continue;
-            }
+            $avant = $this->g->lignes($fam);
+            foreach (['HUSB','WIFE','CHIL'] as $tag) $this->enleverLigne($fam, "1 $tag $id");
+            $reste = $this->g->lignes($fam);
+            if ($reste === $avant) continue;
             $membres = preg_grep('~^1 (HUSB|WIFE|CHIL) ~', $reste);
-            if (count($membres) > 1) {
-                $this->g->remplacer($fam, $reste);
-                continue;
-            }
-            // une famille d'une seule personne ne relie plus rien
+            if (count($membres) > 1 || preg_grep('~^1 (MARR|DIV|SOUR|OBJE|NOTE|EVEN)\b~', $reste)) continue;
+            // Une famille sans lien ni document peut disparaître, jamais ses preuves.
             foreach ($this->g->ids('INDI') as $autre) {
-                $fiche = $this->g->lignes($autre);
-                $this->g->remplacer($autre, array_values(array_filter($fiche, fn($l) => !$pointe($l, $fam))));
+                foreach (['FAMC','FAMS'] as $tag) $this->enleverLigne($autre,"1 $tag $fam");
             }
             $this->g->supprimer($fam);
         }
@@ -764,6 +781,6 @@ final class Operations
         if (!preg_match('~^media/[A-Za-z0-9._-]{1,100}\.(jpg|jpeg|png|webp|gif|pdf)$~i', $chemin, $m)) {
             throw new OpErreur('« chemin » : media/nom.jpg (ou png, webp, gif, pdf).');
         }
-        $this->attacher($this->cibleDeMedia($op), $chemin, strtolower($m[1]), self::texte($op, 'titre'), '');
+        $this->nouveau($op, $this->attacher($this->cibleDeMedia($op), $chemin, strtolower($m[1]), self::texte($op, 'titre'), ''));
     }
 }

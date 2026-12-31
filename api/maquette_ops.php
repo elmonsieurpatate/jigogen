@@ -99,11 +99,12 @@ trait OpsMaquette
         [$d] = $this->bloc($id, $tag, $rang);
         $l = $this->g->lignes($id);
         $l[$d] = preg_replace('~^(1 \S+) Y$~', '$1', $l[$d]);
-        $valeurs = ['DATE' => self::date($op, 'date'), 'PLAC' => self::texte($op, 'lieu'),
-            '_FIABILITE' => self::texte($op, 'certitude'), 'NOTE' => self::texte($op, 'details', 20000, true)];
-        if ($tag === 'EVEN') {
-            $valeurs = ['TYPE' => self::texte($op, 'nom')] + $valeurs;
+        $valeurs = [];
+        foreach (['date'=>'DATE','lieu'=>'PLAC','certitude'=>'_FIABILITE','details'=>'NOTE'] as $champ=>$sous) {
+            if (!array_key_exists($champ,$op)) continue;
+            $valeurs[$sous]=$champ==='date'?self::date($op,$champ):self::texte($op,$champ,$champ==='details'?20000:250,$champ==='details');
         }
+        if ($tag==='EVEN'&&array_key_exists('nom',$op)) $valeurs=['TYPE'=>self::texte($op,'nom')]+$valeurs;
         foreach ($valeurs as $sous => $v) {
             [$d, $n] = Gedcom::blocs($l, 1, $tag)[$rang];
             $l = self::sousLigne($l, $d, $n, $sous, $v);
@@ -118,11 +119,11 @@ trait OpsMaquette
                     break;
                 }
             }
-            if ($ancienne && Gedcom::valeur($l[$ancienne[0]]) !== $source) {
-                array_splice($l, $ancienne[0], $ancienne[1], $source === '' ? [] : ["2 SOUR $source"]);
-            } elseif (!$ancienne && $source !== '') {
-                array_splice($l, $d + $n, 0, ["2 SOUR $source"]);
+            if ($ancienne && $source === '') {
+                throw new OpErreur('Retirez la citation précise depuis Sources et citations, pour ne pas effacer sa cote et sa transcription.');
             }
+            $deja = array_filter(Gedcom::blocs($l, 2, 'SOUR', $d, $d + $n), fn($b) => Gedcom::valeur($l[$b[0]]) === $source);
+            if ($source !== '' && !$deja) array_splice($l, $d + $n, 0, ["2 SOUR $source"]);
         }
         // un événement sans aucun détail affirme quand même qu'il a eu lieu
         [$d, $n] = Gedcom::blocs($l, 1, $tag)[$rang];
@@ -149,6 +150,24 @@ trait OpsMaquette
 
     // ── Sources citées ──
 
+    /** Positions de chaque occurrence d'une source dans un enregistrement, dans l'ordre GEDCOM. */
+    private static function occurrences(array $l, string $source): array
+    {
+        return array_values(array_filter(array_keys($l), fn($i) => preg_match('~^\d+ SOUR ' . preg_quote($source, '~') . '\s*$~', $l[$i])));
+    }
+
+    private static function occurrence(array $positions, array $op): ?int
+    {
+        if (array_key_exists('rangCitation', $op)) {
+            if (!is_int($op['rangCitation']) || !isset($positions[$op['rangCitation']])) {
+                throw new OpErreur('Citation introuvable : rechargez la fiche.');
+            }
+            return $positions[$op['rangCitation']];
+        }
+        if (count($positions) > 1) throw new OpErreur('Plusieurs citations de cette source : choisissez une occurrence précise.');
+        return $positions[0] ?? null;
+    }
+
     /** La source (créée au besoin) et sa citation sur la fiche : une personne ou une famille. */
     private function citationDefinir(array $op): void
     {
@@ -168,26 +187,40 @@ trait OpsMaquette
         }
         $lien = self::lienWeb($op, 'url');
         $l = $this->g->lignes($source);
-        foreach (['TITL' => $titre, '_TYPE' => self::texte($op, 'genre'), '_DATE' => self::texte($op, 'date', 60),
-            'REPO' => self::texte($op, 'depot'), '_URL' => $lien] as $tag => $v) {
+        $cibleLignes = $this->g->lignes($id);
+        $d = self::occurrence(self::occurrences($cibleLignes, $source), $op);
+        // Une cote est propre à une citation. Les métadonnées du registre sont communes.
+        $champsSource = ['TITL' => $titre, '_TYPE' => self::texte($op, 'genre'), '_DATE' => self::texte($op, 'date', 60),
+            'REPO' => self::texte($op, 'depot'), '_URL' => $lien, 'NOTE' => self::texte($op, 'note', 20000, true)];
+        $modifications = $op['champsSource'] ?? array_keys($champsSource);
+        if (!is_array($modifications) || array_diff($modifications, array_keys($champsSource))) throw new OpErreur('Champs source invalides.');
+        $nombre = 0;
+        foreach ([...$this->g->ids('INDI'), ...$this->g->ids('FAM')] as $porteur) $nombre += count(self::occurrences($this->g->lignes($porteur), $source));
+        if ($nombre > 1 && $modifications && ($op['modifierSourcePartagee'] ?? false) !== true) {
+            throw new OpErreur('Ce registre possède plusieurs citations. Confirmez la modification de la source commune, ou modifiez seulement cette citation.');
+        }
+        foreach ($champsSource as $tag => $v) {
+            if (!in_array($tag, $modifications, true)) continue;
             // un dépôt décrit par sa propre fiche (« 1 REPO @R1@ ») n'est pas écrasé
             if ($tag === 'REPO' && preg_grep('~^1 REPO @~', $l)) {
                 continue;
             }
             $l = self::champ($l, $tag, $v);
         }
-        $l = self::champ($l, 'NOTE', self::texte($op, 'note', 20000, true));
         $this->g->remplacer($source, $l);
-        $l = $this->g->lignes($id);
-        $citations = array_values(array_filter(array_keys($l), fn($i) => preg_match('~^[1-3] SOUR ' . preg_quote($source, '~') . '$~', $l[$i])));
-        if (!$citations) {
+        $l = $cibleLignes;
+        if ($d === null) {
             $l[] = "1 SOUR $source";
-            $citations = [count($l) - 1];
+            $d = count($l) - 1;
         }
-        $d = $citations[0];
         $niveau = (int) $l[$d];
         for ($n = 1; $d + $n < count($l) && (int) $l[$d + $n] > $niveau; $n++);
-        $this->g->remplacer($id, self::sousLigne($l, $d, $n, 'PAGE', self::texte($op, 'cote')));
+        if (array_key_exists('cote', $op)) $l = self::sousLigne($l, $d, $n, 'PAGE', self::texte($op, 'cote'));
+        if (array_key_exists('noteCitation', $op)) {
+            for ($n = 1; $d + $n < count($l) && (int) $l[$d + $n] > $niveau; $n++);
+            $l = self::sousLigne($l, $d, $n, 'NOTE', self::texte($op, 'noteCitation', 20000, true));
+        }
+        $this->g->remplacer($id, $l);
         $this->resume[] = $this->quoi($id) . " — source $source enregistrée";
     }
 
@@ -202,18 +235,12 @@ trait OpsMaquette
             $this->g->remplacer($id, $l);
         } else {
             $source = $this->id($op, 'source', 'SOUR');
-            for ($i = count($l) - 1; $i > 0; $i--) {
-                if (!isset($l[$i]) || !preg_match('~^[1-3] SOUR ' . preg_quote($source, '~') . '$~', $l[$i])) {
-                    continue;
-                }
-                for ($n = 1; $i + $n < count($l) && (int) $l[$i + $n] > (int) $l[$i]; $n++);
-                array_splice($l, $i, $n);
-            }
+            $i = self::occurrence(self::occurrences($l, $source), $op);
+            if ($i === null) throw new OpErreur('Citation introuvable.');
+            for ($n = 1; $i + $n < count($l) && (int) $l[$i + $n] > (int) $l[$i]; $n++);
+            array_splice($l, $i, $n);
             $this->g->remplacer($id, $l);
-            // une source qui ne porte ni pièce ni transcription et que personne ne cite disparaît
-            if (!$this->reference($source) && !preg_grep('~^1 (OBJE|TEXT)\b~', $this->g->lignes($source))) {
-                $this->g->supprimer($source);
-            }
+            // La source elle-même demeure au catalogue, même sans citation.
         }
         $this->resume[] = $this->quoi($id) . ' — source retirée';
     }
@@ -223,15 +250,37 @@ trait OpsMaquette
     /** Fiabilité et commentaire d'une union (sur la famille) ou d'une filiation (sur l'enfant). */
     private function lienDefinir(array $op): void
     {
-        $fam = $this->id($op, 'famille', 'FAM');
+        $enfant = empty($op['enfant']) ? '' : $this->id($op, 'enfant', 'INDI');
+        $parent = empty($op['parent']) ? '' : $this->id($op, 'parent', 'INDI');
+        $fam = empty($op['famille']) && $enfant !== ''
+            ? ($this->liens($enfant, 'FAMC')[0] ?? throw new OpErreur('Filiation introuvable.'))
+            : $this->id($op, 'famille', 'FAM');
         $certitude = self::texte($op, 'certitude');
         $note = self::texte($op, 'note', 20000, true);
-        if (empty($op['enfant'])) {
+        if ($enfant === '') {
             $l = self::champ($this->g->lignes($fam), '_FIABILITE', $certitude);
             $this->g->remplacer($fam, self::champ($l, 'NOTE', $note));
         } else {
-            $enfant = $this->id($op, 'enfant', 'INDI');
             $l = $this->g->lignes($enfant);
+            if ($parent !== '') {
+                if (!in_array($parent, [...$this->liens($fam,'HUSB'), ...$this->liens($fam,'WIFE')], true)) throw new OpErreur('Ce parent ne fait pas partie de cette filiation.');
+                $trouve = false;
+                foreach (Gedcom::blocs($l,1,'FAMC') as [$d,$n]) {
+                    if (Gedcom::valeur($l[$d]) !== $fam) continue;
+                    $trouve = true;
+                    $bloc = null;
+                    foreach (Gedcom::blocs($l,2,'_PARENT',$d,$d+$n) as $b) if (Gedcom::valeur($l[$b[0]]) === $parent) { $bloc=$b; break; }
+                    $nouveau = ["2 _PARENT $parent"];
+                    if ($certitude !== '') array_push($nouveau, ...Gedcom::enLignes(3,'_FIABILITE',$certitude));
+                    if ($note !== '') array_push($nouveau, ...Gedcom::enLignes(3,'NOTE',$note));
+                    array_splice($l,$bloc[0]??($d+$n),$bloc[1]??0,$nouveau);
+                    break;
+                }
+                if (!$trouve) throw new OpErreur('Lien de filiation introuvable.');
+                $this->g->remplacer($enfant,$l);
+                $this->resume[] = "Famille $fam — lien avec $parent décrit";
+                return;
+            }
             foreach (['_FIABILITE' => $certitude, 'NOTE' => $note] as $tag => $v) {
                 foreach (Gedcom::blocs($l, 1, 'FAMC') as [$d, $n]) {
                     if (Gedcom::valeur($l[$d]) === $fam) {

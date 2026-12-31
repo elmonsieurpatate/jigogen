@@ -7,6 +7,7 @@ for f in api/*.php tests/*.php; do php -l "$f" >/dev/null; done
 npx eslint js theme.js dot.js
 npm test --silent
 php tests/dot.php
+php tests/v4-regression.php
 php tests/vivants.php
 
 # les tests de l'API, sur un MariaDB jetable démarré pour l'occasion

@@ -63,7 +63,18 @@ final class Gedcom
 
     public function supprimer(string $id): void
     {
-        array_splice($this->recs, $this->position($id), 1);
+        $position = $this->position($id);
+        if ($position === null) return;
+        array_splice($this->recs, $position, 1);
+        // Les notes et les tâches externes peuvent encore porter l'ancien identifiant.
+        // Une marque de réservation sans pointeur GEDCOM évite de les rattacher à un nouvel individu.
+        foreach ($this->recs as &$record) {
+            if ($record[0] !== '0 HEAD') continue;
+            $marque = '1 _JIGO_ID_RETIRE ' . trim($id, '@');
+            if (!in_array($marque, $record, true)) $record[] = $marque;
+            break;
+        }
+        unset($record);
     }
 
     /** @return list<string> les identifiants d'un type, dans l'ordre du fichier */
@@ -82,7 +93,13 @@ final class Gedcom
     public function creer(string $type, string $lettre, array $lignes = []): string
     {
         $n = 1;
-        while ($this->existe("@$lettre$n@")) {
+        $reserves = [];
+        foreach ($this->recs as $record) {
+            if ($record[0] === '0 HEAD') foreach ($record as $ligne) {
+                if (str_starts_with($ligne, '1 _JIGO_ID_RETIRE ')) $reserves[substr($ligne, strlen('1 _JIGO_ID_RETIRE '))] = true;
+            }
+        }
+        while ($this->existe("@$lettre$n@") || isset($reserves["$lettre$n"])) {
             $n++;
         }
         $id = "@$lettre$n@";

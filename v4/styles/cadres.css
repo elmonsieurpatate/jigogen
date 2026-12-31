@@ -1,0 +1,43 @@
+/* ═════════ 14. Arbre, carte, parenté, gestion (cadre ecran.html) ═════════ */
+.v4-porte { max-width: 420px; margin: 0 auto; padding: 48px 20px; text-align: center; }
+.v4-porte .jg-primary { margin-top: 18px; }
+.v4-porte-form { display:flex; flex-direction:column; gap:12px; text-align:left; padding:16px; margin:14px 0; }
+.v4-porte-form label { display:flex; flex-direction:column; gap:4px; }
+.v4-porte-form input { width:100%; min-width:0; font-size:16px; }
+.v4-porte [data-entree-message] { color:var(--c-orange); }
+.v4-cadre { position: absolute; z-index: 1; border: 0; }
+[data-v4-cadre] { min-height: calc(100dvh - 120px); }
+.jg-main:has([data-v4-cadre]) { height: 100dvh; }
+.jg-content:has(> [data-v4-cadre]) { min-height: 0; padding-bottom: 12px; }
+.jg-content > [data-v4-cadre] { flex: 1; min-height: 0; }
+.jg-content:has(> [data-v4-cadre]) > .jg-footer { display: none; }
+@media (max-width: 900px) { .jg-main:has([data-v4-cadre]) { height: auto; } .jg-content:has(> [data-v4-cadre]) { padding: 0; } .jg-content > [data-v4-cadre] { min-height: calc(100dvh - var(--barre)); } }
+/* un visiteur lit sans rien changer */
+.v4-lecture :is([data-pf-new], [data-pf-edit], [data-pf-event], [data-pf-source="new"], [data-pf-link], [data-pf-link-edit], [data-pf-photo] .pf-photo-edit, [data-create-person], [data-mx-new-folder], [data-mx-new-note], [data-mx-upload], [data-mx-folder-actions], .mx-drop, .mx-editor-toolbar, .mx-editor-footer, .mx-inspector-actions button:not([data-mx-download])) { display: none; }
+
+/* dans le cadre : les écrans de l'application, avec les mêmes éléments */
+#ecran { --bg: var(--c-fond); --surface: var(--c-surface); --surface-2: var(--c-nav); --line: var(--c-trait); --text: var(--c-texte); --muted: var(--c-discret); --accent: var(--c-accent); --accent-ink: var(--c-sur-accent); --accent-soft: var(--c-doux); --hover: var(--c-doux); --champ: var(--c-surface); --toile: var(--c-surface); --panneau: var(--c-surface); --font: var(--police); --r-s: var(--rayon-s); --r-m: var(--rayon); --r-l: var(--rayon); --r-pill: var(--rayon); --h: var(--ctl); font-family: var(--police); }
+#ecran .arbre-toile { font-family: var(--police); }
+#ecran.v4-gestion { max-width: none; margin: 0; padding: 0 2px 24px; }
+@media (max-width: 900px) { #ecran.v4-gestion { padding: 14px 12px 24px; } }
+#ecran.v4-gestion h1 { margin-bottom: 6px; font-size: var(--t-xl); line-height: 1.2; }
+#ecran.v4-gestion form { max-width: 640px; margin-inline: 0; }
+#ecran.v4-gestion .reglage-rang { flex-wrap: wrap; }
+#ecran :is(.carte, .groupe) { border-radius: var(--rayon); box-shadow: none; }
+#ecran .choix { gap: 2px; padding: 3px; border: 1px solid var(--c-trait); border-radius: var(--rayon); background: var(--c-surface); }
+#ecran .choix button { min-height: calc(var(--ctl) - 6px); padding: 0 12px; border-radius: var(--rayon-s); color: var(--c-discret); font-size: var(--t-s); }
+#ecran .choix button[aria-pressed="true"] { background: var(--c-doux); color: var(--c-accent); font-weight: 600; box-shadow: none; }
+#ecran .arbre-vues { top: 12px; left: 12px; max-width: calc(100% - 24px); }
+#ecran .arbre-outils { top: 12px; right: 12px; gap: 2px; padding: 3px; border: 1px solid var(--c-trait); border-radius: var(--rayon); background: var(--c-surface); }
+#ecran .arbre-outils .rond { width: var(--ctl); height: var(--ctl); border: 0; background: none; color: var(--c-discret); }
+#ecran .arbre-outils .rond:hover { background: var(--c-doux); color: var(--c-accent); }
+#ecran .arbre-compte { left: 12px; bottom: calc(env(safe-area-inset-bottom) + 12px); padding: 5px 10px; border-radius: var(--rayon-s); font-size: var(--t-s); }
+@media (max-width: 1100px) { #ecran .arbre-outils { top: calc(var(--ctl) + 30px); } }
+@media (max-width: 760px) { #ecran .arbre-vues button { padding: 0 9px; font-size: var(--t-s); } #ecran .arbre-outils { top: auto; right: 50%; bottom: calc(env(safe-area-inset-bottom) + 12px); translate: 50% 0; } }
+#ecran .parente-champ { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: var(--c-discret); font-size: var(--t-s); text-align: left; }
+@media (max-width: 900px) {
+  .v4-gestion .v4-onglets[hidden] + div .tete { display: none; }
+  #ecran .parente-choix { display: grid; grid-template-columns: minmax(0, 1fr); width: min(100%, 420px); margin: 0 auto; padding: 12px; }
+  #ecran .reglage-rang { flex-wrap: wrap; }
+  #ecran .reglage-rang :is(.champ, select), #ecran .champ select { flex: 1 1 100%; width: 100%; min-width: 0; }
+}

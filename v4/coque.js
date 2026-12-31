@@ -13,7 +13,7 @@ window.V4coque = (() => {
   const GESTION = ['share', 'import', 'backup', 'admin'];
   const PAGES = [...GROUPES.flatMap(g => g[1]), ADMINISTRATION];
 
-  const permise = ([id]) => V4.ecriture || !GESTION.includes(id);
+  const permise = ([id]) => V4.ecriture || ![...GESTION,'research','tasks','notes'].includes(id);
   const groupes = () => GROUPES.map(([nom, pages]) => [nom, pages.filter(permise)]);
   const existe = id => PAGES.filter(permise).some(p => p[0] === id);
   const titre = id => PAGES.find(p => p[0] === id)[1];
@@ -52,20 +52,20 @@ window.V4coque = (() => {
     }).join('')),
     nouveau: () => deroulant('Créer ou importer', [
       choix('Personne', 'user-plus', 'data-create-person'),
-      choix('Union', 'heart-handshake', 'data-page="families"'),
-      choix('Acte', 'file-text', 'data-page="acts"'),
-      choix('Source', 'book-open', 'data-page="sources"'),
-      choix('Dossier média', 'folder-plus', 'data-page="media"'),
+      choix('Union', 'heart-handshake', 'data-create-action="union"'),
+      choix('Acte', 'file-text', 'data-create-action="event"'),
+      choix('Source', 'book-open', 'data-create-action="source"'),
+      choix('Dossier média', 'folder-plus', 'data-create-media="folder"'),
       choix('Dossier de recherche', 'folder-search', 'data-sv-nouveau="dossier" data-sv-page="research"'),
       choix('Tâche', 'list-todo', 'data-sv-nouveau="tache" data-sv-page="tasks"'),
-      choix('Importer des fichiers', 'upload', 'data-page="media"'),
+      choix('Importer des fichiers', 'upload', 'data-create-media="upload"'),
     ].join('')),
     compte: () => deroulant(`Espace ${V4.famille}`, V4.ecriture
-      ? choix('Collaborateurs', 'users', 'data-page="share"') + choix('Import / export', 'arrow-down-up', 'data-page="import"') + choix('Administration', 'settings', 'data-page="admin"')
+      ? choix('Collaborateurs', 'users', 'data-page="share"') + choix('Import / export', 'arrow-down-up', 'data-page="import"') + choix('Administration', 'settings', 'data-page="admin"')+choix('Se déconnecter','log-out','data-v4-sortir')
       : `<a class="jg-link" href="${esc(V4.app)}">Se connecter</a>`),
     recherche: saisie => {
       const gens = saisie.trim()
-        ? V4.personnes.map((p, i) => ({ i, nom: `${p.first} ${p.last}`, tout: `${p.first} ${p.last} ${p.alias}` })).filter(p => V4contient(p.tout, saisie)).slice(0, 12)
+        ? V4.personnes.map((p, i) => ({ i, nom: [`${p.first} ${p.last}`,p.events.find(e=>e.type==='Naissance')?.date,p.events.find(e=>e.type==='Naissance')?.place].filter(Boolean).join(' · '), tout: `${p.first} ${p.last} ${p.alias} ${p.events.map(e=>e.date+' '+e.place).join(' ')}` })).filter(p => V4contient(p.tout, saisie)).slice(0, 12)
         : [];
       return deroulant('', `<label class="jg-input">${I('search')}<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-global data-recherche="menu" aria-label="Rechercher" placeholder="Rechercher…" value="${esc(saisie)}"></label>
         <div class="jg-menu-resultats" data-resultats>${gens.map(p => choix(p.nom, 'user', `data-person="${p.i}"`)).join('')}

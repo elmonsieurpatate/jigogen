@@ -24,7 +24,16 @@ try {
     $b = postBody();
     switch (field($b, 'action')) {
         case 'creer':
-            respond(201, ['note' => creerNote($userId, $b['parent'] ?? null, !empty($b['dossier']), $b['titre'] ?? '', '', field($b, 'fichier'))]);
+            db()->beginTransaction();
+            try {
+                $note=creerNote($userId,$b['parent']??null,!empty($b['dossier']),$b['titre']??'',field($b,'contenu'),field($b,'fichier'));
+                $classement=['cle'=>'n'.$note['id']];
+                if(array_key_exists('classement',$b))$classement['dossier']=$b['classement'];
+                if(array_key_exists('personnes',$b))$classement['personnes']=$b['personnes'];
+                if(count($classement)>1)classer($userId,$classement);
+                db()->commit();
+            } catch(Throwable $e){db()->rollBack();throw $e;}
+            respond(201,['note'=>$note]);
         case 'enregistrer':
             respond(200, ['note' => modifierNote($userId, $b['id'] ?? 0, $b['version'] ?? 0,
                 $b['titre'] ?? null, is_string($b['contenu'] ?? null) ? $b['contenu'] : null, false)]);
@@ -34,6 +43,14 @@ try {
                 throw new NoteErreur('Aucune version à restaurer.');
             }
             respond(200, ['note' => modifierNote($userId, $n['id'], $n['version'], null, $n['avant'], false)]);
+        case 'ranger':
+            db()->beginTransaction();
+            try {
+                deplacerNote($userId,$b['id']??0,$b['parent']??null);
+                classer($userId,['cle'=>'n'.(int)$b['id'],'dossier'=>$b['classement']??null,'corbeille'=>false]);
+                db()->commit();
+            } catch (Throwable $e) { db()->rollBack(); throw $e; }
+            respond(200);
         case 'deplacer':
             deplacerNote($userId, $b['id'] ?? 0, $b['parent'] ?? null);
             respond(200);

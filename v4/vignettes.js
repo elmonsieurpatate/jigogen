@@ -26,6 +26,8 @@ window.V4pdf = (() => {
       });
       file = travail.catch(() => {});
       vues.set(src, travail);
+      if (vues.size>80) vues.delete(vues.keys().next().value);
+      travail.catch(()=>{if(vues.get(src)===travail)vues.delete(src);});
     }
     return vues.get(src);
   }
@@ -50,8 +52,14 @@ window.V4pdf = (() => {
         const doc = await ouvrir(src);
         const largeur = Math.min(1600, zone.clientWidth * Math.min(devicePixelRatio, 2));
         zone.textContent = '';
-        for (let n = 1; n <= Math.min(doc.numPages, 30) && zone.isConnected; n++) zone.append(await page(doc, n, largeur));
-        doc.destroy();
+        try {
+          const limite=Math.min(doc.numPages,30);
+          if(doc.numPages>limite){const p=document.createElement('p');p.textContent=`Aperçu des ${limite} premières pages sur ${doc.numPages}. Ouvrez Original pour lire toutes les pages.`;zone.append(p);}
+          for(let n=1;n<=limite&&zone.isConnected;n++) {
+            const toile=await page(doc,n,largeur);
+            if(zone.isConnected)zone.append(toile);
+          }
+        }finally{await doc.destroy();}
       } catch {
         zone.textContent = 'Ce PDF ne s’affiche pas ici : ouvrez l’original.';
       }
