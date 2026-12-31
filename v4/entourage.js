@@ -121,7 +121,8 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
       corps=s?section('Source du catalogue',[s.type,s.date,s.repository].filter(Boolean).join(' · '))+
         (lienSecurise(s.url)?`<a class="ent-original" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Consulter l’original en ligne</a>`:'')+
         section('Notes',s.notes)+section('Transcription',s.transcription):'<p>La source n’est plus disponible.</p>';
-      if(scan&&V4.fichiers?.some(f=>f.id===scan&&f.folder!=='trash'))actions=bouton('Voir le scan','file-text',`data-ent-voir-scan="${esc(scan)}"`);
+      const scans=(V4.fichiers??[]).filter(f=>f.folder!=='trash'&&(f.id===scan||s?.mediaIds?.includes(f.obje)));
+      actions=scans.map((f,i)=>preuveBouton(scans.length===1?'Voir le scan':'Voir le scan '+(i+1),f.name,'file-text',`data-ent-voir-scan="${esc(f.id)}"`)).join('');
     }else{
       const f=V4.fichiers?.find(x=>x.id===id&&x.folder!=='trash');titre=f?.name||'Document indisponible';
       const documents=f?(f.pieces?.length?f.pieces:[{name:f.name,src:f.src,lien:f.lien,format:f.format,manquant:f.manquant}]):[];

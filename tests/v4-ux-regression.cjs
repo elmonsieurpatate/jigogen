@@ -116,7 +116,7 @@ const serveur=http.createServer((q,r)=>{
      V4.personnes[0].events=[ev('a','Naissance','1838-01-06'),ev('m','Mariage','1866-10-01')];
      V4.personnes[1].sex='Homme';V4.personnes[1].events=[ev('b','Décès','1866-02-13')];
      V4.personnes[2].events=[ev('c','Naissance','1866-01-19')];V4.liens.push({type:'parent',a:0,b:2,certainty:'Prouvée'});
-     V4.catalogueSources=[{id:'@S9@',title:'Recensement témoin',transcription:'Ligne de transcription fictive très longue\n'.repeat(500)}];
+     V4.catalogueSources=[{id:'@S9@',title:'Recensement témoin',mediaIds:['@O1@'],transcription:'Ligne de transcription fictive très longue\n'.repeat(500)}];
      V4.entourage=[
        {id:1,prenom:'Jeanne',nom:'TEST',liens:[
           {personne:'@I1@',type:'domestique',date:'1866-08-06',certitude:'atteste',source:'@S9@'},
@@ -159,6 +159,9 @@ const serveur=http.createServer((q,r)=>{
    const corps=dialogue.locator('.ent-consultation-corps');
    assert(await corps.evaluate(e=>e.scrollHeight>e.clientHeight+100));await corps.evaluate(e=>e.scrollTop=e.scrollHeight);
    assert(await corps.evaluate(e=>e.scrollTop>100));
+   assert(await dialogue.locator('[data-ent-voir-scan]').isVisible());
+   await dialogue.locator('[data-ent-voir-scan]').click();assert.match(await dialogue.innerText(),/Acte numéro 98/);
+   await dialogue.locator('[data-ent-preuve-retour]').click();assert.match(await dialogue.innerText(),/Recensement témoin/);
    await dialogue.locator('header [data-ent-preuve-fermer]').click();
    await dialogue.waitFor({state:'detached'});
    await p.waitForFunction(y=>Math.abs(scrollY-y)<3,position);

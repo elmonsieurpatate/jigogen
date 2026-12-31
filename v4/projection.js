@@ -1,4 +1,5 @@
 /** Projection d'une vue V4 à partir d'un instantané chargé et validé, sans réseau ni DOM. */
+import { enfants, valeur } from '../js/gedcom.js';
 import { bilan } from '../js/bilan.js';
 import { incoherences } from '../js/controles.js';
 import { TYPES } from '../js/documents.js';
@@ -33,7 +34,7 @@ export function projeterV4(etat,notes,classement,suivi,centreId) {
     mariage:f.mariage?{date:dateEnClair(f.mariage.date),lieu:f.mariage.lieu}:null,divorce:f.divorce,divorceDate:dateEnClair(f.divorceDate||''),
     sources:citationsParFamille.has(id)?[...citationsParFamille.get(id).values()]:sourcesDe(parRef.get(id),id,parRef)}));
   const catalogueSources = [...parRef].filter(([,r])=>r.tag==='SOUR').map(([id,r])=>({id,title:sous(r,'TITL')||'Source sans titre',type:sous(r,'_TYPE')||'Autre',
-    date:sous(r,'_DATE'),repository:sous(r,'REPO'),url:sous(r,'_URL'),notes:sous(r,'NOTE'),transcription:sous(r,'TEXT')}));
+    date:sous(r,'_DATE'),repository:sous(r,'REPO'),url:sous(r,'_URL'),notes:sous(r,'NOTE'),transcription:sous(r,'TEXT'),mediaIds:[...new Set(enfants(r,'OBJE').map(valeur).filter(ref=>ref.startsWith('@')&&parRef.get(ref)?.tag==='OBJE'))]}));
   const moi = arbre.personnes.get(centreId);
   const famille = moi?.patronyme ? `Famille ${moi.patronyme}` : 'Mon arbre';
 
