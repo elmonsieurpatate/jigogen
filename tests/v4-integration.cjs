@@ -104,6 +104,39 @@ const server=http.createServer((q,r)=>{
   }
   await ctx.close();
  }
+ // Référence : les deux accès agissent sur la même préférence, conservée après rechargement.
+ for(const width of [390,1280]){
+  const ctx=await contexte(browser,width);let moi='@I1@',ecritures=0;
+  await ctx.route('**/api/settings.php',async route=>{
+   if(route.request().method()==='POST'){
+    moi=route.request().postDataJSON().reglages.moi;ecritures++;
+    return route.fulfill({json:{}});
+   }
+   return route.fulfill({json:{reglages:{moi,autre:'conservé'}}});
+  });
+  const page=await ctx.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(base+'#p=tree');
+  const tree=page.frameLocator('#v4-arbre'), frame=()=>page.frames().find(f=>f.url().includes('ecran.html?vue=arbre'));
+  await tree.locator('.arbre-plan [data-noeud]').first().waitFor({timeout:45000,state:'attached'});
+  assert.match(await tree.locator('[data-reference]').innerText(),/Marie Anne TEST/);
+  await tree.locator('[data-reference]').click();
+  const dlg=tree.locator('.reference-dialog');
+  await dlg.locator('[data-choix-texte]').fill('Henri');
+  await dlg.getByRole('option',{name:/TEST Henri/}).click();
+  await dlg.getByRole('button',{name:'Définir la référence'}).click();
+  await frame().waitForFunction(()=>document.querySelector('[data-reference] strong')?.textContent==='Henri TEST'&&!!document.querySelector('.noeud.moi[data-noeud="@I2@"]'));
+  assert.equal(moi,'@I2@');
+  assert.equal(ecritures,1);
+  await tree.locator('[data-voir]').click();
+  await tree.locator('[data-menu="@I1@"]').click({timeout:10000});
+  await tree.getByRole('button',{name:/Définir comme personne de référence/}).click();
+  await frame().waitForFunction(()=>document.querySelector('[data-reference] strong')?.textContent==='Marie Anne TEST'&&!!document.querySelector('.noeud.moi[data-noeud="@I1@"]'));
+  assert.equal(moi,'@I1@');assert.equal(ecritures,2);
+  await page.reload();
+  await tree.locator('.noeud.moi[data-noeud="@I1@"]').waitFor({state:'attached',timeout:45000});
+  assert.match(await tree.locator('[data-reference]').innerText(),/Marie Anne TEST/);
+  assert.deepEqual(errors,[]);await ctx.close();
+ }
  // share token propagated to frame, no account requests.
  const p=await browser.newPage();await p.goto(base+'?lien=factice#p=tree');await p.waitForTimeout(700);
  console.log(JSON.stringify({test:'partage',frame:p.frames()[1]?.url(),requests:requests.filter(r=>r.url.includes('lien=factice')).map(r=>r.url)}));assert(p.frames()[1].url().includes('lien=factice'));await p.close();

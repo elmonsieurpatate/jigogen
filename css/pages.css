@@ -178,7 +178,16 @@ fieldset.carte{min-width:0;margin-inline:0}
 .losange.divorce{fill:#e74c3c}
 .arbre-annees>div{position:absolute;top:0;left:0;right:0;border-top:1px dashed #7b849459;pointer-events:none}
 .arbre-annees span{position:absolute;bottom:2px;left:8px;color:#7b8494;font-size:13px;font-weight:700}
-.arbre-vues{position:absolute;top:10px;left:10px;max-width:calc(100% - 20px);overflow-x:auto;box-shadow:var(--ombre)}
+.arbre-entete{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
+.arbre-vues{max-width:100%;overflow-x:auto;box-shadow:var(--ombre);pointer-events:auto}
+.arbre-reference{display:flex;align-items:center;gap:8px;max-width:100%;min-height:44px;padding:5px 10px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--text);text-align:left;pointer-events:auto}
+.arbre-reference:hover{border-color:var(--accent);background:var(--accent-soft)}
+.arbre-reference>span{display:grid;min-width:0;gap:1px}
+.arbre-reference small{font-size:11px;color:var(--muted)}
+.arbre-reference strong{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.arbre-reference>.ico{flex:none;color:var(--accent);width:18px;height:18px}
+.arbre-reference>.ico:last-child{width:15px;height:15px;color:var(--muted)}
+@media(min-width:761px){.arbre-entete{right:320px}}
 .arbre-vues button[aria-pressed=true]{background:var(--accent);color:var(--accent-ink)}
 .arbre-outils{position:absolute;top:10px;right:10px;display:flex;gap:6px}
 .arbre-compte{position:absolute;left:10px;bottom:calc(env(safe-area-inset-bottom) + 10px);padding:7px 12px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);color:var(--muted);font-size:13px}

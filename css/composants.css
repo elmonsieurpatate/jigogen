@@ -127,6 +127,17 @@
 .menu-groupe[aria-expanded=true] .ico{rotate:90deg}
 .menu-sous{padding-left:12px}
 .menu .faits{padding:4px 10px 12px}
+.reference-dialog{width:min(420px,calc(100vw - 24px));max-height:calc(100dvh - 24px);padding:20px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);color:var(--text);box-shadow:var(--ombre-flottante)}
+.reference-dialog::backdrop{background:var(--voile)}
+.reference-dialog form{display:grid;gap:14px}
+.reference-dialog h2{margin:0;font-size:18px}
+.reference-dialog p{margin:0;font-size:13px;color:var(--muted);line-height:1.55}
+.reference-dialog .champ{min-width:0;display:grid;gap:6px}
+.reference-dialog .champ select{width:100%;min-width:0}
+.reference-dialog footer{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.reference-dialog footer button{min-height:44px}
+.reference-dialog .reference-erreur{color:var(--danger)}
+@media(max-width:760px){.reference-dialog{position:fixed;inset:auto 0 0;width:100%;max-width:none;max-height:90dvh;margin:0;padding:16px 16px calc(16px + env(safe-area-inset-bottom));border-radius:16px 16px 0 0}}
 @media(max-width:760px){
   .menu{position:fixed;inset:auto 0 0;width:100%;max-width:none;margin:0;padding:10px 10px calc(14px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0}
   .menu::backdrop{background:var(--voile)}

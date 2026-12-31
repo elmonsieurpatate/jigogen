@@ -7,6 +7,8 @@ import { ecranCarte } from '../js/ecrans/carte.js';
 const zone = document.getElementById('ecran'), vue = new URLSearchParams(location.search).get('vue');
 const dire = message => parent.postMessage(message, location.origin);
 const params = new URLSearchParams(location.search);
+// Le compte et les calculs Sosa de la coque suivent la référence enregistrée.
+addEventListener('genea-reference', () => { if (etat.compte && vue !== 'gestion') dire({ relu: true }); });
 
 async function parente() {
   zone.classList.add('plein');

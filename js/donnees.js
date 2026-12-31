@@ -103,9 +103,12 @@ export function centre() {
 
 /** Change le point de départ de l'arbre ; il est gardé avec le compte. */
 export async function partirDe(id) {
+  if (!etat.arbre?.personnes.has(id)) throw new Error('Choisissez une personne de l’arbre.');
+  if (id === centre()) return;
   if (etat.compte) {
     const { reglages } = await lire('settings.php');
     await envoyer('settings.php', { reglages: { ...reglages, moi: id } });
   }
   etat.moi = id;
+  globalThis.dispatchEvent?.(new Event('genea-reference'));
 }

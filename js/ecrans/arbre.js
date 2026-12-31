@@ -7,6 +7,7 @@ import { suivreLiens, svgLiens } from '../arbre/liaisons.js';
 import { bulles, carte } from '../arbre/carte.js';
 import { replis, retirer, toutAfficher, visible } from '../arbre/masques.js';
 import { menuCarte } from '../arbre/menu.js';
+import { boutonReference, choisirReference } from '../arbre/reference.js';
 import { horsPortee } from '../arbre/portee.js';
 import { reperes } from '../arbre/reperes.js';
 import { habilleur } from '../arbre/teinte.js';
@@ -50,7 +51,7 @@ function toileHtml(total, masques) {
     <svg class="arbre-dessin" width="100%" height="100%"><g class="arbre-plan"></g></svg>
     <p class="arbre-attente">Préparation de l’arbre…</p>
     <span class="arbre-compte">${total - masques} personnes${masques ? ` · ${masques} masquées <button type="button" data-tout>Tout afficher</button>` : ''}</span>
-    ${choix('data-vue', vuesReglees(etat.vues).filter(v => v.actif).map(v => [v.id, esc(v.nom)]), mode, 'arbre-vues')}
+    <div class="arbre-entete">${choix('data-vue', vuesReglees(etat.vues).filter(v => v.actif).map(v => [v.id, esc(v.nom)]), mode, 'arbre-vues')}${boutonReference()}</div>
     ${mode === '3d' ? bouton('Noms', { genre: 'doux', attrs: 'data-noms' }) : ''}
     <div class="arbre-outils">${rond('curseurs', 'Affichage', 'data-options')}${PLATES.includes(mode) ? rond('telecharger', 'Exporter en PDF ou SVG', 'data-exporter') : ''}${rond('cible', 'Revenir au centre', 'data-moi')}${rond('voir', 'Tout voir', 'data-voir')}${
       rond('ajouter', 'Zoomer', 'data-zoom="1.3"')}${rond('moins', 'Dézoomer', 'data-zoom="0.77"')}</div></div>`;
@@ -74,6 +75,11 @@ export async function ecranArbre(zone, { ouvrir }) {
   const toile = zone.querySelector('.arbre-toile'), plan = zone.querySelector('.arbre-plan');
   const redessiner = () => { zone.quitter?.(); return ecranArbre(zone, { ouvrir }); };
   zone.quitter = null;
+  const reference = id => { cherchee = id; aCadrer = true; return redessiner(); };
+  toile.querySelector('[data-reference]').addEventListener('click', async e => {
+    const id = await choisirReference(e.currentTarget);
+    if (id) await reference(id);
+  });
   zone.onclick = e => {                    // les onglets répondent pendant le calcul
     const b = e.target.closest('[data-vue]');
     if (!b || b.dataset.vue === mode) return;
@@ -136,7 +142,7 @@ export async function ecranArbre(zone, { ouvrir }) {
   };
   if (!places.has(garde.id)) garde.id = '';
   const lier = suivreLiens(plan, dessin.bouts, garde);
-  const agir = { fiche: ouvrir, redessiner, lier, lie: () => garde };
+  const agir = { fiche: ouvrir, redessiner, reference, lier, lie: () => garde };
 
   zone.onclick = e => {
     const b = e.target.closest('[data-vue],[data-menu],[data-noeud],[data-zoom],[data-voir],[data-moi],[data-tout],[data-deplier],[data-exporter]');

@@ -42,7 +42,6 @@ function affichage(id) {
     const reste = filtres.some(f => f.id === id) ? cachees(arbre, filtres.filter(f => f.id !== id)).size : 0;
     choix.push({ valeur: 'reafficher', texte: 'Réafficher les branches masquées', detail: `${pluriel(masques.size - reste)} en plus` });
   }
-  if (id !== centre()) choix.unshift({ valeur: 'partir', texte: '⚓ Partir de cette personne', detail: 'en faire le point de départ' });
   return choix;
 }
 
@@ -58,13 +57,17 @@ function miseEnValeur(id, agir) {
 /** `agir` : { fiche(id), redessiner(), lier(id?, mode)?, lie()? }. */
 export async function menuCarte(id, pres, agir) {
   const p = etat.arbre.personnes.get(id);
-  const choisi = await menu(p.nom, [...miseEnValeur(id, agir), { titre: 'Affichage', choix: affichage(id) }, { titre: 'Individu', choix: INDIVIDU, ouvert: true }], { pres });
+  const reference = id !== centre() ? [{ valeur: 'partir', texte: 'Définir comme personne de référence', detail: 'Recentrer les générations et les liens sur cette personne' }] : [];
+  const choisi = await menu(id === centre() ? `${p.nom} · Référence` : p.nom, [...reference, ...miseEnValeur(id, agir), { titre: 'Affichage', choix: affichage(id) }, { titre: 'Individu', choix: INDIVIDU, ouvert: true }], { pres });
   if (!choisi) return;
   if (choisi.startsWith('liens:')) { const mode = choisi.slice('liens:'.length); return mode ? agir.lier(id, mode) : agir.lier(); }
   if (choisi === 'page') { location.hash = adresseFiche(id); return; }
   if (choisi === 'apercu') return apercu(id, pres);
   if (choisi === 'infos') { viser('infos'); return agir.fiche(id); }   // le tiroir, sur son premier onglet
-  if (choisi === 'partir') { await partirDe(id); dire(`Point de départ : ${p.nom}`); }
+  if (choisi === 'partir') {
+    try { await partirDe(id); dire(`Personne de référence : ${p.nom}`); return (agir.reference ?? agir.redessiner)(id); }
+    catch (e) { dire(e.message); return; }
+  }
   else if (choisi === 'reafficher') { if (lire().some(f => f.id === id)) retirer(id); else toutAfficher(); }
   else {
     const type = choisi.slice('masquer:'.length), avant = cachees(etat.arbre).size;
