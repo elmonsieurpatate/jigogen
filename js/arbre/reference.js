@@ -38,7 +38,7 @@ export function choisirReference(declencheur) {
         await partirDe(id);
         d.close(id);
         dire('Personne de référence enregistrée');
-      } catch (e) { erreur.textContent = e.message; erreur.hidden = false; }
+      } catch (err) { erreur.textContent = err.message; erreur.hidden = false; }
       finally { enCours = false; annuler.disabled = false; verifier(); }
     };
     d.addEventListener('close', () => { const id = d.returnValue; d.remove(); if (declencheur.isConnected) declencheur.focus(); rendre(id || null); }, { once: true });
