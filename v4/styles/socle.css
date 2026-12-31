@@ -147,10 +147,13 @@ form[aria-busy="true"] { opacity: .6; pointer-events: none; }
 :is(.jg-table, .pf-table, .mx-table) th { padding: 10px 12px; background: var(--c-fond); color: var(--c-discret); font-size: var(--t-s); font-weight: 500; text-align: left; white-space: nowrap; }
 :is(.jg-table, .pf-table, .mx-table) td { padding: 10px 12px; border-top: 1px solid var(--c-trait); vertical-align: middle; line-height: 1.4; overflow-wrap: break-word; }
 :is(.jg-table, .pf-table, .mx-table) :is(td:first-child, td small, td b, td button, td a) { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
-:is(.jg-table, .pf-table, .mx-table) tbody tr:hover td, .mx-table tr.active td { background: var(--c-doux); }
+@media (hover: hover) and (pointer: fine) { :is(.jg-table, .pf-table, .mx-table) tbody tr:hover td { background: var(--c-doux); } }
+.mx-table tr.active td { background: var(--c-doux); }
 :is(.jg-table, .pf-table, .mx-table) td small { display: block; margin-top: 3px; color: var(--c-discret); font-size: var(--t-s); }
 :is(.jg-table, .pf-table) td:first-child { min-width: 150px; font-weight: 500; }
-.jg-table td .doc-title { display: inline-flex; align-items: center; justify-content: flex-start; gap: 8px; color: var(--c-texte); text-align: left; text-decoration: none; }
+.jg-table td .doc-title { display: flex; align-items: flex-start; justify-content: flex-start; gap: 8px; width: 100%; color: var(--c-texte); text-align: left; text-decoration: none; }
+.doc-title > .jg-icon { margin-top: 2px; }
+.doc-title-text { display: block; flex: 1; min-width: 0; white-space: normal; overflow-wrap: break-word; line-height: 1.4; }
 .mx-table td:last-child { width: 40px; text-align: right; }
 .jg-table-count, .pf-list-count { padding: 10px 14px; border-top: 1px solid var(--c-trait); color: var(--c-discret); font-size: var(--t-s); }
 .pf-person-cell { justify-content: flex-start; gap: 10px; width: 100%; }
@@ -247,4 +250,11 @@ body.v4-modal-ouverte { overflow: hidden; }
 @media (max-width:600px){.pf-form-body,.pf-source-metadonnees{grid-template-columns:minmax(0,1fr);}}
 
 
-@media (max-width: 650px) { .jg-table td .doc-title { min-height:44px; width:100%; } }
+@media (max-width: 650px) {
+  .jg-table td .doc-title { min-height: 44px; width: 100%; }
+  .jg-table[data-liste="sources"] tr { gap: 2px 12px; padding: 9px 12px; }
+  .jg-table[data-liste="sources"] td { padding: 2px 0; }
+  .jg-table[data-liste="sources"] td[data-vide] { display: none; }
+  .jg-table[data-liste="sources"] td:is([data-label="Personnes"],[data-label="Citations"]) { font-size: var(--t-s); color: var(--c-discret); }
+  .jg-table[data-liste="sources"] td:is([data-label="Personnes"],[data-label="Citations"])::before { display: none; }
+}
