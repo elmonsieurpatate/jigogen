@@ -18,4 +18,12 @@ mariadbd --no-defaults --user="$moi" --datadir="$base/data" --socket="$base/s" -
 serveur=$!
 trap 'kill $serveur; wait $serveur 2>/dev/null; rm -rf "$base"' EXIT
 i=0; until mariadb -S "$base/s" -e 'select 1' >/dev/null 2>&1 </dev/null; do i=$((i+1)); [ $i -lt 30 ]; sleep 1; done
+if [ "${GITHUB_ACTIONS:-}" = true ]; then
+  if command -v google-chrome >/dev/null 2>&1; then
+    export JIGO_CHROMIUM=$(command -v google-chrome)
+  else
+    npx playwright install chromium
+  fi
+  export JIGO_TEST_REEL=1
+fi
 GENEA_TEST_DSN="mysql:unix_socket=$base/s" GENEA_TEST_USER="$moi" php tests/droits.php
