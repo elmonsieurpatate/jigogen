@@ -39,3 +39,10 @@
 .ent-interlien>span{display:grid;justify-items:center;flex:1;min-width:60px;color:var(--c-discret);text-align:center;overflow-wrap:anywhere;border-bottom:2px dashed var(--c-accent);padding-bottom:4px}
 .ent-interlien.ent-famille>span{border-bottom-style:solid;border-color:var(--c-vert)}
 .ent-ensemble .jg-button{max-width:100%;height:auto;min-height:var(--ctl);white-space:normal;overflow-wrap:anywhere;text-align:left}
+
+/* Sept onglets sur les iPhone les plus étroits : utiliser la largeur disponible
+   plutôt que diminuer la police ou rogner les libellés. */
+@media(max-width:359px){
+  .pf-tabs:has([data-person-tab=entourage]){margin-inline:-10px;gap:0}
+  .pf-tabs:has([data-person-tab=entourage]) button{padding-inline:0}
+}
