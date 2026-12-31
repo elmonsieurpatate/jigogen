@@ -155,9 +155,10 @@ verifie(deposer($port, 'media.php', ['path' => 'media/b.png'], '<?php echo 1;', 
 verifie($auteur('media.php?liste')[1]['chemins'] === ['media/a.png'], 'le fichier est listé');
 verifie($ancien('media.php?p=media/a.png')[0] === 404, 'et invisible d’un autre compte');
 
-[$s, $r] = $auteur('modifier.php', ['version' => 1, 'operations' => [['op' => 'personne.modifier', 'id' => '@I1@', 'champs' => ['profession' => 'potier']]]]);
+[$s, $r] = $auteur('modifier.php', ['user' => $uid, 'version' => 1, 'operations' => [['op' => 'personne.modifier', 'id' => '@I1@', 'champs' => ['profession' => 'potier']]]]);
 verifie($s === 200 && $r['version'] === 2, 'modifier par opérations');
-verifie($auteur('modifier.php', ['version' => 1, 'operations' => []])[0] === 409, 'une version périmée est refusée');
+verifie($auteur('modifier.php', ['user' => $uid, 'version' => 1, 'operations' => []])[0] === 409, 'une version périmée est refusée');
+verifie($auteur('modifier.php', ['user' => $uid + 1, 'version' => 2, 'operations' => []])[0] === 401, 'un autre compte ne peut pas écrire');
 verifie((int) $pdo->query("SELECT COUNT(*) FROM tree_versions v JOIN trees t ON t.id = v.tree_id WHERE t.user_id = $uid")->fetchColumn() === 1, 'l’arbre d’avant est gardé');
 
 [$s, $r] = $auteur('backups.php', ['motif' => 'essai']);

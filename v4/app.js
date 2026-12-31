@@ -21,6 +21,7 @@
     medias.reset();
     V4listes.oublier();
     S.menu = null;
+    S.creation = null;
     S.saisie = { menu: '', personnes: '' };
   }
   function aller(page) {
@@ -31,6 +32,7 @@
     window.scrollTo(0, 0);
   }
   function ouvrirFiche(i) {
+    if(!Number.isInteger(i)||!V4.ids[i])return;
     fermerTout();
     Object.assign(S, { page: 'persons', person: i, personTab: 'profile' });
     render();
@@ -57,7 +59,7 @@
     if (S.page === 'media') return medias.render(null, false);
     if (S.page === 'notes') return medias.render(null, true);
     if (S.page === 'persons') {
-      if (S.person === null) return personnes.list(S.saisie.personnes);
+      if (S.person === null) return (S.creation?'<div class="pf-feedback" role="status">Choisissez une personne pour '+({union:'ajouter une union',source:'ajouter une source et sa citation',event:'ajouter un événement et sa source'}[S.creation])+'. <button type="button" data-cancel-creation>Annuler</button></div>':'')+personnes.list(S.saisie.personnes);
       return personnes.render(S.person, S.personTab) + (DOCUMENTS.includes(S.personTab) ? medias.render(S.person, S.personTab === 'notes') : '');
     }
     if (V4coque.GESTION.includes(S.page)) return `<div data-v4-cadre="gestion-${S.page}"></div>`;
@@ -68,7 +70,7 @@
 
   const ecran = () => `<div class="jg-shell">${V4coque.barreLaterale(S.page)}<main class="jg-main">${V4coque.barreDuHaut(S.page)}
     <div class="jg-content">${contenu()}<div class="jg-footer"><span>Jigo Tree · ${esc(V4.famille)}</span><span>${V4.ecriture ? 'Enregistré sur votre serveur' : 'Lecture seule'}</span></div></div></main></div>
-    ${V4coque.menu(S.menu, S.saisie.menu)}${personnes.form()}${V4suivi.fenetre()}`;
+    ${V4coque.menu(S.menu, S.saisie.menu)}${personnes.form()}${V4suivi.fenetre()}${V4listes.fenetre()}`;
 
   function render() {
     histoire.noter();
@@ -96,7 +98,21 @@
     const d = b.dataset;
     if (b.hasAttribute('data-retour')) { if (!histoire.reculer()) aller(surFiche() ? 'persons' : 'home'); }
     else if (d.personTab) { personnes.reset(); medias.reset(); S.personTab = d.personTab; render(); }
-    else if (d.person !== undefined) ouvrirFiche(Number(d.person));
+    else if (b.hasAttribute('data-v4-sortir')) window.V4sortir().catch(e=>alert(e.message));
+    else if (d.personSource!==undefined) {
+      ouvrirFiche(Number(d.personSource));S.personTab='sources';render();personnes.source(d.source);
+    }
+    else if (d.person !== undefined) {
+      const action=S.creation;
+      ouvrirFiche(Number(d.person));
+      if(action)personnes.action(action);
+    }
+    else if (d.createAction&&V4.ecriture) {
+      if(surFiche()){S.menu=null;personnes.action(d.createAction);}
+      else{aller('persons');S.creation=d.createAction;render();}
+    }
+    else if (d.createMedia&&V4.ecriture) { aller('media'); medias.action(d.createMedia); }
+    else if (b.hasAttribute('data-cancel-creation')) { S.creation=null;render(); }
     else if (b.hasAttribute('data-create-person')) { aller('persons'); personnes.add(); }
     else if (d.page) aller(d.page);
     else if (d.menu) { S.menu = S.menu === d.menu ? null : d.menu; S.saisie.menu = ''; render(); if (S.menu === 'recherche') app.querySelector('[data-global]').focus(); }
@@ -130,4 +146,5 @@
 
   histoire.reprendre();
   render();
+  if(V4.ecriture&&new URLSearchParams(location.hash.slice(1)).get('nouveau')==='1') { aller('persons'); personnes.add(); }
 })();

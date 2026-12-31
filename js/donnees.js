@@ -1,7 +1,7 @@
 /** L'état de l'application : le compte, l'arbre et ses documents. */
 import { cataloguer } from './documents.js';
 import { modele } from './modele.js';
-import { envoyer, lienPartage, lire } from './serveur.js';
+import { envoyer, lienPartage, lierCompteEcriture, lire } from './serveur.js';
 
 export const etat = { compte: null, compteId: 0, moi: '', gedcom: '', version: 0, fichier: '', arbre: null, documents: [], marque: {}, vues: {} };
 
@@ -9,6 +9,8 @@ export async function charger() {
   etat.compte = lienPartage ? null : await lire('me.php').catch(() => null);
   etat.vues = await lire('vues.php').then(d => d.vues).catch(() => ({}));
   const t = await lire('tree.php');
+  if(etat.compteId&&etat.compteId!==t.user)throw new Error('Le compte a changé. Rechargez la page.');
+  lierCompteEcriture(etat.compte&&!lienPartage?t.user:0);
   Object.assign(etat, { compteId: t.user ?? 0, gedcom: t.gedcom ?? '', version: t.version ?? 0, fichier: t.filename ?? '', marque: t.marque ?? {} });
   etat.arbre = etat.gedcom ? modele(etat.gedcom) : null;
   // « moi » : le point de départ de l'arbre, réglé dans les paramètres
@@ -20,7 +22,7 @@ export async function charger() {
 /** Applique des opérations puis relit tout ; rend les identifiants créés. */
 export async function modifier(operations) {
   if (!operations.length) return {};
-  const { ids } = await envoyer('modifier.php', { version: etat.version, operations });
+  const { ids } = await envoyer('modifier.php', { user: etat.compteId, version: etat.version, operations });
   await charger();
   return ids;
 }

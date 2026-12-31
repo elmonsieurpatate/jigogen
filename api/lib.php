@@ -212,5 +212,10 @@ function currentUser(): ?array
 /** L'utilisateur connecté, ou réponse 401. */
 function requireUser(): array
 {
-    return currentUser() ?? respond(401, ['error' => 'not_logged_in']);
+    $user = currentUser() ?? respond(401, ['error' => 'not_logged_in']);
+    $attendu = $_SERVER['HTTP_X_GENEA_USER'] ?? null;
+    if ($_SERVER['REQUEST_METHOD'] === 'POST' && $attendu !== null && $attendu !== (string)$user['id']) {
+        respond(401,['error'=>'not_logged_in','message'=>'Le compte a changé : rechargez la page.']);
+    }
+    return $user;
 }

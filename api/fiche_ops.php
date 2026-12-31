@@ -7,7 +7,7 @@ declare(strict_types=1);
 trait OpsFiche
 {
     private const FICHE = [
-        'parents.definir' => 'parentsDefinir', 'fratrie.ajouter' => 'fratrieAjouter',
+        'parents.definir' => 'parentsDefinir', 'fratrie.ajouter' => 'fratrieAjouter', 'fratrie.retirer' => 'fratrieRetirer',
         'union.definir' => 'unionDefinir', 'union.retirer' => 'unionRetirer',
         'fiabilite.definir' => 'fiabiliteDefinir', 'source.noter' => 'sourceNoter', 'source.retirer' => 'sourceRetirer',
         'media.definir' => 'mediaDefinir', 'media.retirer' => 'mediaRetirer', 'dossiers.definir' => 'dossiersDefinir',
@@ -24,7 +24,16 @@ trait OpsFiche
 
     private function enleverLigne(string $id, string $ligne): void
     {
-        $this->g->remplacer($id, array_values(array_filter($this->g->lignes($id), fn($x) => rtrim($x) !== $ligne)));
+        $l = $this->g->lignes($id);
+        // Une référence GEDCOM peut porter des sous-balises : retirer le bloc entier.
+        for ($i = count($l) - 1; $i > 0; $i--) {
+            if (rtrim($l[$i]) !== $ligne) continue;
+            $niveau = (int) $l[$i];
+            $fin = $i + 1;
+            while ($fin < count($l) && (int) $l[$fin] > $niveau) $fin++;
+            array_splice($l, $i, $fin - $i);
+        }
+        $this->g->remplacer($id, $l);
     }
 
     private function reference(string $ligne): bool
@@ -34,13 +43,34 @@ trait OpsFiche
 
     // ── Filiation ──
 
+    /** Parcourt les ascendants sans récursion, y compris les arbres importés imparfaits. */
+    private function verifierParent(string $enfant, string $parent): void
+    {
+        $vus = [];
+        $pile = [$parent];
+        while ($pile) {
+            $id = array_pop($pile);
+            if ($id === $enfant) throw new OpErreur('Cette filiation créerait un cycle dans les ancêtres.');
+            if (isset($vus[$id])) continue;
+            $vus[$id] = true;
+            foreach ($this->liens($id, 'FAMC') as $fam) {
+                array_push($pile, ...$this->liens($fam, 'HUSB'), ...$this->liens($fam, 'WIFE'));
+            }
+        }
+    }
+
+
     /** Le père et la mère de quelqu'un (vide : aucun) : il passe dans la famille de ce couple. */
     private function parentsDefinir(array $op): void
     {
         $id = $this->id($op, 'id', 'INDI');
         [$pere, $mere] = array_map(fn($r) => empty($op[$r]) ? '' : $this->id($op, $r, 'INDI'), ['pere', 'mere']);
-        if ($pere === $id || $mere === $id) {
-            throw new OpErreur('on ne peut pas être son propre parent.');
+        if ($pere !== '' && $pere === $mere) {
+            throw new OpErreur('Les deux parents doivent être des personnes distinctes.');
+        }
+        foreach (array_filter([$pere, $mere]) as $parent) $this->verifierParent($id, $parent);
+        if (count($this->liens($id, 'FAMC')) > 1) {
+            throw new OpErreur('Plusieurs filiations sont enregistrées : choisissez explicitement la famille avant de la modifier.');
         }
         $voulus = array_values(array_filter([$pere, $mere]));
         sort($voulus);
@@ -60,12 +90,20 @@ trait OpsFiche
             $cible = array_values($deja)[0] ?? ($ancienne !== '' && !$couple($ancienne) ? $ancienne : $this->g->creer('FAM', 'F'));
             foreach (['HUSB' => $pere, 'WIFE' => $mere] as $tag => $parent) {
                 if ($parent !== '' && !in_array($parent, $couple($cible), true)) {
+                    foreach ($this->liens($cible, 'CHIL') as $enfant) $this->verifierParent($enfant, $parent);
                     $this->ajouterLigne($cible, "1 $tag $parent");
                     $this->ajouterLigne($parent, "1 FAMS $cible");
                 }
             }
         }
+        $preuves = [];
         if ($ancienne !== '' && $ancienne !== $cible) {
+            $l = $this->g->lignes($id);
+            foreach (Gedcom::blocs($l,1,'FAMC') as [$d,$n]) if (Gedcom::valeur($l[$d]) === $ancienne) {
+                foreach (Gedcom::blocs($l,2,'_PARENT',$d,$d+$n) as [$p,$long]) {
+                    if (in_array(Gedcom::valeur($l[$p]),$voulus,true)) array_push($preuves,...array_slice($l,$p,$long));
+                }
+            }
             $this->enleverLigne($ancienne, "1 CHIL $id");
             $this->enleverLigne($id, "1 FAMC $ancienne");
             $this->oublierSiVide($ancienne);
@@ -73,6 +111,11 @@ trait OpsFiche
         if ($cible !== '') {
             $this->ajouterLigne($cible, "1 CHIL $id");
             $this->ajouterLigne($id, "1 FAMC $cible");
+            if ($preuves) {
+                $l=$this->g->lignes($id);
+                foreach (Gedcom::blocs($l,1,'FAMC') as [$d,$n]) if (Gedcom::valeur($l[$d])===$cible) array_splice($l,$d+$n,0,$preuves);
+                $this->g->remplacer($id,$l);
+            }
         }
         $this->resume[] = $this->nomComplet($id) . ' — filiation modifiée';
     }
@@ -96,12 +139,29 @@ trait OpsFiche
     {
         $id = $this->id($op, 'id', 'INDI');
         $autre = $this->id($op, 'autre', 'INDI');
+        if ($id === $autre) throw new OpErreur('Une personne ne peut pas être son propre frère ou sa propre sœur.');
         $fam = $this->liens($id, 'FAMC')[0] ?? '';
         if ($fam === '') {
             $fam = $this->g->creer('FAM', 'F');
             $this->relier($fam, 'enfant', $id);
         }
         $this->relier($fam, 'enfant', $autre);
+    }
+
+    private function fratrieRetirer(array $op): void
+    {
+        $fam = $this->id($op,'famille','FAM');
+        $enfant = $this->id($op,'enfant','INDI');
+        if ($this->liens($fam,'HUSB') || $this->liens($fam,'WIFE')) throw new OpErreur('Modifiez la filiation pour retirer un lien entre frères et sœurs ayant des parents.');
+        if (count($this->liens($fam,'CHIL')) > 2) throw new OpErreur('Cette fratrie a plusieurs membres. Une suppression détacherait aussi les autres liens.');
+        $this->enleverLigne($fam,"1 CHIL $enfant");
+        $this->enleverLigne($enfant,"1 FAMC $fam");
+        foreach ($this->liens($fam,'CHIL') as $reste) {
+            $this->enleverLigne($fam,"1 CHIL $reste");
+            $this->enleverLigne($reste,"1 FAMC $fam");
+        }
+        $this->oublierSiVide($fam);
+        $this->resume[] = "Fratrie $fam — lien retiré";
     }
 
     // ── Unions ──

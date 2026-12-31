@@ -1,0 +1,83 @@
+/* ═════════ 11. Ossature : barre latérale, barre du haut, page ═════════ */
+.jg-app { position: relative; min-width: 0; background: var(--c-fond); }
+.jg-shell { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 100dvh; }
+.jg-sidebar { position: sticky; top: 0; display: flex; flex-direction: column; align-self: start; gap: 2px; height: 100dvh; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 11px 11px; border-right: 1px solid var(--c-trait); background: var(--c-nav); }
+.jg-sidebar > * { flex-shrink: 0; }
+.jg-brand, .jgm-brand { display: flex; align-items: center; gap: 8px; color: var(--c-texte); font-size: var(--t-xl); font-weight: 600; letter-spacing: -.7px; white-space: nowrap; text-decoration: none; }
+.jg-brand { padding: 0 6px 14px; }
+.jg-brand .accent, .jgm-brand > span:last-child > span { color: var(--c-accent); }
+.jg-brand-mark, .jgm-brandmark { display: grid; place-items: center; flex: none; width: 32px; height: 32px; overflow: hidden; border-radius: var(--rayon); background: var(--c-accent); color: var(--c-sur-accent); }
+.jg-workspace, .jg-account, .jg-navlink { justify-content: flex-start; gap: 9px; width: 100%; padding: 7px 8px; border-radius: var(--rayon-s); white-space: nowrap; }
+.jg-workspace { margin-bottom: 10px; border: 1px solid var(--c-trait); background: var(--c-surface); }
+.jg-familyicon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--rayon-s); background: var(--c-doux); color: var(--c-accent); font-weight: 600; }
+.jg-family-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.jg-navlink { position: relative; min-height: 32px; font-weight: 500; }
+.jg-navlink:hover { background: var(--c-fond); }
+.jg-navlink.active { background: var(--c-doux); color: var(--c-accent); font-weight: 600; }
+.jg-navlabel { padding: 10px 8px 3px; color: var(--c-discret); font-size: var(--t-s); font-weight: 500; text-transform: uppercase; letter-spacing: .35px; }
+.jg-sidebar-bottom { display: flex; flex-direction: column; gap: 2px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--c-trait); }
+.jg-account b, .jg-account small { display: block; font-size: var(--t-s); }
+.jg-account small { color: var(--c-discret); }
+/* chaque famille de pages a sa teinte, dans les deux menus */
+.jg-navlink .jg-icon, .jgm-link svg { flex: none; color: var(--c-accent); }
+.jg-navlink:is([data-page="tree"], [data-page="persons"], [data-page="families"]) .jg-icon, .jgm-link[data-group="Généalogie"] svg { color: var(--c-bleu); }
+.jg-navlink:is([data-page="notes"], [data-page="research"], [data-page="tasks"]) .jg-icon, .jgm-link[data-group="Recherches"] svg { color: var(--c-orange); }
+.jg-navlink[data-page="quality"] .jg-icon, .jgm-link[data-group="Gestion"] svg { color: var(--c-vert); }
+@media (min-width: 901px) and (max-height: 960px) { .jg-navlink { min-height: 27px; padding-block: 4px; } .jg-navlabel { padding-block: 6px 1px; } }
+
+.jg-main { display: flex; flex-direction: column; min-width: 0; }
+.jg-top { display: flex; align-items: center; gap: 8px; height: var(--barre); padding: 0 16px; border-bottom: 1px solid var(--c-trait); background: var(--c-surface); }
+.jg-crumb { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--c-discret); white-space: nowrap; }
+.jg-crumb b { color: var(--c-texte); font-weight: 600; }
+.jg-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.jg-search kbd { margin-left: 12px; padding: 0 4px; border: 1px solid var(--c-trait); border-radius: var(--rayon-s); font: 400 var(--t-s) var(--police); }
+.jg-content { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 20px; }
+.jg-titlebar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.jg-pagetitle { font-size: var(--t-xl); font-weight: 600; line-height: 1.2; letter-spacing: -.6px; }
+.jg-caption { margin-top: 5px; color: var(--c-discret); }
+
+/* le menu du téléphone : un volet depuis la gauche */
+#jigo-mobile-header { display: none; }
+.jgm-hamburger { display: grid; gap: 4px; width: 18px; }
+.jgm-hamburger i { height: 2px; border-radius: 2px; background: currentColor; }
+.jgm-menu-list { position: fixed; top: 0; bottom: 0; left: 0; z-index: 101; box-sizing: border-box; width: min(290px, 84vw); overflow-y: auto; overscroll-behavior: contain; padding: calc(10px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom)); background: var(--c-surface); box-shadow: 8px 0 30px #0004; animation: volet .18s ease-out; }
+.jgm-group { padding: 12px 10px 3px; color: var(--c-discret); font-size: var(--t-s); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+.jgm-link { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; border-radius: var(--rayon-s); font-weight: 500; text-decoration: none; touch-action: manipulation; }
+:where(#jigo) .jgm-link { color: var(--c-texte); }
+.jgm-link[aria-current="page"], .jgm-link:active { background: var(--c-doux); color: var(--c-accent); }
+.jgm-chevron { margin-left: auto; color: var(--c-discret); }
+@keyframes volet { from { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) { .jgm-menu-list { animation: none; } }
+
+@media (max-width: 900px) {
+  /* une seule barre : ☰, retour, titre à gauche ; recherche, thème, nouveau à droite */
+  #jigo-mobile-header { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: var(--barre); padding: 0 8px; border-bottom: 1px solid var(--c-trait); background: var(--c-surface); color: var(--c-texte); font-family: var(--police); }
+  #jigo-mobile-menu { order: -1; }
+  #jigo-mobile-menu > summary { list-style: none; }
+  #jigo-mobile-menu > summary::-webkit-details-marker { display: none; }
+  #jigo-mobile-menu > summary .jgm-chevron, #jigo-mobile-menu > summary > span:not(.jgm-hamburger) { display: none; }
+  #jigo-mobile-menu[open] > summary::before { content: ""; position: fixed; inset: 0; z-index: 100; }
+  .jg-shell { display: block; min-height: 0; }
+  .jg-sidebar, .jg-footer { display: none; }
+  .jg-top { position: fixed; top: 0; right: 8px; z-index: 101; padding: 0; border: 0; background: none; }
+  #jigo:has(#jigo-mobile-menu[open]) .jg-top { z-index: 1; }
+  .jg-top > [data-retour] { position: fixed; top: 7px; left: 60px; }
+  .jg-crumb { display: none; }
+  #jigo:has([data-retour]) .jgm-brand { visibility: hidden; }
+  /* Le titre complet est affiché dans le contenu, pas comprimé entre cinq boutons. */
+  #jigo:has([data-retour]) .jg-crumb { display: none; }
+  .jg-crumb > :not(b) { display: none; }
+  /* les boutons de la barre : quatre carrés identiques */
+  .jg-top :is(.jg-search, .jg-primary) { width: var(--ctl); min-width: var(--ctl); padding: 0; }
+  .jg-top button :is(kbd, span:not(.jg-icon)) { display: none; }
+  .jg-content { padding: 14px 12px 24px; }
+  /* le titre est déjà dans la barre */
+  /* Les vrais titres restent visibles dans la page : la barre ne peut pas contenir un nom long. */
+  .pf-sort > span { display: none; }
+  .jg-titlebar, .pf-list-heading { flex-wrap: wrap; }
+  .mx-heading { display: block; }
+  .jg-titlebar { margin-bottom: 12px; }
+  .jg-titlebar:has(.jg-titleactions:empty) { display: flex; }
+}
+@media (max-width: 359px) { .jgm-brand > span:last-child { display: none; } }
+

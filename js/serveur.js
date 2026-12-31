@@ -1,5 +1,8 @@
 /** Tout ce qui parle au serveur passe par ici. */
 const API = new URL('../api/', import.meta.url).href;
+let compteEcriture=0;
+export const lierCompteEcriture=id=>{compteEcriture=Number(id)||0;};
+const enteteCompte=()=>compteEcriture?{'X-Genea-User':String(compteEcriture)}:{};
 /** Le jeton d'un lien de partage (…/?lien=…), vide hors d'une visite par lien. */
 export const lienPartage = new URLSearchParams(globalThis.location?.search ?? '').get('lien') ?? '';
 /** En visite, les lectures disent par quel lien. */
@@ -25,9 +28,9 @@ async function appeler(chemin, options = {}) {
 }
 
 export const lire = chemin => appeler(visite(chemin));
-export const envoyer = (chemin, corps = {}) => appeler(chemin, { method: 'POST', headers: { 'X-Requested-With': 'genea', 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
-export const envoyerMorceau = (partie, morceau) => appeler(`sauvegarde-complete.php?partie=${partie}`, { method: 'POST', headers: { 'X-Requested-With': 'genea', 'Content-Type': 'application/octet-stream' }, body: morceau });
+export const envoyer = (chemin, corps = {}) => appeler(chemin, { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea', 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
+export const envoyerMorceau = (partie, morceau) => appeler(`sauvegarde-complete.php?partie=${partie}`, { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea', 'Content-Type': 'application/octet-stream' }, body: morceau });
 export const adresseSiteComplet = `${API}sauvegarde-complete.php`;
-export const deposer = formulaire => appeler('media.php', { method: 'POST', headers: { 'X-Requested-With': 'genea' }, body: formulaire });
+export const deposer = formulaire => appeler('media.php', { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea' }, body: formulaire });
 export const adresseFichier = chemin => (/^https?:/i.test(chemin) ? chemin : API + visite(`media.php?p=${encodeURIComponent(chemin)}`));
 export const adresseSauvegarde = nom => `${API}backups.php?f=${encodeURIComponent(nom)}`;

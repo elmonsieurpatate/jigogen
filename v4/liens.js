@@ -7,6 +7,7 @@ window.V4liens = (() => {
   const motsDe = t => [...plat(t).matchAll(/[a-z0-9]+/g)].map(m => ({ mot: m[0], de: m.index, a: m.index + m[0].length }));
 
   let index = null, compte = 0, plusLong = 0;
+  addEventListener('v4-relu', () => { index = null; });
   function noms() {
     if (index && compte === V4.personnes.length) return index;
     index = new Map(); compte = V4.personnes.length; plusLong = 0;

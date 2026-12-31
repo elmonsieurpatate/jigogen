@@ -10,6 +10,9 @@ require __DIR__ . '/dot_ops.php';
 $body = postBody();
 $userId = (int) requireUser()['id'];
 session_write_close();
+if (($body['user'] ?? null) !== $userId) {
+    respond(401, ['error' => 'not_logged_in', 'message' => 'Le compte a changé. Rechargez la page avant toute modification.']);
+}
 if (!is_array($body['operations'] ?? null) || !is_int($body['version'] ?? null)) {
     respond(422, ['error' => 'invalid_request']);
 }

@@ -3,7 +3,7 @@
    Une position : { page, person, tab, folder, doc }. */
 window.V4historique = (position, afficher) => {
   let suspendu = false, enRetour = false;
-  const meme = (a, b) => a && b && ['page', 'person', 'folder', 'doc'].every(k => a[k] === b[k]);
+  const meme = (a, b) => a && b && ['page', 'person', 'tab', 'folder', 'doc'].every(k => a[k] === b[k]);
 
   function adresse(v) {
     if (v.page === 'home') return location.pathname + location.search;
@@ -25,17 +25,21 @@ window.V4historique = (position, afficher) => {
   }
 
   addEventListener('popstate', e => {
-    const v = e.state?.v4;
+    const v = lireAdresse() ?? (location.hash ? null : {page:'home',person:null,tab:'profile',folder:null,doc:null});
     enRetour = false;
     if (!v || meme(v, position())) return;
     rejouer(v);
     window.scrollTo(0, 0);
   });
 
+  addEventListener('hashchange', () => {
+    const v=lireAdresse();
+    if(v&&!meme(v,position()))rejouer(v);
+  });
   return {
     /** À l'ouverture : la position gardée par le navigateur, ou celle de l'adresse. */
     reprendre() {
-      const v = history.state?.v4 ?? lireAdresse();
+      const v = lireAdresse();
       if (v) rejouer(v);
     },
     /** Après chaque affichage : une nouvelle position est une nouvelle étape. */

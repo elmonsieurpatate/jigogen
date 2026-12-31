@@ -1,0 +1,49 @@
+<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>V4 — audit local (données fictives)</title><link rel="stylesheet" href="../css/themes.css"><link rel="stylesheet" href="style.css"></head><body><div id="jigo"><div class="jg-app" id="page"></div></div>
+<script>
+window.theme={choix:()=> 'clair', choisir:()=>{}, liste:[]};
+const mk=(first,last,other={})=>({first,last,alias:'',sex:'Non renseigné',life:'Décédé(e)',occupation:'',residence:'',generation:'',sosa:'',certainty:'À vérifier',bio:'',photo:'',events:[],sources:[],...other});
+const long='Une très longue description archivistique avec une adresse https://example.invalid/registre/'+ 'a'.repeat(160);
+window.V4={ids:['@I1@','@I2@'], personnes:[mk('Marie Anne Françoise Joséphine','LE GRAND DE KERGUÉLEN', {occupation:'Cultivatrice et commerçante à Quimperlé',residence:'Un lieu très long en Bretagne',bio:long,events:[{id:'@I1@|BIRT|0',type:'Naissance',date:'1838-01-06',place:'Une commune très très longue',certainty:'Prouvée',details:long,source:'@S1@'}],sources:[{id:'@S1@',title:'Un acte de naissance possédant un titre particulièrement long sur plusieurs lignes',reference:long,repository:'Archives',date:'1838',type:'Acte',url:'https://example.invalid/registre',notes:long}]}),mk('Inconnu','')], liens:[], dossiers:[], fichiers:[], famille:'Famille de démonstration',initiale:'F',compte:'audit@example.invalid',ecriture:true,admin:true,app:'../',marque:{logo:'',titre:'Jigo Tree',nom:'Jigo Tree'},stats:{personnes:2,generations:1,sources:1,verifier:1,debut:1838,fin:1866},barres:[1,1],debut:1830,recents:[],suivi:[],propositions:[],afaire:[],actes:[],tables:{families:[],sources:[],quality:[]}};
+const testparams=new URLSearchParams(location.search);
+V4.ecriture=testparams.get('role')!=='visitor';V4.admin=V4.ecriture&&testparams.get('role')!=='member';
+V4.personnes.push(mk('Marie','LE GRAND DE KERGUÉLEN',{life:'Vivant(e)',events:[{id:'@I3@|BIRT|0',type:'Naissance',date:'1900',place:'Brest',certainty:'Probable',details:'',source:''}]}));
+V4.ids.push('@I3@');V4.liens.push({type:'parent',fam:'@F1@',a:1,b:0,certainty:'Hypothèse',notes:''});
+V4.dossiers.push({id:'branches',parent:'root',name:'Documents'},{id:'research',parent:'root',name:'Notes de recherche'},{id:'people',parent:'root',name:'Personnes'},{id:'note-1',parent:'root',name:'Dossier archives avec un intitulé très très très long',note:1,version:1});
+V4.fichiers.push({id:'n2',note:2,version:1,folder:'root',name:'Note de recherche très longue — une transcription',kind:'note',format:'Texte',body:'<p>'+long+'</p>',people:[0]},
+{id:'o@O1@',obje:'@O1@',folder:'root',name:'Acte numéro 98 de naissance avec un très long nom de document',kind:'file',format:'Texte',texte:long,people:[0]},
+{id:'o@O2@',obje:'@O2@',folder:'root',name:'Référence avec source distante',kind:'file',format:'Lien',lien:'https://example.invalid/',texte:'Autre transcription introuvable par titre',people:[2]});
+V4.actes.push(['Acte de naissance — titre très long', '1838', 'Naissance', 'Commune très très longue', 'Référence', '../#biblio/doc', []], ['Recensement test', '1861', 'Recensement', 'Commune','Référence','../#biblio/doc',[]]);
+V4.tables.families.push(['Inconnu – Marie Anne Françoise Joséphine LE GRAND DE KERGUÉLEN','—','Union','—','1 enfant','fiche:0']);
+V4.tables.sources.push(['Une source particulièrement longue','—','Source','1 personne','Référence','../#biblio']);
+V4.tables.quality.push(['Inconnu','—','Fiche à prouver','—','À vérifier','fiche:1']);
+V4.suivi.push({id:1,genre:'dossier',titre:'Dossier de recherche '+long,details:long,statut:'a_faire',parent_id:null,personne:'@I1@'},{id:2,genre:'tache',titre:'Tâche très longue '+long,details:long,statut:'a_faire',parent_id:1,personne:'@I1@',echeance:'2027-01-03'});
+V4.propositions.push({titre:'Suggestion à vérifier',qui:'Test',personne:'@I1@'});
+if(!V4.ecriture)document.documentElement.classList.add('v4-lecture');
+window.auditCalls=[];window.auditFail=false;window.auditLag=0;
+function noteCall(name,args){auditCalls.push({name,args});}
+const mock=async(name,args,callback)=>{noteCall(name,args);if(window.auditLag)await new Promise(r=>setTimeout(r,auditLag));if(window.auditFail)throw Error('Erreur serveur simulée');return callback?.()};
+window.V4api={faire:async f=>{try {const resultat=await f();dispatchEvent(new Event('v4-relu'));return {resultat,erreur:null}} catch(e){return {erreur:e.message}}},
+fiche:(i,data)=>mock('fiche',[i,data],()=>{if(i===null){V4.personnes.push(mk(data.first,data.last));V4.ids.push('@I9@');return '@I9@'}Object.assign(V4.personnes[i],data);return V4.ids[i]}),
+source:(...a)=>mock('source',a),evenement:(...a)=>mock('evenement',a),lienAjouter:(...a)=>mock('lienAjouter',a),
+creer:(title,dest,opts)=>mock('creer',[title,dest,opts],()=>{if(opts.repertoire){V4.dossiers.push({id:'note-9',note:9,version:1,name:title,parent:dest});return 'note-9'}V4.fichiers.push({id:'n9',note:9,version:1,name:title,kind:'note',folder:dest,format:'Texte',people:opts.qui??[],body:''});return'n9'}),
+renommer:(f,title)=>mock('renommer',[f.id,title],()=>f.name=title),ecrireNote:(f,t,b)=>mock('ecrireNote',[f.id,t,b],()=>{f.name=t;f.body=b}),
+decrire:(f,t)=>mock('decrire',[f.id,t],()=>f.texte=t),ranger:(f,d)=>mock('ranger',[f.id,d],()=>f.folder=d),associer:(f,people)=>mock('associer',[f.id,people],()=>f.people=people),
+jeter:(f,b)=>mock('jeter',[f.id,b],()=>f.folder=b?'trash':'root'),suivi:(x)=>window.V4api.faire(()=>mock('suivi',[x])),importer:(...a)=>mock('importer',a)};
+</script>
+<script src="ui.js"></script>
+<script src="icones.js"></script>
+<script src="coque.js"></script>
+<script src="historique.js"></script>
+<script src="cadres.js"></script>
+<script src="vignettes.js"></script>
+<script src="choix.js"></script>
+<script src="nav.js"></script>
+<script src="liens.js"></script>
+<script src="galerie.js"></script>
+<script src="accueil.js"></script>
+<script src="listes.js"></script>
+<script src="suivi.js"></script>
+<script src="media-util.js"></script><script src="media.js"></script>
+<script src="person.js"></script>
+<script src="app.js"></script>
+</body></html>

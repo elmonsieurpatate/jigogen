@@ -8,7 +8,9 @@ window.V4cadres = (() => {
   }
   function creer(vue) {            // créé une fois : l'arbre garde sa place quand on revient
     const gestion = vue.startsWith('gestion-');
-    const src = gestion ? `ecran.html?vue=gestion&page=${vue.slice(8)}` : `ecran.html?vue=${vue}${vue === 'arbre' && cherche ? `&localiser=${encodeURIComponent(cherche)}` : ''}`;
+    let src = gestion ? `ecran.html?vue=gestion&page=${vue.slice(8)}` : `ecran.html?vue=${vue}${vue === 'arbre' && cherche ? `&localiser=${encodeURIComponent(cherche)}` : ''}`;
+    const lien = new URLSearchParams(location.search).get('lien');
+    if(lien)src += '&lien='+encodeURIComponent(lien);
     if (vue === 'arbre') cherche = '';
     const title = { arbre: 'Arbre familial', carte: 'Carte des lieux', parente: 'Calcul de parenté' }[vue] ?? 'Gestion';
     const cadre = Object.assign(document.createElement('iframe'), { className: 'v4-cadre', id: `v4-${vue}`, title, src });
@@ -18,13 +20,17 @@ window.V4cadres = (() => {
   const teinter = cadre => cadre.contentWindow.postMessage({ theme: window.theme.choix() }, location.origin);
   addEventListener('storage', () => { window.theme.choisir(window.theme.choix()); Object.values(cadres).forEach(teinter); });
   addEventListener('message', e => {
-    if (e.origin !== location.origin) return;
-    if (e.data.fiche) window.V4ouvrir(V4.ids.indexOf(e.data.fiche));
+    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object' ||
+        !Object.values(cadres).some(c=>c.contentWindow===e.source&&c.style.visibility==='visible')) return;
+    if (e.data.fiche) {
+      const i=V4.ids.indexOf(e.data.fiche);
+      if(i>=0)window.V4ouvrir(i);
+    }
     if (e.data.page) window.V4aller(e.data.page);
     // un réglage a changé (logo, « moi », import…) : on relit, sans fermer l'écran qui l'a fait
     if (e.data.relu) { gardee = e.source; V4relire().then(() => window.V4redessiner()).finally(() => { gardee = null; }); }
   });
-  addEventListener('resize', () => { const z = document.querySelector('[data-v4-cadre]'); if (z) placer(cadres[z.dataset.v4Cadre], z); });
+  addEventListener('resize', () => { const z = document.querySelector('[data-v4-cadre]'); if (z && cadres[z.dataset.v4Cadre]) placer(cadres[z.dataset.v4Cadre], z); });
   // après une écriture, l'arbre et la carte seront redessinés à la prochaine visite
   addEventListener('v4-relu', () => { for (const [vue, c] of Object.entries(cadres)) { if (c.contentWindow === gardee) continue; c.remove(); delete cadres[vue]; } });
   return {

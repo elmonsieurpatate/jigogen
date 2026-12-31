@@ -1,12 +1,6 @@
-/* Fiches individuelles — données locales de la maquette. Les indices historiques
-   restent stables pour conserver les associations de la médiathèque. */
+/* Fiches individuelles et formulaires reliés aux opérations serveur. */
 window.JigoPersons = (() => {
     const empty=()=>({app:'',first:'',last:'',alias:'',sex:'Non renseigné',life:'Non renseigné',occupation:'',residence:'',generation:'',sosa:'',certainty:'À vérifier',bio:'',photo:'',events:[],sources:[]});
-  const ev=(type,date='',place='',certainty='À vérifier',source='',details='')=>({id:'ev-'+type+'-'+Math.random().toString(36).slice(2),type,date,place,certainty,source,details});
-  const person=(first,last,other={})=>({...empty(),first,last,...other});
-  const clone=x=>JSON.parse(JSON.stringify(x));
-  const uid=()=>globalThis.crypto?.randomUUID?.()||Date.now().toString(36)+Math.random().toString(36).slice(2);
-  const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
   const full=p=>[p?.first,p?.last].filter(Boolean).join(' ')||'Personne sans nom';
   const year=d=>String(d||'').match(/\b(\d{4})\b/)?.[1]||'';
   const date=d=>{if(!d)return '';const s=String(d);if(/^\d{4}-\d{2}-\d{2}$/.test(s)){const x=new Date(s+'T12:00:00');if(!isNaN(x))return x.toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});}if(/^\d{4}-\d{2}$/.test(s)){const x=new Date(s+'-01T12:00:00');if(!isNaN(x))return x.toLocaleDateString('fr-FR',{month:'long',year:'numeric'});}return s;};
@@ -16,7 +10,6 @@ window.JigoPersons = (() => {
   const eventIcons={'Naissance':'baby','Baptême':'droplets','Mariage':'heart-handshake','Décès':'calendar','Sépulture':'map-pin','Recensement':'clipboard-list','Résidence':'house','Profession':'briefcase-business','Service militaire':'shield','Divorce':'git-merge','Autre':'calendar'};
   const eventTypes=Object.keys(eventIcons);
   const certs=['À vérifier','Hypothèse','Référence indiquée','Probable','Prouvée','Contradictoire'];
-  const relations=['parent','partner','child','sibling'];
   function create({app,renderApp,I,esc,onOpen,onMedia,onTree,getCurrent,getTab,names,onNames}){
     const state={people:V4.personnes,links:V4.liens};
     names.splice(0,names.length,...state.people.map(full));
@@ -57,18 +50,19 @@ window.JigoPersons = (() => {
       return '<div class="pf-vitals">'+types.map(t=>{const e=getEvent(p,t);return '<div class="pf-vital"><span class="pf-vital-icon '+(t==='Naissance'?'birth':'death')+'">'+I(eventIcons[t])+'</span><div><div class="pf-vital-label">'+t+'</div><strong>'+text(date(e?.date))+'</strong><span class="pf-vital-place">'+text(e?.place)+'</span></div>'+iconButton('Modifier '+t.toLowerCase(),'pencil','data-pf-event="'+esc(e?.id||'new')+'" data-type="'+t+'"')+'</div>';}).join('')+'</div>';
     }
     function eventRow(e,p,editable=true){
-      const source=p.sources.find(s=>s.id===e.source);
-      return '<div class="pf-event"><div class="pf-event-date">'+esc(date(e.date)||'Date inconnue')+'</div><div class="pf-event-marker">'+I(eventIcons[e.type]||'calendar')+'</div><div class="pf-event-info"><b>'+esc(e.type)+'</b><div class="pf-event-place">'+(e.place?I('map-pin')+esc(e.place):'<span class="pf-unknown">Lieu non renseigné</span>')+'</div>'+(e.details?'<p>'+esc(e.details)+'</p>':'')+(source?'<button type="button" class="pf-source-link" data-pf-source="'+esc(source.id)+'">'+I('book-open')+esc(source.title)+'</button>':'')+'</div><div class="pf-event-side">'+(editable?status(e.certainty):'')+(editable?iconButton('Modifier '+e.type,'pencil','data-pf-event="'+esc(e.id)+'"'):'')+'</div></div>';
+      const sources=e.sourceCitations?.length?p.sources.filter(s=>e.sourceCitations.includes(s.id)):p.sources.filter(s=>s.id===e.sourceCitation||s.id===e.source||s.ref===e.source).slice(0,1);
+      const preuves=sources.map(s=>'<button type="button" class="pf-source-link" data-pf-source="'+esc(s.id)+'">'+I('book-open')+esc(s.title)+(s.reference?' · '+esc(s.reference):'')+'</button>').join('');
+      return '<div class="pf-event"><div class="pf-event-date">'+esc(date(e.date)||'Date inconnue')+'</div><div class="pf-event-marker">'+I(eventIcons[e.type]||'calendar')+'</div><div class="pf-event-info"><b>'+esc(e.type)+'</b><div class="pf-event-place">'+(e.place?I('map-pin')+esc(e.place):'<span class="pf-unknown">Lieu non renseigné</span>')+'</div>'+(e.details?'<p>'+esc(e.details)+'</p>':'')+preuves+'</div><div class="pf-event-side">'+(editable?status(e.certainty):'')+(editable?iconButton('Modifier '+e.type,'pencil','data-pf-event="'+esc(e.id)+'"'):'')+'</div></div>';
     }
     const cle=d=>(year(d)||'9999')+String(d||'');
     const ordered=p=>[...p.events].sort((a,b)=>cle(a.date).localeCompare(cle(b.date)));
     function chronology(p,short=false){const all=ordered(p),rows=short?all.slice(0,4):all;return card(short?'Événements de vie':'Chronologie','calendar-days','<div class="pf-timeline">'+(rows.length?rows.map(e=>eventRow(e,p)).join(''):'<div class="pf-empty">Aucun événement renseigné.</div>')+'</div>',button('Ajouter un événement','plus','data-pf-event="new"')+(short&&all.length>4?button('Tout voir','calendar-days','data-person-tab="timeline"'):''));}
-    function sourceList(p,short=false){const rows=short?p.sources.slice(0,3):p.sources;return card('Sources et citations','book-open','<div class="pf-source-list">'+(rows.length?rows.map(s=>'<button type="button" class="pf-source-row" data-pf-source="'+esc(s.id)+'"><span class="pf-source-icon">'+I('file-text')+'</span><span><b>'+esc(s.title)+'</b><small>'+esc([s.type,s.date,s.reference?'Cote : '+s.reference:'Cote à compléter'].filter(Boolean).join(' · '))+'</small></span>'+I('chevron-right')+'</button>').join(''):'<div class="pf-empty">Aucune source associée.</div>')+'</div>',button('Ajouter une source','plus','data-pf-source="new"')+(short&&p.sources.length>3?button('Toutes les sources','book-open','data-person-tab="sources"'):''));}
+    function sourceList(p,short=false){const rows=short?p.sources.slice(0,3):p.sources;return card('Sources et citations','book-open','<div class="pf-source-list">'+(rows.length?rows.map(s=>'<button type="button" class="pf-source-row" data-pf-source="'+esc(s.id)+'"><span class="pf-source-icon">'+I('file-text')+'</span><span><b>'+esc(s.title)+'</b><small>'+esc([s.contexte,s.type,s.date,s.reference?'Cote : '+s.reference:'Cote à compléter',s.certainty].filter(Boolean).join(' · '))+'</small></span>'+I('chevron-right')+'</button>').join(''):'<div class="pf-empty">Aucune source associée.</div>')+'</div>',button('Ajouter une source','plus','data-pf-source="new"')+(short&&p.sources.length>3?button('Toutes les sources','book-open','data-person-tab="sources"'):''));}
     function identity(p){return card('Identité','user-round','<dl class="pf-fields">'+label('Prénom(s)',p.first)+label('Nom de naissance',p.last)+label('Variantes / alias',p.alias)+label('Sexe',p.sex==='Non renseigné'?'':p.sex)+label('Statut de vie',p.life==='Non renseigné'?'':p.life)+label('Âge au décès',deathAge(p))+label('Profession',p.occupation)+label('Domicile',p.residence)+label('Génération',p.generation)+label('N° Sosa',p.sosa)+'</dl>',button('Modifier','pencil','data-pf-edit'));}
-    function biography(p){return card('Résumé biographique','notebook-pen','<div class="pf-bio">'+(p.bio?'<p>'+esc(p.bio).replace(/\n/g,'<br>')+'</p>':'<p class="pf-unknown">Aucun résumé renseigné.</p>')+'<button type="button" class="pf-source-link" data-person-tab="notes">'+I('file-text')+' Ouvrir les notes de recherche</button></div>',button('Modifier','pencil','data-pf-edit'));}
+    function biography(p){return card('Résumé biographique','notebook-pen','<div class="pf-bio">'+(p.bio?'<p>'+esc(p.bio).replace(/\n/g,'<br>')+'</p>':'<p class="pf-unknown">Aucun résumé renseigné.</p>')+(V4.ecriture?'<button type="button" class="pf-source-link" data-person-tab="notes">'+I('file-text')+' Ouvrir les notes de recherche</button>':'')+'</div>',button('Modifier','pencil','data-pf-edit'));}
     function header(id,p,tab){
       const tabs=[['profile','Vue d’ensemble','layout-dashboard'],['family','Famille','users-round'],['timeline','Chronologie','calendar-days'],['sources','Sources','book-open'],['media','Médias','image'],['notes','Notes','notebook-pen']];
-      return '<div class="pf-header"><div class="pf-heading"><button type="button" class="pf-photo-button" data-pf-photo aria-label="Ajouter ou modifier la photo">'+avatar(p,'large')+'<span class="pf-photo-edit">'+I('camera')+'</span></button><div class="pf-heading-copy"><h1>'+esc(full(p))+'</h1><p>'+esc([lifeSpan(p),p.occupation].filter(Boolean).join(' · ')||'Dates de vie non renseignées')+'</p><div class="pf-head-status">'+status(p.certainty)+(p.life!=='Non renseigné'?'<span class="pf-life-state">'+esc(p.life)+'</span>':'')+'</div></div></div><div class="pf-head-actions">'+button('Dans l’arbre','network','data-pf-tree')+button('Événement','plus','data-pf-event="new"')+button('Modifier','pencil','data-pf-edit',true)+'</div></div><nav class="pf-tabs" role="tablist" aria-label="Fiche individuelle">'+tabs.map(([k,label,ic])=>'<button role="tab" type="button" data-person-tab="'+k+'" aria-selected="'+(tab===k)+'">'+I(ic)+'<span>'+label+'</span></button>').join('')+'</nav><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-pf-photo-input hidden>';
+      return '<div class="pf-header"><div class="pf-heading"><button type="button" class="pf-photo-button" data-pf-photo aria-label="Ajouter ou modifier la photo">'+avatar(p,'large')+'<span class="pf-photo-edit">'+I('camera')+'</span></button><div class="pf-heading-copy"><h1>'+esc(full(p))+'</h1><p>'+esc([lifeSpan(p),p.occupation].filter(Boolean).join(' · ')||'Dates de vie non renseignées')+'</p><div class="pf-head-status">'+status(p.certainty)+(p.life!=='Non renseigné'?'<span class="pf-life-state">'+esc(p.life)+'</span>':'')+'</div></div></div><div class="pf-head-actions">'+button('Dans l’arbre','network','data-pf-tree')+button('Événement','plus','data-pf-event="new"')+button('Modifier','pencil','data-pf-edit',true)+'</div></div><nav class="pf-tabs" role="tablist" aria-label="Fiche individuelle">'+tabs.filter(([k])=>V4.ecriture||k!=='notes').map(([k,label,ic])=>'<button role="tab" type="button" data-person-tab="'+k+'" aria-selected="'+(tab===k)+'">'+I(ic)+'<span>'+label+'</span></button>').join('')+'</nav><input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-pf-photo-input hidden>';
     }
     function render(id,tab){
       const p=P(id);if(!p)return '';
@@ -94,21 +88,28 @@ window.JigoPersons = (() => {
       if(kind==='edit'||kind==='new'){
         if(kind==='new')p=empty();
         title=kind==='new'?'Nouvelle personne':'Modifier la fiche';
-        fields=input('first','Prénom(s)',p.first,'',true)+input('last','Nom de naissance',p.last,'',true)+input('alias','Variantes orthographiques / alias',p.alias)+select('sex','Sexe',['Non renseigné','Homme','Femme','Autre'],p.sex)+select('life','Statut de vie',['Non renseigné','Vivant(e)','Décédé(e)'],p.life)+select('certainty','Fiabilité',certs,p.certainty)+input('occupation','Profession',p.occupation)+input('residence','Domicile',p.residence)+input('generation','Génération',p.generation,'Ex. +2')+input('sosa','Numéro Sosa',p.sosa)+area('bio','Résumé biographique',p.bio);
+        fields=input('first','Prénom(s)',p.first)+input('last','Nom de naissance',p.last)+input('alias','Variantes orthographiques / alias',p.alias)+select('sex','Sexe',['Non renseigné','Homme','Femme','Autre'],p.sex)+select('life','Statut de vie',['Non renseigné','Vivant(e)','Décédé(e)'],p.life)+select('certainty','Fiabilité',certs,p.certainty)+input('occupation','Profession',p.occupation)+input('residence','Domicile',p.residence)+input('generation','Génération',p.generation,'Ex. +2')+input('sosa','Numéro Sosa',p.sosa)+area('bio','Résumé biographique',p.bio);
         for(const [type,prefix] of [['Naissance','birth'],['Décès','death']]){const e=getEvent(p,type);fields+='<div class="pf-form-section pf-span">'+type+'</div>'+input(prefix+'Date','Date',e?.date,'AAAA-MM-JJ, année ou date estimée')+input(prefix+'Place','Lieu',e?.place,'Commune, département, pays');}
       }
       if(kind==='event'){
         const e=p.events.find(x=>x.id===modal.id)||{type:modal.type||'Naissance',date:'',place:'',certainty:'À vérifier',source:'',details:''};
         title=modal.id==='new'?'Ajouter un événement':'Modifier un événement';
-        fields=select('type','Type',eventTypes,e.type)+input('date','Date',e.date,'AAAA-MM-JJ, année ou vers 1800')+input('place','Lieu',e.place,'Commune, département, pays')+select('certainty','Fiabilité',certs,e.certainty)+select('source','Source associée',[['','Aucune source'],...p.sources.map(s=>[s.id,s.title])],e.source)+area('details','Informations complémentaires',e.details);
+        fields=(modal.id==='new'?select('type','Type',eventTypes,e.type):'<label>Type<input value="'+esc(e.type)+'" readonly><input type="hidden" name="type" value="'+esc(e.type)+'"></label>')+input('date','Date',e.date,'AAAA-MM-JJ, année ou vers 1800')+input('place','Lieu',e.place,'Commune, département, pays')+select('certainty','Fiabilité',certs,e.certainty)+select('source','Source associée',[['','Aucune source'],...new Map(p.sources.filter(s=>(s.ref||s.id).startsWith('@')).map(s=>[s.ref||s.id,s.title])).entries()],e.source)+area('details','Informations complémentaires',e.details);
         if(modal.id!=='new')del=button('Retirer cet événement','trash-2','data-pf-delete="event"','danger');
       }
       if(kind==='source'){
         const s=p.sources.find(x=>x.id===modal.id)||{};
         title=modal.id==='new'?'Ajouter une source':'Source et citation';
-        fields=input('title','Titre de la source',s.title,'Ex. Registre paroissial',true)+select('type','Type',['Acte','Registre paroissial','État civil','Recensement','Répertoire','Document militaire','Livre','Site web','Autre'],s.type||'Acte')+input('date','Date / période',s.date)+input('repository','Dépôt / organisme',s.repository)+input('reference','Cote, vue, page, numéro',s.reference)+input('url','Lien vers le document',s.url,'https://…')+area('notes','Citation, transcription ou commentaire',s.notes);
+        fields=input('title','Titre de la source',s.title,'Ex. Registre paroissial',true)+select('type','Type',['Acte','Registre paroissial','État civil','Recensement','Répertoire','Document militaire','Livre','Site web','Autre'],s.type||'Acte')+input('date','Date / période',s.date)+input('repository','Dépôt / organisme',s.repository)+input('reference','Cote, vue, page, numéro',s.reference)+input('url','Lien vers le document',s.url,'https://…')+area('notes','Notes de la source (communes au registre)',s.notes)+area('noteCitation','Notes de cette citation',s.noteCitation);
+        if(s.contexte)fields+='<p class="pf-span">Citation : '+esc(s.contexte)+' · '+esc(s.certainty||'')+'</p>';
+        if(s.transcription)fields+='<div class="pf-span pf-bio"><b>Transcription existante</b><p>'+esc(s.transcription)+'</p></div>';
+        if(s.partages>1&&V4.ecriture)fields+='<label class="pf-span"><span>Cette source est utilisée '+s.partages+' fois. Sa cote et les notes de citation sont indépendantes.</span><span><input type="checkbox" name="modifierSourcePartagee" value="oui"> Autoriser la modification des métadonnées communes</span></label>';
         if(s.url&&/^https?:\/\//i.test(s.url))fields+='<a class="pf-source-url pf-span" target="_blank" rel="noopener noreferrer" href="'+esc(s.url)+'">Consulter la source originale</a>';
-        if(modal.id!=='new')del=button('Retirer cette source','trash-2','data-pf-delete="source"','danger');
+        if(modal.id!=='new'&&s.modifiable!==false&&V4.ecriture)del=button('Retirer cette citation','trash-2','data-pf-delete="source"','danger');
+        if(!V4.ecriture||s.modifiable===false) {
+          fields='<dl class="pf-fields pf-span">'+label('Titre',s.title)+label('Type',s.type)+label('Citation',s.contexte)+label('Date',s.date)+label('Dépôt',s.repository)+label('Cote / vue',s.reference)+label('Fiabilité',s.certainty)+label('Notes du registre',s.notes)+label('Notes de cette citation',s.noteCitation)+label('Transcription',s.transcription)+'</dl>'+(s.url&&/^https?:\/\//i.test(s.url)?'<a class="pf-span" target="_blank" rel="noopener noreferrer" href="'+esc(s.url)+'">Consulter la source originale</a>':'');
+          return V4ui.fenetre({titre:title,large:true,fermer:'data-pf-cancel',corps:'<div class="pf-form-body">'+fields+'</div>',actions:button('Fermer','x','data-pf-cancel')});
+        }
       }
       if(kind==='link'){
         const id=getCurrent(),existing=modal.index!==undefined?state.links[modal.index]:null,other=existing?(existing.a===id?existing.b:existing.a):'';
@@ -119,18 +120,19 @@ window.JigoPersons = (() => {
       if(kind==='edit')del=button('Supprimer la personne','trash-2','data-pf-supprimer','danger');
       return V4ui.fenetre({titre:title,large:true,fermer:'data-pf-cancel',formulaire:'data-pf-form="'+kind+'"',corps:'<div class="pf-form-body">'+fields+'</div>',actions:del+button('Annuler','x','data-pf-cancel')+button('Enregistrer','check','type="submit"',true)});
     }
-    function open(kind,opts={}){if(!V4.ecriture)return;modal={kind,...opts};feedback='';redraw();requestAnimationFrame(()=>app.querySelector('.jg-modal input')?.focus());}
+    function open(kind,opts={}){if(!V4.ecriture&&!(kind==='source'&&opts.id!=='new'))return;modal={kind,...opts};feedback='';redraw();requestAnimationFrame(()=>app.querySelector('.jg-modal input')?.focus());}
     /** Écrit sur le serveur, relit, puis ferme ; en cas de refus le formulaire reste rempli. */
     async function enregistrer(travail,{form=null,message='Modifications enregistrées.',apres=null}={}){
       if(occupe)return;occupe=true;form?.setAttribute('aria-busy','true');
-      const {resultat,erreur}=await V4api.faire(travail);
+      const {resultat,erreur,avertissement}=await V4api.faire(travail);
       occupe=false;updateNames();
       if(erreur){
         if(form?.isConnected){form.removeAttribute('aria-busy');let zone=form.querySelector('.pf-erreur');if(!zone){zone=document.createElement('p');zone.className='pf-erreur';zone.setAttribute('role','alert');form.querySelector('footer').before(zone);}zone.textContent=erreur;}
         else{feedback=erreur;redraw();}
         return;
       }
-      modal=null;feedback=message;
+      modal=null;feedback=avertissement||message;
+      if(avertissement){redraw();return;}
       if(apres){apres(resultat);return;}
       redraw();
     }
@@ -158,6 +160,12 @@ window.JigoPersons = (() => {
     });
     app.addEventListener('submit',e=>{
       const el=e.target.closest('[data-pf-form]');if(!el||!modal)return;e.preventDefault();const f=new FormData(el),v=k=>String(f.get(k)||'').trim();const id=getCurrent(),m=modal,kind=m.kind,saisie=Object.fromEntries([...f.keys()].map(k=>[k,v(k)]));
+      if(kind==='new'&&!v('first')&&!v('last')) {
+        el.elements.first.setCustomValidity('Indiquez au moins un prénom ou un nom (ex. Inconnu).');
+        el.elements.first.reportValidity();
+        for(const c of [el.elements.first,el.elements.last])c.addEventListener('input',()=>el.elements.first.setCustomValidity(''),{once:true});
+        return;
+      }
       if(kind==='new')enregistrer(()=>V4api.fiche(null,saisie),{form:el,apres:neuf=>onOpen(V4.ids.indexOf(neuf))});
       if(kind==='edit')enregistrer(()=>V4api.fiche(id,saisie),{form:el});
       if(kind==='event')enregistrer(()=>V4api.evenement(id,m.id,saisie),{form:el});
@@ -168,7 +176,7 @@ window.JigoPersons = (() => {
       if(kind==='link'){
         if(m.index!==undefined){const l=state.links[m.index];enregistrer(()=>V4api.lienModifier(l,{certainty:v('certainty'),date:l.type==='partner'?v('relDate'):l.date,place:l.type==='partner'?v('relPlace'):l.place,notes:v('relNotes')}),{form:el});return;}
         const autre=v('target')!==''?Number(v('target')):null;
-        if(autre===null&&(!v('first')||!v('last'))){el.elements.first.setCustomValidity('Choisissez une personne existante ou renseignez le prénom et le nom.');el.elements.first.reportValidity();el.elements.first.addEventListener('input',()=>el.elements.first.setCustomValidity(''),{once:true});el.elements.target.addEventListener('change',()=>el.elements.first.setCustomValidity(''),{once:true});return;}
+        if(autre===null&&(!v('first')&&!v('last'))){el.elements.first.setCustomValidity('Choisissez une personne existante ou renseignez au moins un prénom ou un nom.');el.elements.first.reportValidity();el.elements.first.addEventListener('input',()=>el.elements.first.setCustomValidity(''),{once:true});el.elements.target.addEventListener('change',()=>el.elements.first.setCustomValidity(''),{once:true});return;}
         enregistrer(()=>V4api.lienAjouter(id,{relation:v('relation'),autre,neuf:{first:v('first'),last:v('last'),sex:v('sex')},certainty:v('certainty'),date:v('relDate'),place:v('relPlace'),notes:v('relNotes')}),{form:el});
       }
     });
@@ -177,7 +185,7 @@ window.JigoPersons = (() => {
       if(e.target.hasAttribute('data-pf-photo-input')){const f=e.target.files?.[0],id=getCurrent();if(!f||!P(id))return;feedback='Envoi de la photo…';redraw();enregistrer(()=>V4api.photo(id,f),{message:'Photo ajoutée.'});}
     });
     function reset(){modal=null;feedback='';}
-    return {render,list,form,reset,people:state.people,get:P,names,full,relationList,add:()=>open('new'),refresh:updateNames};
+    return {render,list,form,reset,people:state.people,get:P,names,full,relationList,add:()=>open('new'),action:kind=>kind==='union'?open('link',{type:'partner'}):open(kind,{id:'new'}),source:id=>open('source',{id}),refresh:updateNames};
   }
   return {create};
 })();

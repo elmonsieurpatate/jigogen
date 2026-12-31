@@ -24,7 +24,8 @@ let onglet = '';
 async function gestion() {
   const { section } = await import('../js/menu.js');
   zone.classList.add('v4-gestion');
-  const onglets = GESTION[params.get('page')].filter(([, , admin]) => !admin || etat.compte?.admin);
+  const onglets = (GESTION[params.get('page')] ?? []).filter(([, , admin]) => !admin || etat.compte?.admin);
+  if (!onglets.length) { zone.textContent='Écran indisponible.'; return; }
   onglet ||= onglets[0][0];
   zone.innerHTML = `<nav class="v4-onglets"${onglets.length > 1 ? '' : ' hidden'}>${onglets.map(([id, nom]) => `<button type="button" data-onglet="${id}" aria-selected="${id === onglet}">${nom}</button>`).join('')}</nav><div></div>`;
   const corps = zone.lastElementChild;
@@ -54,7 +55,7 @@ addEventListener('hashchange', () => {
 });
 zone.addEventListener('click', e => { const b = e.target.closest('[data-fiche]'); if (b) { e.preventDefault(); dire({ fiche: b.dataset.fiche }); } });
 addEventListener('message', e => {
-  if (e.origin !== location.origin) return;
+  if (e.origin !== location.origin || e.source !== parent || !e.data || typeof e.data !== 'object') return;
   if (e.data.theme) {
     const avant = document.documentElement.dataset.theme + (document.documentElement.dataset.palette ?? '');
     window.theme.choisir(e.data.theme);
@@ -63,5 +64,12 @@ addEventListener('message', e => {
   if (e.data.localiser) { localiser(e.data.localiser); dessiner(); }
 });
 await charger();
-if (params.get('localiser')) localiser(params.get('localiser'));
-await dessiner();
+// Le même sélecteur de personnes est utilisé dans les cadres, sans dépendre de leur parent.
+const personnes=[...(etat.arbre?.personnes.values()??[])];
+window.V4={
+  ids:personnes.map(p=>p.id),
+  personnes:personnes.map(p=>({first:p.prenom,last:p.patronyme,alias:p.nomNaissance||'',events:[{type:'Naissance',date:p.naissance?.date,place:p.naissance?.lieu},{type:'Décès',date:p.deces?.date,place:p.deces?.lieu}]})),
+};
+if (!etat.arbre) { zone.textContent='Arbre indisponible. Rechargez la page.'; }
+else if (params.get('localiser')) localiser(params.get('localiser'));
+if(etat.arbre)await dessiner();
