@@ -91,6 +91,14 @@ const serveur=http.createServer((q,r)=>{
    await champ.fill('Brouillon');p.once('dialog',d=>d.accept());await p.locator('.jg-modal header [data-sv-fermer]').click();
    assert.match(await p.evaluate(()=>V4.suivi.find(x=>x.id===2).titre),/Tâche très longue/);assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
  });
+ await scenario('liste des personnes lisible et compacte','persons',async p=>{
+   const ligne=p.locator('.pf-table tbody tr').filter({has:p.locator('.pf-person-cell[data-person="0"]')});assert(await ligne.locator('.pf-liste-resume').isVisible());assert.match(await ligne.locator('.pf-liste-resume').innerText(),/1838/);
+   assert((await ligne.boundingBox()).height<=180);await ligne.locator('.pf-person-cell').click();assert.match(await p.locator('.pf-heading').innerText(),/KERGUÉLEN/);
+ });
+ await scenario('recherche des actes accessible sans troisième rangée','acts',async p=>{
+   const q=p.locator('[data-recherche=liste]');assert(await q.isVisible());assert((await p.locator('.jg-toolbar').boundingBox()).height<=125);
+   await q.fill('aucune-correspondance');assert.match(await p.locator('[data-resultats]').innerText(),/Aucun résultat/);
+ });
  console.log(`${count} régressions UX corrigées (${nom})`);
  }finally{await browser.close();serveur.close();}
 })().catch(e=>{console.error(e);serveur.close();process.exitCode=1;});

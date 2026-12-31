@@ -30,7 +30,7 @@ const server=http.createServer((q,r)=>{
   const empty=q.headers['x-jigo-test-role']==='empty';const verrou=q.headers['x-jigo-test-role']==='locked';
   const api=u.pathname.split('/').pop();
   if(verrou&&api==='me.php'){r.writeHead(401,{'Content-Type':'application/json'});r.end('{}');return;}
-  const data={'me.php':{id:1,email:'test@example.invalid',admin:true},'tree.php':guest?{public:true,gedcom:contenu,centre:'@I1@',marque:{}}:{user:1,gedcom:contenu,version:1,filename:'test.ged',marque:{}},'vues.php':{vues:{}},'settings.php':{reglages:{moi:'@I1@'}},'media.php':{chemins:large?['media/a.jpg',...Array.from({length:235},(_,i)=>'media/acte-fictif-'+(i+2)+'.jpg')]:['media/a.jpg']},'notes.php':{notes:[]},'classement.php':{classement:{}},'suivi.php':{suivi:[]},'lien.php':{lien:'',masquer:true},'backups.php':{sauvegardes:[]},'admin.php':{},'comptes.php':{comptes:[]},'arbres-admin.php':{arbres:[]},'dot-admin.php':{assistant:null}};
+  const data={'me.php':{id:1,email:'test@example.invalid',admin:true},'tree.php':guest?{public:true,gedcom:contenu,centre:'@I1@',marque:{}}:{user:1,gedcom:contenu,version:1,filename:'test.ged',marque:{}},'vues.php':{vues:{}},'settings.php':{reglages:{moi:'@I1@'}},'media.php':{chemins:large?['media/a.jpg',...Array.from({length:235},(_,i)=>'media/acte-fictif-'+(i+2)+'.jpg')]:['media/a.jpg']},'notes.php':{notes:[]},'classement.php':{classement:{}},'suivi.php':{suivi:[]},'lien.php':{lien:'',masquer:true},'backups.php':{sauvegardes:[]},'admin.php':{},'comptes.php':{comptes:[]},'arbres-admin.php':{arbres:[]},'dot-admin.php':{acces:{enabled:1,last_used_at:'2026-12-30 12:00:00'},secrets:null,journal:[{id:1,created_at:'2026-12-30 12:00:00',resume:'Note de recherche fictive enregistrée',annule_at:null}]}};
   d=data[api]??{};if(api==='tree.php'&&(empty||verrou))d=empty?{user:1,gedcom:null,version:0}:{public:true,gedcom:null};
   r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(d));return;
  }
@@ -53,6 +53,11 @@ const server=http.createServer((q,r)=>{
    const mesure=await p.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth}));
    assert.equal(await p.evaluate(()=>V4.personnes.length),431);
    if(frame){
+    if(name==='tree'){
+     await frame.locator('.arbre-plan [data-noeud]').first().waitFor({timeout:45000,state:'attached'});
+     assert(await frame.locator('.arbre-attente').count()===0);
+     await frame.locator('[data-voir]').click();
+    }
     const interne=await frame.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth,body:document.body.scrollWidth}));
     assert(interne.sw<=interne.w+1,JSON.stringify({name,width,interne}));
     if(['admin','account','backup'].includes(name)){
@@ -63,7 +68,7 @@ const server=http.createServer((q,r)=>{
       await frame.waitForFunction(id=>document.querySelector('[data-onglet="'+id+'"]')?.getAttribute('aria-selected')==='true'&&!!document.querySelector('#ecran > div')?.innerText.trim(),id);
       const m=await frame.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth}));
       assert(m.sw<=m.w+1,JSON.stringify({name,id,width,m}));
-      console.log('Sous-écran',width,name,id);
+      if(id==='dot'){await frame.getByText('Note de recherche fictive enregistrée').waitFor();assert(await frame.locator('[data-annuler]').isVisible());}console.log('Sous-écran',width,name,id);
      }
     }
     if(width<900){const cadre=await p.locator('iframe:visible').boundingBox(),dock=await p.locator('#jigo-mobile-dock').boundingBox();assert(cadre.y+cadre.height<=dock.y+2,JSON.stringify({name,cadre,dock}));}
