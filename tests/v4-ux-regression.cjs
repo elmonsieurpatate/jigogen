@@ -55,6 +55,50 @@ const serveur=http.createServer((q,r)=>{
  await scenario('intitulés de médiathèque sans troncature','media',async p=>{const nom=p.locator('[data-mx-file="o@O1@"] .mx-tile-name');assert(await nom.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).whiteSpace==='normal'));},{width:768});
  await scenario('colonnes des sources significatives','sources',async p=>{assert.deepEqual(await p.locator('thead th').allTextContents(),['Source','Date / période','Type','Personnes','Citations']);},{width:1280});
  await scenario('déconnexion dans cadre purge la coquille','account',async p=>{await p.frameLocator('iframe').getByText('Se déconnecter',{exact:true}).click();await p.locator('form[data-entree=login]').waitFor();assert.equal(loggedIn,false);assert.equal(await p.locator('.jg-shell').count(),0);assert.equal(await p.locator('iframe').count(),0);assert.equal(await p.evaluate(()=>typeof window.V4),'undefined');},{fixture:false});
+ for(const width of [320,390,768,1280]){
+ await scenario('431 personnes, 1580–2017, 22 périodes sans chiffres verticaux','home',async p=>{
+  await p.evaluate(()=>{V4.stats={personnes:431,generations:15,sources:259,verifier:87,debut:1580,fin:2017};V4.debut=1580;V4.barres=[4,4,2,1,2,12,16,11,22,17,31,31,46,23,31,31,12,12,7,9,5,12];V4redessiner();});
+  assert.equal(await p.locator('.acc-chart-col').count(),22);
+  const labels=await p.locator('.acc-chart-axe span:visible').evaluateAll(es=>es.map(e=>({text:e.textContent,nowrap:getComputedStyle(e).whiteSpace,rect:e.getBoundingClientRect().toJSON()})));
+  assert.equal(labels.length,width<=600?3:5);
+  for(const l of labels){assert.equal(l.nowrap,'nowrap');assert(l.rect.width>l.rect.height);assert(l.rect.left>=0&&l.rect.right<=width+1);}
+  for(let i=1;i<labels.length;i++)assert(labels[i-1].rect.right<=labels[i].rect.left);
+  assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+  assert.match(await p.locator('.jg-chart-meta').innerText(),/1580–2017/);
+  await p.locator('.acc-chart-detail summary').click();assert.equal(await p.locator('.acc-chart-detail dl div').count(),22);
+  if(width===390&&process.env.JIGO_UX_CAPTURE){await p.locator('.acc-chart-detail summary').click();await p.locator('.jg-chart-content').screenshot({path:process.env.JIGO_UX_CAPTURE});}
+ },{width});
+ }
+ await scenario('parcours accueil → recherche → fiche → retour','home',async p=>{
+   await p.locator('[data-accueil-recherche] input').fill('Kerguélen');await p.locator('[data-accueil-recherche] button').click();
+   await p.locator('.rg-page').waitFor();assert.match(await p.locator('.rg-section').first().innerText(),/KERGUÉLEN/);
+   await p.locator('.rg-section [data-person="0"]').click();await p.locator('.pf-heading').waitFor();
+   assert.match(await p.locator('.pf-suivi').innerText(),/Un seul parent/);assert.match(await p.locator('.pf-preuve-lien').first().innerText(),/citation/);
+   await p.goBack();await p.locator('.rg-page').waitFor();assert.equal(await p.locator('[data-recherche=globale]').inputValue(),'Kerguélen');
+ });
+ await scenario('navigation mobile avec onglets archives','home',async p=>{
+   await p.locator('[data-dock-page=acts]').click();await p.locator('.jg-espace-tabs').waitFor();
+   await p.locator('.jg-espace-tabs [data-page=sources]').click();assert(await p.locator('.jg-espace-tabs [data-page=sources]').isVisible());
+   await p.locator('[data-dock-page=home]').click();assert(await p.locator('.accueil-metier').isVisible());
+ });
+ await scenario('dossiers mobiles compacts et contrôles accessibles','media',async p=>{
+   const row=p.locator('.mx-folder-row').first();assert(await row.count());assert(await row.locator('[data-label]').first().isHidden());assert((await row.boundingBox()).height<=88);
+   await row.locator('[data-mx-folder]').click();assert.match(await p.locator('.mx-breadcrumb').innerText(),/Documents/);
+ });
+ await scenario('accueil ouvre exactement la tâche et ne modifie pas sans enregistrer','home',async p=>{
+   await p.evaluate(()=>{V4.afaire=[{id:2,titre:'Tâche à reprendre',qui:'Marie TEST',personne:'@I1@'}];V4redessiner();});
+   await p.locator('[data-acc-tache="2"]').click();const champ=p.locator('[data-sv-form] [name=titre]');assert.match(await champ.inputValue(),/Tâche très longue/);
+   await champ.fill('Brouillon');p.once('dialog',d=>d.accept());await p.locator('.jg-modal header [data-sv-fermer]').click();
+   assert.match(await p.evaluate(()=>V4.suivi.find(x=>x.id===2).titre),/Tâche très longue/);assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
+ });
+ await scenario('liste des personnes lisible et compacte','persons',async p=>{
+   const ligne=p.locator('.pf-table tbody tr').filter({has:p.locator('.pf-person-cell[data-person="0"]')});assert(await ligne.locator('.pf-liste-resume').isVisible());assert.match(await ligne.locator('.pf-liste-resume').innerText(),/1838/);
+   assert((await ligne.boundingBox()).height<=180);await ligne.locator('.pf-person-cell').click();assert.match(await p.locator('.pf-heading').innerText(),/KERGUÉLEN/);
+ });
+ await scenario('recherche des actes accessible sans troisième rangée','acts',async p=>{
+   const q=p.locator('[data-recherche=liste]');assert(await q.isVisible());assert((await p.locator('.jg-toolbar').boundingBox()).height<=125);
+   await q.fill('aucune-correspondance');assert.match(await p.locator('[data-resultats]').innerText(),/Aucun résultat/);
+ });
  console.log(`${count} régressions UX corrigées (${nom})`);
  }finally{await browser.close();serveur.close();}
 })().catch(e=>{console.error(e);serveur.close();process.exitCode=1;});

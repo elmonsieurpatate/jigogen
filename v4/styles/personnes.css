@@ -62,3 +62,46 @@
 }
 @media (max-width: 600px) { .pf-vitals, .pf-family-page .pf-family { grid-template-columns: minmax(0, 1fr); } }
 
+
+/* Indications de provenance et progression : des preuves visibles dès la fiche. */
+.pf-vital-detail { min-width:0; }
+.pf-preuve-lien { display:flex; flex-wrap:wrap; align-items:center; gap:5px; text-align:left; color:var(--c-vert); font-size:var(--t-s); min-height:32px; white-space:normal; }
+.pf-preuve-vide { display:block; color:var(--c-discret); font-size:var(--t-s); margin-top:4px; }
+button.pf-preuve-vide { color:var(--c-orange); }
+.pf-suivi { border:1px solid var(--c-trait); background:var(--c-surface); border-radius:var(--rayon); margin-bottom:12px; }
+.pf-suivi header { display:flex; justify-content:space-between; align-items:center; gap:6px; flex-wrap:wrap; padding:10px 12px; border-bottom:1px solid var(--c-trait); }
+.pf-suivi h2 { font-size:var(--t-l); }
+.pf-suivi-items { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; padding:8px; }
+.pf-suivi-items button { min-width:0; min-height:54px; text-align:left; display:flex; align-items:center; gap:8px; padding:7px; background:var(--c-nav); border-radius:var(--rayon-s); }
+.pf-suivi-items button:hover { background:var(--c-doux); }
+.pf-suivi-items button > .jg-icon:first-child { color:var(--c-accent); flex:none; }
+.pf-suivi-items button > .jg-icon:last-child { color:var(--c-discret); margin-left:auto; width:15px; }
+.pf-suivi-items span { min-width:0; }
+.pf-suivi-items b { display:block; font-size:var(--t-l); }
+.pf-suivi-items small { display:block; font-size:var(--t-s); color:var(--c-discret); line-height:1.2; overflow-wrap:anywhere; }
+.pf-suivi-manque { display:flex; align-items:flex-start; gap:6px; padding:9px 12px; color:var(--c-orange); font-size:var(--t-s); border-top:1px solid var(--c-trait); }
+.pf-suivi-manque .jg-icon { flex:none; }
+.pf-citation-item { border-bottom:1px solid var(--c-trait); }
+.pf-citation-item:last-child { border-bottom:0; }
+.pf-citation-item .pf-source-row { border-bottom:0; }
+.pf-citation-actions { display:flex; flex-wrap:wrap; gap:5px; padding:0 12px 9px; }
+.pf-citation-actions:empty { display:none; }
+.pf-citation-actions :is(a,button) { display:inline-flex; align-items:center; gap:5px; min-height:42px; padding:5px 8px; color:var(--c-accent); text-decoration:none; font-size:var(--t-s); background:var(--c-doux); border-radius:var(--rayon-s); }
+@media(max-width:600px) {
+  .pf-suivi-items { gap:5px; }
+  .pf-suivi-items button { flex-direction:column; align-items:center; text-align:center; gap:3px; padding:7px 4px; }
+  .pf-suivi-items button > .jg-icon:last-child { display:none; }
+}
+
+/* La liste mobile sert à retrouver une personne, pas à recopier toute sa fiche. */
+.pf-table td .pf-liste-resume { display:none; }
+@media(max-width:600px) {
+  .pf-table tr { grid-template-columns:minmax(0,1fr) auto; gap:0 10px; align-items:center; padding:9px 12px; }
+  .pf-table td:first-child { grid-column:1; grid-row:1; }
+  .pf-table td[data-label="Fiabilité"] { grid-row:2; grid-column:1; padding-left:46px; }
+  .pf-table td[data-label="Fiabilité"]::before { display:none; }
+  .pf-table td:is([data-label="Naissance"],[data-label="Décès"],[data-label="Famille"]) { display:none; }
+  .pf-table td:last-child { grid-row:1/3; align-self:center; }
+  .pf-table td .pf-liste-resume { display:block; line-height:1.35; }
+  .pf-table td .pf-liste-profession { display:none; }
+}

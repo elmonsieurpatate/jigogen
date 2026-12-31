@@ -2,7 +2,7 @@
 window.V4coque = (() => {
   const { esc, I, bouton, icone } = V4ui;
   const GROUPES = [
-    ['', [['home', 'Accueil', 'layout-dashboard'], ['tree', 'Arbre familial', 'network']]],
+    ['', [['home', 'Accueil', 'layout-dashboard'], ['tree', 'Arbre familial', 'network'], ['search','Rechercher','search']]],
     ['Généalogie', [['persons', 'Personnes', 'users-round'], ['families', 'Familles & unions', 'heart-handshake'], ['relatives', 'Parentés', 'git-merge'], ['places', 'Lieux et carte', 'map-pin']]],
     ['Archives', [['acts', 'Actes', 'file-text'], ['sources', 'Sources', 'book-open'], ['media', 'Médiathèque', 'image']]],
     ['Recherches', [['research', 'Dossiers & pistes', 'folder-search'], ['tasks', 'Tâches', 'list-todo'], ['notes', 'Notes', 'notebook-pen']]],
@@ -20,10 +20,12 @@ window.V4coque = (() => {
   const titre = id => PAGES.find(p => p[0] === id)[1];
   const marque = () => (V4.marque.titre ? esc(V4.marque.titre) : 'jigo<span class="accent">Tree</span>');
 
+  const logo = () => V4.marque.logo ? `<img src="${esc(V4.marque.logo)}" alt="">` : esc(V4.initiale||'J');
+
   function barreLaterale(courante) {
     const lien = ([id, nom, image]) => `<button type="button" class="jg-navlink${id === courante ? ' active' : ''}" data-page="${id}" aria-current="${id === courante ? 'page' : 'false'}">${I(image)}<span>${nom}</span></button>`;
     return `<aside class="jg-sidebar">
-      <div class="jg-brand"><span class="jg-brand-mark"><img src="${esc(V4.marque.logo)}" alt=""></span><span>${marque()}</span></div>
+      <div class="jg-brand"><span class="jg-brand-mark">${logo()}</span><span>${marque()}</span></div>
       <button type="button" class="jg-workspace" data-menu="compte"><span class="jg-familyicon">${esc(V4.initiale)}</span><span class="jg-family-name">${esc(V4.famille)}</span>${I('chevrons-up-down')}</button>
       ${groupes().map(([nom, pages]) => `${nom ? `<div class="jg-navlabel">${nom}</div>` : ''}${pages.map(lien).join('')}`).join('')}
       <div class="jg-sidebar-bottom">${permise(ADMINISTRATION) ? lien(ADMINISTRATION) : ''}
@@ -65,32 +67,13 @@ window.V4coque = (() => {
       ? choix('Mon compte et paramètres','user-round','data-page="account"') + choix('Partage','users','data-page="share"') + choix('Import / export','arrow-down-up','data-page="import"') + (V4.admin?choix('Administration','settings','data-page="admin"'):'')+choix('Se déconnecter','log-out','data-v4-sortir')
       : `<a class="jg-link" href="?connexion=1">Se connecter</a>`),
     recherche: saisie => {
-      const q=saisie.trim(), sections=[], trouver=texte=>V4contient(texte,q);
-      let total=0;
-      const groupe=(label,items,render)=>{
-        if(!items.length)return;
-        total+=items.length;
-        sections.push(`<div class="jg-menu-label">${label} (${items.length})</div>`+items.slice(0,8).map(render).join('')+(items.length>8?`<p class="jg-menu-hint">${items.length-8} autres : affinez la recherche.</p>`:''));
-      };
-      if(q){
-        const gens=V4.personnes.map((p,i)=>({p,i,nom:[p.first,p.last].filter(Boolean).join(' ')||'Personne sans nom',detail:[p.events.find(e=>e.type==='Naissance')?.date,p.events.find(e=>e.type==='Naissance')?.place,p.birthName,p.alias,String(p.variants??'')].filter(Boolean).join(' · ')}));
-        groupe('Personnes',gens.filter(({p,nom,detail})=>trouver([nom,detail,...p.events.map(e=>e.date+' '+e.place),p.occupation,p.residence].filter(Boolean).join(' '))),x=>choix(x.nom,'user',`data-person="${x.i}"`,x.detail));
-        const sources=new Map();
-        gens.forEach(({p,i,nom})=>p.sources.forEach(s=>{
-          if(trouver([s.title,s.reference,s.repository,s.url,s.transcription,s.noteCitation,s.notes,nom].filter(Boolean).join(' ')))sources.set(s.id,{s,i,nom});
-        }));
-        groupe('Sources et citations',[...sources.values()],({s,i,nom})=>choix(s.title,'book-open',`data-person-source="${i}" data-source="${esc(s.id)}"`,[nom,s.reference,s.contexte].filter(Boolean).join(' · ')));
-        const citees=new Set(gens.flatMap(({p})=>p.sources.map(s=>s.ref)));
-        groupe('Sources du catalogue',(V4.catalogueSources??[]).filter(s=>!citees.has(s.id)&&trouver([s.title,s.repository,s.url,s.transcription,s.notes].filter(Boolean).join(' '))),s=>choix(s.title,'book-open',`data-global-source="${esc(s.id)}"`,s.repository??''));
-        groupe('Actes',(V4.actes??[]).map((a,i)=>({a,i})).filter(({a})=>trouver([...a.slice(0,5),a[7]?.transcription,...(a[7]?.personnes??[]).map(p=>p.nom),...(a[7]?.pages??[])].filter(Boolean).join(' '))),({a,i})=>choix(a[0],'file-text',`data-global-act="${i}"`,a.slice(1,4).join(' · ')));
-        const docs=(V4.fichiers??[]).filter(f=>f.folder!=='trash'&&(V4.ecriture||f.kind!=='note')&&trouver([f.name,f.texte,f.lien,f.body?V4mediaUtil.plain(f.body):'',...(f.pieces??[]).flatMap(p=>[p.name,p.chemin,p.lien]),...(f.people??[]).map(i=>gens[i]?.nom)].filter(Boolean).join(' ')));
-        groupe('Médias',docs.filter(f=>f.kind!=='note'),f=>choix(f.name,'image',`data-global-media="${esc(f.id)}"`,[f.format,...(f.people??[]).map(i=>gens[i]?.nom)].filter(Boolean).join(' · ')));
-        if(V4.ecriture)groupe('Notes',docs.filter(f=>f.kind==='note'),f=>choix(f.name,'notebook-pen',`data-global-media="${esc(f.id)}" data-global-notes="1"`,(f.people??[]).map(i=>gens[i]?.nom).filter(Boolean).join(' · ')));
-        groupe('Familles',(V4.familles??[]).filter(f=>trouver([...f.conjoints,...f.enfants].map(p=>p.nom).concat(f.mariage?.date,f.mariage?.lieu).filter(Boolean).join(' '))),f=>choix(f.conjoints.map(p=>p.nom).join(' – ')||'Parents non renseignés','heart-handshake',`data-global-family="${esc(f.id)}"`,f.mariage?.date??''));
-      }
-      groupe('Pages',PAGES.filter(p=>permise(p)&&trouver(p[1])),([id,nom,image])=>choix(nom,image,`data-page="${id}"`));
+      const q=saisie.trim(),{total,html}=V4recherche.rapide(q);
+      const pages=PAGES.filter(p=>permise(p)&&V4contient(p[1],q));
       return deroulant('', `<label class="jg-input">${I('search')}<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-global data-recherche="menu" aria-label="Rechercher partout" placeholder="Personne, acte, note…" value="${esc(saisie)}"></label>
-        <div class="jg-menu-resultats" data-resultats><p role="status" class="jg-menu-hint">${q?(total?`${total} résultat${total===1?'':'s'}`:'Aucun résultat.'):'Recherchez dans votre arbre et ses documents.'}</p>${sections.join('')}</div>`);
+        <div class="jg-menu-resultats" data-resultats><p role="status" class="jg-menu-hint">${q?(total?`${total} résultat${total===1?'':'s'}`:'Aucun résultat.'):'Recherchez dans votre arbre et ses documents.'}</p>
+        ${q?`<button class="rg-ouvrir" type="button" data-recherche-ouvrir>Voir tous les résultats ${I('arrow-right')}</button>`:''}
+        ${html}${pages.length?`<div class="jg-menu-label">Pages</div>${pages.map(([id,nom,image])=>choix(nom,image,`data-page="${id}"`)).join('')}`:''}</div>`);
+
     },
   };
 
@@ -109,17 +92,42 @@ window.V4coque = (() => {
       entete.querySelector('details').open = false;
       aller(a.dataset.mobilePage);
     });
+    const dock=Object.assign(document.createElement('nav'),{id:'jigo-mobile-dock'});
+    dock.setAttribute('aria-label','Accès rapides');
+    const dest=[['home','Accueil','layout-dashboard'],['tree','Arbre','network'],['persons','Personnes','users-round'],['acts','Archives','file-text']];
+    dock.innerHTML=dest.map(([id,label,icon])=>`<button type="button" data-dock-page="${id}">${I(icon)}<span>${label}</span></button>`).join('')+`<button type="button" data-dock-more aria-label="Plus de fonctions">${I('more')}<span>Plus</span></button>`;
+    dock.addEventListener('click',e=>{
+      const b=e.target.closest('button');
+      if(!b)return;
+      if(b.hasAttribute('data-dock-more'))entete.querySelector('details').open=true;
+      else if(b.dataset.dockPage)aller(b.dataset.dockPage);
+    });
     document.getElementById('jigo').prepend(entete);
+    document.getElementById('jigo').append(dock);
+    V4icones.poser(dock);
     V4icones.poser(entete);
     /* à chaque écran : la page en cours, et le logo et le titre du moment (ils se changent dans l'administration) */
     return courante => {
-      entete.querySelector('.jgm-brand').innerHTML = `<span class="jgm-brandmark"><img src="${esc(V4.marque.logo)}" alt=""></span><span>${marque()}</span>`;
+      entete.querySelector('.jgm-brand').innerHTML = `<span class="jgm-brandmark">${logo()}</span><span>${marque()}</span>`;
       entete.querySelectorAll('.jgm-link').forEach(l => (l.dataset.mobilePage === courante ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current')));
+      const actif=['acts','sources','media'].includes(courante)?'acts':courante;
+      dock.querySelectorAll('[data-dock-page]').forEach(b=>b.dataset.dockPage===actif?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
+      dock.querySelector('[data-dock-more]').classList.toggle('actif',!dest.some(d=>d[0]===actif));
     };
+  }
+
+  function ongletsEspace(page){
+    const familles=[
+      {label:'Archives',routes:[['acts','Actes'],['sources','Sources'],['media','Médiathèque']]},
+      {label:'Recherches',routes:[['research','Dossiers & pistes'],['tasks','Tâches'],['notes','Notes']]},
+    ];
+    const groupe=familles.find(g=>g.routes.some(r=>r[0]===page));
+    if(!groupe)return '';
+    return `<nav class="jg-espace-tabs" aria-label="${groupe.label}">${groupe.routes.filter(r=>existe(r[0])).map(([id,nom])=>`<button type="button" data-page="${id}" aria-current="${page===id?'page':'false'}">${nom}</button>`).join('')}</nav>`;
   }
 
   /** Le titre d'un écran, sa légende et ses boutons. */
   const entete = (nom, legende, actions = '') => `<div class="jg-titlebar"><div><h1 class="jg-pagetitle">${nom}</h1><div class="jg-caption">${legende}</div></div><div class="jg-titleactions">${actions}</div></div>`;
 
-  return { GESTION, existe, titre, entete, barreLaterale, barreDuHaut, menu: (nom, saisie) => (nom ? MENUS[nom](saisie) : ''), menuTelephone };
+  return { GESTION, existe, titre, entete, barreLaterale, barreDuHaut, ongletsEspace, menu: (nom, saisie) => (nom ? MENUS[nom](saisie) : ''), menuTelephone };
 })();

@@ -46,38 +46,82 @@ window.JigoPersons = (() => {
       return '<div class="pf-family-group"><div class="pf-family-label"><span>'+esc(title)+' <small>'+items.length+'</small></span>'+editIcon('Ajouter '+({parent:'un parent',partner:'un conjoint',child:'un enfant',sibling:'un frère ou une sœur'}[type]),'plus','data-pf-link="'+type+'"')+'</div>'+(items.length?items.map(x=>relative(x,roleOf(x),editable)).join(''):'<p class="pf-family-empty">Aucun lien renseigné</p>')+'</div>';
     }
     function family(id,editable=false){return card('Famille et liens','users-round','<div class="pf-family">'+familyGroup(id,'parent','Parents',editable)+familyGroup(id,'partner','Conjoints / unions',editable)+familyGroup(id,'child','Enfants',editable)+familyGroup(id,'sibling','Frères et sœurs',editable)+'</div>',editable?'':button('Voir la famille','users-round','data-person-tab="family"'));}
+    const preuvesDe=(e,p)=>!e?[]:e.sourceCitations?.length?p.sources.filter(s=>e.sourceCitations.includes(s.id)):p.sources.filter(s=>s.id===e.sourceCitation||s.id===e.source||s.ref===e.source).slice(0,1);
+    function preuveFait(e,p) {
+      const sources=preuvesDe(e,p);
+      if(sources.length) {
+        const s=sources[0];
+        return `<button type="button" class="pf-preuve-lien" data-pf-source="${esc(s.id)}">${I('book-open')} ${sources.length} citation${sources.length!==1?'s':''} · ${esc(e.certainty||'Référence indiquée')}</button>`;
+      }
+      if(!e)return '<small class="pf-preuve-vide">Aucun acte renseigné</small>';
+      return V4.ecriture?`<button type="button" class="pf-preuve-lien pf-preuve-vide" data-pf-event="${esc(e.id)}">${I('book-open')} Sans citation · Rattacher une preuve</button>`:'<small class="pf-preuve-vide">Sans citation renseignée</small>';
+    }
     function vitals(p){
       const types=['Naissance','Décès'];
-      return '<div class="pf-vitals">'+types.map(t=>{const e=getEvent(p,t);return '<div class="pf-vital"><span class="pf-vital-icon '+(t==='Naissance'?'birth':'death')+'">'+I(eventIcons[t])+'</span><div><div class="pf-vital-label">'+t+'</div><strong>'+text(date(e?.date))+'</strong><span class="pf-vital-place">'+text(e?.place)+'</span></div>'+editIcon('Modifier '+t.toLowerCase(),'pencil','data-pf-event="'+esc(e?.id||'new')+'" data-type="'+t+'"')+'</div>';}).join('')+'</div>';
+      return '<div class="pf-vitals">'+types.map(t=>{
+        const e=getEvent(p,t),vivant=t==='Décès'&&p.life==='Vivant(e)'&&!e;
+        return '<div class="pf-vital"><span class="pf-vital-icon '+(t==='Naissance'?'birth':'death')+'">'+I(eventIcons[t])+'</span><div class="pf-vital-detail"><div class="pf-vital-label">'+t+'</div><strong>'+text(vivant?'Personne vivante':date(e?.date))+'</strong>'+(e?.place?'<span class="pf-vital-place">'+esc(e.place)+'</span>':'')+(vivant?'':preuveFait(e,p))+'</div>'+editIcon('Modifier '+t.toLowerCase(),'pencil','data-pf-event="'+esc(e?.id||'new')+'" data-type="'+t+'"')+'</div>';
+      }).join('')+'</div>';
     }
     function eventRow(e,p,editable=true){
-      const sources=e.sourceCitations?.length?p.sources.filter(s=>e.sourceCitations.includes(s.id)):p.sources.filter(s=>s.id===e.sourceCitation||s.id===e.source||s.ref===e.source).slice(0,1);
+      const sources=preuvesDe(e,p);
       const preuves=sources.map(s=>'<button type="button" class="pf-source-link" data-pf-source="'+esc(s.id)+'">'+I('book-open')+esc(s.title)+(s.reference?' · '+esc(s.reference):'')+'</button>').join('');
       return '<div class="pf-event"><div class="pf-event-date">'+esc(date(e.date)||'Date inconnue')+'</div><div class="pf-event-marker">'+I(eventIcons[e.type]||'calendar')+'</div><div class="pf-event-info"><b>'+esc(e.type)+'</b><div class="pf-event-place">'+(e.place?I('map-pin')+esc(e.place):'<span class="pf-unknown">Lieu non renseigné</span>')+'</div>'+(e.details?'<p>'+esc(e.details)+'</p>':'')+preuves+'</div><div class="pf-event-side">'+(editable?status(e.certainty):'')+(editable?editIcon('Modifier '+e.type,'pencil','data-pf-event="'+esc(e.id)+'"'):'')+'</div></div>';
     }
     const cle=d=>(year(d)||'9999')+String(d||'');
     const ordered=p=>[...p.events].sort((a,b)=>cle(a.date).localeCompare(cle(b.date)));
     function chronology(p,short=false){const all=ordered(p),rows=short?all.slice(0,4):all;return card(short?'Événements de vie':'Chronologie','calendar-days','<div class="pf-timeline">'+(rows.length?rows.map(e=>eventRow(e,p)).join(''):'<div class="pf-empty">Aucun événement renseigné.</div>')+'</div>',editButton('Ajouter un événement','plus','data-pf-event="new"')+(short&&all.length>4?button('Tout voir','calendar-days','data-person-tab="timeline"'):''));}
-    function sourceList(p,short=false){const rows=short?p.sources.slice(0,3):p.sources;return card('Sources et citations','book-open','<div class="pf-source-list">'+(rows.length?rows.map(s=>'<button type="button" class="pf-source-row" data-pf-source="'+esc(s.id)+'"><span class="pf-source-icon">'+I('file-text')+'</span><span><b>'+esc(s.title)+'</b><small>'+esc([s.contexte,s.type,s.date,s.reference?'Cote : '+s.reference:'Cote à compléter',s.certainty].filter(Boolean).join(' · '))+'</small></span>'+I('chevron-right')+'</button>').join(''):'<div class="pf-empty">Aucune source associée.</div>')+'</div>',editButton('Ajouter une source','plus','data-pf-source="new"')+(short&&p.sources.length>3?button('Toutes les sources','book-open','data-person-tab="sources"'):''));}
+    function sourceList(p,short=false){
+      const rows=short?p.sources.slice(0,3):p.sources;
+      const row=s=>{
+        const i=(V4.actes??[]).findIndex(a=>a[7]?.cle===s.ref);
+        const acte=i>=0?V4.actes[i]:null, original=acte?.[6]?.length;
+        const lien=/^https?:\/\//i.test(s.url||'')?s.url:'';
+        return `<div class="pf-citation-item"><button type="button" class="pf-source-row" data-pf-source="${esc(s.id)}"><span class="pf-source-icon">${I('file-text')}</span><span><b>${esc(s.title)}</b><small>${esc([s.contexte,s.type,s.date,s.reference?'Cote : '+s.reference:'Cote à compléter',s.certainty].filter(Boolean).join(' · '))}</small></span>${I('chevron-right')}</button>
+          <div class="pf-citation-actions">${i>=0?`<button type="button" data-global-act="${i}">${I('file-text')} ${original?'Voir l’acte et ses images':'Voir la référence'}</button>`:''}${lien?`<a href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${I('link-2')} Original en ligne</a>`:''}${s.transcription?`<button type="button" data-pf-source="${esc(s.id)}">${I('notebook-pen')} Transcription</button>`:''}</div></div>`;
+      };
+      return card('Sources et citations','book-open','<div class="pf-source-list">'+(rows.length?rows.map(row).join(''):'<div class="pf-empty">Aucune source associée.</div>')+'</div>',editButton('Ajouter une source','plus','data-pf-source="new"')+(short&&p.sources.length>3?button('Toutes les sources','book-open','data-person-tab="sources"'):''));
+    }
+    function suiviFiche(id,p) {
+      const parents=relationList(id,'parent'), citations=p.sources.length;
+      const documents=(V4.fichiers??[]).filter(f=>f.folder!=='trash'&&f.kind!=='note'&&(f.people??[]).includes(id)).length;
+      const items=[
+        ['Parents renseignés',String(parents.length),'family',parents.length?'users-round':'user-round'],
+        ['Citations',String(citations),'sources','book-open'],
+        ['Documents associés',String(documents),'media','image'],
+      ];
+      return `<section class="pf-suivi"><header><h2>État de la recherche</h2>${V4.ecriture?'<button type="button" class="jg-link" data-pf-source="new">Ajouter une preuve</button>':''}</header><div class="pf-suivi-items">${items.map(([t,n,tab,ic])=>`<button type="button" data-person-tab="${tab}">${I(ic)}<span><b>${esc(n)}</b><small>${t}</small></span>${I('chevron-right')}</button>`).join('')}</div>${parents.length<2?`<p class="pf-suivi-manque">${I('shield-check')} ${parents.length===1?'Un seul parent est renseigné.':'Aucun parent n’est renseigné.'} ${V4.ecriture?'La filiation peut être complétée dans Famille.':''}</p>`:''}</section>`;
+    }
     function identity(p){return card('Identité','user-round','<dl class="pf-fields">'+label('Prénom(s)',p.first)+label('Nom principal / d’usage',p.last)+label('Nom de naissance (si différent)',p.birthName)+label('Variantes renseignées',p.alias)+label('Autres noms (GEDCOM)',Array.isArray(p.variants)?p.variants.join(' · '):p.variants)+label('Sexe',p.sex==='Non renseigné'?'':p.sex)+label('Statut de vie',p.life==='Non renseigné'?'':p.life)+label('Âge au décès',deathAge(p))+label('Profession',p.occupation)+label('Domicile',p.residence)+label('Génération',p.generation)+label('N° Sosa',p.sosa)+'</dl>',editButton('Modifier','pencil','data-pf-edit'));}
     function biography(p){return card('Résumé biographique','notebook-pen','<div class="pf-bio">'+(p.bio?'<p>'+esc(p.bio).replace(/\n/g,'<br>')+'</p>':'<p class="pf-unknown">Aucun résumé renseigné.</p>')+(V4.ecriture?'<button type="button" class="pf-source-link" data-person-tab="notes">'+I('file-text')+' Ouvrir les notes de recherche</button>':'')+'</div>',editButton('Modifier','pencil','data-pf-edit'));}
     function header(id,p,tab){
-      const tabs=[['profile','Vue d’ensemble','layout-dashboard'],['family','Famille','users-round'],['timeline','Chronologie','calendar-days'],['sources','Sources','book-open'],['media','Médias','image'],['notes','Notes','notebook-pen']];
+      const tabs=[['profile','Informations','layout-dashboard'],['family','Famille','users-round'],['timeline','Chronologie','calendar-days'],['sources','Sources','book-open'],['media','Médias','image'],['notes','Notes','notebook-pen']];
       return '<div class="pf-header"><div class="pf-heading">'+(V4.ecriture?'<button type="button" class="pf-photo-button" data-pf-photo aria-label="Ajouter ou modifier la photo">'+avatar(p,'large')+'<span class="pf-photo-edit">'+I('camera')+'</span></button>':avatar(p,'large'))+'<div class="pf-heading-copy"><h1>'+esc(full(p))+'</h1><p>'+esc([lifeSpan(p),p.occupation].filter(Boolean).join(' · ')||'Dates de vie non renseignées')+'</p><div class="pf-head-status">'+status(p.certainty)+(p.life!=='Non renseigné'?'<span class="pf-life-state">'+esc(p.life)+'</span>':'')+'</div></div></div><div class="pf-head-actions">'+button('Dans l’arbre','network','data-pf-tree')+editButton('Événement','plus','data-pf-event="new"')+editButton('Modifier','pencil','data-pf-edit',true)+'</div></div><nav class="pf-tabs" role="tablist" aria-label="Fiche individuelle">'+tabs.filter(([k])=>V4.ecriture||k!=='notes').map(([k,label,ic])=>'<button role="tab" type="button" data-person-tab="'+k+'" aria-selected="'+(tab===k)+'" tabindex="'+(tab===k?0:-1)+'">'+I(ic)+'<span>'+label+'</span></button>').join('')+'</nav>'+(V4.ecriture?'<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" data-pf-photo-input hidden>':'');
     }
     function render(id,tab){
       const p=P(id);if(!p)return '';
       let html='';
-      if(tab==='profile')html=vitals(p)+'<div class="pf-overview"><div class="pf-stack">'+identity(p)+chronology(p,true)+biography(p)+'</div><div class="pf-stack">'+family(id)+sourceList(p,true)+'</div></div>';
+      if(tab==='profile')html=vitals(p)+suiviFiche(id,p)+'<div class="pf-overview"><div class="pf-stack">'+identity(p)+chronology(p,true)+biography(p)+'</div><div class="pf-stack">'+family(id)+sourceList(p,true)+'</div></div>';
       else if(tab==='family')html='<div class="pf-family-page">'+family(id,true)+'</div>';
       else if(tab==='timeline')html=chronology(p);
       else if(tab==='sources')html=sourceList(p);
       return '<div class="pf-screen">'+header(id,p,tab)+(feedback?'<div class="pf-feedback" role="status">'+esc(feedback)+'</div>':'')+html+'</div>';
     }
+    function lignePersonne({p,id}){
+      const naissance=getEvent(p,'Naissance'),deces=getEvent(p,'Décès');
+      const dates=[date(naissance?.date)&&'° '+date(naissance.date),date(deces?.date)&&'† '+date(deces.date)].filter(Boolean).join(' · ');
+      const resume=[dates||'Dates non renseignées',naissance?.place||deces?.place].filter(Boolean).join(' · ');
+      return `<tr><td data-label="Nom et prénom"><button class="pf-person-cell" type="button" data-person="${id}">${avatar(p,'small')}<span><b>${esc(full(p))}</b><small class="pf-liste-profession">${esc(p.alias||p.occupation||'')}</small><small class="pf-liste-resume">${esc(resume)}</small></span></button></td>
+        <td data-label="Naissance"><span>${text(date(naissance?.date))}</span><small>${esc(naissance?.place||'')}</small></td>
+        <td data-label="Décès"><span>${text(date(deces?.date))}</span><small>${esc(deces?.place||'')}</small></td>
+        <td data-label="Famille">${relationList(id,'parent').length} parent(s) · ${relationList(id,'child').length} enfant(s)</td>
+        <td data-label="Fiabilité">${status(p.certainty)}</td>
+        <td>${iconButton('Ouvrir '+full(p),'chevron-right','data-person="'+id+'"')}</td></tr>`;
+    }
     function list(query=''){
       const rows=state.people.map((p,id)=>({p,id})).filter(({p})=>V4contient([full(p),p.birthName,p.alias,p.variants,p.occupation,p.residence,...p.events.map(e=>e.date+' '+e.place)].join(' '),query));
       rows.sort((a,b)=>sort==='date'?cle(getEvent(a.p,'Naissance')?.date).localeCompare(cle(getEvent(b.p,'Naissance')?.date)):a.p.last.localeCompare(b.p.last,'fr')||a.p.first.localeCompare(b.p.first,'fr'));
-      return '<div class="pf-list-heading"><div><h1>Personnes</h1><p>'+state.people.length+' fiches individuelles</p></div>'+editButton('Nouvelle personne','user-plus','data-pf-new',true)+'</div><section class="pf-card pf-people"><div class="pf-list-toolbar"><label class="mx-search">'+I('search')+'<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-search data-recherche="personnes" placeholder="Rechercher…" aria-label="Rechercher" value="'+esc(query)+'"></label><label class="pf-sort"><span>Trier par</span><select data-pf-sort aria-label="Trier les personnes"><option value="name" '+(sort==='name'?'selected':'')+'>Nom</option><option value="date" '+(sort==='date'?'selected':'')+'>Naissance</option></select></label></div><div data-resultats><div class="pf-table-scroll"><table class="pf-table"><thead><tr><th>Nom et prénom</th><th>Naissance</th><th>Décès</th><th>Famille</th><th>Fiabilité</th><th></th></tr></thead><tbody>'+rows.map(({p,id})=>'<tr><td data-label="Nom et prénom"><button class="pf-person-cell" type="button" data-person="'+id+'">'+avatar(p,'small')+'<span><b>'+esc(full(p))+'</b><small>'+esc(p.alias||p.occupation||'')+'</small></span></button></td><td data-label="Naissance"><span>'+text(date(getEvent(p,'Naissance')?.date))+'</span><small>'+esc(getEvent(p,'Naissance')?.place||'')+'</small></td><td data-label="Décès"><span>'+text(date(getEvent(p,'Décès')?.date))+'</span><small>'+esc(getEvent(p,'Décès')?.place||'')+'</small></td><td data-label="Famille">'+relationList(id,'parent').length+' parent(s) · '+relationList(id,'child').length+' enfant(s)</td><td data-label="Fiabilité">'+status(p.certainty)+'</td><td>'+iconButton('Ouvrir '+full(p),'chevron-right','data-person="'+id+'"')+'</td></tr>').join('')+'</tbody></table>'+(rows.length?'':'<div class="pf-empty">Aucune personne trouvée.</div>')+'</div><div class="pf-list-count">'+rows.length+' résultat'+(rows.length===1?'':'s')+'</div></div></section>';
+      return '<div class="pf-list-heading"><div><h1>Personnes</h1><p>'+state.people.length+' fiches individuelles</p></div>'+editButton('Nouvelle personne','user-plus','data-pf-new',true)+'</div><section class="pf-card pf-people"><div class="pf-list-toolbar"><label class="mx-search">'+I('search')+'<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-search data-recherche="personnes" placeholder="Rechercher…" aria-label="Rechercher" value="'+esc(query)+'"></label><label class="pf-sort"><span>Trier par</span><select data-pf-sort aria-label="Trier les personnes"><option value="name" '+(sort==='name'?'selected':'')+'>Nom</option><option value="date" '+(sort==='date'?'selected':'')+'>Naissance</option></select></label></div><div data-resultats><div class="pf-table-scroll"><table class="pf-table"><thead><tr><th>Nom et prénom</th><th>Naissance</th><th>Décès</th><th>Famille</th><th>Fiabilité</th><th></th></tr></thead><tbody>'+rows.map(lignePersonne).join('')+'</tbody></table>'+(rows.length?'':'<div class="pf-empty">Aucune personne trouvée.</div>')+'</div><div class="pf-list-count">'+rows.length+' résultat'+(rows.length===1?'':'s')+'</div></div></section>';
     }
     const input=(name,label,value='',placeholder='',required=false)=>'<label>'+esc(label)+'<input name="'+esc(name)+'" value="'+esc(value||'')+'" placeholder="'+esc(placeholder)+'" '+(required?'required':'')+'></label>';
     const select=(name,label,opts,value)=>'<label>'+esc(label)+'<select name="'+name+'">'+opts.map(o=>{const [k,v]=Array.isArray(o)?o:[o,o];return '<option value="'+esc(k)+'" '+(String(k)===String(value)?'selected':'')+'>'+esc(v)+'</option>';}).join('')+'</select></label>';
