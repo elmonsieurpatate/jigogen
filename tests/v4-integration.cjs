@@ -42,10 +42,21 @@ let browser;
 (async()=>{
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
  browser=await lancer();
- const base='http://127.0.0.1:'+server.address().port+'/v4/';
+ const base='http://127.0.0.1:'+server.address().port+'/';
+ // Les favoris V4 gardent leurs paramètres et la fiche en redirigeant vers /.
+ const ancien=await browser.newPage();
+ await ancien.goto(base+'v4/?recette=redirection#p=persons&q=%40I1%40&t=profile');
+ await ancien.locator('.jg-shell').waitFor();
+ assert.equal(new URL(ancien.url()).pathname,'/');
+ assert.equal(new URL(ancien.url()).searchParams.get('recette'),'redirection');
+ assert.match(await ancien.locator('.pf-heading').innerText(),/Marie Anne TEST/);
+ await ancien.goto(base+'?recette=ancienne#personnes/fiche%3A%40I1%40');
+ await ancien.locator('.pf-heading').waitFor();
+ assert.equal(new URLSearchParams(new URL(ancien.url()).hash.slice(1)).get('q'),'@I1@');
+ await ancien.close();
  for(const width of [390,1280]){
   const ctx=await contexte(browser,width); await ctx.setExtraHTTPHeaders({'X-Jigo-Test-Role':'large'});
-  await ctx.route('**/*',route=>route.request().url().startsWith(base.split('/v4/')[0])?route.continue():route.abort());
+  await ctx.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());
   for(const name of ['home','search','persons','persons&q=%40I1%40&t=profile','persons&q=%40I1%40&t=family','persons&q=%40I1%40&t=timeline','persons&q=%40I1%40&t=sources','persons&q=%40I1%40&t=media','persons&q=%40I1%40&t=notes','families','tree','places','relatives','acts','media','sources','research','tasks','notes','quality','share','import','backup','admin','account']){
    const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.goto(base+'#p='+name);await p.locator('.jg-shell').waitFor({timeout:10000});

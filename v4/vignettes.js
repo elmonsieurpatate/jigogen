@@ -1,7 +1,7 @@
 /** PDF.js n'est chargé qu'à la demande. La visionneuse conserve une seule page
  * rasterisée et libère son worker dès que le document est quitté. */
 window.V4pdf = (() => {
-  const base = new URL('../vendor/pdfjs/', document.baseURI).href;
+  const base = new URL('../vendor/pdfjs/', document.currentScript.src).href;
   let moteur, lecteur = null;
   const pdfjs = () => (moteur ??= import(`${base}pdf.min.js`).then(m => {
     m.GlobalWorkerOptions.workerSrc = `${base}pdf.worker.min.js`;

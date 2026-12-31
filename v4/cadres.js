@@ -1,6 +1,7 @@
 /* Ce que la maquette n'avait pas : le vrai arbre et la vraie carte, à la place de ses tableaux. */
 window.V4cadres = (() => {
   const cadres = {};
+  const base = document.currentScript.src;
   let cherche = '', gardee = null;
   function placer(cadre, zone) {
     const r = zone.getBoundingClientRect();
@@ -13,7 +14,7 @@ window.V4cadres = (() => {
     if(lien)src += '&lien='+encodeURIComponent(lien);
     if (vue === 'arbre') cherche = '';
     const title = { arbre: 'Arbre familial', carte: 'Carte des lieux', parente: 'Calcul de parenté' }[vue] ?? 'Gestion';
-    const cadre = Object.assign(document.createElement('iframe'), { className: 'v4-cadre', id: `v4-${vue}`, title, src });
+    const cadre = Object.assign(document.createElement('iframe'), { className: 'v4-cadre', id: `v4-${vue}`, title, src: new URL(src, base).href });
     document.body.append(cadre);
     return cadre;
   }

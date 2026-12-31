@@ -4,7 +4,10 @@ import { enfant, enfants, lire as arbreGedcom, valeur } from '../js/gedcom.js';
 import { dateEnClair, enVie } from '../js/modele.js';
 import { adresseFichier, lienPartage } from '../js/serveur.js';
 
-export const APP = lienPartage ? '../?lien='+encodeURIComponent(lienPartage) : '../';
+const racine = new URL('../', import.meta.url);
+const adresseApp = new URL(racine);
+if(lienPartage) adresseApp.searchParams.set('lien', lienPartage);
+export const APP = adresseApp.href;
 const MOIS = { JAN: '01', FEB: '02', MAR: '03', APR: '04', MAY: '05', JUN: '06', JUL: '07', AUG: '08', SEP: '09', OCT: '10', NOV: '11', DEC: '12' };
 /** Une date exacte en ISO, que la maquette sait écrire ; les autres en clair. */
 const date = (d = '') => {
@@ -16,7 +19,8 @@ export const EVENEMENTS = { BIRT: 'Naissance', BAPM: 'Baptême', CHR: 'Baptême'
 const DE_FAMILLE = ['MARR', 'DIV'];
 export const adresseDocument = cle => `${APP}#biblio/${encodeURIComponent(`doc:${cle}`)}`;
 /** Les images des notes sont écrites « api/… » depuis la racine du site. */
-const depuisIci = html => String(html ?? '').replace(/(src|href)="api\/media\.php/g, '$1="../api/media.php');
+const cheminMedia = new URL('api/media.php', racine).pathname;
+const depuisIci = html => String(html ?? '').replace(/(src|href)="api\/media\.php/g, (_, attribut) => `${attribut}="${cheminMedia}`);
 
 export const sous = (n, tag) => valeur(enfant(n, tag));
 /** Tous les « SOUR » d'un enregistrement, avec leur citation. */

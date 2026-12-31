@@ -7,6 +7,7 @@ import { envoyer, lire } from '../js/serveur.js';
 import { ouvrirPorte } from './porte.js';
 import { ecritures } from './ecritures.js';
 import { projeterV4 } from './projection.js';
+import { migrerAdresse } from './adresse-ancienne.js';
 
 
 async function preparer() {
@@ -63,10 +64,13 @@ async function relire() {
   }
 }
 
-const charge = src => new Promise((ok, ko) => document.body.append(Object.assign(document.createElement('script'), { src, async: false, onload: ok, onerror: ko })));
+const charge = src => new Promise((ok, ko) => document.body.append(Object.assign(document.createElement('script'), { src: new URL(src, import.meta.url).href, async: false, onload: ok, onerror: ko })));
 const dire = html => { document.getElementById('page').innerHTML = `<div class="v4-porte">${html}</div>`; };
 
-try {
+const migration = migrerAdresse(location.href, new URL('../', import.meta.url));
+if (migration?.legacy) location.replace(migration.url.href);
+else try {
+  if (migration) history.replaceState(null, '', migration.url.href);
   await charger();
   if (!etat.arbre || (!etat.compte && new URLSearchParams(location.search).has('connexion'))) ouvrirPorte(document.getElementById('page'));
   else {

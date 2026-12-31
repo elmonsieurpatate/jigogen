@@ -12,6 +12,11 @@ DirectoryIndex index.html
     # HTTPS obligatoire : mots de passe et cookie de session.
     RewriteCond %{HTTPS} !=on
     RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+
+    # L'entrée V4 devient l'accueil ; les modules et les cadres sous /v4/
+    # restent à leur place. Le préfixe et les paramètres sont conservés.
+    RewriteCond %{REQUEST_URI} ^(.*)/v4/(?:index\.html)?$
+    RewriteRule ^v4/(?:index\.html)?$ %1/ [R=302,L,NE]
 </IfModule>
 
 # Après une mise à jour, le navigateur doit redemander les fichiers : sinon il

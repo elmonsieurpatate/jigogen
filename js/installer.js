@@ -3,7 +3,7 @@ import { envoyer, lire } from './serveur.js';
 import { bouton, champ, esc, vide } from './ui/composants.js';
 
 const zone = document.getElementById('ecran');
-const fini = () => { zone.innerHTML = '<h1>Installé</h1>' + vide('JigoGen est prêt.', bouton('Se connecter', { href: './v4/' })); };
+const fini = () => { zone.innerHTML = '<h1>Installé</h1>' + vide('JigoGen est prêt.', bouton('Se connecter', { href: './' })); };
 
 function formulaire() {
   zone.innerHTML = `<h1>Installer JigoGen</h1><form novalidate>

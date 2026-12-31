@@ -5,13 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
   <title>Jigo Tree</title>
-  <link rel="stylesheet" href="../vendor/leaflet/leaflet.css">
-  <link rel="stylesheet" href="../css/themes.css">
-  <link rel="stylesheet" href="style.css">
-  <script src="../theme.js"></script>
+  <script>
+    // L'interface V4 est maintenant l'entrée du site. Conserver les liens
+    // partagés, les favoris et les hash de navigation existants.
+    const destination = new URL('../', location.href);
+    destination.search = location.search;
+    destination.hash = location.hash;
+    location.replace(destination.href);
+  </script>
 </head>
-<body>
-  <div id="jigo"><div class="jg-app" id="page"></div></div>
-  <script type="module" src="donnees.js"></script>
-</body>
+<body><p>Jigo Tree est désormais à <a href="../">l'adresse principale du site</a>.</p></body>
 </html>
