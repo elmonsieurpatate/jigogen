@@ -11,8 +11,8 @@ window.V4entourage=(()=>{
   const nom=f=>[f?.prenom,f?.nom].filter(Boolean).join(' ')||'Personne non nommée';
   const personne=id=>{const p=V4.personnes[V4.ids.indexOf(id)];return p?[p.first,p.last].filter(Boolean).join(' '):'';};
   const dossier=id=>V4.suivi.find(d=>Number(d.id)===Number(id)&&d.genre==='dossier');
-  const source=id=>V4.catalogueSources?.find(s=>s.id===id);
-  const media=id=>V4.fichiers?.find(f=>f.obje===id&&f.folder!=='trash');
+  const source=id=>id?V4.catalogueSources?.find(s=>s.id===id):null;
+  const media=id=>id?V4.fichiers?.find(f=>f.obje===id&&f.folder!=='trash'):null;
   const actif=f=>!f.archive;
   const ctxLiens=(f,ctx)=>f.liens.filter(l=>ctx.dossier?Number(l.dossier)===Number(ctx.dossier):ctx.personne?l.personne===ctx.personne:true);
   const correspond=(f,ctx)=>ctx.tout||ctxLiens(f,ctx).length>0||ctx.personne&&f.integration?.personne===ctx.personne;
@@ -56,8 +56,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
   /** Le sujet est toujours le profil portant le lien, y compris les liens inverses. */
   function phrase(f,l,html=false){
     const a=nomLie(nom(f),`data-ent-ouvrir="${esc(f.id)}"`,html),b=cible(l,html),sur=l.certitude==='atteste',sexe=pRattache(f)?.sex;
-    if(!b){const d=l.dossier?(dossier(l.dossier)?.titre||'Ancien dossier'):'ancienne référence';
-      return a+(html?esc(' : recherche liée au dossier « '+d+' » ('+(types[l.type]||'lien')+')'):' : recherche liée au dossier « '+d+' » ('+(types[l.type]||'lien')+')');}
+    if(!b){const texte=l.dossier?' : recherche liée au dossier « '+(dossier(l.dossier)?.titre||'Ancien dossier')+' » ('+(types[l.type]||'lien')+')':' : ancien lien sans destinataire (à vérifier)';return a+(html?esc(texte):texte);}
     const est=sur?' est ':' serait ',role=sexe==='Homme'?'le frère':sexe==='Femme'?'la sœur':'frère ou sœur';
     const parent=sexe==='Homme'?'le père':sexe==='Femme'?'la mère':'un parent';
     const enfant=sexe==='Homme'?'le fils':sexe==='Femme'?'la fille':'l’enfant';
@@ -121,7 +120,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
       corps=s?section('Source du catalogue',[s.type,s.date,s.repository].filter(Boolean).join(' · '))+
         (lienSecurise(s.url)?`<a class="ent-original" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Consulter l’original en ligne</a>`:'')+
         section('Notes',s.notes)+section('Transcription',s.transcription):'<p>La source n’est plus disponible.</p>';
-      const scans=(V4.fichiers??[]).filter(f=>f.folder!=='trash'&&(f.id===scan||s?.mediaIds?.includes(f.obje)));
+      const scans=(V4.fichiers??[]).filter(f=>f.obje&&f.folder!=='trash'&&(f.id===scan||s?.mediaIds?.includes(f.obje)));
       actions=scans.map((f,i)=>preuveBouton(scans.length===1?'Voir le scan':'Voir le scan '+(i+1),f.name,'file-text',`data-ent-voir-scan="${esc(f.id)}"`)).join('');
     }else{
       const f=V4.fichiers?.find(x=>x.id===id&&x.folder!=='trash');titre=f?.name||'Document indisponible';

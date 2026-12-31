@@ -159,8 +159,8 @@ const serveur=http.createServer((q,r)=>{
    const corps=dialogue.locator('.ent-consultation-corps');
    assert(await corps.evaluate(e=>e.scrollHeight>e.clientHeight+100));await corps.evaluate(e=>e.scrollTop=e.scrollHeight);
    assert(await corps.evaluate(e=>e.scrollTop>100));
-   assert(await dialogue.locator('[data-ent-voir-scan]').isVisible());
-   await dialogue.locator('[data-ent-voir-scan]').click();assert.match(await dialogue.innerText(),/Acte numéro 98/);
+   assert.equal(await dialogue.locator('[data-ent-voir-scan]').count(),1);assert(await dialogue.locator('[data-ent-voir-scan="o@O1@"]').isVisible());
+   await dialogue.locator('[data-ent-voir-scan="o@O1@"]').click();assert.match(await dialogue.innerText(),/Acte numéro 98/);
    await dialogue.locator('[data-ent-preuve-retour]').click();assert.match(await dialogue.innerText(),/Recensement témoin/);
    await dialogue.locator('header [data-ent-preuve-fermer]').click();
    await dialogue.waitFor({state:'detached'});
