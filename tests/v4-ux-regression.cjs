@@ -36,6 +36,26 @@ const serveur=http.createServer((q,r)=>{
  try {
  await scenario('menu membre et sortie mobile','home',async p=>{await p.locator('#jigo-mobile-menu summary').click();assert.equal(await p.locator('[data-mobile-page=admin]').count(),0);assert(await p.locator('[data-mobile-page=account]').isVisible());assert(await p.locator('[data-mobile-sortir]').isVisible());});
  await scenario('menu membre bureau','home',async p=>{assert.equal(await p.locator('[data-page=admin]').count(),0);await p.locator('.jg-workspace').click();assert(await p.locator('.jg-menu [data-page=account]').isVisible());},{width:1280});
+
+ for(const width of [390,1280])await scenario('dossiers de thèmes, six palettes sombres et persistance','home',async p=>{
+   const bouton=p.locator('[data-menu=theme]'), clair=p.locator('[data-theme-group=light]'), sombre=p.locator('[data-theme-group=dark]');
+   await bouton.click();
+   assert(await p.locator('[data-choisir-theme=systeme]').isVisible());
+   assert(await clair.locator('summary').isVisible());assert(await sombre.locator('summary').isVisible());
+   assert.equal(await clair.locator('[data-choisir-theme]').count(),8);assert.equal(await sombre.locator('[data-choisir-theme]').count(),8);
+   assert.equal(await clair.getAttribute('open'),null);assert.equal(await sombre.getAttribute('open'),null);
+   await clair.locator('summary').click();await clair.locator('[data-choisir-theme=v8-atlas]').click();
+   assert.equal(await p.locator('html').getAttribute('data-palette'),'v8-atlas');assert.equal(await p.locator('html').getAttribute('data-theme'),'light');
+   const palettes=[['v4-graphite','#101318','#65d5c5'],['v4-ardoise','#15181d','#82b1ff'],['v4-minuit','#0c1424','#64cefa'],['v4-foret','#101915','#8ce6a7'],['v4-carbone','#111111','#f5ce80'],['v4-terre-brulee','#191412','#f2a38a']];
+   for(const [id,fond,accent] of palettes){
+     await bouton.click();await sombre.locator('summary').click();await sombre.locator('[data-choisir-theme='+id+']').click();
+     assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');assert.equal(await p.locator('html').getAttribute('data-palette'),id);
+     assert.deepEqual(await p.locator('html').evaluate(e=>{const s=getComputedStyle(e);return ['--c-fond','--c-accent'].map(k=>s.getPropertyValue(k).trim().toLowerCase());}),[fond,accent]);
+   }
+   await p.reload();await p.locator('.jg-shell').waitFor();assert.equal(await p.locator('html').getAttribute('data-palette'),'v4-terre-brulee');
+   await bouton.click();await sombre.locator('summary').click();assert.equal(await sombre.locator('[data-choisir-theme=v4-terre-brulee]').getAttribute('aria-pressed'),'true');
+   await sombre.locator('[data-choisir-theme=sombre]').click();assert.equal(await p.locator('html').getAttribute('data-palette'),null);assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
+ },{width,fixture:false});
  await scenario('connexion visiteur et avatar lecture seule','persons&q=%40I1%40&t=profile',async p=>{assert.equal(await p.locator('[data-pf-photo],[data-pf-edit]').count(),0);await p.locator('#jigo-mobile-menu summary').click();assert(await p.locator('a[href="?connexion=1"]').isVisible());},{role:'visitor'});
  await scenario('recherche globale et détail média','home',async p=>{await p.locator('.jg-search').click();await p.locator('[data-global]').fill('introuvable par titre');const hit=p.locator('[data-global-media="o@O2@"]');assert(await hit.isVisible());await hit.click();assert(await p.locator('.mx-inspector').isVisible());assert.match(await p.locator('.mx-inspector h3').innerText(),/Référence avec source/);});
  await scenario('recherche aucun résultat et bouton nommé','home',async p=>{assert.equal(await p.locator('.jg-top [data-menu=nouveau]').getAttribute('aria-label'),'Nouveau');await p.locator('.jg-search').click();await p.locator('[data-global]').fill('zzzzzz');assert.match(await p.locator('.jg-menu-resultats [role=status]').innerText(),/Aucun résultat/);});

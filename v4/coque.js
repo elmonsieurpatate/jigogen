@@ -48,11 +48,16 @@ window.V4coque = (() => {
   const deroulant = (titreMenu, contenu) => `<div class="jg-menu">${titreMenu ? `<div class="jg-menu-label">${esc(titreMenu)}</div>` : ''}${contenu}</div>`;
 
   const MENUS = {
-    theme: () => deroulant('Thème', window.theme.liste.map(t => {
-      const actif = t.id === window.theme.choix();
-      const image = actif ? 'check' : !t.mode ? 'settings' : t.mode === 'light' ? 'droplets' : 'moon';
-      return choix(t.nom, image, `data-choisir-theme="${t.id}" aria-pressed="${actif}"`);
-    }).join('')),
+    theme: () => {
+      const actuel=window.theme.choix(), liste=window.theme.liste;
+      const option=t=>choix(t.nom, t.id===actuel?'check':!t.mode?'settings':t.mode==='light'?'droplets':'moon',
+        `data-choisir-theme="${esc(t.id)}" aria-pressed="${t.id===actuel}"`);
+      const dossier=(mode,nom)=>{
+        const themes=liste.filter(t=>t.mode===mode),actif=themes.find(t=>t.id===actuel);
+        return `<details class="jg-theme-group" data-theme-group="${mode}"><summary>${I('folder')}<span>${nom}<small>${actif?esc(actif.nom)+' · ':''}${themes.length} thèmes</small></span>${I('chevron-right')}</summary><div class="jg-theme-options">${themes.map(option).join('')}</div></details>`;
+      };
+      return deroulant('Thème', liste.filter(t=>!t.mode).map(option).join('')+dossier('light','Clair')+dossier('dark','Sombre'));
+    },
     nouveau: () => deroulant('Créer ou importer', [
       choix('Personne', 'user-plus', 'data-create-person'),
       choix('Union', 'heart-handshake', 'data-create-action="union"'),

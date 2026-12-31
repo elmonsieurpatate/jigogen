@@ -55,3 +55,47 @@
   --halo:#faf0e4;--hover:#faf0e4;--champ:#faf0e4;--panneau:#fff9ef;--toile:#fff9ef;
   --side-bg:#fff9ef;--side-bg-2:#fff9ef;--side-actif:#edddcc;
 }
+
+/* Six modes sombres V4. Les mêmes jetons sont utilisés dans la coquille et ses cadres. */
+:root[data-palette=v4-graphite]{
+  --bg:#101318;--surface:#202732;--surface-2:#171c23;--line:#36414f;--text:#e9eef4;--muted:#a6b2c1;
+  --accent:#65d5c5;--accent-fin:#65d5c5;--accent-ink:#101318;--accent-soft:#203e40;
+  --ok:#82d5bb;--ok-soft:#263d37;--danger:#ff9aaa;--warn:#eec17b;--warn-soft:#443829;
+  --halo:#202732;--hover:#203e40;--champ:#171c23;--panneau:#202732;--toile:#202732;
+  --side-bg:#171c23;--side-bg-2:#171c23;--side-actif:#203e40;
+}
+:root[data-palette=v4-ardoise]{
+  --bg:#15181d;--surface:#252c36;--surface-2:#1b2028;--line:#3b4654;--text:#f1f4f7;--muted:#b1bdca;
+  --accent:#82b1ff;--accent-fin:#82b1ff;--accent-ink:#15181d;--accent-soft:#263c59;
+  --ok:#82d5bb;--ok-soft:#263d37;--danger:#ff9aaa;--warn:#eec17b;--warn-soft:#443829;
+  --halo:#252c36;--hover:#263c59;--champ:#1b2028;--panneau:#252c36;--toile:#252c36;
+  --side-bg:#1b2028;--side-bg-2:#1b2028;--side-actif:#263c59;
+}
+:root[data-palette=v4-minuit]{
+  --bg:#0c1424;--surface:#19283d;--surface-2:#111d30;--line:#30465d;--text:#eaf4ff;--muted:#a7bdd5;
+  --accent:#64cefa;--accent-fin:#64cefa;--accent-ink:#0c1424;--accent-soft:#163d50;
+  --ok:#82d5bb;--ok-soft:#263d37;--danger:#ff9aaa;--warn:#eec17b;--warn-soft:#443829;
+  --halo:#19283d;--hover:#163d50;--champ:#111d30;--panneau:#19283d;--toile:#19283d;
+  --side-bg:#111d30;--side-bg-2:#111d30;--side-actif:#163d50;
+}
+:root[data-palette=v4-foret]{
+  --bg:#101915;--surface:#1e3027;--surface-2:#16221d;--line:#374c40;--text:#eef7f0;--muted:#b0c7b5;
+  --accent:#8ce6a7;--accent-fin:#8ce6a7;--accent-ink:#101915;--accent-soft:#294c35;
+  --ok:#82d5bb;--ok-soft:#263d37;--danger:#ff9aaa;--warn:#eec17b;--warn-soft:#443829;
+  --halo:#1e3027;--hover:#294c35;--champ:#16221d;--panneau:#1e3027;--toile:#1e3027;
+  --side-bg:#16221d;--side-bg-2:#16221d;--side-actif:#294c35;
+}
+:root[data-palette=v4-carbone]{
+  --bg:#111111;--surface:#232323;--surface-2:#191919;--line:#404040;--text:#f4f3f0;--muted:#c0bdb5;
+  --accent:#f5ce80;--accent-fin:#f5ce80;--accent-ink:#111111;--accent-soft:#423923;
+  --ok:#82d5bb;--ok-soft:#263d37;--danger:#ff9aaa;--warn:#eec17b;--warn-soft:#443829;
+  --halo:#232323;--hover:#423923;--champ:#191919;--panneau:#232323;--toile:#232323;
+  --side-bg:#191919;--side-bg-2:#191919;--side-actif:#423923;
+}
+:root[data-palette=v4-terre-brulee]{
+  --bg:#191412;--surface:#30251f;--surface-2:#211a17;--line:#483b33;--text:#f7efe7;--muted:#c9b6a8;
+  --accent:#f2a38a;--accent-fin:#f2a38a;--accent-ink:#191412;--accent-soft:#4f3029;
+  --ok:#82d5bb;--ok-soft:#263d37;--danger:#ff9aaa;--warn:#eec17b;--warn-soft:#443829;
+  --halo:#30251f;--hover:#4f3029;--champ:#211a17;--panneau:#30251f;--toile:#30251f;
+  --side-bg:#211a17;--side-bg-2:#211a17;--side-actif:#4f3029;
+}
