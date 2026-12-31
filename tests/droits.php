@@ -305,3 +305,11 @@ verifie($s === 200 && $compter() == $avant && is_file("$prive/media/$photo"), 't
 verifie($admin('me.php')[0]===401,'toutes les sessions doivent se reconnecter après restauration');
 
 echo "$total vérifications réussies\n";
+
+if (getenv('JIGO_TEST_REEL') === '1') {
+    // La restauration ci-dessus ferme les sessions ; une nouvelle connexion est attendue.
+    $pdo->exec('DELETE FROM attempts');
+    $env = ['JIGO_TEST_URL'=>"http://127.0.0.1:$port", 'JIGO_BROWSER'=>'chromium'] + getenv();
+    $proc = proc_open(['node', __DIR__.'/v4-reelle.cjs'], [1=>STDOUT, 2=>STDERR], $pipes, __DIR__.'/..', $env);
+    if (!is_resource($proc) || proc_close($proc) !== 0) exit(1);
+}

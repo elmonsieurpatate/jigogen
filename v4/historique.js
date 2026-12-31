@@ -2,7 +2,14 @@
    La position est aussi écrite dans l'adresse : recharger ne ramène pas à l'accueil, et un lien se partage.
    Une position : { page, person, tab, folder, doc }. */
 window.V4historique = (position, afficher) => {
-  let suspendu = false, enRetour = false;
+  let suspendu = false, enRetour = false, restauration = false;
+  history.scrollRestoration = 'manual';
+  // Une liste de 400 personnes doit retrouver l’endroit quitté, pas son sommet.
+  addEventListener('scroll', () => {
+    const etat=history.state, v=etat?.v4;
+    if(suspendu||enRetour||restauration||!v||!meme(v,position()))return;
+    if(v.scrollY!==window.scrollY)history.replaceState({...etat,v4:{...v,scrollY:window.scrollY}},'');
+  },{passive:true});
   const meme = (a, b) => a && b && ['page', 'person', 'tab', 'folder', 'doc'].every(k => a[k] === b[k]);
 
   function adresse(v) {
@@ -33,8 +40,9 @@ window.V4historique = (position, afficher) => {
     const v = lireAdresse() ?? (location.hash ? null : {page:'home',person:null,tab:'profile',folder:null,doc:null});
     enRetour = false;
     if (!v || meme(v, position())) return;
+    restauration=true;
     rejouer(v);
-    window.scrollTo(0, 0);
+    requestAnimationFrame(()=>{window.scrollTo(0, e.state?.v4?.scrollY||0);restauration=false;});
   });
 
   addEventListener('hashchange', () => {
@@ -48,7 +56,7 @@ window.V4historique = (position, afficher) => {
       if (v) rejouer(v);
     },
     /** Après chaque affichage : une nouvelle position est une nouvelle étape. */
-    noter() {
+    noter(scrollAvant=window.scrollY) {
       if (suspendu || enRetour) return;
       const ici = position(), etat = history.state || {}, avant = etat.v4;
       if(Number.isInteger(avant?.person)){history.replaceState({v4:{...ici,n:0}},'',adresse(ici));return;}
@@ -58,9 +66,10 @@ window.V4historique = (position, afficher) => {
         return;
       }
       // « retour » fait à la main (bouton de l'écran) : on recule au lieu d'empiler
-      if (meme(avant.depuis, ici)) { enRetour = true; history.back(); return; }
+      if (avant.doc && !ici.doc && meme(avant.depuis, ici)) { enRetour = true; history.back(); return; }
       const { depuis, origine, ...nu } = avant;
-      const v4 = { ...ici, n: avant.n + 1, depuis: nu };
+      history.replaceState({...etat,v4:{...avant,scrollY:scrollAvant}},'');
+      const v4 = { ...ici, n: avant.n + 1, depuis: nu, scrollY:0 };
       if (etat.couche) history.replaceState({ v4 }, '', adresse(ici));
       else history.pushState({ v4 }, '', adresse(ici));
     },

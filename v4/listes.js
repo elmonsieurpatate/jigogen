@@ -22,7 +22,7 @@ window.V4listes = (() => {
 
   function intitule(ligne, rang, page) {
     const [texte, , , , , lien] = ligne;
-    const contenu = `${I(PAGES[page].image)} ${esc(texte)}`;
+    const contenu = `${I(PAGES[page].image)}<span class="doc-title-text">${esc(texte)}</span>`;
     if(lien?.startsWith('famille:'))return `<button type="button" class="doc-title" data-famille="${esc(lien.slice(8))}">${contenu}</button>`;
     if(lien?.startsWith('source:'))return `<button type="button" class="doc-title" data-source-catalogue="${esc(lien.slice(7))}">${contenu}</button>`;
     if (lien?.startsWith('fiche-source:')) {
@@ -31,16 +31,17 @@ window.V4listes = (() => {
     }
     if (lien?.startsWith('fiche:')) return `<button type="button" class="doc-title" data-person="${lien.slice(6)}">${contenu}</button>`;
     if (page === 'acts') return `<button type="button" class="doc-title" data-acte="${rang}">${contenu}</button>`;
-    return lien ? `<a class="doc-title" href="${esc(lien)}">${contenu}</a>` : contenu;
+    return lien ? `<a class="doc-title" href="${esc(lien)}">${contenu}</a>` : `<span class="doc-title">${contenu}</span>`;
   }
 
   function tableau(page){
     const p=PAGES[page],indices=p.indices??p.colonnes.map((_,i)=>i);
     function cellule(r,i,c){
       const contenu=c===0?intitule(r,i,page):c===4&&['acts','quality'].includes(page)||c===2&&page==='acts'?`<span class="jg-status ${teinte(r[c])}">${esc(r[c])}</span>`:esc(r[c]);
-      return `<td data-label="${esc(p.colonnes[c])}">${contenu}</td>`;
+      const vide = c!==0 && ['','—','Autre'].includes(String(r[c]??''));
+      return `<td data-label="${esc(p.colonnes[c])}"${vide?' data-vide':''}>${contenu}</td>`;
     }
-    return `<div class="jg-table-wrap"><table class="jg-table"><thead><tr>${indices.map(c=>`<th>${esc(p.colonnes[c])}</th>`).join('')}</tr></thead><tbody>${montrees.map((r,i)=>`<tr>${indices.map(c=>cellule(r,i,c)).join('')}</tr>`).join('')}</tbody></table></div>`;
+    return `<div class="jg-table-wrap"><table class="jg-table" data-liste="${page}"><thead><tr>${indices.map(c=>`<th>${esc(p.colonnes[c])}</th>`).join('')}</tr></thead><tbody>${montrees.map((r,i)=>`<tr>${indices.map(c=>cellule(r,i,c)).join('')}</tr>`).join('')}</tbody></table></div>`;
   }
 
 

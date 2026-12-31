@@ -34,10 +34,10 @@
     render();
     window.scrollTo(0, 0);
   }
-  function ouvrirFiche(i) {
+  function ouvrirFiche(i, tab='profile') {
     if(!Number.isInteger(i)||!V4.ids[i])return;
     fermerTout();
-    Object.assign(S, { page: 'persons', personId: V4.ids[i], personTab: 'profile' });
+    Object.assign(S, { page: 'persons', personId: V4.ids[i], personTab: tab });
     V4accueil.memoriser(V4.ids[i]);
     render();
     window.scrollTo(0, 0);
@@ -79,11 +79,11 @@
     ${V4coque.menu(S.menu, S.saisie.menu)}${personnes.form()}${V4suivi.fenetre()}${V4listes.fenetre()}`;
 
   function render() {
-    const focus=V4ui.capturerFocus();
-    histoire.noter();
+    const focus=V4ui.capturerFocus(), scrollAvant=window.scrollY;
     app.classList.toggle('jg-cadre-actif',S.page in CADRES);
     app.classList.toggle('jg-document-mode', DOCUMENTS.includes(S.page) || surFiche());
     app.innerHTML = ecran();
+    histoire.noter(scrollAvant);
     V4icones.poser(app);
     V4cadres.apres(app);
     marquerMenu(S.page);
@@ -119,7 +119,7 @@
     else if(d.globalSource!==undefined){aller('sources');V4listes.ouvrirSource(d.globalSource);render();}
     else if (d.globalFamily!==undefined) { aller('families'); V4listes.ouvrirFamille(d.globalFamily);render(); }
     else if (d.personSource!==undefined) {
-      ouvrirFiche(Number(d.personSource));S.personTab='sources';render();personnes.source(d.source);
+      ouvrirFiche(Number(d.personSource),'sources');personnes.source(d.source);
     }
     else if (d.person !== undefined) {
       const action=S.creation;
@@ -176,7 +176,9 @@
   window.V4personne = window.V4ouvrir = ouvrirFiche;
   window.V4courante = () => (S.page === 'persons' ? S.person : null);
 
+  // La normalisation de l’historique efface les paramètres ponctuels.
+  const premiereFiche = new URLSearchParams(location.hash.slice(1)).get('nouveau')==='1';
   histoire.reprendre();
   render();
-  if(V4.ecriture&&new URLSearchParams(location.hash.slice(1)).get('nouveau')==='1') { aller('persons'); personnes.add(); }
+  if(V4.ecriture&&premiereFiche) { aller('persons'); personnes.add(); }
 })();
