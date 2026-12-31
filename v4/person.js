@@ -166,7 +166,7 @@ window.JigoPersons = (() => {
       if(kind==='edit')del=button('Supprimer la personne','trash-2','data-pf-supprimer','danger');
       return V4ui.fenetre({titre:title,large:true,fermer:'data-pf-cancel',formulaire:'data-pf-form="'+kind+'"',corps:'<div class="pf-form-body">'+fields+'</div>',actions:del+button('Annuler','x','data-pf-cancel')+button('Enregistrer','check','type="submit"',true)});
     }
-    function open(kind,opts={}){if(!V4.ecriture&&!(kind==='source'&&opts.id!=='new'))return;modal={kind,personRef:V4.ids[getCurrent()]??null,...opts};feedback='';redraw();requestAnimationFrame(()=>app.querySelector('.jg-modal input:not([type=hidden])')?.focus());}
+    function open(kind,opts={}){if(!V4.ecriture&&!(kind==='source'&&opts.id!=='new'))return;modal={kind,personRef:V4.ids[getCurrent()]??null,...opts};feedback='';redraw();/* V4ui place le focus dès l'ouverture, sans voler le focus d'un champ déjà choisi. */}
     function bloquerRelecture(){if(!modal||occupe)return false;modal.perime=true;const el=app.querySelector('[data-pf-form]');if(!el)return false;const msg=el.querySelector('.pf-erreur')??el.insertBefore(Object.assign(document.createElement('p'),{className:'pf-erreur',role:'alert'}),el.querySelector('footer'));msg.textContent='L’arbre a été relu. Pour éviter de modifier une autre fiche ou citation, fermez puis rouvrez ce formulaire.';el.querySelectorAll('button[type=submit],[data-pf-delete],[data-pf-supprimer]').forEach(x=>x.disabled=true);return true;}
     /** Écrit sur le serveur, relit, puis ferme ; en cas de refus le formulaire reste rempli. */
     async function enregistrer(travail,{form=null,message='Modifications enregistrées.',apres=null}={}){
