@@ -1,91 +1,133 @@
+/* Le chef d'orchestre : quel écran est affiché, et ce que font les boutons communs.
+   Chaque écran se dessine dans son propre fichier. */
+(() => {
+  const app = document.getElementById('page');
+  const { esc, I } = V4ui;
+  /** Les écrans montrés dans un cadre (ecran.html) : le vrai arbre, la vraie carte. */
+  const CADRES = { tree: 'arbre', places: 'carte', relatives: 'parente' };
+  const DOCUMENTS = ['media', 'notes'];
 
-(()=>{
-const root=document.getElementById('jigo-pastel');const app=document.getElementById('apercu-home');
-const I=V4ui.I;const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const groups=[['',[['home','Accueil','layout-dashboard'],['tree','Arbre familial','network']]],['Généalogie',[['persons','Personnes','users-round'],['families','Familles & unions','heart-handshake'],['relatives','Parentés','git-merge'],['places','Lieux et carte','map-pin']]],['Archives',[['acts','Actes','file-text'],['sources','Sources','book-open'],['media','Médiathèque','image']]],['Recherches',[['research','Dossiers & pistes','folder-search'],['tasks','Tâches','list-todo'],['notes','Notes','notebook-pen']]],['Gestion',[['quality','Qualité des données','shield-check'],['share','Partage','share-2'],['import','Import / export','arrow-down-up'],['backup','Sauvegardes','database']]]];
-const pages=groups.flatMap(g=>g[1]);let folders=[];
-let files=[];
-const acts=V4.actes;
-const extra={...V4.tables,notes:[],places:[],relatives:[]};
-let S={actes:(()=>{try{return localStorage.getItem('v4-actes')||'galerie'}catch{return 'galerie'}})(),page:'home',person:null,personTab:'profile',folder:'root',view:'grid',search:'',selected:null,modal:null,menu:null,actFilter:'Tous',sort:false};
-const go=(page)=>{V4suivi.fermer();personUI.reset();mediaUI.reset();S.page=page;S.person=null;S.search='';S.selected=null;S.menu=null;S.modal=null;S.actFilter='Tous';render();window.scrollTo(0,0)};const folderName=id=>id==='root'?'Tous les fichiers':id==='unclassified'?'Non classés':id==='trash'?'Corbeille':folders.find(f=>f.id===id)?.name||'Dossier';const nav=(p)=>`<button data-page="${p[0]}" class="jg-navlink ${p[0]===S.page?'active':''}" aria-current="${p[0]===S.page?'page':'false'}">${I(p[2])}<span>${p[1]}</span></button>`;const title=()=>pages.find(p=>p[0]===S.page)?.[1]||'Administration';
-const count=(f)=>files.filter(x=>x.folder===f).length;const btn=V4ui.bouton;
-const personNames=[];
-const openPerson=(id)=>{mediaUI.reset();personUI.reset();S.page='persons';S.person=id;S.personTab='profile';S.selected=null;S.menu=null;render();window.scrollTo(0,0)};
-const personUI=JigoPersons.create({app,renderApp:()=>render(),I,esc,onOpen:openPerson,getCurrent:()=>S.person,getTab:()=>S.personTab,names:personNames,onNames:()=>mediaUI.syncPeople(),onTree:i=>{V4ext.localiser(V4.ids[i]);go('tree')}});
-const mediaUI=JigoMedia.create({app,renderApp:()=>render(),people:personNames,I,esc});
-function render(){noter();app.classList.toggle('jg-document-mode',S.page==='media'||S.page==='notes'||(S.page==='persons'&&S.person!==null));const navHtml=`<aside class="jg-sidebar"><div class="jg-brand"><span class="jg-brand-mark"><img src="${esc(V4.marque.logo)}" alt=""></span><span>${V4.marque.titre?esc(V4.marque.titre):'jigo<span class="accent">Tree</span>'}</span></div><button class="jg-workspace" data-menu="workspace"><span class="jg-familyicon">${V4.initiale}</span><span class="jg-family-name">${V4.famille}</span>${I('chevrons-up-down')}</button>${groups.map(([label,rows])=>`${label?`<div class="jg-navlabel">${label}</div>`:''}${rows.map(nav).join('')}`).join('')}<div class="jg-sidebar-bottom">${nav(['admin','Administration','settings-2'])}<button class="jg-account" data-menu="account"><span class="jg-avatar">${esc(V4.compte.slice(0,2).toUpperCase())}</span><span><b>${esc(V4.compte.split('@')[0])}</b><small>Mon compte</small></span></button></div></aside>`;
-const section=groups.find(g=>g[1].some(p=>p[0]===S.page))?.[0];const top=`<header class="jg-top">${S.page==='home'?'':V4ui.icone('Retour','chevron-left','data-retour')}<div class="jg-crumb">${section?`<span>${section}</span>${I('chevron-right')}`:''}<b>${title()}</b></div><div class="jg-right"><button class="jg-search" data-menu="search" aria-label="Recherche globale">${I('search')}<span>Rechercher partout</span><kbd>Ctrl K</kbd></button><button class="jg-iconbtn" data-menu="theme" aria-label="Choisir le thème">${I('moon')}</button>${btn('Nouveau','plus','data-menu="create"',true)}</div></header>`;
-const titleBar=(t,sub,actions='')=>`<div class="jg-titlebar"><div><div class="jg-pagetitle">${t}</div><div class="jg-caption">${sub}</div></div><div class="jg-titleactions">${actions}</div></div>`;
-const metric=(ic,style,label,num,note)=>`<div class="jg-metric"><div class="jg-metric-icon ${style}">${I(ic)}</div><div style="min-width:0"><div class="jg-metric-label">${label}</div><div class="jg-metric-number">${num}</div><div class="jg-metric-note">${note}</div></div></div>`;
-const panel=(label,content,link='')=>`<section class="jg-panel"><div class="jg-panel-title">${label}${link}</div>${content}</section>`;
-const row=(ic,style,name,sub,status,page)=>`<button class="jg-row-item" data-page="${page}"><span class="jg-tiny-icon ${style}">${I(ic)}</span><span class="jg-row-copy">${name}<small>${sub}</small></span>${status?`<span class="jg-status ${style}">${status}</span>`:I('chevron-right')}</button>`;
-const openLink=(name,page)=>`<button class="jg-link" data-page="${page}">${name} ${I('arrow-right')}</button>`;
-const bars=V4.barres,haut=Math.max(...bars);
-const home=()=>`${titleBar('Vue d’ensemble','Votre recherche généalogique · '+esc(V4.famille),btn('Ouvrir l’arbre','network','data-page="tree"'))}<div class="jg-metrics">${metric('users-round','blue','Personnes',V4.stats.personnes,'dans l’arbre')}${metric('network','purple','Générations',V4.stats.generations,`de ${V4.stats.debut} à ${V4.stats.fin}`)}${metric('book-open','green','Sources',V4.stats.sources,'citations')}${metric('shield-check','orange','À vérifier',V4.stats.verifier,'fiches à contrôler')}</div><div class="jg-dashboard-grid">${panel('Votre famille dans le temps',`<div class="jg-chart-content"><div class="jg-chart-meta"><span>Naissances par période de 20 ans</span><b>${V4.stats.debut}–${V4.stats.fin}</b></div><div class="jg-chart" role="img" aria-label="Histogramme des naissances par vingt ans">${bars.map((v,i)=>`<div class="jg-bar-col"><div class="jg-bar" style="height:${v/haut*100}%" data-tooltip="${V4.debut+i*20} : ${v} naissances"></div></div>`).join('')}</div><div class="jg-chart-labels">${bars.map((v,i)=>`<span>${V4.debut+i*20}</span>`).join('')}</div></div>`)}${panel('À faire ensuite',`<div class="jg-tasks">${V4.afaire.map(x=>row('list-todo','orange',esc(x.titre),esc(x.qui),'','tasks')).join('')}</div>`,openLink('Tout voir','tasks'))}${panel('Ajouts récents',`<div class="jg-recent">${V4.recents.map(r=>`<button class="jg-row-item" data-person="${r.i}"><span class="jg-person-avatar ${r.teinte}">${r.initiales}</span><span class="jg-row-copy">${r.nom}<small>Fiche individuelle</small></span>${I('chevron-right')}</button>`).join('')}</div>`,openLink('Personnes','persons'))}${panel('Continuer à travailler',`<div class="jg-quick"><button data-page="media"><span class="jg-tiny-icon purple">${I('image')}</span> Classer les documents ${I('chevron-right')}</button><button data-page="research"><span class="jg-tiny-icon orange">${I('folder-search')}</span> Reprendre les recherches ${I('chevron-right')}</button><button data-page="quality"><span class="jg-tiny-icon green">${I('shield-check')}</span> Vérifier les données ${I('chevron-right')}</button></div>`)}</div>`;
-const media=()=>mediaUI.render(null,false);
-const personView=()=>personUI.render(S.person,S.personTab)+(['media','notes'].includes(S.personTab)?mediaUI.render(S.person,S.personTab==='notes'):'');
-const vignette=r=>{const v=r[6].find(x=>!x.pdf);return v?`<img src="${esc(v.src)}" alt="" loading="lazy">`:I(r[6].length?'file-pdf':'book-open')};
-const pdfDe=r=>{const v=r[6][0];return v?.pdf&&r[6].every(x=>x.pdf)?`data-pdf="${esc(v.src)}"`:''};
-const galerieActes=(all,rows)=>`${titleBar(title(),'Registres, actes et pièces justificatives.',btn('Liste','list','data-actes="liste"'))}<div class="jg-panel"><div class="jg-toolbar"><div class="jg-toolbar-group"><label class="jg-input">${I('search')}<input data-search aria-label="Rechercher" placeholder="Rechercher…" value="${esc(S.search)}"></label><button class="jg-button" data-cyclefilter>${I('filter')} ${S.actFilter==='Tous'?'Tous les types':S.actFilter}</button></div></div><div class="v4-galerie">${all.map(r=>`<button type="button" class="v4-piece" data-piece="${rows.indexOf(r)}"><span class="v4-image" ${pdfDe(r)}>${vignette(r)}</span><b>${esc(r[0])}</b><small>${esc(r[1])} · ${esc(r[2])}</small></button>`).join('')}</div>${all.length?'':'<div class="jg-empty">Aucun résultat.</div>'}<div class="jg-table-count"><span>${all.length} éléments</span><span></span></div></div>`;
-window.V4voirActe=function(i){if(!acts[i][6].length){location.href=acts[i][5];return}const visibles=[...app.querySelectorAll('[data-piece]')].map(b=>acts[b.dataset.piece]);const pieces=visibles.flatMap(r=>r[6].map(v=>({...v,titre:r[0],sous:r[1]+' · '+r[2],acte:r})));V4galerie.ouvrir(pieces,pieces.findIndex(p=>p.acte===acts[i]))};
-const tablePage=()=>{const rows=S.page==='acts'?acts:extra[S.page]||[];const all=rows.filter(r=>V4contient(r.join(' '),S.search)&&(S.actFilter==='Tous'||r[2]===S.actFilter));const isAct=S.page==='acts';if(isAct&&S.actes==='galerie')return galerieActes(all,rows);const headings=isAct?['Intitulé de l’acte','Année','Type','Lieu','Pièce']:['Intitulé','Date','Type','Lieu','État'];const f= S.selected!==null?rows[S.selected]:null;return `${titleBar(title(),isAct?'Registres, actes et pièces justificatives.':V4.famille+' · espace de travail','')}<div class="jg-panel"><div class="jg-toolbar"><div class="jg-toolbar-group"><label class="jg-input">${I('search')}<input data-search aria-label="Rechercher" placeholder="Rechercher…" value="${esc(S.search)}"></label>${isAct?`<button class="jg-button" data-cyclefilter>${I('filter')} ${S.actFilter==='Tous'?'Tous les types':S.actFilter}</button>`:''}</div><div class="jg-toolbar-group">${isAct?`<button class="jg-button" data-actes="galerie">${I('image')} Galerie</button>`:''}<button class="jg-iconbtn" data-sort aria-label="Trier">${I('arrow-down-up')}</button></div></div><div class="jg-table-wrap"><table class="jg-table"><thead><tr>${headings.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${all.map(r=>`<tr class="${f===r?'selected':''}"><td><button class="doc-title" data-${S.page==='persons'?'person':'act'}="${rows.indexOf(r)}">${I(isAct?'file-text':'layers')} ${esc(r[0])}</button></td><td>${esc(r[1])}</td><td>${isAct?`<span class="jg-status ${r[2]==='Naissance'?'green':r[2]==='Mariage'?'purple':'orange'}">${esc(r[2])}</span>`:esc(r[2])}</td><td>${esc(r[3])}</td><td><span class="jg-status ${r[4]==='Image'||r[4]==='Documenté'?'green':'orange'}">${esc(r[4])}</span></td></tr>`).join('')}</tbody></table>${all.length?'':'<div class="jg-empty">Aucun résultat.</div>'}</div><div class="jg-table-count"><span>${all.length} éléments</span><span></span></div>${f?`<div class="jg-selection"><div><b>${esc(f[0])}</b><small>${esc(f[1])} · ${esc(f[2])} · ${esc(f[3])}</small></div>${f[5]?.startsWith('fiche:')?`<button class="jg-primary v4-lien" data-person="${f[5].slice(6)}">${I('arrow-right')}Ouvrir</button>`:f[5]?`<a class="jg-primary v4-lien" href="${esc(f[5])}">${I('arrow-right')}Ouvrir</a>`:''}${btn('Fermer','x','data-close')}</div>`:''}</div>`};
-const overlays=()=>{if(S.modal==='folder')return V4ui.fenetre({titre:'Nouveau dossier',fermer:'data-cancel',formulaire:'data-folder-form',corps:'<label>Nom du dossier<input name="folder" placeholder="Ex. Actes militaires" required autofocus></label>',actions:btn('Annuler','x','data-cancel')+btn('Créer','check','type="submit"',true)});if(S.modal==='move')return V4ui.fenetre({titre:'Déplacer le fichier',fermer:'data-cancel',corps:['root','unclassified',...folders.map(f=>f.id)].map(id=>btn(folderName(id),'folder',`data-move="${id}"`)).join(''),actions:btn('Annuler','x','data-cancel')});if(S.menu==='theme')return `<div class="jg-menu"><div class="jg-menu-label">Thème</div>${window.theme.liste.map(t=>`<button data-choisir-theme="${t.id}" aria-pressed="${t.id===window.theme.choix()}">${I(t.id===window.theme.choix()?'check':t.mode==='light'?'droplets':t.mode?'moon':'settings')} ${esc(t.nom)}</button>`).join('')}</div>`;if(S.menu==='create')return `<div class="jg-menu"><div class="jg-menu-label">Créer ou importer</div>${[['user-plus','Personne','persons'],['heart-handshake','Union','families'],['file-text','Acte','acts'],['book-open','Source','sources'],['folder-plus','Dossier média','media'],['folder-search','Dossier de recherche','research'],['list-todo','Tâche','tasks']].map(([i,n,p])=>`<button ${p==='persons'?'data-create-person':p==='research'?'data-sv-nouveau="dossier" data-sv-page="research"':p==='tasks'?'data-sv-nouveau="tache" data-sv-page="tasks"':'data-page="'+p+'"'}>${I(i)} ${n}</button>`).join('')}<button data-page="media">${I('upload')} Importer des fichiers</button></div>`;if(S.menu==='workspace'||S.menu==='account')return `<div class="jg-menu"><div class="jg-menu-label">Espace ${V4.famille}</div><button data-page="share">${I('users')} Collaborateurs</button><button data-page="import">${I('arrow-down-up')} Import / export</button><button data-page="admin">${I('settings')} Administration</button></div>`;if(S.menu==='search')return `<div class="jg-menu"><label class="jg-input">${I('search')}<input data-global placeholder="Nom ou page" value="${esc(S.search)}"></label>${S.search.trim()?V4.personnes.map((p,i)=>({p,i})).filter(({p})=>V4contient(`${p.first} ${p.last} ${p.alias}`,S.search)).slice(0,12).map(({p,i})=>`<button data-person="${i}">${I('user')} ${esc(`${p.first} ${p.last}`)}</button>`).join(''):''}${pages.filter(p=>V4contient(p[1],S.search)).map(p=>`<button data-page="${p[0]}">${I(p[2])} ${p[1]}</button>`).join('')}</div>`;return ''};
-app.innerHTML=`<div class="jg-shell">${navHtml}<main class="jg-main">${top}<div class="jg-content">${S.page==='home'?home():S.page==='media'?media():S.page==='notes'?mediaUI.render(null,true):S.page==='persons'?(S.person!==null?personView():personUI.list(S.search)):GESTION.includes(S.page)&&V4.ecriture?`<div data-v4-cadre="gestion-${S.page}"></div>`:S.page==='tree'||S.page==='places'||S.page==='relatives'?`<div data-v4-cadre="${{tree:'arbre',places:'carte',relatives:'parente'}[S.page]}"></div>`:S.page==='research'||S.page==='tasks'?V4suivi.page(S.page):tablePage()}<div class="jg-footer"><span>Jigo Tree · ${V4.famille}</span><span>${S.page==='media'||S.page==='notes'||S.page==='persons'&&S.person!==null?(V4.ecriture?'Enregistré sur votre serveur':'Lecture seule'):(V4.ecriture?'Enregistré sur votre serveur':'Lecture seule')}</span></div></div></main></div>${overlays()}${personUI.form()}${V4suivi.fenetre()}`;if(globalThis.lucide)lucide.createIcons({attrs:{width:16,height:16}});V4ext.apres(app);document.querySelectorAll('#jigo-mobile-header .jgm-link').forEach(l=>l.dataset.mobilePage===S.page?l.setAttribute('aria-current','page'):l.removeAttribute('aria-current'));}
-V4suivi.brancher(app,()=>render(),go);window.V4ouvrir=openPerson;
-/* L'historique du navigateur suit les pages et les fiches : « retour » ramène d'où l'on vient. */
-let revient=false,enRetour=false;
-/* La position : écran, fiche, dossier et document ouverts. Chaque changement est une étape « retour ». */
-function position(){
-  const bib=S.page==='media'||S.page==='notes'||S.page==='persons'&&S.person!==null&&['media','notes'].includes(S.personTab);
-  const m=bib?mediaUI.position(S.page==='persons'?S.person:null,S.page==='notes'||S.page==='persons'&&S.personTab==='notes'):{folder:null,doc:null};
-  return {page:S.page,person:S.person,tab:S.personTab,folder:m.folder,doc:m.doc};
-}
-const meme=(a,b)=>a&&b&&a.page===b.page&&a.person===b.person&&a.folder===b.folder&&a.doc===b.doc;
-/* La même position, écrite dans l'adresse : recharger la page ne ramène pas à l'accueil. */
-function adresse(v){
-  const q=new URLSearchParams({p:v.page});
-  if(v.person!==null){q.set('q',V4.ids[v.person]??'');q.set('t',v.tab)}
-  if(v.folder!==null)q.set('f',v.folder);
-  if(v.doc!==null)q.set('d',v.doc);
-  return v.page==='home'?location.pathname+location.search:'#'+q;
-}
-function lireAdresse(){
-  const q=new URLSearchParams(location.hash.slice(1)),page=q.get('p'),i=V4.ids.indexOf(q.get('q'));
-  if(!pages.some(x=>x[0]===page)&&!GESTION.includes(page))return null;
-  return {page,person:i<0?null:i,tab:q.get('t')||'profile',folder:q.get('f'),doc:q.get('d')};
-}
-function afficher(v){
-  Object.assign(S,{page:v.page,person:v.person,personTab:v.tab,search:'',selected:null,menu:null,modal:null});
-  mediaUI.aller(v.person,v.page==='notes'||v.person!==null&&v.tab==='notes',v.folder,v.doc);
-}
-function noter(){
-  if(revient||enRetour)return;
-  const ici=position(),etat=history.state||{},avant=etat.v4;
-  if(!avant){history.replaceState({v4:{...ici,n:0}},'',adresse(ici));return}
-  if(meme(avant,ici)){if(avant.tab!==ici.tab)history.replaceState({...etat,v4:{...avant,tab:ici.tab}},'',adresse(ici));return}
-  if(meme(avant.depuis,ici)){enRetour=true;history.back();return}
-  const {depuis,origine,...nu}=avant;
-  const autreEcran=avant.page!==ici.page||avant.person!==ici.person;
-  const v4={...ici,n:avant.n+1,depuis:nu,origine:autreEcran?nu:origine};
-  if(etat.couche)history.replaceState({v4},'',adresse(ici));else history.pushState({v4},'',adresse(ici));
-}
-/* Le seul « retour » de l'application : l'étape d'avant ; sans étape (lien ouvert, page rechargée), le niveau au-dessus. */
-function reculer(){if(history.state?.v4?.n>0)history.back();else go(S.person!==null?'persons':'home')}
-addEventListener('popstate',e=>{const v=e.state?.v4;enRetour=false;if(!v||meme(v,position()))return;revient=true;V4suivi.fermer();personUI.reset();mediaUI.reset();afficher(v);render();revient=false;render();window.scrollTo(0,0)});
+  const S = { page: 'home', person: null, personTab: 'profile', menu: null, saisie: { menu: '', personnes: '' } };
+  const noms = [];                 // les fiches, partagées entre l'écran « Personnes » et la médiathèque
+  const personnes = JigoPersons.create({ app, renderApp: () => render(), I, esc, names: noms, onOpen: ouvrirFiche, getCurrent: () => S.person, getTab: () => S.personTab, onNames: () => medias.syncPeople(), onTree: i => { V4cadres.localiser(V4.ids[i]); aller('tree'); } });
+  const medias = JigoMedia.create({ app, renderApp: () => render(), filtrer: () => filtrer(), people: noms, I, esc });
+  const surFiche = () => S.page === 'persons' && S.person !== null;
+  const surDocuments = () => DOCUMENTS.includes(S.page) || surFiche() && DOCUMENTS.includes(S.personTab);
 
-window.V4redessiner=()=>render();
-window.V4aller=go;
-window.V4personne=openPerson;window.V4courante=()=>S.page==='persons'?S.person:null;
-const GESTION=['share','import','backup','admin'];
-addEventListener('v4-relu',()=>{personUI.refresh();mediaUI.syncPeople();});
-function importFiles(list){for(const f of list){files.push({id:Date.now()+Math.random(),name:f.name,type:(f.name.split('.').pop()||'Fichier').toUpperCase(),year:'—',folder:S.folder==='trash'?'root':S.folder});}render()}
-app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.actes){S.actes=b.dataset.actes;S.selected=null;try{localStorage.setItem('v4-actes',S.actes)}catch{}render();return}if(b.dataset.piece!==undefined){V4voirActe(Number(b.dataset.piece));return}if(b.hasAttribute('data-retour')){reculer();return}if(b.dataset.personTab){personUI.reset();mediaUI.reset();S.personTab=b.dataset.personTab;render();return}if(b.dataset.person!==undefined){openPerson(Number(b.dataset.person));return}if(b.hasAttribute('data-create-person')){go('persons');personUI.add();return}if(b.dataset.page){go(b.dataset.page);return}if(b.dataset.folder){S.folder=b.dataset.folder;S.search='';S.selected=null;render();return}if(b.dataset.view){S.view=b.dataset.view;render();return}if(b.dataset.file){S.selected=Number(b.dataset.file);render();return}if(b.dataset.act!==undefined){S.selected=Number(b.dataset.act);render();return}if(b.hasAttribute('data-close')){S.selected=null;render();return}if(b.dataset.modal){S.modal=b.dataset.modal;render();return}if(b.hasAttribute('data-cancel')){S.modal=null;render();return}if(b.hasAttribute('data-upload')){app.querySelector('[data-file-input]')?.click();return}if(b.dataset.move){const f=files.find(f=>f.id===S.selected);if(f)f.folder=b.dataset.move;S.selected=null;S.modal=null;render();return}if(b.hasAttribute('data-delete')){const f=files.find(f=>f.id===S.selected);if(f)f.folder='trash';S.selected=null;render();return}if(b.dataset.menu){S.menu=S.menu===b.dataset.menu?null:b.dataset.menu;S.search='';render();return}if(b.hasAttribute('data-cyclefilter')){const opts=['Tous','Naissance','Mariage','Décès'];S.actFilter=opts[(opts.indexOf(S.actFilter)+1)%opts.length];render();return}if(b.hasAttribute('data-sort')){files.sort((a,b)=>a.name.localeCompare(b.name));acts.sort((a,b)=>a[0].localeCompare(b[0]));render();return}if(b.dataset.choisirTheme){window.theme.choisir(b.dataset.choisirTheme);S.menu=null;render();V4ext.theme();return}});
-app.addEventListener('submit',e=>{if(e.target.hasAttribute('data-folder-form')){e.preventDefault();const name=new FormData(e.target).get('folder').trim();if(name){folders.push({id:'f'+Date.now(),name,parent:S.folder});S.modal=null;render()}}});
-app.addEventListener('input',e=>{if(e.target.hasAttribute('data-search')||e.target.hasAttribute('data-global')){S.search=e.target.value;const pos=e.target.selectionStart,attr=e.target.hasAttribute('data-global')?'data-global':'data-search';render();const i=app.querySelector('['+attr+']');i?.focus();i?.setSelectionRange(pos,pos)}});app.addEventListener('change',e=>{if(e.target.hasAttribute('data-file-input'))importFiles(e.target.files)});app.addEventListener('dragover',e=>{if(e.target.closest('[data-drop]')){e.preventDefault();e.target.closest('[data-drop]').classList.add('dragover')}});app.addEventListener('dragleave',e=>{e.target.closest('[data-drop]')?.classList.remove('dragover')});app.addEventListener('drop',e=>{if(e.target.closest('[data-drop]')){e.preventDefault();importFiles(e.dataTransfer.files)}});
-{const v=history.state?.v4??lireAdresse();if(v){revient=true;afficher(v);revient=false}}
-render();
-const mobileNav=document.getElementById('jigo-mobile-header');
-mobileNav.addEventListener('click',e=>{const a=e.target.closest('[data-mobile-page]');if(!a)return;e.preventDefault();go(a.dataset.mobilePage);const details=document.getElementById('jigo-mobile-menu');details.open=false;mobileNav.querySelectorAll('.jgm-link').forEach(l=>{if(l.dataset.mobilePage===S.page)l.setAttribute('aria-current','page');else l.removeAttribute('aria-current')});window.scrollTo(0,0)});
-root.classList.add('jg-live');root.querySelectorAll('.jg-fallback-page').forEach(el=>el.remove());
+  /* Ce qui était en cours sur un écran (saisie, fenêtre, sélection) ne le suit pas sur le suivant. */
+  function fermerTout() {
+    V4suivi.fermer();
+    personnes.reset();
+    medias.reset();
+    V4listes.oublier();
+    S.menu = null;
+    S.saisie = { menu: '', personnes: '' };
+  }
+  function aller(page) {
+    fermerTout();
+    S.page = V4coque.existe(page) ? page : 'home';
+    S.person = null;
+    render();
+    window.scrollTo(0, 0);
+  }
+  function ouvrirFiche(i) {
+    fermerTout();
+    Object.assign(S, { page: 'persons', person: i, personTab: 'profile' });
+    render();
+    window.scrollTo(0, 0);
+  }
+
+  const histoire = V4historique(
+    () => {
+      const dossier = surDocuments() ? medias.position(surFiche() ? S.person : null, S.page === 'notes' || surFiche() && S.personTab === 'notes') : { folder: null, doc: null };
+      return { page: S.page, person: S.person, tab: S.personTab, folder: dossier.folder, doc: dossier.doc };
+    },
+    v => {
+      fermerTout();
+      Object.assign(S, { page: v.page, person: v.person, personTab: v.tab });
+      medias.aller(v.person, v.page === 'notes' || v.person !== null && v.tab === 'notes', v.folder, v.doc);
+      render();
+      render();           // un document ouvert n'apparaît qu'une fois son dossier affiché
+    },
+  );
+  const marquerMenu = V4coque.menuTelephone(aller);
+
+  function contenu() {
+    if (S.page === 'home') return V4accueil.page();
+    if (S.page === 'media') return medias.render(null, false);
+    if (S.page === 'notes') return medias.render(null, true);
+    if (S.page === 'persons') {
+      if (S.person === null) return personnes.list(S.saisie.personnes);
+      return personnes.render(S.person, S.personTab) + (DOCUMENTS.includes(S.personTab) ? medias.render(S.person, S.personTab === 'notes') : '');
+    }
+    if (V4coque.GESTION.includes(S.page)) return `<div data-v4-cadre="gestion-${S.page}"></div>`;
+    if (S.page in CADRES) return `<div data-v4-cadre="${CADRES[S.page]}"></div>`;
+    if (S.page === 'research' || S.page === 'tasks') return V4suivi.page(S.page);
+    return V4listes.page(S.page);
+  }
+
+  const ecran = () => `<div class="jg-shell">${V4coque.barreLaterale(S.page)}<main class="jg-main">${V4coque.barreDuHaut(S.page)}
+    <div class="jg-content">${contenu()}<div class="jg-footer"><span>Jigo Tree · ${esc(V4.famille)}</span><span>${V4.ecriture ? 'Enregistré sur votre serveur' : 'Lecture seule'}</span></div></div></main></div>
+    ${V4coque.menu(S.menu, S.saisie.menu)}${personnes.form()}${V4suivi.fenetre()}`;
+
+  function render() {
+    histoire.noter();
+    app.classList.toggle('jg-document-mode', DOCUMENTS.includes(S.page) || surFiche());
+    app.innerHTML = ecran();
+    V4icones.poser(app);
+    V4cadres.apres(app);
+    marquerMenu(S.page);
+  }
+
+  /* Pendant qu'on tape, seuls les résultats changent. Le champ n'est jamais recréé :
+     le clavier, le collage et les propositions du téléphone restent en place. */
+  function filtrer() {
+    const neuf = document.createElement('template');
+    neuf.innerHTML = ecran();
+    const zones = neuf.content.querySelectorAll('[data-resultats]');
+    app.querySelectorAll('[data-resultats]').forEach((zone, i) => { if (zones[i]) zone.replaceWith(zones[i]); });
+    V4icones.poser(app);
+  }
+
+  /* Les boutons communs ; ceux d'un écran sont écoutés par son fichier. */
+  app.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const d = b.dataset;
+    if (b.hasAttribute('data-retour')) { if (!histoire.reculer()) aller(surFiche() ? 'persons' : 'home'); }
+    else if (d.personTab) { personnes.reset(); medias.reset(); S.personTab = d.personTab; render(); }
+    else if (d.person !== undefined) ouvrirFiche(Number(d.person));
+    else if (b.hasAttribute('data-create-person')) { aller('persons'); personnes.add(); }
+    else if (d.page) aller(d.page);
+    else if (d.menu) { S.menu = S.menu === d.menu ? null : d.menu; S.saisie.menu = ''; render(); if (S.menu === 'recherche') app.querySelector('[data-global]').focus(); }
+    else if (d.choisirTheme) { window.theme.choisir(d.choisirTheme); S.menu = null; render(); V4cadres.theme(); }
+    else if (V4listes.clic(b)) render();
+  });
+  app.addEventListener('input', e => {
+    const champ = e.target.dataset.recherche;
+    if (champ === undefined) return;
+    if (champ === 'menu') S.saisie.menu = e.target.value;
+    else if (champ === 'personnes') S.saisie.personnes = e.target.value;
+    else if (champ === 'liste') V4listes.chercher(e.target.value);
+    else return;                       // la médiathèque écoute le sien
+    filtrer();
+  });
+  addEventListener('keydown', e => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+      e.preventDefault();
+      S.menu = 'recherche';
+      render();
+      app.querySelector('[data-global]').focus();
+    } else if (e.key === 'Escape' && S.menu) { S.menu = null; render(); }
+  });
+  addEventListener('v4-relu', () => { personnes.refresh(); medias.syncPeople(); });
+
+  V4suivi.brancher(app, () => render(), aller);
+  window.V4redessiner = () => render();
+  window.V4aller = aller;
+  window.V4personne = window.V4ouvrir = ouvrirFiche;
+  window.V4courante = () => (S.page === 'persons' ? S.person : null);
+
+  histoire.reprendre();
+  render();
 })();

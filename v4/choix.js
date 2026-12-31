@@ -16,7 +16,7 @@ window.V4choix = (() => {
     const i = choisie === '' || choisie === null ? -1 : identifiant ? V4.ids.indexOf(choisie) : Number(choisie);
     const p = window.V4?.personnes[i];
     return `<span class="v4-choix" data-choix="${identifiant ? 'id' : 'rang'}">
-      <input type="search" data-choix-texte value="${p ? esc(nom(p)) : ''}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" autocomplete="off" role="combobox" aria-expanded="false" ${desactive ? 'disabled' : ''}>
+      <input type="search" data-choix-texte value="${p ? esc(nom(p)) : ''}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" name="q" enterkeyhint="search" autocomplete="off" role="combobox" aria-expanded="false" ${desactive ? 'disabled' : ''}>
       <button type="button" class="v4-choix-vider" aria-label="Effacer la personne" ${p && !desactive ? '' : 'hidden'}>×</button>
       <input type="hidden" ${attrs} value="${p ? esc(choisie) : ''}">
       <span class="v4-choix-liste" role="listbox" hidden></span></span>`;

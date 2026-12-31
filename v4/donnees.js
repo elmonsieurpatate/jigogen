@@ -151,7 +151,6 @@ async function preparer() {
   for (const p of gens) for (const t of p.sources) citees.set(t, (citees.get(t) ?? 0) + 1);
   const moi = arbre.personnes.get(centre());
   const famille = moi?.patronyme ? `Famille ${moi.patronyme}` : 'Mon arbre';
-  const page = (nomPage, href) => [nomPage, '—', 'Application', famille, 'Ouvrir', href];
 
   return {
     personnes: fiches(gens, parRef), ids, liens: liensFamiliaux(parRef, index), ...mediatheque(notes, classement, parRef, ids), famille, initiale: famille.split(' ').pop()[0],
@@ -174,8 +173,6 @@ async function preparer() {
         .map(a => [nom(a.ids[0]), '—', a.texte, '—', 'À vérifier', `fiche:${place.get(a.ids[0])}`])
         // puis les fiches comptées « à vérifier » sur l'accueil : le même nombre des deux côtés
         .concat([...arbre.personnes.values()].filter(p => (p.niveau ?? -1) < 2).map(p => [nom(p.id), '—', 'Fiche à prouver', '—', 'À vérifier', `fiche:${place.get(p.id)}`])),
-      share: [page('Partage', `${APP}#partage`)], import: [page('Importer un GEDCOM', `${APP}#importer`), page('Exporter', `${APP}#exporter`), page('Rattacher un proche', `${APP}#rattacher`)],
-      backup: [page('Sauvegardes', `${APP}#sauvegardes`)], admin: [page('Administration et compte', APP)],
     },
   };
 }
@@ -188,13 +185,9 @@ function reporter(cible, neuf) {
     else cible[k] = v;
   }
 }
-/** Le logo et le titre du compte, dans l'en-tête du téléphone et l'onglet. */
+/** Le nom et l'icône de l'onglet du navigateur. */
 function marquer() {
-  const { logo, titre, nom } = window.V4.marque;
-  const image = () => Object.assign(document.createElement('img'), { src: logo, alt: '' });
-  const entete = document.querySelector('#jigo-mobile-header .jgm-brand');
-  entete?.querySelector('.jgm-brandmark')?.replaceChildren(image());
-  if (titre && entete) entete.lastElementChild.textContent = titre;
+  const { logo, nom } = window.V4.marque;
   document.title = nom;
   let icone = document.querySelector('link[rel="icon"]');
   if (!icone) document.head.append(icone = Object.assign(document.createElement('link'), { rel: 'icon' }));
@@ -208,7 +201,7 @@ async function relire() {
 }
 
 const charge = src => new Promise((ok, ko) => document.body.append(Object.assign(document.createElement('script'), { src, async: false, onload: ok, onerror: ko })));
-const dire = html => { document.getElementById('apercu-home').innerHTML = `<div class="v4-porte">${html}</div>`; };
+const dire = html => { document.getElementById('page').innerHTML = `<div class="v4-porte">${html}</div>`; };
 
 try {
   await charger();
@@ -219,7 +212,7 @@ try {
     window.V4relire = relire;
     marquer();
     document.documentElement.classList.toggle('v4-lecture', !window.V4.ecriture);
-    for (const src of ['../vendor/leaflet/leaflet.js', 'v4.js', 'ui.js', 'vignettes.js', 'choix.js', 'nav.js', 'liens.js', 'suivi.js', 'galerie.js', 'media.js', 'person.js', 'app.js']) await charge(src);
+    for (const src of ['../vendor/leaflet/leaflet.js', 'ui.js', 'icones.js', 'coque.js', 'historique.js', 'cadres.js', 'vignettes.js', 'choix.js', 'nav.js', 'liens.js', 'galerie.js', 'accueil.js', 'listes.js', 'suivi.js', 'media.js', 'person.js', 'app.js']) await charge(src);
   }
 } catch (e) {
   console.error(e);

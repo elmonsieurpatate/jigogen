@@ -1,5 +1,5 @@
 // Les éléments communs de l'application. Un élément = un seul code : tous les écrans passent par ici.
-// Leur apparence est dans controles.css.
+// Leur apparence est dans style.css.
 (() => {
   const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const I = nom => `<span class="jg-icon"><i data-lucide="${nom}" aria-hidden="true"></i></span>`;

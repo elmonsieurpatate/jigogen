@@ -25,9 +25,9 @@ function selections(arbre, { a, b }) {
   const couples = [...arbre.familles].map(([id, f]) => [id, f.conjoints.map(c => arbre.personnes.get(c)?.nom).filter(Boolean)])
     .filter(([, noms]) => noms.length === 2).map(([id, noms]) => [id, noms.join(' + ')]).sort((x, y) => x[1].localeCompare(y[1], 'fr'));
   const champ = (libelle, select) => `<label class="parente-champ">${libelle}${select}</label>`;
-  return champ('Première personne', liste('a', '', [['', 'Son nom…'], ...gens], a, 'aria-label="Première personne"'))
-    + champ('Deuxième personne', liste('b', '', [['', 'Son nom…'], ...gens], b, 'aria-label="Deuxième personne"'))
-    + champ('Ou bien les deux d’un couple', liste('couple', '', [['', 'Un des deux noms…'], ...couples], '', 'aria-label="Choisir un couple"'));
+  return champ('Première personne', liste('a', '', [['', 'Rechercher…'], ...gens], a, 'aria-label="Première personne"'))
+    + champ('Deuxième personne', liste('b', '', [['', 'Rechercher…'], ...gens], b, 'aria-label="Deuxième personne"'))
+    + champ('Ou bien les deux d’un couple', liste('couple', '', [['', 'Rechercher un couple…'], ...couples], '', 'aria-label="Choisir un couple"'));
 }
 
 function resume(arbre, res) {

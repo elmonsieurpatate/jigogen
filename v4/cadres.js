@@ -1,5 +1,5 @@
 /* Ce que la maquette n'avait pas : le vrai arbre et la vraie carte, à la place de ses tableaux. */
-window.V4ext = (() => {
+window.V4cadres = (() => {
   const cadres = {};
   let cherche = '', gardee = null;
   function placer(cadre, zone) {

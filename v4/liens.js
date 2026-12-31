@@ -59,7 +59,7 @@ window.V4liens = (() => {
 
   function passer() {
     if (!window.V4?.personnes) return;
-    for (const racine of document.querySelectorAll('#apercu-home, dialog[open]')) {
+    for (const racine of document.querySelectorAll('#page, dialog[open]')) {
       const parcours = document.createTreeWalker(racine, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.data.trim().length > 4 && !n.parentElement.closest(SAUF) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
       const noeuds = [];
       while (parcours.nextNode()) noeuds.push(parcours.currentNode);
@@ -92,7 +92,7 @@ window.V4liens = (() => {
     }
     boite.addEventListener('close', () => boite.remove());
     boite.addEventListener('click', e => e.target === boite && boite.close());
-    document.getElementById('jigo-pastel').append(boite);
+    document.getElementById('jigo').append(boite);
     boite.showModal();
   }
 
