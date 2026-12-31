@@ -89,6 +89,19 @@ const serveur=http.createServer((q,r)=>{
    assert.equal(new URLSearchParams(new URL(p.url()).hash.slice(1)).get('p'),'media');
    await p.locator('[data-mx-file="n2"]').click();await p.locator('.mx-inspector').waitFor();await p.locator('[data-mx-close]').click();assert.equal(await p.locator('.mx-inspector').count(),0);
  },{width:390});
+ // Captures et mesures des deux éléments de fiche signalés sur iPhone.
+ for(const width of [320,390,768,1280])await scenario('fiche : onglets compacts et compteurs alignés','persons&q=%40I1%40&t=profile',async p=>{
+   await p.evaluate(()=>{V4.liens.splice(0);const a=V4.personnes[0],s=a.sources[0];a.sources=Array.from({length:7},(_,i)=>({...s,id:'@S'+(i+10)+'@'}));V4.fichiers.splice(0,V4.fichiers.length,...Array.from({length:8},(_,i)=>({id:'o@O'+(i+20)+'@',kind:'file',folder:'root',name:'Document fictif '+i,people:[0],format:'jpg'})));V4redessiner();});
+   const tabs=p.locator('.pf-tabs'),rows=tabs.locator('[role=tab]'),metrics=p.locator('.pf-suivi-items');
+   assert.equal(await rows.count(),6);const ts=await rows.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect(),s=e.querySelector('.pf-tab-short'),b=(getComputedStyle(s).display==='none'?e.querySelector('.pf-tab-full'):s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,label:b.width};}));
+   assert(ts.every(t=>Math.abs(t.y-ts[0].y)<1&&t.right<=width+1&&t.label<=t.w+1),JSON.stringify(ts));
+   if(width<900)assert((await tabs.boundingBox()).height<=48);
+   assert.deepEqual(await metrics.locator('b').allTextContents(),['0','7','8']);
+   const m=await metrics.locator('b').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().toJSON()));const labels=await metrics.locator('small').evaluateAll(es=>es.map(e=>e.getBoundingClientRect().toJSON()));
+   if(width<600){assert(m.every(x=>Math.abs(x.y-m[0].y)<1));assert(labels.every(x=>Math.abs(x.y-labels[0].y)<1&&x.height<=16));assert((await metrics.boundingBox()).height<=65);}
+   if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await tabs.screenshot({path:path.join(d,nom+'-fiche-onglets-'+width+'.png')});await metrics.screenshot({path:path.join(d,nom+'-fiche-compteurs-'+width+'.png')});}
+   await rows.filter({has:p.locator('.pf-tab-full', {hasText:'Chronologie'})}).click();assert.equal(await p.locator('[data-person-tab=timeline][role=tab]').getAttribute('aria-selected'),'true');
+ },{width});
  await scenario('colonnes des sources significatives','sources',async p=>{assert.deepEqual(await p.locator('thead th').allTextContents(),['Source','Date / période','Type','Personnes','Citations']);},{width:1280});
  await scenario('déconnexion dans cadre purge la coquille','account',async p=>{await p.frameLocator('iframe').getByText('Se déconnecter',{exact:true}).click();await p.locator('form[data-entree=login]').waitFor();assert.equal(loggedIn,false);assert.equal(await p.locator('.jg-shell').count(),0);assert.equal(await p.locator('iframe').count(),0);assert.equal(await p.evaluate(()=>typeof window.V4),'undefined');},{fixture:false});
  for(const width of [320,390,768,1280]){
