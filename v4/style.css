@@ -32,6 +32,8 @@
 body { margin: 0; min-width: 0; background: var(--c-fond); }
 :where(#jigo) { min-height: 100dvh; color: var(--c-texte); font: var(--t-m)/1.45 var(--police); }
 :where(#jigo) * { box-sizing: border-box; }
+/* Une adresse ou un mot sans fin passe à la ligne : rien ne doit élargir l'écran. */
+#jigo { overflow-wrap: anywhere; }
 :where(#jigo) :where(h1, h2, h3, p, ol, ul, dl, dd) { margin: 0; }
 :where(#jigo) button { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 :where(#jigo) a { color: var(--c-accent); }
@@ -142,6 +144,7 @@ form[aria-busy="true"] { opacity: .6; pointer-events: none; }
 .jg-table, .pf-table, .mx-table { width: 100%; border-collapse: collapse; }
 :is(.jg-table, .pf-table, .mx-table) th { padding: 10px 12px; background: var(--c-fond); color: var(--c-discret); font-size: var(--t-s); font-weight: 500; text-align: left; white-space: nowrap; }
 :is(.jg-table, .pf-table, .mx-table) td { padding: 10px 12px; border-top: 1px solid var(--c-trait); vertical-align: middle; line-height: 1.4; overflow-wrap: break-word; }
+:is(.jg-table, .pf-table, .mx-table) :is(td:first-child, td small, td b, td button, td a) { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 :is(.jg-table, .pf-table, .mx-table) tbody tr:hover td, .mx-table tr.active td { background: var(--c-doux); }
 :is(.jg-table, .pf-table, .mx-table) td small { display: block; margin-top: 3px; color: var(--c-discret); font-size: var(--t-s); }
 :is(.jg-table, .pf-table) td:first-child { min-width: 150px; font-weight: 500; }

@@ -211,6 +211,12 @@ export function ecritures(relire) {
     : notes({ action: 'enregistrer', id: objet.note, version: objet.version, titre }));
   /** Le texte d'un média de l'arbre : un mémo, une transcription, une description. */
   const decrire = (objet, texte) => arbre([{ op: 'media.definir', id: objet.obje, titre: objet.name, note: texte }]);
+  /** Retire la personne de l'arbre, après une sauvegarde pour pouvoir revenir en arrière. */
+  async function supprimerPersonne(i) {
+    const id = idDe(i);
+    await envoyer('backups.php', { motif: 'avant-suppression' });
+    await arbre([{ op: 'personne.supprimer', id }]);
+  }
   const ecrireNote = (objet, titre, contenu) => notes({ action: 'enregistrer', id: objet.note, version: objet.version, titre, contenu: contenu.replace(/(src|href)="\.\.\/api\/media\.php/g, '$1="api/media.php') });
   const associer = (objet, liste) => (objet.obje ? arbre([{ op: 'media.lier', id: objet.obje, personnes: personnes(liste) }]) : classer(`n${objet.note}`, { personnes: personnes(liste) }));
   const jeter = (objet, corbeille) => classer(objet.obje ? objet.id : `n${objet.note}`, { corbeille });
@@ -245,5 +251,5 @@ export function ecritures(relire) {
   }
 
   const suivi = element => faire(() => envoyer('suivi.php', element));
-  return { faire, suivi, fiche, evenement, retirerEvenement, source, retirerSource, lienAjouter, lienModifier, lienRetirer, photo, ranger, creer, renommer, ecrireNote, decrire, associer, jeter, supprimerDossier, importer };
+  return { faire, suivi, fiche, evenement, retirerEvenement, source, retirerSource, lienAjouter, lienModifier, lienRetirer, photo, ranger, creer, renommer, ecrireNote, decrire, supprimerPersonne, associer, jeter, supprimerDossier, importer };
 }

@@ -164,12 +164,18 @@ window.JigoMedia = (() => {
     const aUnTexte=f=>Boolean(f.obje)&&f.kind==='file';
     const nomDuTexte=f=>genre(f)==='texte'?'Texte':genre(f)==='lien'?'Notes sur ce lien':'Transcription / description';
 
+    /** Le texte à lire : les adresses deviennent des liens, courts. */
+    const lisible=texte=>texte.split(/(https?:\/\/[^\s<>"]+)/).map((bout,i)=>{
+      if(!(i%2))return esc(bout);
+      const court=bout.replace(/^https?:\/\/(www\.)?/,'');
+      return `<a href="${esc(bout)}" target="_blank" rel="noopener noreferrer">${esc(court.length>48?court.slice(0,45)+'…':court)}</a>`;
+    }).join('');
     function texteDe(f){
       if(!aUnTexte(f))return '';
       const brouillon=drafts.get(f.id)?.texte??f.texte??'';
       if(redaction===f.id)return `<div class="mx-editor-area"><label class="mx-editor-label">${nomDuTexte(f)}<textarea data-mx-texte rows="14" maxlength="20000">${esc(brouillon)}</textarea></label><div class="mx-editor-footer">${button('Annuler','x','data-mx-abandonner')}${button('Enregistrer','check','data-mx-garder-texte',true)}</div></div>`;
       const modifier=V4.ecriture&&folder!==TRASH?button(f.texte?'Modifier le texte':'Écrire un texte','pencil','data-mx-rediger',!f.texte&&genre(f)==='texte'):'';
-      return `${f.texte?`<div class="mx-lecture">${esc(f.texte)}</div>`:''}${modifier?`<div class="mx-inspector-actions">${modifier}</div>`:''}`;
+      return `${f.texte?`<div class="mx-lecture">${lisible(f.texte)}</div>`:''}${modifier?`<div class="mx-inspector-actions">${modifier}</div>`:''}`;
     }
     function contenu(f){
       if(f.kind==='note')return noteEditor(f);

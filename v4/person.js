@@ -116,6 +116,7 @@ window.JigoPersons = (() => {
         if(existing){fields='<div class="pf-span pf-form-person">'+avatar(P(other),'small')+'<b>'+esc(full(P(other)))+'</b></div>'+select('certainty','Fiabilité',certs,existing.certainty)+(existing.type==='partner'?input('relDate','Date de l’union',existing.date)+input('relPlace','Lieu de l’union',existing.place):'')+area('relNotes','Référence et commentaire',existing.notes||'');del=button('Retirer ce lien','trash-2','data-pf-delete="link"','danger');}
         else{fields=select('relation','Relation',[['parent','Parent de cette personne'],['partner','Conjoint / conjointe'],['child','Enfant de cette personne'],['sibling','Frère ou sœur']],modal.type||'parent')+select('target','Personne existante',[['','Sélectionner ou créer ci-dessous'],...state.people.map((q,i)=>[i,full(q)]).filter(([i])=>i!==id)],'')+select('certainty','Fiabilité',certs,'À vérifier')+input('relDate','Date de l’union (conjoint)')+input('relPlace','Lieu de l’union (conjoint)')+area('relNotes','Référence et commentaire')+'<div class="pf-form-section pf-span">Ou créer une personne</div>'+input('first','Prénom(s)')+input('last','Nom de naissance')+select('sex','Sexe',['Non renseigné','Homme','Femme','Autre'],'Non renseigné');}
       }
+      if(kind==='edit')del=button('Supprimer la personne','trash-2','data-pf-supprimer','danger');
       return V4ui.fenetre({titre:title,large:true,fermer:'data-pf-cancel',formulaire:'data-pf-form="'+kind+'"',corps:'<div class="pf-form-body">'+fields+'</div>',actions:del+button('Annuler','x','data-pf-cancel')+button('Enregistrer','check','type="submit"',true)});
     }
     function open(kind,opts={}){if(!V4.ecriture)return;modal={kind,...opts};feedback='';redraw();requestAnimationFrame(()=>app.querySelector('.jg-modal input')?.focus());}
@@ -142,6 +143,11 @@ window.JigoPersons = (() => {
       if(d.pfLink!==undefined){open('link',{type:d.pfLink});return}
       if(d.pfLinkEdit!==undefined){open('link',{index:Number(d.pfLinkEdit)});return}
       if(d.pfCancel!==undefined){modal=null;redraw();return}
+      if(d.pfSupprimer!==undefined){
+        const i=getCurrent();
+        if(confirm(`Supprimer ${full(P(i))} de l’arbre ? Une sauvegarde est faite juste avant.`))enregistrer(()=>V4api.supprimerPersonne(i),{form:b.closest('form'),message:'',apres:()=>window.V4aller('persons')});
+        return;
+      }
       if(d.pfPhoto!==undefined){app.querySelector('[data-pf-photo-input]')?.click();return}
       if(d.pfTree!==undefined){onTree?.(getCurrent());return}
       if(d.pfDelete!==undefined&&modal){
