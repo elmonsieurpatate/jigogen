@@ -14,9 +14,9 @@
 .ent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ent-grid label{min-width:0}.ent-grid :is(input,select){width:100%;min-width:0}
 .ent-details{margin-block:8px;border:1px solid var(--c-trait);border-radius:var(--rayon-s);padding:8px;min-width:0}
-.ent-details summary{cursor:pointer;min-height:36px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--c-texte);list-style:none;padding:6px;flex-wrap:wrap}
-.ent-details summary::after{content:'+';margin-left:auto;color:var(--c-accent)}
-.ent-details[open] summary::after{content:'−'}
+.ent-details > summary{cursor:pointer;min-height:36px;font-weight:600;display:flex;align-items:center;gap:8px;color:var(--c-texte);list-style:none;padding:6px;flex-wrap:wrap}
+.ent-details > summary::after{content:'+';margin-left:auto;color:var(--c-accent)}
+.ent-details[open] > summary::after{content:'−'}
 .ent-details summary small{color:var(--c-discret);font-weight:400}
 .ent-profil{display:grid;gap:8px;overflow-wrap:anywhere}
 .ent-profil p,.ent-observation p{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -48,10 +48,10 @@
 }
 
 /* Frise verticale, groupée par année : aucune largeur imposée sur mobile. */
-.ent-frise{margin:8px 0}
+:is(.ent-frise,.ent-frise-interne){margin:8px 0}
 .ent-frise-annee{margin:12px 4px;min-width:0}
 .ent-frise-annee h4{font-size:var(--t-l);color:var(--c-accent);margin-bottom:5px}
-.ent-frise ol{list-style:none;margin:0;padding:0;display:grid;gap:6px;min-width:0}
+:is(.ent-frise,.ent-frise-interne) ol{list-style:none;margin:0;padding:0;display:grid;gap:6px;min-width:0}
 .ent-frise-row{display:grid;grid-template-columns:minmax(88px,1fr) minmax(0,3fr);gap:10px;padding:8px 10px;border-left:3px solid var(--c-accent);background:var(--c-doux);border-radius:var(--rayon-s);overflow-wrap:anywhere;min-width:0}
 .ent-frise-row.ent-famille{border-color:var(--c-vert)}
 .ent-frise-row.ent-social{border-left-style:dashed}
@@ -77,3 +77,18 @@
 .ent-interlien.ent-famille>.ent-direction{border-bottom-style:solid;border-bottom-color:var(--c-vert)}
 .ent-pieces :is(button,a){font-size:var(--t-s)!important;min-height:32px!important;padding:5px 9px!important;white-space:normal!important;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:600px){.ent-pieces :is(button,a){min-height:40px!important}}
+
+/* Native modal: hauteur du viewport utilisable iOS, corps seul scrollable. */
+.ent-consultation{padding:0!important;margin:auto;max-height:calc(var(--v4-espace-visible,100dvh) - 24px);width:min(720px,calc(100vw - 24px));max-width:100%;border:1px solid var(--c-trait);border-radius:var(--rayon-s);background:var(--c-fond);color:var(--c-texte);overflow:hidden}
+.ent-consultation::backdrop{background:rgba(0,0,0,.52)}
+.ent-consultation-cadre{display:flex;flex-direction:column;max-height:calc(var(--v4-espace-visible,100dvh) - 26px);min-height:0;min-width:0;background:var(--c-fond)}
+.ent-consultation-cadre>header,.ent-consultation-cadre>footer{flex:0 0 auto;display:flex;gap:8px;align-items:center;padding:12px;min-width:0}
+.ent-consultation-cadre>header{border-bottom:1px solid var(--c-trait);justify-content:space-between}
+.ent-consultation-cadre h2{font-size:var(--t-l);overflow-wrap:anywhere;min-width:0}
+.ent-consultation-cadre>footer{border-top:1px solid var(--c-trait);justify-content:flex-end;flex-wrap:wrap;padding-bottom:max(12px,env(safe-area-inset-bottom))}
+.ent-consultation-corps{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:12px;overflow-wrap:anywhere}
+.ent-consultation-corps section{margin-bottom:16px}.ent-consultation-corps h3{margin:0 0 6px;font-size:var(--t-m)}
+.ent-consultation-corps p{white-space:pre-wrap;overflow-wrap:anywhere}
+.ent-consultation-corps img{max-width:100%;height:auto;object-fit:contain}
+.ent-original{display:block;color:var(--c-accent);margin-block:8px;text-decoration:underline}
+@media(max-width:600px){.ent-consultation{width:calc(100vw - 16px);max-height:calc(var(--v4-espace-visible,100dvh) - 16px)}.ent-consultation-cadre{max-height:calc(var(--v4-espace-visible,100dvh) - 18px)}}

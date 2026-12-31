@@ -79,18 +79,65 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     const liaison=/ de $/.test(action)&&/^[aeiouyàâäéèêëîïôöùûü]/i.test(cible(l,false))?action.replace(/ de $/,' d’'):action;
     return a+(html?esc(liaison):liaison)+b;
   }
-  function preuveBouton(label,titre,ic,attr){return bouton(label,ic,attr+` title="${esc(titre)}" aria-label="${esc(label+' : '+titre)}"`);}
+  function preuveBouton(label,titre,ic,attr){return `<button type="button" class="jg-button ent-preuve" ${attr} title="${esc(titre)}" aria-label="${esc(label+' : '+titre)}">${I(ic)}<span>${esc(label)}</span></button>`;}
   function listePieces(l){
     const s=source(l.source),m=media(l.media),items=[];
-    if(s)items.push({cle:'source:'+s.id,html:preuveBouton('Acte / source',s.title,'book-open',`data-global-source="${esc(s.id)}"`)});
+    if(s)items.push({cle:'source:'+s.id,html:preuveBouton('Acte / source',s.title,'book-open',`data-ent-source="${esc(s.id)}"${m?` data-ent-scan="${esc(m.id)}"`:''} `)});
     else if(l.titreSource)items.push({cle:'ancienS:'+l.titreSource,html:`<small>Source : ${esc(l.titreSource)} (ancienne référence)</small>`});
-    if(m)items.push({cle:'media:'+m.id,html:preuveBouton('Voir le scan',m.name,'file-text',`data-global-media="${esc(m.id)}"`)});
+    if(m)items.push({cle:'media:'+m.id,html:preuveBouton('Voir le scan',m.name,'file-text',`data-ent-media="${esc(m.id)}"`)});
     else if(l.titreMedia)items.push({cle:'ancienM:'+l.titreMedia,html:`<small>Document : ${esc(l.titreMedia)} (ancienne référence)</small>`});
     return items;
   }
   const fusionPreuves=(...listes)=>[...new Map(listes.flat().map(x=>[x.cle,x])).values()];
   const afficherPreuves=items=>items?.length?`<div class="ent-pieces">${items.map(x=>x.html).join('')}</div>`:'';
   const pieces=l=>afficherPreuves(listePieces(l));
+
+  // Un vrai dialogue natif au-dessus de la page : ne redessine ni ne change
+  // la navigation, conserve les details ouverts, le focus et le défilement.
+  let consultation=null;
+  const lienSecurise=v=>typeof v==='string'&&/^https?:\/\//i.test(v)?v:'';
+  const fichierSecurise=v=>{try{const u=new URL(v,location.href);return u.protocol==='https:'||u.protocol==='http:'?u.href:'';}catch{return '';}};
+  function lirePreuve(kind,id,scan,declencheur){
+    const precedent=consultation;
+    if(!precedent){
+      const d=document.createElement('dialog');d.className='ent-consultation';d.setAttribute('aria-label','Consulter la preuve');
+      const scroll={x:scrollX,y:scrollY},focus=declencheur;
+      consultation={d,scroll,focus,retour:null};
+      d.addEventListener('close',()=>{d.remove();if(consultation?.d===d)consultation=null;
+        requestAnimationFrame(()=>{if(focus?.isConnected)focus.focus({preventScroll:true});scrollTo(scroll.x,scroll.y);});});
+      d.addEventListener('click',e=>{
+        const b=e.target.closest('button');if(!b)return;
+        if(b.hasAttribute('data-ent-preuve-fermer'))d.close();
+        else if(b.hasAttribute('data-ent-preuve-retour')&&consultation?.retour){const r=consultation.retour;consultation.retour=null;lirePreuve(...r);}
+        else if(b.dataset.entVoirScan){consultation.retour=['source',consultation.id,b.dataset.entVoirScan,null];lirePreuve('media',b.dataset.entVoirScan,null,null);}
+      });
+      document.body.append(d);
+    }
+    const {d}=consultation;consultation.id=id;
+    let titre,corps,actions='';
+    const section=(nom,texte)=>`<section><h3>${nom}</h3><p>${esc(texte||'Non renseigné.')}</p></section>`;
+    if(kind==='source'){
+      const s=source(id);titre=s?.title||'Source indisponible';
+      corps=s?section('Source du catalogue',[s.type,s.date,s.repository].filter(Boolean).join(' · '))+
+        (lienSecurise(s.url)?`<a class="ent-original" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Consulter l’original en ligne</a>`:'')+
+        section('Notes',s.notes)+section('Transcription',s.transcription):'<p>La source n’est plus disponible.</p>';
+      if(scan&&V4.fichiers?.some(f=>f.id===scan&&f.folder!=='trash'))actions=bouton('Voir le scan','file-text',`data-ent-voir-scan="${esc(scan)}"`);
+    }else{
+      const f=V4.fichiers?.find(x=>x.id===id&&x.folder!=='trash');titre=f?.name||'Document indisponible';
+      const documents=f?(f.pieces?.length?f.pieces:[{name:f.name,src:f.src,lien:f.lien,format:f.format,manquant:f.manquant}]):[];
+      corps=documents.map(p=>{
+        const src=p.src&&!p.manquant?fichierSecurise(p.src):'',lien=lienSecurise(p.lien),n=p.name||titre;
+        return `<section><h3>${esc(n)}</h3>${src&&/^(png|jpe?g|gif|webp)$/i.test(p.format||'')?`<a href="${esc(src)}" target="_blank" rel="noopener noreferrer"><img src="${esc(src)}" alt="${esc(n)}"></a>`:''}${src?`<a class="ent-original" href="${esc(src)}" target="_blank" rel="noopener noreferrer">Ouvrir le fichier original</a>`:lien?`<a class="ent-original" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">Consulter l’original en ligne</a>`:'<p>Fichier original non disponible.</p>'}</section>`;
+      }).join('')||'<p>Document non disponible.</p>';
+      if(consultation.retour)actions=bouton('Retour à la source','arrow-left','data-ent-preuve-retour');
+    }
+    d.setAttribute('aria-label',titre);
+    d.innerHTML=`<div class="ent-consultation-cadre"><header><h2>${esc(titre)}</h2><button type="button" class="jg-iconbtn" aria-label="Fermer" data-ent-preuve-fermer>×</button></header><div class="ent-consultation-corps">${corps}</div><footer>${actions}${bouton('Fermer','x','data-ent-preuve-fermer')}</footer></div>`;
+    // Le SVG des icônes est facultatif ici, le nom accessible reste permanent.
+    if(!d.open)d.showModal();
+    d.querySelector('header button')?.focus({preventScroll:true});
+  }
+  addEventListener('v4-session-invalide',()=>{if(consultation){consultation.d.close();consultation=null;}});
   /** Les dates restent celles des actes ou des observations. Un intervalle ou
    * une année seule est un repère, pas un jour fictif. */
   function repere(valeur){
@@ -115,7 +162,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     if(e.source&&!sources.has(e.source)){const s=source(e.source);if(s)sources.set(s.id,s);}
     return [...sources.values()].map(s=>{
       const ref=s.ref||s.id,label=[s.title,s.reference].filter(Boolean).join(' · ');
-      return {cle:'source:'+ref,html:source(ref)?preuveBouton('Acte / source',label,'book-open',`data-global-source="${esc(ref)}"`):
+      return {cle:'source:'+ref,html:source(ref)?preuveBouton('Acte / source',label,'book-open',`data-ent-source="${esc(ref)}"`):
         /^https?:\/\//i.test(s.url??'')?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer" title="${esc(label)}">Acte / source</a>`:`<small>${esc(label)}</small>`};
     });
   }
@@ -181,9 +228,13 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
       ajouter({date:l.date,titre:phrase(f,l),titreHtml:phrase(f,l,true),lieu:l.lieu,statut:cert[l.certitude]||'À vérifier',genre:famille.has(l.type)?'famille':'social',hypothese:l.certitude!=='atteste',notes:l.notes,preuves:listePieces(l)},'observation:'+f.id+':'+f.liens.indexOf(l));
     };
     for(const f of contacts)for(const l of f.liens)if(l.personne===id)observation(f,l);
-    for(const {f,l} of links)observation(f,l);
-    // La situation du profil n'est pas datée : ne jamais l'attribuer à la date d'un recensement.
-    for(const f of contacts)if(f.situation&&situations[f.situation])ajouter({date:'',titre:'Situation familiale · '+nom(f),genre:'social',statut:'Fiche de recherche · période inconnue',notes:situations[f.situation],hypothese:true},'situation:'+f.id);
+    const interne=links.map(({f,l})=>({date:l.date,...repere(l.date),titre:phrase(f,l),titreHtml:phrase(f,l,true),lieu:l.lieu,statut:cert[l.certitude]||'À vérifier',genre:famille.has(l.type)?'famille':'social',hypothese:l.certitude!=='atteste',notes:l.notes,preuves:listePieces(l)}));
+    for(const f of contacts)if(f.situation&&situations[f.situation])interne.push({date:'',an:0,cle:0,titre:'Situation familiale · '+nom(f),genre:'social',statut:'Fiche de recherche · période inconnue',notes:situations[f.situation],hypothese:true});
+    return rendreFrise(rows,'ent-frise', 'Chronologie commune · autour de '+personne(id),
+      'Les événements de cette personne, de sa famille immédiate et ses liens directs. Les dates approximatives restent des repères, sans ordre supposé.')+
+      (interne.length?rendreFrise(interne,'ent-frise-interne','Liens entre les proches','Ces relations concernent les personnes de l’entourage entre elles. Elles ne prouvent pas la présence ou une relation de la personne étudiée à ces dates.'):'');
+  }
+  function rendreFrise(rows,classe,titre,hint){
     const afficher=r=>`<li class="ent-frise-row ent-${r.genre}${r.hypothese?' ent-hypothese':''}"><div class="ent-frise-date">${esc(r.date||'Non daté')}</div><div class="ent-frise-evenement"><b>${r.titreHtml||esc(r.titre)}</b>${r.relationHtml?`<small class="ent-direction">${r.relationHtml}</small>`:''}<small>${esc([({vie:'Vie',famille:'Famille',social:'Entourage'})[r.genre],r.lieu,r.statut].filter(Boolean).join(' · '))}</small>${r.notes?`<details class="ent-frise-note"><summary>Observation</summary><p>${esc(r.notes)}</p></details>`:''}${afficherPreuves(r.preuves)}</div></li>`;
     const groupes=new Map();
     for(const r of rows.filter(r=>r.an).sort((a,b)=>a.an-b.an)){
@@ -199,8 +250,8 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     });
     const afficherBlocs=bs=>bs.map(({an,rs})=>bloc(an,rs)).join('');
     const nonDates=rows.filter(r=>!r.an),suite=blocs.slice(3);
-    return `<details class="ent-details ent-frise"><summary>${I('calendar-days')} Chronologie commune <small>${rows.length} repère(s)</small></summary>
-      <p class="ent-hint">Vie, famille et entourage, dans le temps. Les dates approximatives sont regroupées par année de référence, sans ordre supposé. Les hypothèses restent signalées.</p>
+    return `<details class="ent-details ${classe}"><summary>${I('calendar-days')} ${esc(titre)} <small>${rows.length} repère(s)</small></summary>
+      <p class="ent-hint">${esc(hint)} Les hypothèses restent signalées.</p>
       ${afficherBlocs(blocs.slice(0,3))}${suite.length?`<details class="ent-details"><summary>Afficher la suite · ${suite.reduce((n,b)=>n+b.rs.length,0)} repères</summary>${afficherBlocs(suite)}</details>`:''}
       ${nonDates.length?`<details class="ent-details"><summary>Dates inconnues · ${nonDates.length}</summary><ol>${nonDates.map(afficher).join('')}</ol></details>`:''}
       ${rows.length?'':'<p class="ent-hint">Aucun repère chronologique disponible.</p>'}
@@ -215,12 +266,11 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     const links=contacts.flatMap(f=>f.liens.filter(l=>l.proche&&ids.has(l.proche)).map(l=>({f,l,autre:fiche(l.proche)})));
     return `<details class="ent-details ent-ensemble"><summary>${I('git-merge')} Relations <small>Vue d’ensemble</small></summary>
       ${friseCommune(id,contacts,links)}
-      <div class="ent-mini"><b class="ent-centre">${esc(personne(id))}</b><div class="ent-branches">${contacts.map(f=>{
+      <details class="ent-details ent-carte"><summary>${I('git-merge')} Carte des relations</summary><div class="ent-mini"><b class="ent-centre">${esc(personne(id))}</b><div class="ent-branches">${contacts.map(f=>{
         const liens=f.liens.filter(l=>l.personne===id);
         return `<div class="ent-branche ${liens.every(l=>famille.has(l.type))?'ent-famille':''}">${liens.map(l=>`<div class="ent-direction">${phrase(f,l,true)}<small>${esc([l.date,cert[l.certitude]].filter(Boolean).join(' · '))}</small></div>`).join('')}</div>`;
       }).join('')}</div></div>
-      ${links.length?`<h3>Entre les proches</h3><div class="ent-interliens">${links.map(({f,l})=>`<div class="ent-interlien ${famille.has(l.type)?'ent-famille':''}"><div class="ent-direction">${phrase(f,l,true)}<small>${esc([l.date,cert[l.certitude]].filter(Boolean).join(' · '))}</small></div></div>`).join('')}</div>`:''}
-      <p class="ent-hint">Trait plein : lien de famille saisi. Pointillé : autre lien. Les hypothèses ne changent pas votre arbre.</p>
+      <p class="ent-hint">Trait plein : lien de famille saisi. Pointillé : autre lien. Les hypothèses ne changent pas votre arbre.</p></details>
     </details>`;
   }
   function relations(f){
@@ -309,7 +359,9 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     app.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b||!V4.ecriture)return;
       const d=b.dataset,f=fiche(modal?.id);
-      if(b.hasAttribute('data-ent-ajouter'))ouvrir('ajout',null,{ctx:contexteBouton(b)});
+      if(d.entSource!==undefined){lirePreuve('source',d.entSource,d.entScan,b);return;}
+      else if(d.entMedia!==undefined){lirePreuve('media',d.entMedia,null,b);return;}
+      else if(b.hasAttribute('data-ent-ajouter'))ouvrir('ajout',null,{ctx:contexteBouton(b)});
       else if(d.entOuvrir){if(fiche(d.entOuvrir))ouvrir('fiche',Number(d.entOuvrir));}
       else if(b.hasAttribute('data-ent-fermer')){modal=null;rendre();}
       else if(!f)return;
