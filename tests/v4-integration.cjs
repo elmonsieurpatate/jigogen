@@ -38,9 +38,10 @@ const server=http.createServer((q,r)=>{
  if(!file.startsWith(root+'/')||!fs.existsSync(file)){r.writeHead(404);r.end();return}
  r.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});r.end(fs.readFileSync(file));
 });
+let browser;
 (async()=>{
  await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
- const browser=await lancer();
+ browser=await lancer();
  const base='http://127.0.0.1:'+server.address().port+'/v4/';
  for(const width of [390,1280]){
   const ctx=await contexte(browser,width); await ctx.setExtraHTTPHeaders({'X-Jigo-Test-Role':'large'});
@@ -77,6 +78,7 @@ const server=http.createServer((q,r)=>{
      await panneau.locator('[data-zero]').click();
      await frame.waitForFunction(()=>document.querySelector('.arbre-compte')?.textContent.includes('431 personnes'));
      await panneau.locator('.panneau-pied [data-fermer]').click();
+     await panneau.waitFor({state:'detached',timeout:10000});
      assert.equal(await panneau.count(),0);
 
     }
@@ -152,5 +154,5 @@ const server=http.createServer((q,r)=>{
  await vide.goto(base);await vide.locator('[data-premier]').waitFor();await vide.close();
  const verrou=await browser.newPage({extraHTTPHeaders:{'X-Jigo-Test-Role':'locked'}});
  await verrou.goto(base+'?lien=factice');await verrou.locator('form[data-entree=acces]').waitFor();await verrou.close();
- await browser.close();server.close();console.log('Entrée et cadres V4, date invalide, partage : OK');
-})().catch(e=>{console.error(e);server.close();process.exitCode=1;});
+ console.log('Entrée et cadres V4, date invalide, partage : OK');
+})().catch(e=>{console.error(e);process.exitCode=1;}).finally(async()=>{try{await browser?.close();}finally{server.close();}});
