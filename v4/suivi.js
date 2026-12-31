@@ -5,7 +5,7 @@ window.V4suivi = (() => {
   const STATUTS = { a_faire: 'À faire', en_cours: 'En cours', fait: 'Terminé' };
   const TEINTES = { a_faire: 'orange', en_cours: 'purple', fait: 'green' };
   const NOMS = { dossier: 'dossier de recherche', piste: 'piste', tache: 'tâche' };
-  let fiche = null, erreur = '', faites = false, menu = null, traine = null, redessiner = () => {}, vueCourante = 'tasks';
+  let fiche = null, erreur = '', faites = false, menu = null, traine = null, redessiner = () => {}, vueCourante = null, choisi = null, requete = '', arbreMobile = false;
   const memoires = new Map();
   const cleMemoire = vue => `jigo-suivi-ouvert-${V4.compteId ?? V4.compte ?? 'visiteur'}-${vue}`;
   function memoire(vue = vueCourante) {
@@ -24,6 +24,9 @@ window.V4suivi = (() => {
   const cleDossier = id => `d-${id}`;
   const ouvert = (cle, defaut = false) => Object.hasOwn(memoire(), cle) ? memoire()[cle] === true : defaut;
   const ouvrirDossier = id => { if (!id) return; for (const vue of ['tasks','research']) memoriser(cleDossier(id), true, vue); };
+  function garderChoix(id) { choisi = id; const val=memoire();val.selection=id;try{sessionStorage.setItem(cleMemoire(vueCourante),JSON.stringify(val));}catch{/* sans stockage */} }
+  const estBureau = () => matchMedia('(min-width:901px)').matches;
+
 
 
   const nom = i => `${V4.personnes[i].first} ${V4.personnes[i].last}`.trim();
@@ -70,71 +73,88 @@ window.V4suivi = (() => {
       ${x.genre === 'piste' || x.statut === 'en_cours' ? `<span class="jg-status ${TEINTES[x.statut]}">${x.genre === 'piste' ? 'Piste · ' : ''}${STATUTS[x.statut]}</span>` : ''}${points(x)}</div>`;
   }
 
-  /** Arborescence accessible : chaque branche a sa propre commande, son compteur
-   * et un état indépendant. La modification reste dans le menu « ⋯ ». */
+  /** Un explorateur unique : arborescence à gauche, un seul contenu à droite.
+   * Les branches virtuelles Pistes/Tâches n'altèrent pas les données du dossier. */
   const compte = (n, singulier, pluriel) => `${n} ${n === 1 ? singulier : pluriel}`;
-  function toggle(cle, nom, detail, isOpen, classe = '', icone = 'folder') {
-    return `<button type="button" class="sv-branche ${classe}" data-sv-toggle="${esc(cle)}" aria-controls="sv-contenu-${esc(cle)}" aria-expanded="${isOpen}">
-      <span class="sv-chevron">${I('chevron-right')}</span><span class="sv-branche-icone">${I(icone)}</span>
-      <span class="sv-branche-texte"><b>${esc(nom)}</b>${detail ? `<small>${esc(detail)}</small>` : ''}</span></button>`;
+  const actifs = genre => tous(genre).filter(x=>x.statut!=='ignore');
+  const enfants = (id,genre) => V4.suivi.filter(x=>x.statut!=='ignore'&&String(x.parent_id)===String(id)&&(!genre||x.genre===genre));
+  const nonRanges = () => V4.suivi.filter(x=>x.genre!=='dossier'&&x.statut!=='ignore'&&!dossierDe(x));
+  const titreDossier=d=>d.titre;
+  const racine = 'root';
+  function noeud(id) {
+    if(id===racine)return {nom:'Recherches',icone:'folder-open',sous:[...tous('dossier').map(d=>cleDossier(d.id)),'all-tasks','all-pistes','libres',...(suggestions().length?['suggestions']:[])]};
+    if(id==='all-tasks')return {nom:'Toutes les tâches',icone:'list-todo',lignes:actifs('tache'),type:'tache'};
+    if(id==='all-pistes')return {nom:'Toutes les pistes',icone:'folder-search',lignes:actifs('piste'),type:'piste'};
+    if(id==='libres')return {nom:'Sans dossier',icone:'folder',lignes:nonRanges(),depot:''};
+    if(id==='suggestions')return {nom:'Suggestions de l’arbre',icone:'list-todo',lignes:suggestions(),type:'suggestion'};
+    const m=/^([dpt])-(\d+)$/.exec(id??'');if(!m)return null;
+    const d=un(m[2]);if(!d||d.genre!=='dossier')return null;
+    if(m[1]==='d')return {nom:titreDossier(d),icone:'folder',d,lignes:enfants(d.id),sous:[`p-${d.id}`,`t-${d.id}`],depot:String(d.id)};
+    const type=m[1]==='p'?'piste':'tache';
+    return {nom:type==='piste'?'Pistes':'Tâches',icone:type==='piste'?'folder-search':'list-todo',d,type,lignes:enfants(d.id,type),depot:String(d.id)};
   }
-  function groupe(d, genre, titre, lignes) {
-    const k = `g-${d.id}-${genre}`, o = ouvert(k,true);
-    return `<section class="sv-groupe">${toggle(k,titre,compte(lignes.length,'élément','éléments'),o,'sv-sous-branche',genre==='piste'?'folder-search':'list-todo')}
-      <div id="sv-contenu-${k}" class="sv-sous-liste" ${o?'':'hidden'}>${lignes.map(ligne).join('') || vide('Aucun élément.')}</div></section>`;
+  function navigation(id,fermerMobile=true) {
+    if(!noeud(id))return;
+    if(id!==choisi){requete='';faites=false;}
+    const v=noeud(id);if(v.d)ouvrirDossier(v.d.id);
+    memoriser(racine,true);garderChoix(id);
+    if(fermerMobile&&!estBureau())arbreMobile=false;
   }
-  function dossier(d, lignes, ajouts) {
-    const k = cleDossier(d.id), o = ouvert(k,String(tous('dossier')[0]?.id)===String(d.id));
-    const pistes=lignes.filter(x=>x.genre==='piste'), taches=lignes.filter(x=>x.genre==='tache');
-    const nombres=[...(vueCourante==='research'?[compte(pistes.length,'piste','pistes')]:[]),compte(taches.length,'tâche','tâches')].join(' · ');
-    const detail=[personne(d.personne),STATUTS[d.statut],nombres].filter(Boolean).join(' · ');
-    const contenu=vueCourante==='research'
-      ? groupe(d,'piste','Pistes',pistes)+groupe(d,'tache','Tâches',taches)
-      : lignes.map(ligne).join('')||vide('Aucune tâche dans ce dossier.');
-    return `<section class="jg-panel sv-suite sv-dossier" data-sv-depot="${d.id}"><header class="sv-tete sv-dossier-tete">${toggle(k,d.titre,detail,o)}${points(d)}</header>
-      <div id="sv-contenu-${k}" class="sv-enfants" ${o?'':'hidden'}>
-        ${d.details ? `<p class="sv-details">${esc(d.details)}</p>` : ''}
-        ${contenu}
-        ${V4.ecriture ? `<div class="sv-pied">${ajouts.map(([g, t]) => nouveau(g,t,d.id)).join('')}</div>` : ''}
-      </div></section>`;
+  function arbreLigne(id,niveau=0) {
+    const n=noeud(id);if(!n)return '';
+    const branches=n.sous??[],o=ouvert(id,id===racine||id===cleDossier(tous('dossier')[0]?.id));
+    const k=esc(id),estActif=choisi===id;
+    const aria=estActif?'aria-current="location"':'';
+    const depot=n.depot===undefined?'':`data-sv-depot="${esc(n.depot)}"`;
+    const c=n.lignes?.length;
+    return `<div class="mx-tree-node" style="--indent:${niveau}"><div class="mx-tree-row ${estActif?'active':''}" ${depot}>
+      ${branches.length?`<button type="button" class="mx-expand" data-sv-expand="${k}" aria-label="${o?'Replier':'Déplier'} ${esc(n.nom)}" aria-expanded="${o}">${I(o?'chevron-down':'chevron-right')}</button>`:'<span class="mx-expand-space"></span>'}
+      <button type="button" class="mx-tree-folder" data-sv-nav="${k}" ${aria}>${I(branches.length&&o?'folder-open':n.icone)}<span>${esc(n.nom)}</span>${c!==undefined?`<small class="sv-compteur">${c}</small>`:''}</button>
+      </div>${o?branches.map(x=>arbreLigne(x,niveau+1)).join(''):''}</div>`;
   }
-
-  function sansDossier(k, nom, lignes, message, depot = false) {
-    if(!lignes.length&&!depot)return '';
-    const o=ouvert(k,!tous('dossier').length);
-    return `<section class="jg-panel sv-suite sv-dossier" ${depot?'data-sv-depot=""':''}><header class="sv-tete sv-dossier-tete">${toggle(k,nom,compte(lignes.length,'élément','éléments'),o,'',k==='suggestions'?'folder-search':'folder')}</header>
-      <div id="sv-contenu-${k}" class="sv-enfants" ${o?'':'hidden'}>${message?`<p class="sv-details">${esc(message)}</p>`:''}${lignes.map(ligne).join('') || vide('Aucun élément.')}</div></section>`;
+  function arborescence() {
+    const n=noeud(choisi)??noeud(racine);
+    return `<aside class="mx-sidebar sv-explorer-sidebar"><details class="sv-explorer-tree" ${estBureau()||arbreMobile?'open':''}>
+      <summary>${I('folder-open')}<b>${esc(n.nom)}</b>${I('chevron-down')}</summary>
+      <div class="mx-tree-title"><span>ARBORESCENCE</span>${V4.ecriture?V4ui.icone('Créer un dossier','folder-plus','data-sv-nouveau="dossier"'):''}</div>
+      <div class="mx-tree-content">${arbreLigne(racine)}</div></details></aside>`;
   }
-  const outilsArborescence = () => `<div class="sv-outils-arbre" aria-label="Affichage des dossiers">
-    ${bouton('Tout déplier','chevron-down','data-sv-tout="1"')}${bouton('Tout replier','chevron-right','data-sv-tout="0"')}
-  </div>`;
-
-  function taches() {
-    const toutes = tous('tache').filter(x => x.statut !== 'ignore');
-    const ouvertes = toutes.filter(x => x.statut !== 'fait'), proposees = suggestions();
-    const liste = (faites ? toutes.filter(x => x.statut === 'fait') : ouvertes)
-      .sort((a, b) => (a.echeance || '9999').localeCompare(b.echeance || '9999'));
-    const libres = liste.filter(x => !dossierDe(x));
-    const onglet = (v, t, n) => `<button type="button" class="jg-button ${faites === v ? 'sv-actif' : ''}" aria-pressed="${faites === v}" data-sv-faites="${v ? 1 : ''}">${t} (${n})</button>`;
-    return `${titre('Tâches', 'Ce qu’il reste à chercher et à vérifier.', nouveau('dossier', 'Nouveau dossier') + nouveau('tache', 'Nouvelle tâche', '', true))}
-      <div class="sv-barre-arbre"><div class="jg-toolbar-group">${onglet(false, 'À faire', ouvertes.length)}${onglet(true, 'Terminées', toutes.filter(x => x.statut === 'fait').length)}</div>${outilsArborescence()}</div>
-      <div class="sv-arbre">
-        ${tous('dossier').map(d => [d, liste.filter(x => dossierDe(x) === d)]).filter(([, l]) => l.length || !faites)
-        .map(([d, l]) => dossier(d, l, [['tache', 'Tâche']])).join('')}
-        ${sansDossier('libres','Sans dossier',libres,'',true)}
-        ${!faites?sansDossier('suggestions','Suggestions de l’arbre',proposees,'Suggestions automatiques : elles deviennent des tâches seulement lorsque vous les reprenez.'):''}
-        ${faites&&!liste.length?vide('Aucune tâche terminée.'):''}
-      </div>`;
+  function chemin(n) {
+    const seg=[['root','Recherches']];
+    if(n.d)seg.push([cleDossier(n.d.id),n.d.titre]);
+    if(choisi!=='root'&&(!n.d||choisi!==cleDossier(n.d.id)))seg.push([choisi,n.nom]);
+    return seg.map(([id,nom],i)=>i===seg.length-1?`<b aria-current="location">${esc(nom)}</b>`:`<button type="button" data-sv-nav="${esc(id)}">${esc(nom)}</button>${I('chevron-right')}`).join('');
   }
-
-  function recherches() {
-    const dedans = d => V4.suivi.filter(x => dossierDe(x) === d && x.statut !== 'ignore');
-    const dossiers = tous('dossier'), seules = tous('piste').filter(x => !dossierDe(x)&&x.statut!=='ignore');
-    return `${titre('Dossiers & pistes', 'Une question de recherche par dossier, ses pistes et ses tâches.', nouveau('piste', 'Piste') + nouveau('dossier', 'Nouveau dossier', '', true))}
-      <div class="sv-barre-arbre">${outilsArborescence()}</div><div class="sv-arbre">
-      ${dossiers.map(d => dossier(d, dedans(d), [['piste', 'Piste'], ['tache', 'Tâche']])).join('')}
-      ${sansDossier('libres','Pistes sans dossier',seules,'',true)}
-      ${dossiers.length || seules.length ? '' : `<div class="jg-panel sv-suite">${vide('Aucun dossier. Créez-en un pour chaque question à résoudre.')}</div>`}</div>`;
+  const correspond=x=>!requete||V4contient([x.titre,x.details,personne(x.personne),STATUTS[x.statut],dossierDe(x)?.titre].filter(Boolean).join(' '),requete);
+  function carteDossier(d) {
+    const p=enfants(d.id,'piste').length,t=enfants(d.id,'tache').length;
+    return `<div class="sv-dossier-ligne" data-sv-depot="${d.id}"><button type="button" class="sv-carpeta" data-sv-nav="${cleDossier(d.id)}">${I('folder')}<span><b>${esc(d.titre)}</b><small>${esc([personne(d.personne),compte(p,'piste','pistes'),compte(t,'tâche','tâches')].filter(Boolean).join(' · '))}</small></span>${I('chevron-right')}</button>${points(d)}</div>`;
+  }
+  function listes(n) {
+    if(choisi===racine&&!requete){const dossiers=tous('dossier');return `<div data-resultats><div class="mx-list-heading"><strong>Dossiers</strong><span>${compte(dossiers.length,'dossier','dossiers')}</span></div>${dossiers.map(carteDossier).join('')||vide('Aucun dossier. Créez-en un pour chaque question à résoudre.')}</div>`;}
+    const dossiers=choisi===racine?tous('dossier').filter(correspond):[];
+    let lignes=choisi===racine?V4.suivi.filter(x=>x.genre!=='dossier'&&x.statut!=='ignore'):n.lignes??[];
+    if(n.type==='tache')lignes=lignes.filter(x=>(x.statut==='fait')===faites);
+    lignes=lignes.filter(correspond).sort((a,b)=>(a.echeance||'9999').localeCompare(b.echeance||'9999'));
+    return `<div data-resultats><div class="mx-list-heading"><strong>Contenu</strong><span>${dossiers.length?compte(dossiers.length,'dossier','dossiers')+' · ':''}${compte(lignes.length,'élément','éléments')}</span></div>
+      ${dossiers.map(carteDossier).join('')}${lignes.map(ligne).join('')}${!lignes.length&&!dossiers.length?'<div class="mx-empty">'+I('folder-open')+'<b>'+(requete?'Aucun résultat':'Ce dossier est vide')+'</b><span>'+(requete?'Modifiez votre recherche.':'Ajoutez une tâche ou une piste.')+'</span></div>':''}</div>`;
+  }
+  function explorer() {
+    const n=noeud(choisi)??noeud(racine);
+    const parent=n.d?.id??'';
+    const actionDossier=nouveau('dossier','Dossier'), actionPiste=nouveau('piste','Piste',parent), actionTache=nouveau('tache','Tâche',parent,true);
+    const total=actifs('tache'), nTaches=n.type==='tache'?n.lignes:total;
+    const onglet=(v,t,m)=>`<button type="button" class="jg-button ${faites===v?'sv-actif':''}" aria-pressed="${faites===v}" data-sv-faites="${v?1:''}">${t} (${m})</button>`;
+    return `<div class="mx-document-screen sv-explorer"><div class="jg-titlebar"><div><div class="jg-pagetitle">Suivi de recherche</div><div class="jg-caption">Dossiers, pistes et tâches dans un seul explorateur.</div></div></div>
+      <div class="mx-actions-bar"><div class="mx-actions-left">${actionDossier}${actionPiste}${actionTache}</div></div>
+      <div class="mx-workspace sv-explorer-workspace">${arborescence()}<main class="mx-main sv-explorer-main" ${n.depot===undefined?'':`data-sv-depot="${esc(n.depot)}"`}>
+        <div class="mx-breadcrumb"><div>${chemin(n)}</div>${n.d&&choisi===cleDossier(n.d.id)?points(n.d):''}</div>
+        <div class="sv-explorer-toolbar"><label class="jg-input" aria-label="Rechercher dans les recherches">${I('search')}<input type="search" data-sv-recherche autocomplete="off" placeholder="Rechercher dans ce dossier…" value="${esc(requete)}"></label>
+          ${n.type==='tache'?`<div class="sv-filtre-taches">${onglet(false,'À faire',nTaches.filter(x=>x.statut!=='fait').length)}${onglet(true,'Terminées',nTaches.filter(x=>x.statut==='fait').length)}</div>`:''}</div>
+        ${n.d&&choisi===cleDossier(n.d.id)&&n.d.details?`<p class="sv-details">${esc(n.d.details)}</p>`:''}
+        ${choisi==='suggestions'?'<p class="sv-details">Suggestions automatiques : elles deviennent de vraies tâches seulement si vous les reprenez.</p>':''}${listes(n)}
+        ${n.d&&V4.ecriture?`<div class="sv-pied">${n.type!=='tache'?nouveau('piste','Piste',parent):''}${n.type!=='piste'?nouveau('tache','Tâche',parent):''}</div>`:''}
+      </main></div></div>`;
   }
 
   function fenetre() {
@@ -160,10 +180,13 @@ window.V4suivi = (() => {
     const {erreur:e,avertissement}=await V4api.suivi(elements.length===1?elements[0]:elements);
     erreur=e??avertissement??'';
     if (!e&&!avertissement) {
-      for(const d of tous('dossier'))if(!anciens.has(String(d.id)))ouvrirDossier(d.id);
+      for(const d of tous('dossier'))if(!anciens.has(String(d.id))){ouvrirDossier(d.id);navigation(cleDossier(d.id),false);}
       for(const x of elements) {
-        if(x.parent){ouvrirDossier(x.parent);for(const vue of ['tasks','research'])for(const genre of ['piste','tache'])memoriser(`g-${x.parent}-${genre}`,true,vue);}
-        else if((x.action==='creer'&&x.genre!=='dossier')||('parent' in x&&x.parent==null))for(const vue of ['tasks','research'])memoriser('libres',true,vue);
+        if(x.action==='creer'&&x.genre!=='dossier') {
+          if(x.parent&&choisi!==cleDossier(x.parent)&&choisi!==`${x.genre==='tache'?'t':'p'}-${x.parent}`)navigation(cleDossier(x.parent),false);
+          else if(!x.parent&&choisi!== 'all-tasks'&&choisi!== 'all-pistes')navigation('libres',false);
+        }
+        if(x.action==='supprimer'&&!noeud(choisi))navigation(racine,false);
       }
       fiche = null;
     }
@@ -184,22 +207,24 @@ window.V4suivi = (() => {
   const ouvrir = x => { fiche = x; erreur = ''; menu = null; redessiner(); };
 
   return {
-    page: nomPage => { vueCourante = nomPage; return nomPage === 'tasks' ? taches() : recherches(); },
+    page: nomPage => { if(vueCourante!==nomPage){vueCourante=nomPage;choisi=memoire().selection;requete='';faites=false;}if(!noeud(choisi))choisi=nomPage==='tasks'?'all-tasks':racine;return explorer(); },
+    position: () => ({folder:choisi,doc:null}),
+    aller(id,vue){vueCourante=vue;choisi=noeud(id)?id:(vue==='tasks'?'all-tasks':racine);requete='';faites=false;},
     fenetre,
     ouvrirTache(id){const x=V4.suivi.find(v=>String(v.id)===String(id)&&v.genre==='tache');if(x)ouvrir({...x});},
-    fermer() { fiche = null; erreur = ''; menu = null; },
-    brancher(app, rendre, aller) {
+    fermer() { fiche = null; erreur = ''; menu = null; vueCourante=null;choisi=null;requete=''; },
+    brancher(app, rendre, aller, filtrer) {
       redessiner = rendre;
-      const basculer = (b, o) => {
-        memoriser(b.dataset.svToggle,o); b.setAttribute('aria-expanded',String(o));
-        const zone=document.getElementById(b.getAttribute('aria-controls')); if(zone)zone.hidden=!o;
-      };
+      let bureau=estBureau();
+      addEventListener('resize',()=>{const d=estBureau();if(d===bureau)return;bureau=d;const t=app.querySelector('.sv-explorer-tree');if(t)t.open=d||arbreMobile;});
+      app.addEventListener('toggle',e=>{if(e.target.matches?.('.sv-explorer-tree')&&e.target.isConnected&&!estBureau())arbreMobile=e.target.open;},true);
+      app.addEventListener('input',e=>{if(e.target.matches('[data-sv-recherche]')){requete=e.target.value;filtrer();}});
       app.addEventListener('click', e => {
         const b = e.target.closest('button'), d = b?.dataset;
-        if (menu && !d?.svMenu && !e.target.closest('.sv-actions')) { menu = null; if (!b) redessiner(); else if(d.svToggle||d.svTout!==undefined){app.querySelector('.sv-actions .mx-pop')?.remove();app.querySelector('.sv-actions [aria-expanded="true"]')?.setAttribute('aria-expanded','false');} }
+        if (menu && !d?.svMenu && !e.target.closest('.sv-actions')) { menu = null; if (!b) redessiner(); }
         if (!b) return;
-        if (d.svToggle) { basculer(b,b.getAttribute('aria-expanded')!=='true'); }
-        else if (d.svTout !== undefined) { for(const branche of app.querySelectorAll('[data-sv-toggle]'))basculer(branche,d.svTout==='1'); }
+        if (d.svNav) { navigation(d.svNav);redessiner(); }
+        else if(d.svExpand){memoriser(d.svExpand,b.getAttribute('aria-expanded')!=='true');redessiner();}
         else if (d.svNouveau) {
           if (d.svPage) aller(d.svPage);                  // depuis le menu « Nouveau »
           ouvrir({ genre: d.svNouveau, titre: '', details: '', statut: 'a_faire', parent_id: d.parent || null, personne: null, echeance: null });

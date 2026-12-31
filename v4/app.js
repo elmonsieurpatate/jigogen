@@ -14,6 +14,7 @@
   const medias = JigoMedia.create({ app, renderApp: () => render(), filtrer: () => filtrer(), people: noms, I, esc });
   const surFiche = () => S.page === 'persons' && S.person !== null;
   const surDocuments = () => DOCUMENTS.includes(S.page) || surFiche() && DOCUMENTS.includes(S.personTab);
+  const surSuivi = () => ['research','tasks'].includes(S.page);
 
   /* Ce qui était en cours sur un écran (saisie, fenêtre, sélection) ne le suit pas sur le suivant. */
   function fermerTout() {
@@ -45,14 +46,15 @@
 
   const histoire = V4historique(
     () => {
-      const dossier = surDocuments() ? medias.position(surFiche() ? S.person : null, S.page === 'notes' || surFiche() && S.personTab === 'notes') : { folder: null, doc: null };
+      const dossier = surSuivi() ? V4suivi.position() : surDocuments() ? medias.position(surFiche() ? S.person : null, S.page === 'notes' || surFiche() && S.personTab === 'notes') : { folder: null, doc: null };
       return { page: S.page, person: S.personId, tab: S.personTab, folder: dossier.folder, doc: dossier.doc, ...(S.page==='search'?{requete,categorie}: {}) };
     },
     v => {
       fermerTout();
       Object.assign(S, { page: v.page, personId: v.person, personTab: v.tab });
       if(v.page==='search'){requete=v.requete||'';categorie=v.categorie||'all';limiteRecherche=12;}
-      medias.aller(S.person, v.page === 'notes' || S.person !== null && v.tab === 'notes', v.folder, v.doc);
+      if(surSuivi())V4suivi.aller(v.folder,v.page);
+      else medias.aller(S.person, v.page === 'notes' || S.person !== null && v.tab === 'notes', v.folder, v.doc);
       render();
     },
   );
@@ -81,7 +83,7 @@
   function render() {
     const focus=V4ui.capturerFocus(), scrollAvant=window.scrollY;
     app.classList.toggle('jg-cadre-actif',S.page in CADRES);
-    app.classList.toggle('jg-document-mode', DOCUMENTS.includes(S.page) || surFiche());
+    app.classList.toggle('jg-document-mode', DOCUMENTS.includes(S.page) || surFiche() || surSuivi());
     app.innerHTML = ecran();
     histoire.noter(scrollAvant);
     V4icones.poser(app);
@@ -167,7 +169,7 @@
   addEventListener('v4-avant-relecture', e => { medias.avantRelecture(e.detail?.anciensIds); });
   addEventListener('v4-relu', e => { personnes.refresh(); personnes.bloquerRelecture(); medias.bloquerRelecture(); medias.apresRelecture(e.detail?.anciensIds); });
 
-  V4suivi.brancher(app, () => render(), aller);
+  V4suivi.brancher(app, () => render(), aller, filtrer);
   window.V4redessiner = () => { if(!personnes.bloquerRelecture()&&!medias.bloquerRelecture())render(); };
   window.V4sessionTerminee = () => { V4ui.finSession();V4accueil.effacerRecents();medias.effacerBrouillons();document.getElementById('jigo').replaceChildren();V4cadres.vider();location.replace(location.pathname); };
   addEventListener('v4-session-invalide',()=>{window.V4sessionTerminee();});

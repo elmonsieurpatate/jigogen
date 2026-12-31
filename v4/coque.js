@@ -5,7 +5,7 @@ window.V4coque = (() => {
     ['', [['home', 'Accueil', 'layout-dashboard'], ['tree', 'Arbre familial', 'network'], ['search','Rechercher','search']]],
     ['Généalogie', [['persons', 'Personnes', 'users-round'], ['families', 'Familles & unions', 'heart-handshake'], ['relatives', 'Parentés', 'git-merge'], ['places', 'Lieux et carte', 'map-pin']]],
     ['Archives', [['acts', 'Actes', 'file-text'], ['sources', 'Sources', 'book-open'], ['media', 'Médiathèque', 'image']]],
-    ['Recherches', [['research', 'Dossiers & pistes', 'folder-search'], ['tasks', 'Tâches', 'list-todo'], ['notes', 'Notes', 'notebook-pen']]],
+    ['Recherches', [['research', 'Suivi de recherche', 'folder-search'], ['tasks', 'Tâches', 'list-todo'], ['notes', 'Notes', 'notebook-pen']]],
     ['Gestion', [['quality', 'Qualité des données', 'shield-check'], ['share', 'Partage', 'share-2'], ['import', 'Import / export', 'arrow-down-up'], ['backup', 'Sauvegardes', 'database']]],
   ];
   const ADMINISTRATION = ['admin', 'Administration', 'settings-2'];
@@ -15,7 +15,7 @@ window.V4coque = (() => {
   const PAGES = [...GROUPES.flatMap(g => g[1]), ADMINISTRATION,COMPTE];
 
   const permise = ([id]) => id==='admin'?V4.admin:V4.ecriture || ![...GESTION,'research','tasks','notes'].includes(id);
-  const groupes = () => GROUPES.map(([nom, pages]) => [nom, pages.filter(permise)]);
+  const groupes = () => GROUPES.map(([nom, pages]) => [nom, pages.filter(p=>permise(p)&&p[0]!=='tasks')]);
   const existe = id => PAGES.filter(permise).some(p => p[0] === id);
   const titre = id => PAGES.find(p => p[0] === id)[1];
   const marque = () => (V4.marque.titre ? esc(V4.marque.titre) : 'jigo<span class="accent">Tree</span>');
@@ -23,6 +23,7 @@ window.V4coque = (() => {
   const logo = () => V4.marque.logo ? `<img src="${esc(V4.marque.logo)}" alt="">` : esc(V4.initiale||'J');
 
   function barreLaterale(courante) {
+    if(courante==='tasks')courante='research';
     const lien = ([id, nom, image]) => `<button type="button" class="jg-navlink${id === courante ? ' active' : ''}" data-page="${id}" aria-current="${id === courante ? 'page' : 'false'}">${I(image)}<span>${nom}</span></button>`;
     return `<aside class="jg-sidebar">
       <div class="jg-brand"><span class="jg-brand-mark">${logo()}</span><span>${marque()}</span></div>
@@ -34,6 +35,7 @@ window.V4coque = (() => {
   }
 
   function barreDuHaut(courante,menu) {
+    if(courante==='tasks')courante='research';
     const groupe = GROUPES.find(g => g[1].some(p => p[0] === courante))?.[0];
     return `<header class="jg-top">${courante === 'home' ? '' : icone('Retour', 'chevron-left', 'data-retour')}
       <div class="jg-crumb">${groupe ? `<span>${groupe}</span>${I('chevron-right')}` : ''}<b>${titre(courante)}</b></div>
@@ -113,6 +115,7 @@ window.V4coque = (() => {
     V4icones.poser(entete);
     /* à chaque écran : la page en cours, et le logo et le titre du moment (ils se changent dans l'administration) */
     return courante => {
+      if(courante==='tasks')courante='research';
       entete.querySelector('.jgm-brand').innerHTML = `<span class="jgm-brandmark">${logo()}</span><span>${marque()}</span>`;
       entete.querySelectorAll('.jgm-link').forEach(l => (l.dataset.mobilePage === courante ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current')));
       const actif=['acts','sources','media'].includes(courante)?'acts':courante;
@@ -124,8 +127,9 @@ window.V4coque = (() => {
   function ongletsEspace(page){
     const familles=[
       {label:'Archives',routes:[['acts','Actes'],['sources','Sources'],['media','Médiathèque']]},
-      {label:'Recherches',routes:[['research','Dossiers & pistes'],['tasks','Tâches'],['notes','Notes']]},
+      {label:'Recherches',routes:[['research','Suivi de recherche'],['notes','Notes']]},
     ];
+    if(page==='tasks')page='research';
     const groupe=familles.find(g=>g.routes.some(r=>r[0]===page));
     if(!groupe)return '';
     return `<nav class="jg-espace-tabs" aria-label="${groupe.label}">${groupe.routes.filter(r=>existe(r[0])).map(([id,nom])=>`<button type="button" data-page="${id}" aria-current="${page===id?'page':'false'}">${nom}</button>`).join('')}</nav>`;
