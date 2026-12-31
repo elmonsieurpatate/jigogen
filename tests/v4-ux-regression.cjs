@@ -217,7 +217,7 @@ const serveur=http.createServer((q,r)=>{
    let dlg=p.locator('.ent-creation-preuve[open]');await dlg.waitFor();
    await dlg.locator('[name=titre]').fill('Source fictive');await dlg.locator('[name=cote]').fill('Vue 12');
    await dlg.locator('[name=scan]').setInputFiles({name:'image-test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')});
-   assert(await dlg.locator('.ent-consultation-corps').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   const overflow=await dlg.locator('.ent-consultation-corps').evaluate(e=>({w:e.clientWidth,scroll:e.scrollWidth,off:[...e.querySelectorAll('*')].filter(n=>n.getBoundingClientRect().right>e.getBoundingClientRect().right+1).map(n=>n.tagName+':'+n.className)}));assert(overflow.scroll<=overflow.w+1,JSON.stringify(overflow));
    await dlg.locator('button[type=submit]').click();await dlg.waitFor({state:'detached'});
    assert.equal(await f.locator('[name=prenom]').inputValue(),'Jeanne');assert.equal(await f.locator('[name=date]').inputValue(),'1861');
    assert.equal(await f.locator('[name=lieu]').inputValue(),'Un lieu conservé');assert.equal(await f.locator('[name=lien-notes]').inputValue(),'Une note conservée');

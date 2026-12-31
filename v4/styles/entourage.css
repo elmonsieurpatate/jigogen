@@ -107,3 +107,8 @@
 .ent-consultation-cadre button:disabled{opacity:.55;cursor:wait}
 .ent-preuve-action{margin:8px 0}
 .ent-direction-apercu{border-left:2px solid var(--c-accent);padding:5px 9px;margin:6px 0;background:var(--c-doux);border-radius:var(--rayon-s)}
+
+.ent-consultation,.ent-consultation *{box-sizing:border-box}
+.ent-creation-preuve .ent-consultation-cadre,.ent-creation-preuve .ent-consultation-corps{width:100%;max-width:100%;min-width:0}
+.ent-creation-preuve .ent-consultation-corps>*{min-width:0;max-width:100%;flex-shrink:0}
+.ent-creation-preuve label{overflow-wrap:anywhere}
