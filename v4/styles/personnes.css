@@ -88,9 +88,16 @@ button.pf-preuve-vide { color:var(--c-orange); }
 .pf-citation-actions:empty { display:none; }
 .pf-citation-actions :is(a,button) { display:inline-flex; align-items:center; gap:5px; min-height:42px; padding:5px 8px; color:var(--c-accent); text-decoration:none; font-size:var(--t-s); background:var(--c-doux); border-radius:var(--rayon-s); }
 @media(max-width:600px) {
-  .pf-suivi-items { gap:5px; }
-  .pf-suivi-items button { flex-direction:column; align-items:center; text-align:center; gap:3px; padding:7px 4px; }
+  .pf-suivi-items { gap:0; padding:5px 6px; }
+  .pf-suivi-items button { display:grid; grid-template-columns:1fr 1fr; grid-template-rows:22px 15px; align-content:center; align-items:center; justify-items:center; gap:1px 5px; min-height:48px; padding:2px 3px; background:transparent; border-radius:0; }
+  .pf-suivi-items button + button { border-left:1px solid var(--c-trait); }
+  .pf-suivi-items button > .jg-icon:first-child { grid-column:1; grid-row:1; justify-self:end; width:15px; height:15px; }
   .pf-suivi-items button > .jg-icon:last-child { display:none; }
+  .pf-suivi-copy { display:contents; }
+  .pf-suivi-items b { grid-column:2; grid-row:1; justify-self:start; line-height:22px; font-size:16px; font-variant-numeric:tabular-nums; }
+  .pf-suivi-label { grid-column:1/-1; grid-row:2; line-height:15px!important; font-size:12px!important; white-space:nowrap; overflow-wrap:normal!important; }
+  .pf-suivi header { padding:5px 10px; }
+  .pf-suivi-manque { padding:6px 10px; }
 }
 
 /* La liste mobile sert à retrouver une personne, pas à recopier toute sa fiche. */
