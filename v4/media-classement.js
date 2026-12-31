@@ -31,7 +31,7 @@ window.V4mediaClassement=(()=>{
     }
     for(const f of files)if(f.folder!=='trash'){
       const i=proprietaire(f.folder),associes=new Set([...(f.people??[]),...(i===null?[]:[i])]);
-      for(const p of associes){const d=groupes.get(f.folder);ajouter(p,d?.personId===ids[p]?d.type:type(f));}
+      for(const p of associes){if(!ids[p])continue;const d=groupes.get(f.folder);ajouter(p,d?.personId===ids[p]?d.type:type(f));}
     }
     return [...normaux,...ids.map((id,i)=>({id:'person-'+id,name:personnes[i],parent:'people',person:i})),...groupes.values()];
   }

@@ -9,7 +9,7 @@ const files=[
  {id:'o1',folder:'type-mariage',categorie:'mariage',people:[0,1]},
  {id:'o2',folder:'person-@I2@:photo',categorie:'autre',people:[0]},
  {id:'o3',folder:'note-1',categorie:'naissance',people:[]},
- {id:'o4',folder:'unclassified',categorie:'autre',people:[]},
+ {id:'o4',folder:'unclassified',categorie:'autre',people:[99]},
  {id:'o5',folder:'trash',categorie:'deces',people:[2]},
 ];
 const avant=JSON.stringify(files),d=C.construire(ids,noms,files,base);
