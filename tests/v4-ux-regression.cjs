@@ -88,7 +88,7 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('[data-ent-form] button[type=submit]').click();
    await p.getByRole('dialog',{name:'Jeanne TEST HORS ARBRE'}).waitFor();
    assert.match(await p.locator('.ent-observation').innerText(),/Voisin.*1866/s);
-   assert.match(await p.locator('.ent-pieces').innerText(),/Acte numéro 98/);
+   assert.match(await p.locator('.jg-modal .ent-observation .ent-pieces').innerText(),/Acte numéro 98/);
    assert.equal(await p.evaluate(()=>V4.ids.length),initial);
    await p.locator('.jg-modal header [data-ent-fermer]').click();
    await p.locator('[role=tab][data-person-tab=media]').click();

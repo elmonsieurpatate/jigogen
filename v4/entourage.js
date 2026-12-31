@@ -34,7 +34,8 @@ window.V4entourage=(()=>{
       <header class="jg-panel-title"><h2>${I('users-round')} Entourage <small>${tous.length}</small></h2>${bouton('Ajouter','plus',`data-ent-ajouter ${attrCtx(ctx)}`,true)}</header>
       <p class="ent-hint">Ces personnes peuvent éclairer vos recherches sans faire partie de votre arbre familial.</p>
       ${tous.length>4?`<label class="jg-input ent-search">${I('search')}<input type="search" data-ent-filtre placeholder="Filtrer l’entourage…" aria-label="Filtrer l’entourage"></label>`:''}
-      <div class="ent-rows">${tous.map(f=>resume(f,ctx)).join('')||'<p class="jg-empty">Aucune personne d’entourage. Ajoutez un voisin, un témoin ou une personne rencontrée dans un acte.</p>'}</div>${ctx.personne?vueEnsemble(ctx.personne,tous):''}
+${ctx.personne?vueEnsemble(ctx.personne,tous):''}
+      <div class="ent-rows">${tous.map(f=>resume(f,ctx)).join('')||'<p class="jg-empty">Aucune personne d’entourage. Ajoutez un voisin, un témoin ou une personne rencontrée dans un acte.</p>'}</div>
     </section>`;
   }
   function medias(id){
@@ -98,9 +99,11 @@ window.V4entourage=(()=>{
       if(role==='Enfant')role=p.sex==='Homme'?'Fils':p.sex==='Femme'?'Fille':role;
       for(const e of p.events??[])if(typesRetenus.includes(e.type))ev(p,e,e.type+' · '+role+' : '+personne(V4.ids[indice]),'famille',l.certainty?'Lien : '+l.certainty:'');
     }
-    const observation=(f,l,autre='')=>ajouter({date:l.date,titre:[types[l.type],nom(f),autre].filter(Boolean).join(' · '),lieu:l.lieu,statut:cert[l.certitude]||'À vérifier',genre:famille.has(l.type)?'famille':'social',hypothese:l.certitude!=='atteste',notes:l.notes,preuves:pieces(l)},'observation:'+f.id+':'+f.liens.indexOf(l));
+    const observation=(f,l,autre='')=>ajouter({date:l.date,titre:[types[l.type],nom(f),autre].filter(Boolean).join(' · '),lieu:l.lieu,statut:cert[l.certitude]||'À vérifier',genre:famille.has(l.type)?'famille':'social',hypothese:l.certitude!=='atteste',notes:l.notes,preuves:(l.source||l.media||l.titreSource||l.titreMedia)?pieces(l):''},'observation:'+f.id+':'+f.liens.indexOf(l));
     for(const f of contacts)for(const l of f.liens)if(l.personne===id)observation(f,l);
     for(const {f,l,autre} of links)observation(f,l,nom(autre));
+    // La situation du profil n'est pas datée : ne jamais l'attribuer à la date d'un recensement.
+    for(const f of contacts)if(f.situation&&situations[f.situation])ajouter({date:'',titre:'Situation familiale · '+nom(f),genre:'social',statut:'Fiche de recherche · période inconnue',notes:situations[f.situation],hypothese:true},'situation:'+f.id);
     // Les repères des fiches de recherche familiales sont explicitement non validés.
     for(const f of contacts.filter(f=>f.liens.some(l=>l.personne===id&&famille.has(l.type)))) {
       for(const [titre,date] of [['Naissance',f.naissance],['Décès',f.deces]])if(date)ajouter({date,titre:titre+' · '+nom(f),genre:'famille',statut:'Fiche de recherche · à vérifier',hypothese:true},'profil:'+f.id+':'+titre);
