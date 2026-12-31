@@ -24,3 +24,12 @@ DirectoryIndex index.html
 <IfModule mod_expires.c>
     ExpiresActive Off
 </IfModule>
+
+# Défenses navigateur : les cadres de l'application restent autorisés sur ce site.
+<IfModule mod_headers.c>
+    Header always set X-Content-Type-Options "nosniff"
+    Header always set X-Frame-Options "SAMEORIGIN"
+    Header always set Referrer-Policy "strict-origin-when-cross-origin"
+    Header always set Strict-Transport-Security "max-age=15552000"
+    Header always set Content-Security-Policy "upgrade-insecure-requests; frame-ancestors 'self'; base-uri 'self'; object-src 'none'"
+</IfModule>

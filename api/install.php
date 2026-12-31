@@ -8,7 +8,7 @@ require __DIR__ . '/lib.php';
 $config = privateDir() . '/config.php';
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    $manque = array_values(array_filter(['pdo_mysql', 'mbstring', 'fileinfo', 'zip'], fn($e) => !extension_loaded($e)));
+    $manque = array_values(array_filter(['pdo_mysql', 'mbstring', 'fileinfo', 'zip','dom'], fn($e) => !extension_loaded($e)));
     if (PHP_VERSION_ID < 80100) {
         $manque[] = 'PHP 8.1 ou plus';
     }
@@ -19,6 +19,11 @@ $body = postBody();
 if (is_file($config)) {
     respond(409, ['error' => 'installed', 'message' => 'Déjà installé.']);
 }
+// Préparer un jeton secret depuis l'hébergement, jamais dans le dépôt public.
+$jeton=getenv('GENEA_INSTALL_TOKEN');
+$fichierJeton=privateDir().'/install-token.txt';
+if(($jeton===false||$jeton==='') && is_file($fichierJeton))$jeton=trim((string)file_get_contents($fichierJeton));
+if(!is_string($jeton)||strlen($jeton)<16||!hash_equals($jeton,field($body,'install_token')))respond(403,['error'=>'forbidden','message'=>'Jeton d’installation requis (16 caractères au moins). Voir INSTALL.md.']);
 $refus = fn(string $message) => respond(422, ['error' => 'refused', 'message' => $message]);
 $email = strtolower(trim(field($body, 'admin_email')));
 $passe = field($body, 'admin_password');
@@ -55,8 +60,13 @@ if ($pdo->query("SHOW TABLES LIKE 'users'")->fetch()) {
 }
 $dossier = privateDir();
 if (!is_dir($dossier) && !@mkdir($dossier, 0700, true)) {
-    $refus("Impossible de créer le dossier privé : créez-le à la main ($dossier).");
+    $refus('Impossible de créer le dossier privé : vérifiez ses permissions.');
 }
+// Recontrôle sous verrou : deux installations ne doivent pas initialiser deux bases.
+$lock=fopen($dossier.'/installation.lock','c');
+if(!$lock||!flock($lock,LOCK_EX))throw new RuntimeException('verrou installation inaccessible');
+if(is_file($config))respond(409,['error'=>'installed']);
+if($pdo->query("SHOW TABLES LIKE 'users'")->fetch())$refus('La base contient déjà des tables.');
 $sql = preg_replace('~^--.*$~m', '', (string) file_get_contents(__DIR__ . '/../db/schema.sql'));
 foreach (array_filter(array_map('trim', explode(';', $sql))) as $requete) {
     $pdo->exec($requete);
@@ -67,4 +77,5 @@ $f = @fopen($config, 'x') ?: $refus('Écriture de la configuration impossible.')
 fwrite($f, "<?php\nreturn " . var_export($valeurs, true) . ";\n");
 fclose($f);
 chmod($config, 0600);
+@unlink($fichierJeton);
 respond(201);

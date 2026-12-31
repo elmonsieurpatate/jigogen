@@ -21,7 +21,11 @@ const JOURNAL_GARDE = 100;
 
 $methode = $_SERVER['REQUEST_METHOD'];
 $multipart = isset($_FILES['file']);
-$corps = $methode === 'POST' && !$multipart ? (json_decode((string) file_get_contents('php://input'), true) ?: []) : [];
+if($methode==='POST'&&!$multipart){
+    try{$raw=(string)file_get_contents('php://input');$corps=json_decode($raw,true,512,JSON_THROW_ON_ERROR);}
+    catch(JsonException){respond(400,['error'=>'invalid_json']);}
+    if(!is_array($corps)||!str_starts_with(ltrim($raw),'{'))respond(400,['error'=>'invalid_json']);
+}else $corps=[];
 // sans clé, c'est le cookie qui authentifie : l'en-tête maison bloque le CSRF
 if ($methode === 'POST' && dotCle() === '') {
     exigerMarque();
@@ -38,7 +42,7 @@ if (($corps['action'] ?? '') === 'connexion') {
     }
     startSession();
     session_regenerate_id(true);
-    $_SESSION = ['dot' => (int) $a['owner_id'], 'dot_empreinte' => hash('sha256', $a['password_hash'])];
+    $_SESSION = ['dot' => (int) $a['owner_id'], 'dot_empreinte' => preuveSession($a['password_hash'])];
     respond(200);
 }
 if (($corps['action'] ?? '') === 'deconnexion') {
@@ -47,6 +51,7 @@ if (($corps['action'] ?? '') === 'deconnexion') {
 }
 
 $dot = requireAssistant();
+if($methode==='POST')verrouCompte((int)$dot['owner_id']);
 notesTable();
 suiviTable();
 try {
@@ -58,9 +63,10 @@ try {
     }
     if (isset($corps['classer'])) {
         $demandes = array_is_list((array) $corps['classer']) ? (array) $corps['classer'] : [$corps['classer']];
-        foreach (array_slice($demandes, 0, 200) as $d) {
-            classer((int) $dot['owner_id'], (array) $d);
-        }
+        if(!$demandes||count($demandes)>200)throw new NoteErreur('Lot de classement : de 1 à 200 éléments.');
+        db()->beginTransaction();
+        try{foreach($demandes as $d){if(!is_array($d))throw new NoteErreur('Classement invalide.');classer((int)$dot['owner_id'],$d);}db()->commit();}
+        catch(Throwable $e){db()->rollBack();throw $e;}
         respond(200, ['classement' => (object) listeClassement((int) $dot['owner_id'])]);
     }
     if (($_GET['action'] ?? '') === 'suivi') {
@@ -86,7 +92,11 @@ if ($multipart) {
 if (!isset($corps['operations']) || !is_array($corps['operations'])) {
     respond(422, ['error' => 'no_operations', 'message' => 'Il manque « operations ».']);
 }
-ecrire($dot, $corps['operations'], !empty($corps['verifier']), json_encode($corps['operations'], JSON_UNESCAPED_UNICODE));
+$essai=($corps['verifier']??false)===true;
+$version=$corps['version']??null;$mutation=$corps['mutation']??null;
+if((!$essai&&!is_int($version))||($version!==null&&!is_int($version)))respond(428,['error'=>'version_required','message'=>'Relisez la version de l’arbre, vérifiez puis envoyez cette version.']);
+if((!$essai&&$mutation===null)||($mutation!==null&&(!is_string($mutation)||!preg_match('~^[0-9a-f]{32}$~D',$mutation))))respond(428,['error'=>'mutation_required','message'=>'Identifiant d’envoi unique de 32 caractères hexadécimaux requis.']);
+ecrire($dot,$corps['operations'],$essai,json_encode($corps['operations'],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$version,$mutation);
 
 // ── Lecture ──────────────────────────────────────────────────────────────
 
@@ -125,7 +135,7 @@ function lire(array $arbre, int $proprietaire): never
             if (!preg_match('~^@[^@]+@$~', $id) || !$g->existe($id)) {
                 respond(404, ['error' => 'not_found', 'message' => 'Identifiant inconnu.']);
             }
-            $fiche = ['id' => $id, 'lignes' => $g->lignes($id)];
+            $fiche = ['id' => $id, 'version'=>(int)$arbre['version'], 'lignes' => $g->lignes($id)];
             if ($g->existe($id, 'INDI')) {
                 $fiche['champs'] = $o->champs($id);
                 foreach (['FAMC' => 'familles_parents', 'FAMS' => 'familles_couple'] as $tag => $cle) {
@@ -190,10 +200,32 @@ function lire(array $arbre, int $proprietaire): never
  * note au journal. Tout ou rien.
  * @param callable(Operations):array $modifier rend ce qu'on ajoute à la réponse
  */
-function enregistrer(array $dot, callable $modifier, bool $essai, string $demande, array $medias = []): array
+function enregistrer(array $dot, callable $modifier, bool $essai, string $demande, array $medias = [], ?int $version=null, ?string $mutation=null): array
 {
     db()->beginTransaction();
-    $arbre = arbreDe((int) $dot['owner_id'], true);
+    $arbre = arbreDe((int) $dot['owner_id'], true)??respond(409,['error'=>'no_tree']);
+    $empreinte=hash('sha256',json_encode([$version,$demande],JSON_THROW_ON_ERROR));
+    // Espace de mutations distinct des écrans utilisateur.
+    $mutation=$mutation!==null?substr(hash('sha256','dot:'.$mutation),0,32):null;
+    if(!$essai&&$mutation!==null){
+       $q=db()->prepare('SELECT payload_hash,response_json FROM tree_mutations WHERE tree_id=? AND mutation_id=?');
+       $q->execute([$arbre['id'],$mutation]);
+       if($ancien=$q->fetch()){
+           db()->commit();
+           if(!hash_equals($ancien['payload_hash'],$empreinte))respond(409,['error'=>'conflict','message'=>'Identifiant d’envoi déjà utilisé.']);
+           $resultat=json_decode($ancien['response_json'],true,512,JSON_THROW_ON_ERROR);
+           if(isset($resultat['ids']))$resultat['ids']=(object)$resultat['ids'];
+           return $resultat;
+       }
+    }
+    if($version!==null&&$version!==(int)$arbre['version'])respond(409,['error'=>'conflict','message'=>'L’arbre a changé. Relisez puis vérifiez les opérations.']);
+    $repondre=function(array $resultat) use($mutation,$empreinte,$arbre):array{
+        if($mutation!==null){
+            db()->prepare('INSERT INTO tree_mutations(tree_id,mutation_id,payload_hash,response_json) VALUES(?,?,?,?)')->execute([$arbre['id'],$mutation,$empreinte,json_encode($resultat,JSON_THROW_ON_ERROR)]);
+            db()->prepare('DELETE FROM tree_mutations WHERE tree_id=? AND created_at<NOW()-INTERVAL 7 DAY')->execute([$arbre['id']]);
+        }
+        db()->commit();return $resultat;
+    };
     // Dot agit pour le propriétaire : avant chaque écriture l'arbre est sauvegardé et l'opération annulable
     $o = new Operations(new Gedcom($arbre['gedcom']), true);
     try {
@@ -203,10 +235,10 @@ function enregistrer(array $dot, callable $modifier, bool $essai, string $demand
         respond(422, ['error' => 'refused', 'message' => $e->getMessage()]);
     }
     $neuf = $o->g->texte();
-    if ($essai || $o->resume === []) {
-        db()->rollBack();
-        return ['enregistre' => false, 'resume' => $o->resume];
+    if ($essai) {
+        db()->rollBack();return ['enregistre'=>false,'resume'=>$o->resume,'version'=>(int)$arbre['version']]+$reponse;
     }
+    if($o->resume===[])return $repondre(['enregistre'=>false,'resume'=>[],'version'=>(int)$arbre['version']]+$reponse);
     if (strlen($neuf) > MAX_GEDCOM) {
         db()->rollBack();
         respond(413, ['error' => 'tree_too_big']);
@@ -220,13 +252,12 @@ function enregistrer(array $dot, callable $modifier, bool $essai, string $demand
     db()->prepare('DELETE FROM dot_journal WHERE tree_id = ? AND id NOT IN (SELECT id FROM (
                        SELECT id FROM dot_journal WHERE tree_id = ? ORDER BY id DESC LIMIT ' . JOURNAL_GARDE . ') AS g)')
         ->execute([$arbre['id'], $arbre['id']]);
-    db()->commit();
-    return ['enregistre' => true, 'journal' => $numero, 'resume' => $o->resume] + $reponse;
+    return $repondre(['enregistre'=>true,'journal'=>$numero,'resume'=>$o->resume,'version'=>(int)$arbre['version']+1]+$reponse);
 }
 
-function ecrire(array $dot, array $ops, bool $essai, string $demande): never
+function ecrire(array $dot, array $ops, bool $essai, string $demande, ?int $version, ?string $mutation): never
 {
-    respond(200, enregistrer($dot, fn(Operations $o) => ['ids' => (object) $o->appliquer($ops)], $essai, $demande));
+    respond(200, enregistrer($dot, fn(Operations $o) => ['ids' => (object) $o->appliquer($ops)], $essai, $demande, [], $version, $mutation));
 }
 
 function deposer(array $dot, array $arbre): never
@@ -280,12 +311,14 @@ function ecrireNote(int $userId, array $n): never
 
 function joindre(int $userId, int $id, array $arbre, string $chemin, string $stocke, array $fichier): never
 {
+    db()->beginTransaction();
     try {
         $n = uneNote($userId, $id);
         $titre = titreNote($_POST['titre'] ?? '');
         if ((int) $n['dossier'] === 1) {                  // vers un dossier : le fichier s'y range
             $note = creerNote($userId, $id, false, $titre, '', $chemin);
             inscrireMedia((int) $arbre['id'], $chemin, $stocke, $fichier);
+            db()->commit();
             respond(201, ['note' => $note, 'chemin' => $chemin]);
         }
         if ((int) $n['dossier'] === 2) {
@@ -299,10 +332,11 @@ function joindre(int $userId, int $id, array $arbre, string $chemin, string $sto
             $html .= paragraphes($_POST['description']);
         }
         $note = modifierNote($userId, $id, $n['version'], null, $n['contenu'] . $html, true);
-    } catch (NoteErreur $e) {
-        effacerFichier($stocke);
-        respond($e->statut, ['error' => 'refused', 'message' => $e->getMessage()]);
+        inscrireMedia((int) $arbre['id'], $chemin, $stocke, $fichier);
+        db()->commit();
+    } catch (Throwable $e) {
+        if(db()->inTransaction())db()->rollBack();effacerFichier($stocke);
+        if($e instanceof NoteErreur)respond($e->statut,['error'=>'refused','message'=>$e->getMessage()]);throw $e;
     }
-    inscrireMedia((int) $arbre['id'], $chemin, $stocke, $fichier);
     respond(201, ['note' => $note, 'chemin' => $chemin]);
 }

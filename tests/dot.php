@@ -95,7 +95,7 @@ verifie(refuse($ged, [['op' => 'portrait.definir', 'id' => '@I1@', 'chemin' => '
 $fam = implode("\n", ['0 HEAD', '0 @I1@ INDI', '1 NAME A /B/', '0 @I2@ INDI', '1 NAME P /B/', '0 @I3@ INDI', '1 NAME M /C/', '0 @I4@ INDI', '1 NAME F /B/', '0 TRLR']) . "\n";
 $f = new Operations(new Gedcom($fam), true);
 $f->appliquer([['op' => 'fratrie.ajouter', 'id' => '@I1@', 'autre' => '@I4@']]);
-$f->appliquer([['op' => 'parents.definir', 'id' => '@I1@', 'pere' => '@I2@', 'mere' => '@I3@']]);
+$f->appliquer([['op' => 'parents.definir', 'id' => '@I1@', 'pere' => '@I2@', 'mere' => '@I3@', 'fratrie' => true]]);
 verifie(in_array('1 HUSB @I2@', $f->g->lignes('@F1@'), true) && in_array('1 CHIL @I4@', $f->g->lignes('@F1@'), true), 'des frères sans parents les reçoivent ensemble');
 $f->appliquer([['op' => 'parents.definir', 'id' => '@I1@', 'pere' => '@I2@', 'mere' => '']]);
 verifie(!in_array('1 CHIL @I1@', $f->g->lignes('@F1@'), true) && count($f->g->ids('FAM')) === 2, 'un autre couple : une autre famille');

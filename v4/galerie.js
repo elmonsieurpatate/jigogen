@@ -16,6 +16,7 @@ window.V4galerie = (() => {
   }
   function dessiner() {
     const p = pieces[rang], seul = pieces.length < 2;
+    boite.setAttribute('aria-label',`Visionneuse : ${p.titre||'Document'}`);
     zoom=1;
     boite.innerHTML = `<header><div><b>${esc(p.titre)}</b><small>${rang + 1} / ${pieces.length}${p.sous ? ` · ${esc(p.sous)}` : ''}</small></div>
       ${p.pdf?'':'<button type="button" data-zoom="-1" aria-label="Réduire">−</button><button type="button" data-zoom="1" aria-label="Agrandir">+</button>'}${details ? '<button type="button" data-details>Détails</button>' : ''}<a href="${esc(p.src)}" target="_blank" rel="noopener">Original</a><button type="button" data-fermer aria-label="Fermer">✕</button></header>
@@ -31,7 +32,7 @@ window.V4galerie = (() => {
     else if (b?.hasAttribute('data-details')) { boite.close(); details(pieces[rang]); }
     else if (b?.hasAttribute('data-fermer') || e.target.classList.contains('v4-scene')) boite.close();
   });
-  boite.addEventListener('keydown', e => { if (e.key === 'ArrowLeft') avancer(-1); if (e.key === 'ArrowRight') avancer(1); });
+  boite.addEventListener('keydown', e => { if(e.target.closest?.('.v4-pages')||e.defaultPrevented)return; if (e.key === 'ArrowLeft') avancer(-1); if (e.key === 'ArrowRight') avancer(1); });
   // à deux doigts on agrandit : seul un glissement à un doigt change de document
   boite.addEventListener('touchstart',e=>{
     depart=e.touches.length===1&&zoom===1&&(globalThis.visualViewport?.scale??1)<1.05?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;
@@ -48,10 +49,9 @@ window.V4galerie = (() => {
     ouvrir(liste, premier, voirDetails = null) {
       if (!liste.length) return;
       pieces = liste;
-      rang = Math.max(0, premier);
+      rang = Math.max(0, Math.min(liste.length-1,premier));
       details = voirDetails;
-      boite.showModal();
-      dessiner();
+      boite.inert=false;dessiner();boite.showModal();boite.querySelector('[data-fermer]')?.focus();
     },
   };
 })();

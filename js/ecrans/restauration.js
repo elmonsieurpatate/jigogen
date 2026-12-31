@@ -15,12 +15,13 @@ export function monterRestauration(zone) {
     if (f.confirmation.value !== 'RESTAURER') { dire('Tapez RESTAURER, en majuscules.'); return; }
     envoi.disabled = true;
     try {
+      const upload = [...crypto.getRandomValues(new Uint8Array(16))].map(x => x.toString(16).padStart(2,'0')).join('');
       for (let i = 0; i * MORCEAU < fichier.size; i++) {
         suivi.textContent = `Envoi ${Math.round(100 * i * MORCEAU / fichier.size)} %`;
-        await envoyerMorceau(i, fichier.slice(i * MORCEAU, (i + 1) * MORCEAU));
+        await envoyerMorceau(i, fichier.slice(i * MORCEAU, (i + 1) * MORCEAU), upload, fichier.size);
       }
       suivi.textContent = 'Restauration…';
-      await envoyer('sauvegarde-complete.php', { confirmation: 'RESTAURER' });
+      await envoyer('sauvegarde-complete.php', { confirmation: 'RESTAURER', upload, total: fichier.size });
       location.hash = '';
       location.reload();
     } catch (err) {

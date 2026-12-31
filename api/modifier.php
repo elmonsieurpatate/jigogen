@@ -10,6 +10,7 @@ require __DIR__ . '/dot_ops.php';
 $body = postBody();
 $userId = (int) requireUser()['id'];
 session_write_close();
+verrouCompte($userId);
 if (($body['user'] ?? null) !== $userId) {
     respond(401, ['error' => 'not_logged_in', 'message' => 'Le compte a changé. Rechargez la page avant toute modification.']);
 }

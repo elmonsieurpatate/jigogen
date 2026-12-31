@@ -10,7 +10,7 @@ const annee = d => /\b\d{3,4}\b/.exec(d)?.[0] ?? '';
 
 function evenement(noeud, tag) {
   const e = enfant(noeud, tag);
-  return e && { date: valeur(enfant(e, 'DATE')), lieu: valeur(enfant(e, 'PLAC')) };
+  return e && !(tag === 'DEAT' && valeur(e).trim().toUpperCase() === 'N') ? { date: valeur(enfant(e, 'DATE')), lieu: valeur(enfant(e, 'PLAC')) } : undefined;
 }
 
 /** La photo de profil : un média marqué « portrait », dans la fiche ou à part. */
@@ -31,9 +31,9 @@ function pieces(fiche, medias) {
   });
 }
 
-export function modele(texte) {
+export function modele(texte, syntaxe = lire(texte)) {
   const personnes = new Map(), familles = new Map(), sources = new Map(), notes = new Map(), medias = new Map();
-  const fiches = lire(texte).fils;
+  const fiches = syntaxe.fils;
   for (const f of fiches) {
     if (f.tag === 'SOUR') sources.set(f.ref, valeur(enfant(f, 'TITL')) || f.ref);
     if (f.tag === 'NOTE') notes.set(f.ref, valeur(f));

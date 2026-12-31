@@ -1,22 +1,73 @@
 /** L'état de l'application : le compte, l'arbre et ses documents. */
 import { cataloguer } from './documents.js';
 import { modele } from './modele.js';
+import { lire as lireGedcom } from './gedcom.js';
 import { envoyer, lienPartage, lierCompteEcriture, lire } from './serveur.js';
 
-export const etat = { compte: null, compteId: 0, moi: '', gedcom: '', version: 0, fichier: '', arbre: null, documents: [], marque: {}, vues: {} };
+const vide = () => ({ compte: null, compteId: 0, moi: '', gedcom: '', version: 0, fichier: '', arbre: null, syntaxe: null, documents: [], marque: {}, vues: {}, presents: null });
+export const etat = vide();
+let contexteCharge = false;
+let generationChargement = 0;
+
+export function purgerContexte() {
+  Object.assign(etat, vide());
+  contexteCharge = false;
+  generationChargement++;
+  lierCompteEcriture(null);
+}
+const contexteInvalide = () => Object.assign(new Error('Le compte a changé. Rechargez la page.'), { statut: 401 });
+async function compteCourant() {
+  if (lienPartage) return null;
+  try {
+    const compte = await lire('me.php', { compte: null });
+    if (!Number.isInteger(compte.id) || compte.id <= 0) throw contexteInvalide();
+    return compte;
+  } catch (e) {
+    if (e.statut === 401 && e.message !== 'Le compte a changé. Rechargez la page.') return null;
+    throw e;
+  }
+}
+/** Un contexte est revérifié après des lectures parallèles, sans publier un mélange de deux comptes. */
+export async function verifierContexte(attendu = etat.compteId) {
+  const courant = await compteCourant();
+  if ((courant?.id ?? 0) !== attendu) {
+    purgerContexte();
+    throw contexteInvalide();
+  }
+  return courant;
+}
+async function facultatif(promesse, defaut) {
+  try { return await promesse; }
+  catch (e) { if (e.statut === 401) throw e; return defaut; }
+}
 
 export async function charger() {
-  etat.compte = lienPartage ? null : await lire('me.php').catch(() => null);
-  etat.vues = await lire('vues.php').then(d => d.vues).catch(() => ({}));
-  const t = await lire('tree.php');
-  if(etat.compteId&&etat.compteId!==t.user)throw new Error('Le compte a changé. Rechargez la page.');
-  lierCompteEcriture(etat.compte&&!lienPartage?t.user:0);
-  Object.assign(etat, { compteId: t.user ?? 0, gedcom: t.gedcom ?? '', version: t.version ?? 0, fichier: t.filename ?? '', marque: t.marque ?? {} });
-  etat.arbre = etat.gedcom ? modele(etat.gedcom) : null;
-  // « moi » : le point de départ de l'arbre, réglé dans les paramètres
-  etat.moi = t.centre ?? (etat.compte ? await lire('settings.php').then(d => d.reglages?.moi ?? '').catch(() => '') : '');
-  const presents = etat.gedcom ? await lire('media.php?liste').then(d => new Set(d.chemins)).catch(() => null) : null;
-  etat.documents = etat.gedcom ? cataloguer(etat.gedcom, etat.arbre.communes, presents) : [];
+  const generation = ++generationChargement;
+  try {
+    const compte = await compteCourant(), compteId = compte?.id ?? 0;
+    if (contexteCharge && etat.compteId !== compteId) throw contexteInvalide();
+    const options = { compte: lienPartage ? null : compteId };
+    const [vues, t] = await Promise.all([
+      facultatif(lire('vues.php', options).then(d => d.vues), {}),
+      lire('tree.php', options),
+    ]);
+    if (compteId ? t.user !== compteId : (t.user !== undefined || t.public !== true)) throw contexteInvalide();
+    const gedcom = t.gedcom ?? '', syntaxe = gedcom ? lireGedcom(gedcom) : null;
+    const arbre = syntaxe ? modele(gedcom, syntaxe) : null;
+    const [moi, presents] = await Promise.all([
+      t.centre !== undefined ? t.centre : compte ? facultatif(lire('settings.php', options).then(d => d.reglages?.moi ?? ''), '') : '',
+      gedcom ? facultatif(lire('media.php?liste', options).then(d => new Set(d.chemins)), null) : null,
+    ]);
+    await verifierContexte(compteId);
+    if (generation !== generationChargement) throw new Error('Un chargement plus récent est en cours.');
+    const documents = arbre ? cataloguer(gedcom, arbre.communes, presents, syntaxe) : [];
+    Object.assign(etat, { compte, compteId, vues, gedcom, syntaxe, version: t.version ?? 0, fichier: t.filename ?? '', marque: t.marque ?? {}, arbre, moi, presents, documents });
+    contexteCharge = true;
+    lierCompteEcriture(lienPartage ? null : compteId);
+  } catch (e) {
+    if (e.statut === 401) purgerContexte();
+    throw e;
+  }
 }
 
 /** Applique des opérations puis relit tout ; rend les identifiants créés. */

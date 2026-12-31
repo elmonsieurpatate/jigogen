@@ -8,15 +8,19 @@ window.V4historique = (position, afficher) => {
   function adresse(v) {
     if (v.page === 'home') return location.pathname + location.search;
     const q = new URLSearchParams({ p: v.page });
-    if (v.person !== null) { q.set('q', V4.ids[v.person] ?? ''); q.set('t', v.tab); }
+    if (v.person !== null) { q.set('q', v.person); q.set('t', v.tab); }
     if (v.folder !== null) q.set('f', v.folder);
     if (v.doc !== null) q.set('d', v.doc);
     return `#${q}`;
   }
   function lireAdresse() {
-    const q = new URLSearchParams(location.hash.slice(1)), page = q.get('p'), i = V4.ids.indexOf(q.get('q'));
+    const q = new URLSearchParams(location.hash.slice(1)), page = q.get('p');
     if (!V4coque.existe(page)) return null;
-    return { page, person: i < 0 ? null : i, tab: q.get('t') || 'profile', folder: q.get('f'), doc: q.get('d') };
+    const person=page==='persons'?(q.get('q')||null):null;
+    const tabs=['profile','family','timeline','sources','media',...(V4.ecriture?['notes']:[])];
+    const tab=person&&tabs.includes(q.get('t'))?q.get('t'):'profile';
+    const documents=['media','notes'].includes(page)||person&&['media','notes'].includes(tab);
+    return { page, person, tab, folder: documents?q.get('f'):null, doc: documents?q.get('d'):null };
   }
   function rejouer(v) {
     suspendu = true;
@@ -46,9 +50,10 @@ window.V4historique = (position, afficher) => {
     noter() {
       if (suspendu || enRetour) return;
       const ici = position(), etat = history.state || {}, avant = etat.v4;
+      if(Number.isInteger(avant?.person)){history.replaceState({v4:{...ici,n:0}},'',adresse(ici));return;}
       if (!avant) { history.replaceState({ v4: { ...ici, n: 0 } }, '', adresse(ici)); return; }
       if (meme(avant, ici)) {
-        if (avant.tab !== ici.tab) history.replaceState({ ...etat, v4: { ...avant, tab: ici.tab } }, '', adresse(ici));
+        if (adresse(ici)!==location.hash&&ici.page!=='home') history.replaceState({ ...etat, v4: { ...avant, tab: ici.tab } }, '', adresse(ici));
         return;
       }
       // « retour » fait à la main (bouton de l'écran) : on recule au lieu d'empiler

@@ -50,7 +50,7 @@ if ($isPost) {
         if (!in_array($compte['status'], $depuis, true)) {
             respond(409, ['error' => 'conflict']);
         }
-        db()->prepare('UPDATE users SET status = ? WHERE id = ?')->execute([$vers, $id]);
+        db()->prepare('UPDATE users SET status = ?, session_generation = ? WHERE id = ? AND status = ?')->execute([$vers, bin2hex(random_bytes(16)), $id, $compte['status']]);
     }
 }
 

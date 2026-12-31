@@ -15,8 +15,8 @@ const suppression = () => carte(`<div class="carte-corps"><details><summary clas
 async function partir(fichier, corps) {
   try {
     await envoyer(fichier, corps);
-    location.hash = '';
-    location.reload();
+    if(window.parent!==window){ window.parent.postMessage({sessionTerminee:true},location.origin); return; }
+    location.replace(location.pathname+location.search);
   } catch (e) { dire(e.message); }
 }
 

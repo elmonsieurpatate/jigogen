@@ -13,11 +13,17 @@ framework, MySQL, modules JavaScript sans compilation.
 
 Installation : [INSTALL.md](INSTALL.md). Assistant : [README_DOT.md](README_DOT.md).
 
+L'interface courante est **V4** (`/v4/`). L'entrée historique reste disponible pour la compatibilité des anciens liens et certains écrans partagés. V2 et V3 sont des prototypes et ne constituent pas les interfaces prises en charge pour les corrections V4.
+
 ## Développer
 
 ```bash
 npm install
 npm run verifier
+npx playwright install chromium webkit firefox
+npm run test:browser
+JIGO_BROWSER=webkit npm run test:browser
+JIGO_BROWSER=firefox npm run test:browser
 ```
 
 Les bibliothèques tierces de `vendor/` gardent leurs licences

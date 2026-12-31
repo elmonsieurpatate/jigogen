@@ -81,7 +81,9 @@ function retirerMedia(int $treeId, string $chemin): ?string
 {
     $q = db()->prepare('SELECT stored_name FROM media WHERE tree_id = ? AND path = ?');
     $q->execute([$treeId, $chemin]);
-    $nom = $q->fetchColumn();
+    $noms=$q->fetchAll(PDO::FETCH_COLUMN);
+    if(count($noms)>1)throw new RuntimeException('chemin de média ambigu, aucune suppression effectuée');
+    $nom=$noms[0]??false;
     db()->prepare('DELETE FROM media WHERE tree_id = ? AND path = ?')->execute([$treeId, $chemin]);
     return $nom === false ? null : $nom;
 }

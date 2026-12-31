@@ -42,7 +42,7 @@
 .jgm-hamburger i { height: 2px; border-radius: 2px; background: currentColor; }
 .jgm-menu-list { position: fixed; top: 0; bottom: 0; left: 0; z-index: 101; box-sizing: border-box; width: min(290px, 84vw); overflow-y: auto; overscroll-behavior: contain; padding: calc(10px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom)); background: var(--c-surface); box-shadow: 8px 0 30px #0004; animation: volet .18s ease-out; }
 .jgm-group { padding: 12px 10px 3px; color: var(--c-discret); font-size: var(--t-s); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
-.jgm-link { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; border-radius: var(--rayon-s); font-weight: 500; text-decoration: none; touch-action: manipulation; }
+.jgm-link { width:100%;display:flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; border-radius: var(--rayon-s); font-weight: 500; text-decoration: none; touch-action: manipulation; }
 :where(#jigo) .jgm-link { color: var(--c-texte); }
 .jgm-link[aria-current="page"], .jgm-link:active { background: var(--c-doux); color: var(--c-accent); }
 .jgm-chevron { margin-left: auto; color: var(--c-discret); }

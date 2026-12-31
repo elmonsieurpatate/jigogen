@@ -6,7 +6,6 @@ import { decoder } from './decoder.js';
 import { adresseFichier, deposer } from './serveur.js';
 import { isZip, makeZip, readZip } from './zip.js';
 
-const CHEMIN_SERVEUR = /^media\/[A-Za-z0-9._-]{1,100}$/;      // voir api/media.php
 const LIGNE_FICHIER = /^(\s*\d+ FILE )(.*?)(\r?)$/gm;
 const nomDe = chemin => chemin.split('/').pop();
 const chemins = texte => [...texte.matchAll(LIGNE_FICHIER)].map(m => m[2].trim());
@@ -15,19 +14,22 @@ const web = chemin => /^[a-z]{2,}:/i.test(chemin);
 /** Relie les lignes FILE aux fichiers de l'archive ; un chemin refusé est récrit. */
 export function relier(texte, noms) {
   const normal = s => s.replace(/\\/g, '/').replace(/^(\.\/)+/, '').normalize('NFC');
-  const liens = new Map(), neufs = new Map();          // chemin → nom ; ligne d'origine → chemin
+  const liens = new Map(), neufs = new Map(), manquants=[]; // nouveaux chemins isolés pour chaque import
+  const prefix=[...crypto.getRandomValues(new Uint8Array(12))].map(x=>x.toString(16).padStart(2,'0')).join('');
   for (const ligne of chemins(texte)) {
     if (web(ligne) || neufs.has(ligne)) continue;
     const voulu = normal(ligne);
-    const nom = noms.find(x => normal(x) === voulu) ?? noms.find(x => nomDe(normal(x)).toLowerCase() === nomDe(voulu).toLowerCase());
-    if (!nom) continue;
+    const exacts=noms.filter(x=>normal(x)===voulu);
+    const possibles=exacts.length?exacts:noms.filter(x=>nomDe(normal(x)).toLowerCase()===nomDe(voulu).toLowerCase());
+    if(possibles.length>1)throw new Error(`Plusieurs fichiers correspondent à « ${ligne} » : corrigez l’archive.`);
+    const nom=possibles[0];
     const extension = (/\.([A-Za-z0-9]{1,5})$/.exec(voulu)?.[1] ?? 'bin').toLowerCase();
-    const chemin = CHEMIN_SERVEUR.test(voulu) ? voulu : `media/import-${Date.now().toString(36)}-${neufs.size + 1}.${extension}`;
+    const chemin=`media/import-${prefix}-${neufs.size+1}.${extension}`;
     neufs.set(ligne, chemin);
-    liens.set(chemin, nom);
+    if(nom)liens.set(chemin,nom);else manquants.push(ligne);
   }
   const sortie = texte.replace(LIGNE_FICHIER, (tout, avant, valeur, fin) => (neufs.has(valeur.trim()) ? avant + neufs.get(valeur.trim()) + fin : tout));
-  return { texte: sortie, liens };
+  return { texte: sortie, liens, manquants };
 }
 
 /** .ged ou .zip → { texte, nom, medias: [{ chemin, blob() }] }. */
@@ -36,14 +38,23 @@ export async function ouvrir(fichier) {
     if (!/^\uFEFF?0 HEAD/.test(texte)) throw new Error('Ce n’est pas un fichier GEDCOM.');
     return texte;
   };
-  if (!await isZip(fichier)) return { texte: verifier(decoder(await fichier.arrayBuffer())), nom: fichier.name, medias: [] };
+  if (!await isZip(fichier)) {
+    const {texte,manquants}=relier(verifier(decoder(await fichier.arrayBuffer())),[]);
+    return {texte,nom:fichier.name,medias:[],manquants};
+  }
   const entrees = (await readZip(fichier)).filter(e => !/(^|\/)(__MACOSX\/|\._)/.test(e.name));
-  const ged = entrees.filter(e => /\.ged$/i.test(e.name)).sort((a, b) => a.name.split('/').length - b.name.split('/').length)[0];
-  if (!ged) throw new Error('Ce .zip ne contient aucun fichier .ged');
+  const geds=entrees.filter(e=>/\.ged$/i.test(e.name));
+  if(!geds.length)throw new Error('Ce .zip ne contient aucun fichier .ged');
+  if(geds.length>1)throw new Error('Ce .zip contient plusieurs GEDCOM : ne conservez que le fichier à importer.');
+  const [ged]=geds;
   const dossier = ged.name.slice(0, -nomDe(ged.name).length);
-  const autres = new Map(entrees.filter(e => e !== ged).map(e => [e.name.startsWith(dossier) ? e.name.slice(dossier.length) : e.name, e]));
-  const { texte, liens } = relier(verifier(decoder(await (await ged.blob()).arrayBuffer())), [...autres.keys()]);
-  return { texte, nom: nomDe(ged.name), medias: [...liens].map(([chemin, nom]) => ({ chemin, blob: () => autres.get(nom).blob() })) };
+  const autres=new Map();
+  for(const e of entrees.filter(entree=>entree!==ged)){
+    const nom=e.name.startsWith(dossier)?e.name.slice(dossier.length):e.name;
+    if(autres.has(nom))throw new Error(`Entrée ZIP dupliquée : ${nom}`);autres.set(nom,e);
+  }
+  const { texte, liens, manquants } = relier(verifier(decoder(await (await ged.blob()).arrayBuffer())), [...autres.keys()]);
+  return { texte, nom: nomDe(ged.name), manquants, medias: [...liens].map(([chemin, nom]) => ({ chemin, blob: () => autres.get(nom).blob() })) };
 }
 
 /** Envoie les photos, une fois l'arbre enregistré ; rend le nombre de refus. */
@@ -56,7 +67,7 @@ export async function deposerPhotos(medias, avancement) {
       envoi.append('path', m.chemin);
       envoi.append('file', await m.blob(), nomDe(m.chemin));
       await deposer(envoi);
-    } catch (e) { if (e.statut !== 409) refus++; }          // 409 : déjà là
+    } catch { refus++; } // un conflit n’établit jamais que les octets sont identiques
   }
   return refus;
 }

@@ -8,6 +8,7 @@ $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 $body   = $isPost ? postBody() : [];
 $userId = (int) requireUser()['id'];
 session_write_close();
+if($isPost)verrouCompte($userId);
 
 if ($isPost) {
     $settings = $body['reglages'] ?? null;

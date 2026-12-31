@@ -53,3 +53,24 @@ $o=moteur($personnes);
 $ids=$o->appliquer([['op'=>'media.ajouter','ref'=>'photo','cible'=>'@I1@','chemin'=>'media/acte.jpg','titre'=>'Acte'],['op'=>'media.lier','id'=>'photo','personnes'=>['@I1@','@I2@']]]);
 ok(in_array("1 OBJE ".$ids['photo'],$o->g->lignes('@I2@'),true),'média créé et lié atomiquement à plusieurs personnes');
 echo "v4: $n assertions OK\n";
+
+$g=new Operations(new Gedcom("0 HEAD\n0 @I1@ INDI\n1 NAME A /One/\n1 SOUR @S1@\n2 PAGE 1\n2 DATA\n3 DATE 1850\n3 TEXT Texte initial\n0 @S1@ SOUR\n1 TITL Registre\n0 TRLR\n"),true);
+$g->appliquer([['op'=>'citation.definir','cible'=>'@I1@','source'=>'@S1@','titre'=>'Registre','champsSource'=>[],'nouvelleCitation'=>true,'cote'=>'22','texteCitation'=>'autre']]);
+$g->appliquer([['op'=>'citation.definir','cible'=>'@I1@','source'=>'@S1@','titre'=>'Registre','champsSource'=>[],'rangCitation'=>0,'texteCitation'=>'corrigé']]);
+$txt=$g->g->texte();
+ok(substr_count($txt,'1 SOUR @S1@')===2&&str_contains($txt,'2 PAGE 22')&&str_contains($txt,'3 DATE 1850')&&str_contains($txt,'3 TEXT corrigé'),'citation ajoutée, édition transcription sans perdre DATE');
+
+require_once __DIR__.'/../api/gedcom_validation.php';
+$incomplet="0 HEAD\n0 @I1@ INDI\n1 NAME Parent /Test/\n0 @I2@ INDI\n1 NAME Enfant /Test/\n0 @F1@ FAM\n1 HUSB @I1@\n1 CHIL @I2@\n0 TRLR\n";
+$g=new Operations(new Gedcom($incomplet),true);
+ok(refus($g,[['op'=>'parents.definir','id'=>'@I1@','pere'=>'@I2@']]),'cycle refusé malgré backlink FAMC absent');
+foreach(["0 HEAD\n0 @I1@ INDI\n0 @I1@ INDI\n0 TRLR\n",str_replace("0 TRLR","0 @F2@ FAM\n1 HUSB @I2@\n1 CHIL @I1@\n0 TRLR",$incomplet)] as $invalide){
+    try{examinerGedcom($invalide);$rejet=false;}catch(InvalidArgumentException){$rejet=true;}
+    ok($rejet,'import ambigu ou cycle refusé');
+}
+$g=new Operations(new Gedcom("0 HEAD\n0 @I1@ INDI\n1 NAME A /One/\n1 BIRT\n2 DATE 1880\n2 PLAC Ancien\n3 MAP\n4 LATI N47\n4 LONG W1\n3 NOTE Preuve\n0 TRLR\n"),true);
+$g->appliquer([['op'=>'evenement.definir','cible'=>'@I1@','type'=>'BIRT','rang'=>0,'lieu'=>'Nouveau']]);
+ok(str_contains($g->g->texte(),'4 LATI N47')&&str_contains($g->g->texte(),'3 NOTE Preuve'),'édition du lieu conserve coordonnées et preuve');
+$g=new Operations(new Gedcom("0 HEAD\n0 @I1@ INDI\n1 NAME A /One/\n0 TRLR\n"),true);
+$g->appliquer([['op'=>'personne.modifier','id'=>'@I1@','champs'=>['decede'=>'non']]]);
+ok(!str_contains($g->g->texte(),'1 DEAT Y'),'non ne déclare pas un décès');
