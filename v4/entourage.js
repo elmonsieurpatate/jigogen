@@ -312,7 +312,10 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
           for(const lien of similaires){fusionnes.add(lien);row.notes=fusionNotes(row.notes,lien.notes);row.preuves=fusionPreuves(row.preuves,listePieces(lien));}
         }
         // Un écart réel de date reste visible, jamais écrasé par l'arbre.
-        if(date&&!events.some(e=>memeDate(e.date,date)))ajouter({date,titre:titre+' de '+nom(f),titreHtml:esc(titre+' de ')+nomLie(nom(f),`data-ent-ouvrir="${esc(f.id)}"`,true),genre:'famille',statut:events.length?'Date de la fiche de recherche différente de l’arbre · à contrôler':'Fiche de recherche · à vérifier',hypothese:true},'profil:'+f.id+':'+titre);
+        if(date&&!events.some(e=>memeDate(e.date,date))){const k=titre==='Naissance'?'Naissance':'Deces',c=f['certitude'+k]||'a_verifier';
+          ajouter({date,titre:titre+' de '+nom(f),titreHtml:esc(titre+' de ')+nomLie(nom(f),`data-ent-ouvrir="${esc(f.id)}"`,true),genre:'famille',lieu:f['lieu'+k],
+            statut:events.length?'Date de la fiche de recherche différente de l’arbre · à contrôler':'Fiche de recherche · '+(cert[c]||'À vérifier').toLowerCase(),hypothese:events.length>0||c!=='atteste',preuves:listePieces({source:f['source'+k],titreSource:f['titreSource'+k]})},'profil:'+f.id+':'+titre);}
+
       }
     }
     const observation=(f,l)=>{
@@ -379,7 +382,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     for(const [titre,date] of naissanceDeces(f)){
       const p=pRattache(f),events=(p?.events??[]).filter(e=>e.type===titre&&e.date);
       for(const e of events)rows.push({date:e.date,texte:nom(f)+' — '+titre,c:e.certainty||'Arbre',preuves:preuvesEvenement(p,e)});
-      if(date&&!events.some(e=>memeDate(e.date,date)))rows.push({date,texte:nom(f)+' — '+titre,c:events.length?'Date différente de l’arbre · à contrôler':'Fiche de recherche · à vérifier'});
+      if(date&&!events.some(e=>memeDate(e.date,date))){const k=titre==='Naissance'?'Naissance':'Deces';rows.push({date,texte:nom(f)+' — '+titre,c:events.length?'Date différente de l’arbre · à contrôler':'Fiche de recherche · '+(cert[f['certitude'+k]]||'À vérifier'),preuves:listePieces({source:f['source'+k],titreSource:f['titreSource'+k]})});}
     }
     rows.sort((a,b)=>repere(a.date).an-repere(b.date).an||repere(a.date).cle-repere(b.date).cle);
     return rows.length?`<details class="ent-details"><summary>${I('calendar-days')} Chronologie comparée</summary><ol class="ent-chrono">${rows.map(r=>`<li><b>${esc(r.date)}</b><span>${r.html||esc(r.texte)}<small>${esc(r.c)}</small>${afficherPreuves(r.preuves)}</span></li>`).join('')}</ol></details>`:'';

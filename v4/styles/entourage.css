@@ -127,3 +127,5 @@
 .ent-bio{min-width:0}
 .ent-grid[hidden],.ent-details[hidden]{display:none!important}
 @media(max-width:600px){.pf-ajouts{width:100%}.pf-ajouts button{flex:1 1 130px}.pf-list-toolbar .pf-sort{min-width:0;max-width:100%}.pf-head-status .jg-button{max-width:100%;white-space:normal;min-height:36px;height:auto}}
+
+.pf-identite-cert{display:inline-flex;gap:4px;align-items:center;color:var(--c-discret);font-size:var(--t-s)}
