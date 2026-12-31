@@ -252,7 +252,7 @@ const serveur=http.createServer((q,r)=>{
    assert.equal(await p.evaluate(()=>V4.entourage.find(f=>f.prenom==='Autonome').liens.length),0);
    await p.locator('.jg-modal header [data-ent-fermer]').click();
    await p.locator('[data-pf-categorie]').selectOption('entourage');
-   assert.equal(await p.locator('.pf-table tbody tr').count(),1);assert.match(await p.locator('.pf-table tbody').innerText(),/Autonome.*Entourage/s);
+   assert.equal(await p.locator('.pf-table tbody tr').count(),1);assert.match(await p.locator('.pf-table tbody').innerText(),/Autonome.*Entourage/s);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    await p.locator('[data-pf-categorie]').selectOption('famille');assert.equal(await p.locator('[data-pf-entourage]').count(),0);
    await p.locator('[data-pf-categorie]').selectOption('all');await p.locator('[data-search][data-recherche=personnes]').fill('Autonome');assert.equal(await p.locator('.pf-table tbody tr').count(),1);
    await p.locator('[data-menu=recherche]').filter({visible:true}).first().click();await p.locator('[data-global]').fill('Autonome');assert(await p.locator('.jg-menu [data-ent-ouvrir]').isVisible());
