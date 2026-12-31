@@ -103,10 +103,9 @@ window.V4suivi = (() => {
   /** Une ou plusieurs écritures ; la fenêtre reste ouverte si le serveur refuse. */
   async function ecrire(...elements) {
     menu = null;
-    let e = null;
-    for (const element of elements) if ((e = (await V4api.suivi(element)).erreur)) break;
-    erreur = e ?? '';
-    if (!e) fiche = null;
+    const {erreur:e,avertissement}=await V4api.suivi(elements.length===1?elements[0]:elements);
+    erreur=e??avertissement??'';
+    if (!e&&!avertissement) fiche = null;
     redessiner();
   }
   /** La trace qui empêche une suggestion reprise ou supprimée de revenir. */

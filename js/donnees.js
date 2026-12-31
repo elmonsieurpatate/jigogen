@@ -20,10 +20,25 @@ export async function charger() {
 }
 
 /** Applique des opérations puis relit tout ; rend les identifiants créés. */
+export async function envoyerOperations(operations) {
+  if(!operations.length)return {};
+  const mutation=Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  const corps={user:etat.compteId,version:etat.version,mutation,operations};
+  let r;
+  try { r=await envoyer('modifier.php',corps); }
+  catch(e) {
+    if(!(e instanceof TypeError))throw e;
+    // Un seul nouvel essai, avec le même identifiant : l'API renvoie l'accusé
+    // déjà enregistré, sans exécuter une deuxième fois le contenu.
+    r=await envoyer('modifier.php',corps);
+  }
+  if(!Number.isInteger(r.version)||!r.ids||typeof r.ids!=='object')throw new TypeError('Accusé de réception de l’arbre illisible.');
+  etat.version=r.version;
+  return r.ids;
+}
 export async function modifier(operations) {
-  if (!operations.length) return {};
-  const { ids } = await envoyer('modifier.php', { user: etat.compteId, version: etat.version, operations });
-  await charger();
+  const ids=await envoyerOperations(operations);
+  if(operations.length)await charger();
   return ids;
 }
 

@@ -4,8 +4,8 @@
  * le rangement de la médiathèque (classement.php). Après chaque écriture tout
  * est relu : l'écran montre ce que le serveur a gardé.
  */
-import { etat } from '../js/donnees.js';
-import { deposer, envoyer, lire } from '../js/serveur.js';
+import { envoyerOperations, etat } from '../js/donnees.js';
+import { deposer as deposerServeur, envoyer as envoyerServeur } from '../js/serveur.js';
 
 import { dateGedcom } from './date.js';
 export { dateGedcom } from './date.js';
@@ -36,32 +36,38 @@ function parentAjoute(enfant, parent, sexe) {
 }
 
 export function ecritures(relire) {
-  let relectureNecessaire = false;
+  let relectureNecessaire=false, enCours=false, effectuees=0;
+  const envoyer=async (...args)=>{const r=await envoyerServeur(...args);effectuees++;return r;};
+  const deposer=async (...args)=>{const r=await deposerServeur(...args);effectuees++;return r;};
   /** Des opérations sur l'arbre, puis tout relire ; rend les identifiants créés. */
   async function arbre(operations) {
-    if (!operations.length) return {};
-    const { ids, version } = await envoyer('modifier.php', { user: etat.compteId, version: etat.version, operations });
-    etat.version = version;
-    return ids;
+    const r=await envoyerOperations(operations);
+    if(operations.length)effectuees++;
+    return r;
   }
   /** Fait, relit, et rend le message d'erreur (null si tout va bien). */
   async function faire(travail) {
     if (relectureNecessaire) return { erreur: 'Rechargez la page avant une autre modification.', statut: 'echec' };
-    let resultat;
-    try { resultat = await travail(); }
-    catch (e) {
-      if(e.statut===409||e.statut===401||e instanceof TypeError){
-        relectureNecessaire=true;
-        return {erreur:e.message+' Rechargez la page et vérifiez les données avant de recommencer.',statut:'a_verifier'};
+    if(enCours)return {erreur:'Une autre modification est en cours. Attendez son résultat.',statut:'echec'};
+    enCours=true;effectuees=0;
+    try {
+      let resultat;
+      try { resultat=await travail(); }
+      catch(e){
+        if(effectuees>0||e.statut===409||e.statut===401||e instanceof TypeError){
+          relectureNecessaire=true;
+          const partiel=effectuees>0?' Une partie de cette opération a déjà été enregistrée.':'';
+          return {erreur:e.message+partiel+' Rechargez et vérifiez les données avant de recommencer.',statut:'a_verifier'};
+        }
+        return {erreur:e.message,statut:'echec'};
       }
-      return { erreur: e.message, statut: 'echec' };
-    }
-    try { await relire(); }
-    catch {
-      relectureNecessaire = true;
-      return { resultat, erreur: null, statut: 'enregistre', avertissement: 'Enregistré sur le serveur, mais la relecture a échoué. Rechargez la page avant une autre modification.' };
-    }
-    return { resultat, erreur: null, statut: 'enregistre' };
+      try { await relire(); }
+      catch {
+        relectureNecessaire=true;
+        return {resultat,erreur:null,statut:'enregistre',avertissement:'Enregistré sur le serveur, mais la relecture a échoué. Rechargez la page avant une autre modification.'};
+      }
+      return {resultat,erreur:null,statut:'enregistre'};
+    }finally{enCours=false;}
   }
 
   async function fiche(i, saisie) {
@@ -210,11 +216,11 @@ export function ecritures(relire) {
     const parent = numeroDe(dossier);
     await notes({action:'ranger',id:objet.note,parent,classement:parent||dossier==='research'?null:retenu(dossier)});
   }
-  async function creer(titre, dossier, { repertoire = false, qui = [] } = {}) {
-    const { note } = await notes({ action: 'creer', titre, dossier: repertoire, parent: numeroDe(dossier) });
-    if (!numeroDe(dossier) && dossier !== 'research') await classer(`n${note.id}`, { dossier: retenu(dossier) });
-    if (qui.length) await classer(`n${note.id}`, { personnes: personnes(qui) });
-    return `${repertoire ? 'note-' : 'n'}${note.id}`;
+  async function creer(titre,dossier,{repertoire=false,qui=[],contenu='',fichier=''}={}) {
+    const parent=numeroDe(dossier);
+    const {note}=await notes({action:'creer',titre,dossier:repertoire,parent,contenu,fichier,
+      classement:parent||dossier==='research'?null:retenu(dossier),personnes:personnes(qui)});
+    return `${repertoire?'note-':'n'}${note.id}`;
   }
   const renommer = (objet, titre) => (objet.obje
     ? arbre([{ op: 'media.definir', id: objet.obje, titre, note: objet.texte ?? '' }])
@@ -234,13 +240,22 @@ export function ecritures(relire) {
 
   /** Des fichiers déposés : sur la fiche des personnes, sinon dans la médiathèque. */
   async function importer(liste, dossier, qui) {
-    let ajoutes = 0;
-    for (const fichier of liste) {
+    const fichiers=Array.from(liste);
+    // Refuser tout format/taille manifestement invalide avant le premier envoi.
+    for(const f of fichiers){
+      if(!/\.(?:jpeg|jpg|png|webp|gif|pdf|txt|md)$/i.test(f.name))throw new Error(f.name+' : format non accepté (JPEG, PNG, WebP, GIF, PDF ou texte).');
+      if(f.size>10*1024*1024)throw new Error(f.name+' : plus de 10 Mo.');
+    }
+    const textes=new Map();
+    for(const fichier of fichiers.filter(f=>/\.(txt|md)$/i.test(f.name))){
+      const html='<p>'+(await fichier.text()).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\r?\n/g,'<br>')+'</p>';
+      if(new TextEncoder().encode(html).length>1024*1024)throw new Error(fichier.name+' : texte supérieur à 1 Mo après mise en forme.');
+      textes.set(fichier,html);
+    }
+    let ajoutes=0;
+    for(const fichier of fichiers) {
       if (/\.(txt|md)$/i.test(fichier.name)) {
-        const echappe = (await fichier.text()).replace(/[&<>]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]));
-        const cle = await creer(fichier.name, dossier, { qui });
-        const { note } = await lire(`notes.php?id=${cle.slice(1)}`);
-        await notes({ action: 'enregistrer', id: note.id, version: note.version, contenu: `<p>${echappe.replace(/\r?\n/g, '<br>')}</p>` });
+        await creer(fichier.name,dossier,{qui,contenu:textes.get(fichier)});
       } else if (qui.length) {
         const chemin = await televerser(fichier);
         const [premier, ...autres] = personnes(qui);
@@ -250,14 +265,13 @@ export function ecritures(relire) {
         if (media && !dossier.startsWith('person-')) await classer(`o${media}`, { dossier: retenu(dossier) });
       } else {
         const chemin = await televerser(fichier, 'note-');
-        const { note } = await notes({ action: 'creer', titre: fichier.name, fichier: chemin, parent: numeroDe(dossier) });
-        if (!numeroDe(dossier) && dossier !== 'research') await classer(`n${note.id}`, { dossier: retenu(dossier) });
+        await creer(fichier.name,dossier,{fichier:chemin});
       }
       ajoutes++;
     }
     return ajoutes;
   }
 
-  const suivi = element => faire(() => envoyer('suivi.php', element));
+  const suivi = element => faire(() => envoyer('suivi.php',Array.isArray(element)?{operations:element}:element));
   return { faire, suivi, fiche, evenement, retirerEvenement, source, retirerSource, lienAjouter, lienModifier, lienRetirer, photo, ranger, creer, renommer, ecrireNote, decrire, supprimerPersonne, associer, jeter, supprimerDossier, importer };
 }

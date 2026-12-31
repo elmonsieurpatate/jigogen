@@ -22,7 +22,12 @@ const MESSAGES = {
 
 async function appeler(chemin, options = {}) {
   const r = await fetch(API + chemin, { cache: 'no-store', ...options });
-  const d = await r.json().catch(() => ({}));
+  let d;
+  try { d=await r.json(); }
+  catch {
+    if(r.ok)throw new TypeError('Réponse serveur illisible.');
+    d={};
+  }
   if (!r.ok) throw Object.assign(new Error(d.message || MESSAGES[d.error] || 'Le serveur n’a pas répondu.'), { statut: r.status });
   return d;
 }
