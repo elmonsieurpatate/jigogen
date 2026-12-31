@@ -139,7 +139,10 @@ export function mediatheque(etat, notes, classement, parRef, ids) {
   const place = new Map(ids.map((id, i) => [id, i]));
   const gens = liste => (liste ?? []).filter(id => place.has(id)).map(id => place.get(id));
   // « p:@I3@ » est le dossier d'une personne : la maquette le numérote
-  const dossier = d => d?.startsWith('p:') ? (place.has(d.slice(2))?`person-${d.slice(2)}`:null) : d;
+  const dossier = d => {
+    const m = /^p:(@[^@]+@)(?::([a-z]+))?$/.exec(d ?? '');
+    return m ? (place.has(m[1]) ? `person-${m[1]}${m[2] ? ':' + m[2] : ''}` : null) : d;
+  };
   const genres = Object.entries(TYPES);
   const dossiers = [
     { id: 'branches', parent: 'root', name: 'Documents' }, ...genres.map(([t, nom]) => ({ id: `type-${t}`, parent: 'branches', name: nom })),
@@ -166,6 +169,16 @@ export function mediatheque(etat, notes, classement, parRef, ids) {
       }
     }
   }
+  // Un intitulé générique (« scan », « recto ») hérite du type d'une source
+  // identifiée par le même fichier, uniquement quand cette identification est unique.
+  const actes = new Set(['naissance','mariage','deces','recensement','militaire']);
+  const typesParPiece = new Map();
+  for (const d of etat.documents ?? []) if (actes.has(d.type)) {
+    for (const chemin of [...d.vues, ...d.manquants, ...d.liens]) {
+      if (!typesParPiece.has(chemin)) typesParPiece.set(chemin, new Set());
+      typesParPiece.get(chemin).add(d.type);
+    }
+  }
   const medias = [...parRef].filter(([, r]) => r.tag === 'OBJE').flatMap(([ref, r]) => {
     const files = enfants(r,'FILE'), c = classement[`o${ref}`];
     const pieces = files.flatMap(file=>{
@@ -178,15 +191,17 @@ export function mediatheque(etat, notes, classement, parRef, ids) {
     });
     if (files.length && !pieces.length) return [];
     if (!pieces.length) pieces.push({chemin:'',name:sous(r,'TITL')||'Document sans fichier',format:'Référence',src:'',lien:'',manquant:true});
-    const premier = pieces[0], type = typeDe(premier.name, sous(r,'_DOSSIER'), pieces.map(p=>p.chemin));
+    const premier = pieces[0], dit = typeDe(premier.name, sous(r,'_DOSSIER'), pieces.map(p=>p.chemin));
+    const possibles = new Set(pieces.flatMap(p=>[...(typesParPiece.get(p.chemin) ?? [])]));
+    const type = !actes.has(dit) && possibles.size === 1 ? [...possibles][0] : dit;
     const classe = liaisons.has(ref) || cites.has(ref) ? `type-${type}` : 'unclassified';
     return [{ id:`o${ref}`, obje:ref, folder:c?.corbeille?'trash':dossier(c?.dossier)||classe, name:premier.name, kind:'file',
-      format:premier.format, people:gens(liaisons.get(ref)), directPeople:gens(directs.get(ref)),
+      categorie:type, format:premier.format, people:gens(liaisons.get(ref)), directPeople:gens(directs.get(ref)),
       src:premier.src, lien:premier.lien, pieces, texte:sous(r,'NOTE'), app:adresseDocument(ref) }];
   });
   const textes = notes.filter(n => Number(n.dossier) !== 1).map(n => {
     const c = classement[`n${n.id}`];
-    const commun = { id: `n${n.id}`, note: n.id, dans: n.parent_id, version: n.version, folder: c?.corbeille ? 'trash' : dossierNote(n), name: n.titre, people: gens(c?.personnes), updated: n.updated_at };
+    const commun = { id: `n${n.id}`, note: n.id, dans: n.parent_id, version: n.version, folder: c?.corbeille ? 'trash' : dossierNote(n), name: n.titre, categorie: Number(n.dossier) === 2 ? typeDe(n.titre,'',[n.chemin || n.contenu || '']) : 'memo', people: gens(c?.personnes), updated: n.updated_at };
     return Number(n.dossier) === 2
       ? { ...commun, kind: 'file', chemin: n.contenu, format: n.contenu.split('.').pop().toUpperCase(), src: adresseFichier(n.contenu) }
       : { ...commun, kind: 'note', format: 'Texte', body: depuisIci(n.contenu) };

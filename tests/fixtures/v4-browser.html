@@ -10,7 +10,7 @@ V4.personnes.push(mk('Marie','LE GRAND DE KERGUÉLEN',{life:'Vivant(e)',events:[
 V4.ids.push('@I3@');V4.liens.push({type:'parent',fam:'@F1@',a:1,b:0,certainty:'Hypothèse',notes:''});
 V4.dossiers.push({id:'branches',parent:'root',name:'Documents'},{id:'research',parent:'root',name:'Notes de recherche'},{id:'people',parent:'root',name:'Personnes'},{id:'note-1',parent:'root',name:'Dossier archives avec un intitulé très très très long',note:1,version:1});
 V4.fichiers.push({id:'n2',note:2,version:1,folder:'root',name:'Note de recherche très longue — une transcription',kind:'note',format:'Texte',body:'<p>'+long+'</p>',people:[0]},
-{id:'o@O1@',obje:'@O1@',folder:'root',name:'Acte numéro 98 de naissance avec un très long nom de document',kind:'file',format:'Texte',texte:long,people:[0]},
+{id:'o@O1@',obje:'@O1@',folder:'root',categorie:'naissance',name:'Acte numéro 98 de naissance avec un très long nom de document',kind:'file',format:'Texte',texte:long,people:[0]},
 {id:'o@O2@',obje:'@O2@',folder:'root',name:'Référence avec source distante',kind:'file',format:'Lien',lien:'https://example.invalid/',texte:'Autre transcription introuvable par titre',people:[2]});
 V4.actes.push(['Acte de naissance — titre très long', '1838', 'Naissance', 'Commune très très longue', 'Référence', '../#biblio/doc', []], ['Recensement test', '1861', 'Recensement', 'Commune','Référence','../#biblio/doc',[]]);
 V4.tables.families.push(['Inconnu – Marie Anne Françoise Joséphine LE GRAND DE KERGUÉLEN','—','Union','—','1 enfant','fiche:0']);
@@ -44,7 +44,7 @@ jeter:(f,b)=>mock('jeter',[f.id,b],()=>f.folder=b?'trash':'root'),suivi:(x)=>win
 <script src="accueil.js"></script>
 <script src="listes.js"></script>
 <script src="suivi.js"></script>
-<script src="media-util.js"></script><script src="media.js"></script>
+<script src="media-util.js"></script><script src="media-classement.js"></script><script src="media.js"></script>
 <script src="person.js"></script>
 <script src="app.js"></script>
 </body></html>

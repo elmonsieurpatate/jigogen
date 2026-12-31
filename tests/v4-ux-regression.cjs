@@ -43,6 +43,25 @@ const serveur=http.createServer((q,r)=>{
  await scenario('sélecteur homonymes, clavier et Escape','persons&q=%40I2%40&t=family',async p=>{await p.locator('[data-pf-link=partner]').click();const champ=p.locator('[data-choix-texte]');await champ.fill('Marie');const options=p.locator('[data-choisir]');assert.equal(await options.count(),2);await champ.press('Enter');assert.equal(await p.locator('select[name=target]').inputValue(),'');await champ.press('ArrowDown');await champ.press('ArrowDown');assert.match(await p.locator('[data-choisir][aria-selected=true]').innerText(),/1900/);await champ.press('Enter');assert.equal(await p.locator('select[name=target]').inputValue(),'2');await champ.click();await champ.fill('Marie');await champ.press('Escape');assert.equal(await p.locator('.jg-modal').count(),1);assert.equal(await champ.getAttribute('aria-expanded'),'false');});
  await scenario('identité stable après relecture','persons&q=%40I2%40&t=profile',async p=>{assert.equal(await p.locator('.pf-heading h1').innerText(),'Inconnu');await p.evaluate(()=>{const anciensIds=[...V4.ids];dispatchEvent(new CustomEvent('v4-avant-relecture',{detail:{anciensIds}}));V4.personnes.splice(0,1);V4.ids.splice(0,1);dispatchEvent(new CustomEvent('v4-relu',{detail:{anciensIds}}));V4redessiner();});assert.equal(await p.locator('.pf-heading h1').innerText(),'Inconnu');assert.match(new URL(p.url()).hash,/%40I2%40/);});
  await scenario('onglet invalide restauré','persons&q=%40I1%40&t=foobar',async p=>{assert.equal(await p.locator('[role=tab][aria-selected=true]').getAttribute('data-person-tab'),'profile');assert(await p.locator('.pf-card').count()>0);});
+ for(const width of [390,1280])await scenario('classement automatique par personne, acte partagé','persons&q=%40I1%40&t=media',async p=>{
+   await p.evaluate(()=>{V4.fichiers.find(x=>x.id==='o@O1@').people.push(1);dispatchEvent(new Event('v4-relu'));V4redessiner();});
+   const main=p.locator('.mx-main');const naissance=main.locator('[data-mx-folder="person-@I1@:naissance"]');
+   assert(await naissance.isVisible());assert.match(await naissance.innerText(),/Naissances et baptêmes/);
+   await naissance.click();assert.equal(await main.locator('[data-mx-file="o@O1@"]').count(),1);
+   assert.equal(await main.locator('[data-mx-file="n2"]').count(),0);
+   await p.locator('[data-mx-file="o@O1@"]').click();assert(await p.locator('.mx-inspector').isVisible());
+   assert.match(await p.locator('.mx-file-details').innerText(),/Inconnu/);
+   await p.locator('[data-mx-close]').click();
+   await p.goto(new URL(p.url()).href.split('#')[0]+'#p=media');
+   await p.locator('.jg-shell').waitFor();
+   await p.evaluate(()=>{V4.fichiers.find(x=>x.id==='o@O1@').people.push(1);dispatchEvent(new Event('v4-relu'));V4redessiner();});
+   await p.locator('.mx-main [data-mx-folder=people]').click();
+   await p.locator('.mx-main [data-mx-folder="person-@I2@"]').click();
+   await p.locator('.mx-main [data-mx-folder="person-@I2@:naissance"]').click();
+   assert.equal(await p.locator('.mx-main [data-mx-file="o@O1@"]').count(),1);
+   assert.equal(await p.evaluate(()=>V4.fichiers.filter(f=>f.id==='o@O1@').length),1);
+   assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
+ },{width});
  await scenario('filtre efface la sélection hors résultat','media',async p=>{await p.locator('[data-mx-cocher="n2"]').click();await p.locator('[data-mx-search]').fill('introuvable par titre');assert.equal(await p.locator('.mx-lot').count(),0);assert.deepEqual(await p.evaluate(()=>auditCalls),[]);});
  await scenario('inspecteur modal accessible et Escape','media',async p=>{await p.locator('[data-mx-file="n2"]').click();assert.equal(await p.locator('.mx-inspector').getAttribute('aria-modal'),'true');assert(await p.locator('.mx-main').evaluate(e=>e.inert));assert(await p.locator('.mx-inspector').evaluate(e=>e.contains(document.activeElement)));await p.keyboard.press('Escape');assert.equal(await p.locator('.mx-inspector').count(),0);assert.equal(await p.locator('.mx-main').evaluate(e=>e.inert),false);});
  await scenario('brouillon note, avertissement fermeture','media&d=n2',async p=>{await p.locator('[data-mx-editor]').fill('Brouillon note');assert.match(await p.locator('[data-mx-brouillon]').innerText(),/Brouillon non enregistré/);assert.equal(await p.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});dispatchEvent(e);return e.defaultPrevented;}),true);await p.locator('[data-mx-close]').click();await p.locator('[data-mx-file="n2"]').click();assert.equal(await p.locator('[data-mx-editor]').innerText(),'Brouillon note');});
