@@ -19,6 +19,14 @@ function arbreDe(int $userId, bool $verrou = false): ?array
     return $q->fetch() ?: null;
 }
 
+/** Le réglage de référence du propriétaire, sous le même verrou de compte que la mutation. */
+function referenceDuCompte(int $uid): string
+{
+    $q=db()->prepare('SELECT settings FROM users WHERE id=?');$q->execute([$uid]);
+    $moi=json_decode((string)$q->fetchColumn(),true)['moi']??'';
+    return is_string($moi)?$moi:'';
+}
+
 /** Garde le contenu d'avant ; les plus anciennes copies s'effacent. */
 function garderVersion(int $treeId, string $gedcom): void
 {

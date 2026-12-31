@@ -306,6 +306,16 @@ verifie($admin('entourage.php',['action'=>'integrer','id'=>$pid,'version'=>0,'ve
 $integre=$promotion['element']['integration']['personne']??null;$apresPromotion=$admin('tree.php')[1];
 verifie($s===200&&$integre&&$promotion['element']['notes']==='Conserver ces recherches'&&str_contains($apresPromotion['gedcom'],"0 $integre INDI")&&str_contains($apresPromotion['gedcom'],'2 DATE BET 1838 AND 1840')&&!preg_match('~^0 @[^@]+@ FAM$~m',$apresPromotion['gedcom']),'promotion atomique : une personne, dates et notes conservées, aucune famille ajoutée');
 verifie($admin('entourage.php',['action'=>'integrer','id'=>$pid,'version'=>$promotion['element']['version'],'versionArbre'=>$apresPromotion['version']])[0]===409&&$admin('tree.php')[1]===$apresPromotion,'promotion répétée refusée sans doublon');
+$cat=['user'=>$chef,'version'=>$apresPromotion['version'],'operations'=>[['op'=>'personne.categorie','id'=>$integre,'categorie'=>'entourage']]];
+[$s,$changement]=$admin('modifier.php',$cat);$hors=$admin('tree.php')[1];
+verifie($s===200&&str_replace("1 _JIGO_ENTOURAGE Y\n",'',$hors['gedcom'])===$apresPromotion['gedcom'],'classification API conserve la fiche INDI complète');
+verifie($admin('modifier.php',$cat)[0]===409,'classification concurrente avec version périmée refusée');
+verifie($admin('settings.php',['reglages'=>['moi'=>$integre]])[0]===422,'la référence familiale ne peut pas être un proche hors arbre');
+verifie($admin('modifier.php',['user'=>$chef,'version'=>$hors['version'],'operations'=>[['op'=>'famille.creer','mari'=>'@I1@','enfants'=>[$integre]]]])[0]===422&&$admin('tree.php')[1]===$hors,'la filiation d’une personne hors arbre est refusée sans écriture partielle');
+verifie($admin('entourage.php')[1]['entourage'][0]['integration']['personne']===$integre,'dossier de recherche rattaché reste associé après reclassement');
+$retour=$cat;$retour['version']=$hors['version'];$retour['operations'][0]['categorie']='famille';
+verifie($admin('modifier.php',$retour)[0]===200&&$admin('tree.php')[1]['gedcom']===$apresPromotion['gedcom'],'retour exact à la fiche familiale initiale sans doublon');
+$cat['version']=$admin('tree.php')[1]['version'];verifie($admin('modifier.php',$cat)[0]===200,'conserver une fiche classée pour le test de sauvegarde intégrale');
 $ancienProfil=['prenom'=>'Ancienne date','nom'=>'FICTIVE','naissance'=>'avant la foire','deces'=>'','metier'=>'','situation'=>'','domiciles'=>'','notes'=>'','liens'=>[],'archive'=>false,'integration'=>null];
 $pdo->prepare('INSERT INTO entourage(user_id,fiche) VALUES (?,?)')->execute([$chef,json_encode($ancienProfil)]);
 $legacyId=(int)$pdo->lastInsertId();

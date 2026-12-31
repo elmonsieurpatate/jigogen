@@ -13,6 +13,8 @@ framework, MySQL, modules JavaScript sans compilation.
 
 Installation : [INSTALL.md](INSTALL.md). Assistant : [README_DOT.md](README_DOT.md).
 
+Les personnes sans lien familial peuvent être classées dans l’Entourage hors arbre et remises dans l’arbre sans changer d’identifiant ni perdre leur fiche. Les exports GEDCOM complets conservent leur marqueur privé ; la sauvegarde complète conserve aussi les dossiers de recherche indépendants.
+
 L'interface courante est **V4** (`/`). Les anciens liens `/v4/` redirigent vers l’accueil en conservant leurs paramètres. L’entrée historique (`/legacy.html`) reste disponible pour les anciens liens spécialisés. V2 et V3 sont des prototypes et ne constituent pas les interfaces prises en charge pour les corrections V4.
 
 ## Développer

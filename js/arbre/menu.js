@@ -1,3 +1,4 @@
+import { arbreFamilial } from '../modele.js';
 /** Toucher une carte : le menu de la personne, et son aperçu. */
 import { dateCourte } from '../dates.js';
 import { centre, etat, partirDe } from '../donnees.js';
@@ -29,7 +30,7 @@ async function apercu(id, pres) {
 
 /** Les façons de masquer qui ont un sens pour cette personne, avec leur effet. */
 function affichage(id) {
-  const { arbre } = etat;
+  const arbre = arbreFamilial(etat.arbre);
   const { parents, enfants, freres } = parente(arbre);
   const possible = { asc: parents(id).length > 0, desc: enfants(id).length > 0, fratrie: freres(id).length > 0 };
   const filtres = lire(), masques = cachees(arbre, filtres);
@@ -70,8 +71,8 @@ export async function menuCarte(id, pres, agir) {
   }
   else if (choisi === 'reafficher') { if (lire().some(f => f.id === id)) retirer(id); else toutAfficher(); }
   else {
-    const type = choisi.slice('masquer:'.length), avant = cachees(etat.arbre).size;
-    const n = cachees(etat.arbre, [...lire(), { type, id }]).size - avant;
+    const type = choisi.slice('masquer:'.length), avant = cachees(arbreFamilial(etat.arbre)).size;
+    const n = cachees(arbreFamilial(etat.arbre), [...lire(), { type, id }]).size - avant;
     if (!n) return dire('Aucun effet : tout reste relié par une autre branche');
     ajouter(type, id);
     dire(`${pluriel(n)} masquée${n > 1 ? 's' : ''}`);

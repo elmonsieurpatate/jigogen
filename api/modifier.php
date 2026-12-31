@@ -49,7 +49,7 @@ $repondre = function(array $resultat) use ($mutation,$empreinte,$arbre):never {
 if ((int) $arbre['version'] !== $body['version']) {
     respond(409, ['error' => 'conflict', 'message' => 'L’arbre a changé ailleurs. Rechargez la page.']);
 }
-$o = new Operations(new Gedcom($arbre['gedcom']), true);
+$o = new Operations(new Gedcom($arbre['gedcom']), true, referenceDuCompte($userId));
 try {
     $refs = $o->appliquer($body['operations']);
 } catch (OpErreur $e) {

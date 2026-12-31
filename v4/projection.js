@@ -3,7 +3,7 @@ import { enfants, valeur } from '../js/gedcom.js';
 import { bilan } from '../js/bilan.js';
 import { incoherences } from '../js/controles.js';
 import { TYPES } from '../js/documents.js';
-import { dateEnClair, rang } from '../js/modele.js';
+import { dateEnClair, rang, arbreFamilial } from '../js/modele.js';
 import { LOGO, TITRE } from '../js/marque.js';
 import { adresseFichier } from '../js/serveur.js';
 import { APP, adresseDocument, sous, enregistrements, fiches, liensFamiliaux, mediatheque, sourcesDe } from './modele-v4.js';
@@ -14,7 +14,7 @@ export function projeterV4(etat,notes,classement,suivi,centreId) {
   const index = liste => liste.filter(id => place.has(id)).map(id => place.get(id));
   const nom = id => arbre.personnes.get(id)?.nom ?? '';
   const parRef = enregistrements(etat.gedcom, etat.syntaxe);
-  const b = bilan(arbre), alertes = incoherences(arbre).filter(a => a.ids.length);
+  const familial=arbreFamilial(arbre), b = bilan(familial), alertes = incoherences(familial).filter(a => a.ids.length);
   const citees = new Map();
   const fichesIndividuelles=fiches(etat,gens,parRef);
   fichesIndividuelles.forEach((p,i)=>p.sources.forEach(s=>{
@@ -39,7 +39,7 @@ export function projeterV4(etat,notes,classement,suivi,centreId) {
   const famille = moi?.patronyme ? `Famille ${moi.patronyme}` : 'Mon arbre';
 
   return {
-    personnes: fichesIndividuelles, ids, familles:fichesFamilles, catalogueSources, liens: liensFamiliaux(etat,parRef, index), ...mediatheque(etat,notes, classement, parRef, ids), famille, initiale: famille.split(' ').pop()[0],
+    personnes: fichesIndividuelles, ids, centreId, familles:fichesFamilles, catalogueSources, liens: liensFamiliaux(etat,parRef, index), ...mediatheque(etat,notes, classement, parRef, ids), famille, initiale: famille.split(' ').pop()[0],
     compteId:etat.compteId, compte: etat.compte?.email ?? 'Visiteur', ecriture: Boolean(etat.compte), admin: Boolean(etat.compte?.admin), app: APP,
     marque: { logo: etat.marque.logo || LOGO, titre: etat.marque.titre || '', nom: etat.marque.titre || TITRE },
     stats: { personnes: b.personnes, generations: b.generations, sources: b.citations, verifier: b.aVerifier, debut: b.premiere ?? '?', fin: b.derniere ?? '?' },
@@ -59,7 +59,7 @@ export function projeterV4(etat,notes,classement,suivi,centreId) {
       quality: alertes.sort((x, y) => rang(arbre.personnes.get(x.ids[0]).naissance?.date) - rang(arbre.personnes.get(y.ids[0]).naissance?.date))
         .map(a => [nom(a.ids[0]), '—', a.texte, '—', 'À vérifier', `fiche:${place.get(a.ids[0])}`])
         // puis les fiches comptées « à vérifier » sur l'accueil : le même nombre des deux côtés
-        .concat([...arbre.personnes.values()].filter(p => (p.niveau ?? -1) < 2).map(p => [nom(p.id), '—', 'Fiche à prouver', '—', 'À vérifier', `fiche:${place.get(p.id)}`])),
+        .concat([...familial.personnes.values()].filter(p => (p.niveau ?? -1) < 2).map(p => [nom(p.id), '—', 'Fiche à prouver', '—', 'À vérifier', `fiche:${place.get(p.id)}`])),
     },
   };
 }

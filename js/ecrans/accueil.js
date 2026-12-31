@@ -1,3 +1,4 @@
+import { arbreFamilial } from '../modele.js';
 /** Vue d'ensemble : la page d'accueil, où en est la recherche. */
 import { bilan } from '../bilan.js';
 import { etat } from '../donnees.js';
@@ -33,7 +34,7 @@ function miniArbre(arbre, moi) {
 }
 
 export function ecranAccueil(zone) {
-  const { arbre } = etat;
+  const arbre = arbreFamilial(etat.arbre);
   const b = bilan(arbre);
   const proprio = Boolean(etat.compte);
   const moi = arbre.personnes.get(etat.moi) ?? [...arbre.personnes.values()].find(p => p.nom === arbre.auteur) ?? [...arbre.personnes.values()][0];

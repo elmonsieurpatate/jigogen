@@ -23,11 +23,11 @@ final class Operations
     public array $resume = [];
 
     /** Réservées au propriétaire de l'arbre. */
-    private const DESTRUCTRICES = ['personne.supprimer', 'note.remplacer', 'portrait.definir'];
+    private const DESTRUCTRICES = ['personne.supprimer', 'note.remplacer', 'portrait.definir', 'personne.categorie'];
 
     use OpsFiche, OpsMaquette;
 
-    public function __construct(public Gedcom $g, private bool $proprietaire = false) {}
+    public function __construct(public Gedcom $g, private bool $proprietaire = false, private string $reference = '') {}
 
     /** @return array<string,string> les identifiants créés, par ref */
     public function appliquer(array $ops): array
@@ -51,6 +51,7 @@ final class Operations
                     'media.ajouter'     => $this->mediaAjouter($op),
                     'personne.creer'    => $this->personneCreer($op),
                     'personne.modifier' => $this->personneModifier($op),
+                    'personne.categorie' => $this->personneCategorie($op),
                     'famille.creer'     => $this->familleCreer($op),
                     'famille.lier'      => $this->familleLier($op),
                     'famille.modifier'  => $this->familleModifier($op),
@@ -70,6 +71,9 @@ final class Operations
             } catch (OpErreur $e) {
                 throw new OpErreur('Opération ' . ($n + 1) . ' : ' . $e->getMessage());
             }
+        }
+        if (array_intersect_key($this->g->idsEntourage(),$this->g->personnesLiees())) {
+            throw new OpErreur('Une personne d’entourage ne peut pas avoir de lien familial. Replacez-la d’abord dans l’arbre.');
         }
         return $this->refs;
     }
@@ -391,6 +395,24 @@ final class Operations
         if ($dit) {
             $this->resume[] = $this->nomComplet($id) . ' — ' . implode(' ; ', $dit);
         }
+    }
+
+    private function personneCategorie(array $op): void
+    {
+        $id = $this->id($op, 'id', 'INDI');
+        $cat = self::texte($op, 'categorie');
+        if (!in_array($cat, ['famille', 'entourage'], true)) throw new OpErreur('Choisissez Famille ou Entourage.');
+        $hors = $cat === 'entourage';
+        if ($hors === $this->g->estEntourage($id)) return;
+        if ($hors) {
+            if (isset($this->g->personnesLiees()[$id])) throw new OpErreur('Cette personne possède des liens familiaux. Elle doit rester dans l’arbre.');
+            if ($id === $this->g->referenceFamiliale($this->reference)) throw new OpErreur('Choisissez d’abord une autre personne de référence de l’arbre.');
+        }
+        $l = $this->g->lignes($id);
+        foreach (array_reverse(Gedcom::blocs($l, 1, '_JIGO_ENTOURAGE')) as [$d,$n]) array_splice($l,$d,$n);
+        if ($hors) $l[] = '1 _JIGO_ENTOURAGE Y';
+        $this->g->remplacer($id,$l);
+        $this->resume[] = $this->nomComplet($id) . ' — catégorie : ' . ($hors ? 'Entourage (hors arbre)' : 'Famille (arbre)');
     }
 
     // ── Familles ──

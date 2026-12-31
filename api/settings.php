@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/lib.php';
+require __DIR__ . '/arbres.php';
+require_once __DIR__ . '/gedcom.php';
 
 // GET : les réglages du compte. POST : les enregistre (un objet JSON libre).
 
@@ -16,6 +17,9 @@ if ($isPost) {
     if ($json === false || strlen($json) > 20000) {
         respond(422, ['error' => 'invalid_settings']);
     }
+    $moi=$settings['moi']??'';
+    $arbre=arbreDe($userId);
+    if(is_string($moi)&&$moi!==''&&$arbre&&(new Gedcom($arbre['gedcom']))->estEntourage($moi))respond(422,['error'=>'invalid_settings','message'=>'Une personne hors arbre ne peut pas être la référence familiale.']);
     db()->prepare('UPDATE users SET settings = ? WHERE id = ?')->execute([$json, $userId]);
     respond(200);
 }

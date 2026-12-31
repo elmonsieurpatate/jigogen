@@ -6,7 +6,7 @@ import { vie } from '../ui/personne.js';
 
 const PARENTS = [['pere', 'Père', 'F', 'du père'], ['mere', 'Mère', 'M', 'de la mère']];
 const nommer = p => `${p.nom} (${vie(p)})`;
-const tous = exclus => [...etat.arbre.personnes.values()].filter(p => !exclus.has(p.id)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+const tous = exclus => [...etat.arbre.personnes.values()].filter(p => !p.entourage && !exclus.has(p.id)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 
 /** Soi-même et sa descendance : ils ne peuvent pas être ses parents. */
 function descendance(p) {

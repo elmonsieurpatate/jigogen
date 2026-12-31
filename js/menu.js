@@ -1,3 +1,4 @@
+import { arbreFamilial } from './modele.js';
 /**
  * Le menu : une seule liste. Ajouter une fonctionnalité, c'est ajouter une
  * ligne ici. `interne` : l'écran gère lui-même ce qui suit dans l'adresse
@@ -73,7 +74,7 @@ export const section = id => entrees().find(e => e.id === id && visible(e)) ?? e
 
 /** En bas, comme en production : la famille, puis le compte. */
 function bas() {
-  const { arbre, compte: c, fichier } = etat;
+  const { compte: c, fichier } = etat, arbre = arbreFamilial(etat.arbre);
   const nom = arbre.personnes.get(centre())?.patronyme;
   const famille = carte(`<strong>${esc(nom ? `Famille ${nom}` : fichier || 'Mon arbre')}</strong><small>${
     arbre.personnes.size ? `${arbre.personnes.size} personnes · ${nombreDeGenerations(arbre)} générations` : 'Arbre vide'}</small>`);

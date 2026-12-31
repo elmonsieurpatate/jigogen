@@ -74,3 +74,23 @@ ok(str_contains($g->g->texte(),'4 LATI N47')&&str_contains($g->g->texte(),'3 NOT
 $g=new Operations(new Gedcom("0 HEAD\n0 @I1@ INDI\n1 NAME A /One/\n0 TRLR\n"),true);
 $g->appliquer([['op'=>'personne.modifier','id'=>'@I1@','champs'=>['decede'=>'non']]]);
 ok(!str_contains($g->g->texte(),'1 DEAT Y'),'non ne déclare pas un décès');
+
+// Catégorie réversible : aucun transfert ni perte d'identifiant ou de contenu.
+$catGed="0 HEAD\n0 @I1@ INDI\n1 NAME Reference /Fictive/\n0 @I2@ INDI\n1 NAME Tiers /Fictif/\n1 BIRT\n2 DATE 1838\n2 SOUR @S1@\n1 NOTE Note privée\n1 OCCU Domestique\n1 OBJE @O1@\n0 @S1@ SOUR\n1 TITL Registre fictif\n0 @O1@ OBJE\n1 FILE media/test.jpg\n0 TRLR\n";
+$cat=new Operations(new Gedcom($catGed),true,'@I1@');
+$basculer=['op'=>'personne.categorie','id'=>'@I2@','categorie'=>'entourage'];
+$cat->appliquer([$basculer]);
+ok($cat->g->estEntourage('@I2@')&&str_replace("1 _JIGO_ENTOURAGE Y\n",'',$cat->g->texte())===$catGed,'classer conserve strictement toutes les lignes et références du même INDI');
+ok(!$cat->g->estEntourage('@I1@')&&refus($cat,[['op'=>'personne.categorie','id'=>'@I1@','categorie'=>'entourage']]),'la personne de référence reste dans l’arbre');
+$hors=$cat->g->texte();
+ok(refus(new Operations(new Gedcom($hors),true),[['op'=>'famille.creer','mari'=>'@I1@','enfants'=>['@I2@']]]),'une personne hors arbre ne peut pas être ajoutée à une famille');
+ok(refus(new Operations(new Gedcom($hors),true),[['op'=>'parents.definir','id'=>'@I1@','pere'=>'@I2@']]),'changer la filiation d’un proche hors arbre refusé aussi');
+$cat->appliquer([['op'=>'personne.categorie','id'=>'@I2@','categorie'=>'famille']]);
+ok($cat->g->texte()===$catGed,'retour à Famille strictement identique au GEDCOM initial');
+$lie=str_replace('0 TRLR',"0 @F1@ FAM\n1 WIFE @I2@\n0 TRLR",$catGed);
+ok(refus(new Operations(new Gedcom($lie),true),[$basculer]),'un lien familial unilatéral suffit à interdire la bascule');
+try {examinerGedcom(str_replace('0 TRLR',"0 @F1@ FAM\n1 WIFE @I2@\n0 TRLR",$hors));$rejet=false;}catch(InvalidArgumentException){$rejet=true;}
+ok($rejet,'import incohérent de personne hors arbre avec famille refusé');
+require_once __DIR__.'/../api/vivants.php';
+$public=masquerVivants($hors,2026,false);
+ok(!str_contains($public,'@I2@')&&!str_contains($public,'Tiers')&&!str_contains($public,'Note privée')&&!str_contains($public,'media/test.jpg')&&!str_contains($public,'Registre fictif'),'partage même sans masquage des vivants exclut identité, notes, source et scan de la fiche hors arbre');

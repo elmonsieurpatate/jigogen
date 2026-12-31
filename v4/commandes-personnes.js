@@ -158,5 +158,6 @@ export function commandesPersonnes(arbre) {
     return arbre([{ op: 'parents.definir', id: enfant, ...p }]);
   }
 
-  return {fiche,evenement,retirerEvenement,source,retirerSource,lienAjouter,lienModifier,lienRetirer};
+  const categorie=(i,categorie)=>arbre([{op:'personne.categorie',id:idDe(i),categorie}]);
+  return {fiche,evenement,retirerEvenement,source,retirerSource,lienAjouter,lienModifier,lienRetirer,categorie};
 }

@@ -1,6 +1,6 @@
 /** Ce que la liste, le tri et les filtres savent de chaque personne. */
 import { nombreDeRangees } from './bilan.js';
-import { proches, rang } from './modele.js';
+import { proches, rang, arbreFamilial } from './modele.js';
 
 const VIVANT_JUSQUA = 100;
 
@@ -25,7 +25,7 @@ export function generationsDe(arbre, moi) {
 }
 
 export function annuaire(arbre, moi, aujourdhui = new Date()) {
-  const generations = generationsDe(arbre, moi);
+  const generations = generationsDe(arbreFamilial(arbre), moi);
   return [...arbre.personnes.values()].map(p => {
     const [parents, , , enfants] = proches(arbre, p).map(([, l]) => l);
     const vivante = !decedee(p, aujourdhui);

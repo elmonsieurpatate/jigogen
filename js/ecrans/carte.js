@@ -1,3 +1,4 @@
+import { arbreFamilial } from '../modele.js';
 /** La carte des lieux : Leaflet, fonds OpenStreetMap, un rond par lieu. */
 import { etat } from '../donnees.js';
 import { positions } from '../geocodage.js';
@@ -20,7 +21,7 @@ const bulle = l => `<div class="bulle"><strong>${esc(l.lieu)}</strong>${l.gens.m
   `<button type="button" data-fiche="${esc(g.id)}">${QUOI[g.quoi]} ${g.an || ''} · ${esc(g.nom)}</button>`).join('')}</div>`;
 
 export async function ecranCarte(zone) {
-  const lieux = lieuxDe(etat.arbre);
+  const lieux = lieuxDe(arbreFamilial(etat.arbre));
   if (!lieux.length) { zone.innerHTML = vide('Aucun lieu enregistré.'); return; }
   zone.innerHTML = `<div class="tete"><div><h1>Carte des lieux</h1><p>Naissances, unions et décès</p></div></div><div class="carte-page"><div class="carte-vue"><div class="plan"></div><p class="plan-etat">Chargement de la carte…</p></div><div class="carte-liste"></div></div>`;
   const colonne = zone.querySelector('.carte-liste');

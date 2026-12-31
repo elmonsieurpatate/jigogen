@@ -1,3 +1,4 @@
+import { arbreFamilial } from '../js/modele.js';
 /** L'arbre et la carte de l'application, tels quels, dans le cadre de la maquette. */
 import { charger, etat } from '../js/donnees.js';
 import { ecranArbre, localiser } from '../js/ecrans/arbre.js';
@@ -13,7 +14,7 @@ addEventListener('genea-reference', () => { if (etat.compte && vue !== 'gestion'
 async function parente() {
   zone.classList.add('plein');
   zone.innerHTML = '<div class="arbre-toile"><svg class="arbre-dessin" width="100%" height="100%"><g class="arbre-plan"></g></svg><p class="arbre-attente">Préparation…</p></div>';
-  await monterParente(zone, zone.firstElementChild, etat.arbre, { changerDeVue: () => {}, redessiner: parente, ouvrir: id => dire({ fiche: id }) });
+  await monterParente(zone, zone.firstElementChild, arbreFamilial(etat.arbre), { changerDeVue: () => {}, redessiner: parente, ouvrir: id => dire({ fiche: id }) });
 }
 /** Les écrans de gestion et d'administration de l'application, en onglets. */
 const GESTION = {
@@ -68,7 +69,7 @@ addEventListener('message', e => {
 });
 await charger();
 // Le même sélecteur de personnes est utilisé dans les cadres, sans dépendre de leur parent.
-const personnes=[...(etat.arbre?.personnes.values()??[])];
+const personnes=[...((vue === 'gestion' ? etat.arbre : arbreFamilial(etat.arbre))?.personnes.values()??[])];
 window.V4={
   ids:personnes.map(p=>p.id),
   personnes:personnes.map(p=>({first:p.prenom,last:p.patronyme,alias:p.nomNaissance||'',events:[{type:'Naissance',date:p.naissance?.date,place:p.naissance?.lieu},{type:'Décès',date:p.deces?.date,place:p.deces?.lieu}]})),

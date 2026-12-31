@@ -112,3 +112,7 @@ button.pf-preuve-vide { color:var(--c-orange); }
   .pf-table td .pf-liste-resume { display:block; line-height:1.35; }
   .pf-table td .pf-liste-profession { display:none; }
 }
+
+/* Deux actions compactes sur les fiches ordinaires, sans élargir la liste mobile. */
+.pf-ligne-actions { display:flex; gap:4px; align-items:center; justify-content:flex-end; }
+@media (max-width:600px) { .pf-ligne-actions { flex-direction:column; } }

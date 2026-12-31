@@ -169,7 +169,9 @@ function masquerVivants(string $gedcom, ?int $annee = null, bool $masquerVivants
         preg_match('~^0 (?:(@[^@]+@) )?(\w+)~', $r[0], $m);
         [$id, $type] = [$m[1] ?? '', $m[2] ?? ''];
         $prive = false;
-        if ($type === 'INDI' && isset($vivants[$id])) {
+        if ($type === 'INDI' && preg_grep('~^1 _JIGO_ENTOURAGE Y\s*$~', $r)) {
+            $prive=true; $disparus[$id]=true;
+        } elseif ($type === 'INDI' && isset($vivants[$id])) {
             $prive = true;
             $sorties[] = ficheMasquee($r);
         } elseif ($type === 'FAM' && (restrictionPrivee($r) || array_intersect_key(

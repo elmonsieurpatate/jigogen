@@ -14,7 +14,7 @@ const vue = { cherche: '', page: 1, ouvert: false, ...vierge() };       // gard�
 function etiquettes(g) {
   const sur = g.surete < 0 ? badge('À documenter') : badge(NIVEAUX[g.surete], `v${g.surete}`);
   const generation = g.generation === null ? '' : badge(`Génération ${g.generation > 0 ? '+' : ''}${g.generation}`);
-  return `<span class="badges">${sur}${generation}${g.sources ? badge(`${g.sources} source${g.sources > 1 ? 's' : ''}`) : ''}${g.photos ? badge(`📷 ${g.photos}`) : ''}</span>`;
+  return `<span class="badges">${g.p.entourage ? badge('Entourage · hors arbre') : ''}${sur}${generation}${g.sources ? badge(`${g.sources} source${g.sources > 1 ? 's' : ''}`) : ''}${g.photos ? badge(`📷 ${g.photos}`) : ''}</span>`;
 }
 
 function rangee(g) {

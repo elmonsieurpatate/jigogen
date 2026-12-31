@@ -23,7 +23,7 @@ if(!V4.ecriture)document.documentElement.classList.add('v4-lecture');
 window.auditCalls=[];window.auditFail=false;window.auditLag=0;
 function noteCall(name,args){auditCalls.push({name,args});}
 const mock=async(name,args,callback)=>{noteCall(name,args);if(window.auditLag)await new Promise(r=>setTimeout(r,auditLag));if(window.auditFail)throw Error('Erreur serveur simulée');return callback?.()};
-window.V4api={faire:async f=>{try {const resultat=await f();dispatchEvent(new Event('v4-relu'));return {resultat,erreur:null}} catch(e){return {erreur:e.message}}},
+window.V4api={categorie:(ref,cat)=>mock('categorie',[ref,cat],()=>{const p=V4.personnes[V4.ids.indexOf(ref)];p.entourage=cat==='entourage';}),faire:async f=>{try {const resultat=await f();dispatchEvent(new Event('v4-relu'));return {resultat,erreur:null}} catch(e){return {erreur:e.message}}},
 fiche:(i,data)=>mock('fiche',[i,data],()=>{if(i===null){V4.personnes.push(mk(data.first,data.last));V4.ids.push('@I9@');return '@I9@'}Object.assign(V4.personnes[i],data);return V4.ids[i]}),
 preuveEntourage:x=>window.V4api.faire(()=>mock('preuveEntourage',[x],()=>{
   const ref=x.source||'@S99@',obje=x.fichier?'@O99@':null;

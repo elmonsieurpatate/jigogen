@@ -41,5 +41,7 @@ function examinerGedcom(string $texte): array
     $pile=array_keys(array_filter($entrees,fn($n)=>$n===0));$visites=0;
     while($pile){$p=array_pop($pile);$visites++;foreach(array_keys($adj[$p]??[]) as $c)if(--$entrees[$c]===0)$pile[]=$c;}
     if($visites!==count($personnes))throw new InvalidArgumentException('Cycle de filiation dans le fichier : import refusé.');
+    $g=new Gedcom($texte);
+    foreach(array_intersect_key($g->idsEntourage(),$g->personnesLiees()) as $id=>$_)throw new InvalidArgumentException("Personne hors arbre $id reliée à une famille : import refusé.");
     return array_slice(array_unique($avertissements),0,100);
 }

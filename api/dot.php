@@ -109,7 +109,7 @@ ecrire($dot,$corps['operations'],$essai,json_encode($corps['operations'],JSON_UN
 
 function resume(Operations $o, string $id): array
 {
-    return ['id' => $id] + array_filter($o->champs($id), fn($v) => $v !== '');
+    return ['id' => $id, 'categorie' => $o->g->estEntourage($id)?'entourage':'famille'] + array_filter($o->champs($id), fn($v) => $v !== '');
 }
 
 function liens(Gedcom $g, string $id, string $tag): array
@@ -144,6 +144,7 @@ function lire(array $arbre, int $proprietaire): never
             }
             $fiche = ['id' => $id, 'version'=>(int)$arbre['version'], 'lignes' => $g->lignes($id)];
             if ($g->existe($id, 'INDI')) {
+                $fiche['categorie'] = $g->estEntourage($id)?'entourage':'famille';
                 $fiche['champs'] = $o->champs($id);
                 foreach (['FAMC' => 'familles_parents', 'FAMS' => 'familles_couple'] as $tag => $cle) {
                     $fiche[$cle] = array_map(fn($f) => [
@@ -195,7 +196,7 @@ function lire(array $arbre, int $proprietaire): never
             respond(200, ['historique' => array_map(fn($j) => ['resume' => explode("\n", $j['resume'])] + $j, $q->fetchAll())]);
 
         default:
-            respond(200, ['personnes' => count($g->ids('INDI')), 'familles' => count($g->ids('FAM')),
+            respond(200, ['personnes' => count($g->ids('INDI')), 'personnesFamille'=>count($g->ids('INDI'))-count($g->idsEntourage()), 'personnesHorsArbre'=>count($g->idsEntourage()), 'familles' => count($g->ids('FAM')),
                 'sources' => count($g->ids('SOUR')), 'version' => (int) $arbre['version']]);
     }
 }
@@ -234,7 +235,7 @@ function enregistrer(array $dot, callable $modifier, bool $essai, string $demand
         db()->commit();return $resultat;
     };
     // Dot agit pour le propriétaire : avant chaque écriture l'arbre est sauvegardé et l'opération annulable
-    $o = new Operations(new Gedcom($arbre['gedcom']), true);
+    $o = new Operations(new Gedcom($arbre['gedcom']), true, referenceDuCompte((int)$dot['owner_id']));
     try {
         $reponse = $modifier($o);
     } catch (OpErreur $e) {

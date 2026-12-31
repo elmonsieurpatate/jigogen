@@ -12,7 +12,7 @@ import { monterSauvegardes } from './sauvegardes.js';
 const nomArbre = () => (etat.fichier || 'arbre').replace(/\.(ged|zip|gdz)$/i, '');
 const corps = (id, titre, sous, contenu = '') => carte(`<div class="carte-corps" id="corps-${id}">${contenu}</div>`, { titre, sous, classe: `gedcom-${id}` });
 
-const exporter = () => corps('exporter', 'Exporter mon arbre', `${etat.arbre?.personnes.size ?? 0} personnes`,
+const exporter = () => corps('exporter', 'Exporter le GEDCOM complet', `${etat.arbre?.personnes.size ?? 0} fiches, y compris les personnes classées hors arbre. Le marqueur JigoGen est conservé ; un autre logiciel peut les afficher dans son arbre. Les dossiers de recherche indépendants sont conservés dans la sauvegarde complète du site.`,
   `<div class="outils">${bouton('Exporter en .zip (avec photos)', { attrs: 'data-zip' })}${bouton('Exporter en .ged', { genre: 'doux', attrs: 'data-ged' })}</div>`);
 
 function apercu(f) {

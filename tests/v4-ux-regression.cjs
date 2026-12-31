@@ -257,6 +257,17 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('[data-pf-categorie]').selectOption('all');await p.locator('[data-search][data-recherche=personnes]').fill('Autonome');assert.equal(await p.locator('.pf-table tbody tr').count(),1);
    await p.locator('[data-menu=recherche]').filter({visible:true}).first().click();await p.locator('[data-global]').fill('Autonome');assert(await p.locator('.jg-menu [data-ent-ouvrir]').isVisible());
  },{width});
+ for(const width of [320,390,1280])await scenario('catégorie réversible : fiche et liste, mêmes identifiants','persons&q=%40I2%40&t=profile',async p=>{
+   p.on('dialog',d=>d.accept());
+   await p.locator('.pf-head-actions [data-pf-categorie-action]').click();await p.locator('.pf-categorie-ent').waitFor();
+   assert.equal(await p.locator('[data-pf-tree]').count(),0);assert.equal(await p.locator('[data-person-tab=family]').count(),0);
+   assert.equal(await p.locator('.pf-heading h1').innerText(),'Inconnu');assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   await p.evaluate(()=>V4aller('persons'));await p.locator('[data-pf-categorie]').selectOption('entourage');
+   assert.equal(await p.locator('.pf-table tbody tr').count(),1);assert.match(await p.locator('.pf-table tbody').innerText(),/Inconnu.*Entourage/s);
+   await p.locator('.pf-table [data-pf-categorie-action]').click();await p.locator('.pf-head-status .pf-categorie:not(.pf-categorie-ent)').waitFor();
+   assert.equal(await p.locator('.pf-heading h1').innerText(),'Inconnu');assert.equal(await p.evaluate(()=>V4.ids[1]),'@I2@');
+   assert.equal(await p.locator('[data-pf-tree]').count(),1);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+ },{width});
  await scenario('connexion visiteur et avatar lecture seule','persons&q=%40I1%40&t=profile',async p=>{assert.equal(await p.locator('[data-pf-photo],[data-pf-edit]').count(),0);await p.locator('#jigo-mobile-menu summary').click();assert(await p.locator('a[href="?connexion=1"]').isVisible());},{role:'visitor'});
  await scenario('recherche globale et détail média','home',async p=>{await p.locator('.jg-search').click();await p.locator('[data-global]').fill('introuvable par titre');const hit=p.locator('[data-global-media="o@O2@"]');assert(await hit.isVisible());await hit.click();assert(await p.locator('.mx-inspector').isVisible());assert.match(await p.locator('.mx-inspector h3').innerText(),/Référence avec source/);});
  await scenario('recherche aucun résultat et bouton nommé','home',async p=>{assert.equal(await p.locator('.jg-top [data-menu=nouveau]').getAttribute('aria-label'),'Nouveau');await p.locator('.jg-search').click();await p.locator('[data-global]').fill('zzzzzz');assert.match(await p.locator('.jg-menu-resultats [role=status]').innerText(),/Aucun résultat/);});

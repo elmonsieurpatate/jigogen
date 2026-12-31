@@ -34,6 +34,10 @@ envoyer un fichier et relire l'historique.
 curl -s -H "Authorization: Bearer $DOT_KEY" https://jigogen.turnjoy.dev/api/dot.php
 ```
 
+## Catégorie d'une fiche individuelle
+
+`personne.categorie` change uniquement la catégorie d'un INDI existant (`id`, `categorie`: `entourage` ou `famille`) sous le contrôle de version habituel. La personne de référence et toute personne liée à une famille doivent rester dans l'arbre. L'opération réversible conserve événements, sources, médias, notes, identifiant et dossier de recherche rattaché. Aucune parenté n'est créée ni retirée. `personnes` indique la catégorie ; l'export GEDCOM complet conserve le marqueur `_JIGO_ENTOURAGE Y`. Demander l'accord de Julien avant une telle bascule.
+
 ## 3. Lire
 
 | Requête | Réponse |

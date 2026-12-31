@@ -1,3 +1,4 @@
+import { arbreFamilial } from './modele.js';
 /** Périmètre et présentation de l’arbre. Partagé par le graphe et les paramètres. */
 import { affichage, PREREGLAGES, prereglage, prereglageActif, regler, reinitialiser, TOUTES } from './affichage.js';
 import { ACTIONS, lire, retirer, toutAfficher, visible } from './arbre/masques.js';
@@ -32,7 +33,7 @@ export function pas(valeur, sens, max) {
 }
 
 function maximum(cle) {
-  const h = hauteurs(etat.arbre, centre());
+  const h = hauteurs(arbreFamilial(etat.arbre), centre());
   return cle === 'profondeurDescendante' ? h.desc : h.asc;
 }
 
@@ -49,9 +50,9 @@ function famille() {
 }
 
 function branches() {
-  const l = lire().filter(f => etat.arbre.personnes.has(f.id));
+  const l = lire().filter(f => arbreFamilial(etat.arbre).personnes.has(f.id));
   if (!l.length) return aide('Aucune branche masquée manuellement. Vous pouvez replier une branche depuis le menu d’une fiche.');
-  return l.map(f => rang(esc(etat.arbre.personnes.get(f.id).nom), ACTIONS[f.type],
+  return l.map(f => rang(esc(arbreFamilial(etat.arbre).personnes.get(f.id).nom), ACTIONS[f.type],
     bouton('Afficher', { genre: 'doux', attrs: `data-deplier="${f.type}" data-de="${esc(f.id)}"` }))).join('');
 }
 
@@ -76,12 +77,12 @@ const apparence = () => groupe('Couleurs et mise en valeur',
   + legende());
 
 export function compte() {
-  const total = etat.arbre.personnes.size;
-  return { total, vus: total - visible(etat.arbre, horsPortee(etat.arbre, centre(), affichage)).masques };
+  const total = arbreFamilial(etat.arbre).personnes.size;
+  return { total, vus: total - visible(arbreFamilial(etat.arbre), horsPortee(arbreFamilial(etat.arbre), centre(), affichage)).masques };
 }
 
 function html(onglet) {
-  const { vus, total } = compte(), moi = etat.arbre.personnes.get(centre());
+  const { vus, total } = compte(), moi = arbreFamilial(etat.arbre).personnes.get(centre());
   return `<div class="affichage-resume"><div class="affichage-reference">${icone('cible')}<div><small>Personne de référence</small><strong>${esc(moi?.nom || 'Non définie')}</strong></div></div>
     <div class="affichage-mesure" aria-live="polite"><span><strong>${vus}</strong> / ${total} personnes visibles</span><span class="affichage-jauge" aria-hidden="true"><i style="--proportion:${total ? 100 * vus / total : 0}%"></i></span></div></div>
     <nav class="affichage-onglets" aria-label="Réglages de l’affichage">${ONGLETS.map(([id, titre, picto]) => `<button type="button" data-affichage-onglet="${id}" aria-pressed="${onglet === id}">${icone(picto)}<span>${titre}</span></button>`).join('')}</nav>

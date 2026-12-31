@@ -1,3 +1,4 @@
+import { arbreFamilial } from '../modele.js';
 /** L'arbre entier : positions calculées en tâche de fond, zoom tactile de d3. */
 import { affichage, toutMontrer } from '../affichage.js';
 import { ouvrirPanneau } from '../arbre/panneau.js';
@@ -62,16 +63,17 @@ export async function ecranArbre(zone, { ouvrir }) {
   mode = vueProposee(mode, etat.vues);
   if (place?.mode === mode) { vue = place.vue; aCadrer = false; }
   place = null;
-  if (!etat.arbre.personnes.size) { zone.innerHTML = vide('L’arbre est vide.'); return; }
-  const voir = () => visible(etat.arbre, horsPortee(etat.arbre, centre(), affichage));
+  const familial=arbreFamilial(etat.arbre);
+  if (!familial.personnes.size) { zone.innerHTML = vide('L’arbre est vide.'); return; }
+  const voir = () => visible(familial, horsPortee(familial, centre(), affichage));
   let vus = voir();
-  if (etat.arbre.personnes.has(cherchee) && !vus.arbre.personnes.has(cherchee)) {
+  if (familial.personnes.has(cherchee) && !vus.arbre.personnes.has(cherchee)) {
     toutAfficher();                        // on cherche quelqu'un de caché : on le montre
     toutMontrer();
     vus = voir();
   }
   const { arbre, masques, cle } = vus;
-  zone.innerHTML = toileHtml(etat.arbre.personnes.size, masques);
+  zone.innerHTML = toileHtml(familial.personnes.size, masques);
   const toile = zone.querySelector('.arbre-toile'), plan = zone.querySelector('.arbre-plan');
   const redessiner = () => { zone.quitter?.(); return ecranArbre(zone, { ouvrir }); };
   zone.quitter = null;
@@ -113,7 +115,7 @@ export async function ecranArbre(zone, { ouvrir }) {
   const habit = habilleur(arbre, moi);
   plan.innerHTML = svgLiens(dessin) + [...places.keys()].map(id => carte(arbre.personnes.get(id), places.get(id),
     `${id === moi ? 'moi' : ''}${id === choisi ? ' choisi' : ''}`, estimes.has(id), habit(arbre.personnes.get(id)))).join('')
-    + [...replis(etat.arbre)].filter(([id]) => places.has(id)).map(([id, l]) => bulles(id, places.get(id), l)).join('');
+    + [...replis(familial)].filter(([id]) => places.has(id)).map(([id, l]) => bulles(id, places.get(id), l)).join('');
 
   const suivre = reperes(toile.querySelector('.arbre-annees'), dessin.temps, Math.max(...[...places.values()].map(p => p.y)));
   const cam = camera(lib, toile, plan, places, moi, vue, t => { vue = t; suivre(t); retenirPlace(); });

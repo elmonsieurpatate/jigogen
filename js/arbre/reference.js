@@ -1,3 +1,4 @@
+import { arbreFamilial } from '../modele.js';
 /** Le choix de la personne de référence, commun à toutes les vues d'arbre. */
 import { centre, etat, partirDe } from '../donnees.js';
 import { bouton, esc, icone, liste } from '../ui/composants.js';
@@ -5,7 +6,7 @@ import { dire } from '../ui/message.js';
 import { choixPersonnes } from '../ui/personne.js';
 
 export function boutonReference() {
-  const nom = etat.arbre.personnes.get(centre())?.nom ?? '';
+  const nom = arbreFamilial(etat.arbre).personnes.get(centre())?.nom ?? '';
   return `<button type="button" class="arbre-reference" data-reference title="${esc('Changer la personne de référence : ' + nom)}" aria-label="Changer la personne de référence">${icone('cible')}<span><small>Référence</small><strong>${esc(nom)}</strong></span>${icone('modifier')}</button>`;
 }
 
@@ -15,7 +16,7 @@ export function choisirReference(declencheur) {
   const actuel = centre();
   d.innerHTML = `<form><h2 id="reference-titre">Personne de référence</h2>
     <p>Les générations, la lignée directe et les filtres familiaux partent de cette personne. Aucune fiche n’est modifiée.</p>
-    ${liste('reference', 'Rechercher une personne', [['','Choisir une personne…'], ...choixPersonnes(etat.arbre)], actuel, 'data-moi-choix')}
+    ${liste('reference', 'Rechercher une personne', [['','Choisir une personne…'], ...choixPersonnes(arbreFamilial(etat.arbre))], actuel, 'data-moi-choix')}
     <p class="reference-erreur" role="alert" hidden></p>
     <footer>${bouton('Annuler', { attrs: 'data-annuler', genre: 'doux' })}${bouton('Définir la référence', { attrs: 'type="submit"' })}</footer></form>`;
   document.body.append(d);

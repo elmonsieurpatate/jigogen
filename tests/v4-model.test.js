@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict');
 (async()=>{
-  const {modele}=await import('../js/modele.js');
+  const {modele,arbreFamilial}=await import('../js/modele.js');
   const {enregistrements,fiches,liensFamiliaux,mediatheque}=await import('../v4/modele-v4.js');
   const gedcom=['0 HEAD','0 @I1@ INDI','1 NAME Marie /Exemple/','1 SEX F','1 BIRT','2 DATE 1838','2 SOUR @S1@','3 PAGE 1','3 QUAY 3','1 DEAT','2 DATE 1891','2 SOUR @S1@','3 PAGE 22','3 QUAY 1','1 FAMS @F1@','1 FAMC @F2@','0 @I2@ INDI','1 NAME Jean /Exemple/','1 FAMS @F1@','0 @I3@ INDI','1 NAME Soeur /Exemple/','1 FAMC @F2@','0 @F1@ FAM','1 HUSB @I2@','1 WIFE @I1@','1 MARR','2 SOUR @S1@','3 PAGE 44','0 @F2@ FAM','1 CHIL @I1@','1 CHIL @I3@','0 @S1@ SOUR','1 TITL Registre','1 TEXT Transcription du registre','1 OBJE @O1@','0 @O1@ OBJE','1 FILE media/a.jpg','2 TITL Acte original','1 NOTE Description','0 TRLR'].join('\n');
   const etat={gedcom,arbre:modele(gedcom)},records=enregistrements(gedcom);
@@ -14,5 +14,10 @@ const assert=require('node:assert/strict');
   assert(liensFamiliaux(etat,records,index).some(l=>l.type==='sibling'&&l.a===0&&l.b===2));
   const media=mediatheque(etat,[],{},records,ids).fichiers[0];
   assert.deepEqual(media.people,[0,1]);assert.deepEqual(media.directPeople,[]);
-  console.log('  V4 : 8 assertions projection des sources, médias, filiation OK');
+  const complet=gedcom.replace('0 TRLR','0 @I4@ INDI\n1 NAME Tiers /Fictif/\n1 _JIGO_ENTOURAGE Y\n1 BIRT\n2 DATE 1861\n2 SOUR @S1@\n1 NOTE Recherche\n1 OBJE @O1@\n0 TRLR');
+  const modeleComplet=modele(complet),familial=arbreFamilial(modeleComplet);
+  assert.equal(modeleComplet.personnes.size,4);assert.equal(familial.personnes.size,3);assert(!familial.personnes.has('@I4@'));assert.equal(familial.familles.size,2);
+  const f4=fiches({arbre:modeleComplet},[modeleComplet.personnes.get('@I4@')],enregistrements(complet))[0];
+  assert.equal(f4.id,'@I4@');assert(f4.entourage);assert.equal(f4.events[0].date,'1861');assert.equal(f4.bio,'Recherche');assert.equal(f4.sources[0].ref,'@S1@');
+  console.log('  V4 : projection des sources, médias, filiation et catégorie OK');
 })().catch(e=>{console.error(e);process.exitCode=1;});

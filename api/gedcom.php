@@ -55,6 +55,53 @@ final class Gedcom
         return $i === null ? [] : $this->recs[$i];
     }
 
+    /** Une fiche privée classée hors arbre, conservée avec son identifiant GEDCOM. */
+    public function estEntourage(string $id): bool
+    {
+        return (bool) preg_grep('~^1 _JIGO_ENTOURAGE Y\s*$~', $this->lignes($id));
+    }
+
+    /** @return array<string,true> ensemble des personnes classées hors arbre. */
+    public function idsEntourage(): array
+    {
+        $ids=[];
+        foreach($this->recs as $r)if(preg_match('~^0 (@[^@]+@) INDI\b~',$r[0],$m)&&preg_grep('~^1 _JIGO_ENTOURAGE Y\s*$~',$r))$ids[$m[1]]=true;
+        return $ids;
+    }
+
+    /** Détecter aussi les liens unilatéraux des anciens imports. */
+    public function personnesLiees(): array
+    {
+        $ids = [];
+        foreach ($this->recs as $r) {
+            if (preg_match('~^0 (@[^@]+@) INDI\b~', $r[0], $m) && preg_grep('~^1 (FAMC|FAMS)( |$)~', $r)) $ids[$m[1]] = true;
+            if (preg_match('~^0 @[^@]+@ FAM\b~', $r[0])) foreach ($r as $l) {
+                if (preg_match('~^1 (HUSB|WIFE|CHIL) (@[^@]+@)\s*$~', $l, $m)) $ids[$m[2]] = true;
+            }
+        }
+        return $ids;
+    }
+
+    public function referenceFamiliale(string $reglage = ''): ?string
+    {
+        $ids = []; $auteur = ''; $hors = $this->idsEntourage();
+        foreach ($this->recs as $r) {
+            if (preg_match('~^0 (@[^@]+@) INDI\b~',$r[0],$m) && !isset($hors[$m[1]])) $ids[$m[1]] = $r;
+            if ($auteur === '' && preg_match('~^0 (?:@[^@]+@ )?SUBM\b~',$r[0])) {
+                foreach ($r as $l) if (str_starts_with($l, '1 NAME ')) { $auteur=trim(preg_replace('~\s+~',' ',str_replace('/','',self::valeur($l)))); break; }
+            }
+        }
+        if (isset($ids[$reglage])) return $reglage;
+        // Même priorité que le client : réglage, auteur SUBM, première fiche familiale.
+        if ($auteur !== '') foreach ($ids as $id=>$r) {
+            $noms=self::blocs($r,1,'NAME');$nom=$noms[0]??null;
+            foreach ($noms as [$d,$n]) if(in_array('2 TYPE married',array_slice($r,$d,$n),true)) {$nom=[$d,$n];break;}
+            if($nom){$parts=explode('/',self::valeur($r[$nom[0]]));$nomComplet=trim(trim($parts[0]).' '.trim($parts[1]??''))?:'Sans nom';
+                if(mb_strtolower($nomComplet)===mb_strtolower($auteur))return $id;}
+        }
+        return array_key_first($ids);
+    }
+
     /** @param list<string> $lignes */
     public function remplacer(string $id, array $lignes): void
     {

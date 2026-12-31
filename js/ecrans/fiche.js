@@ -2,7 +2,7 @@ import { age, generationsDe } from '../annuaire.js';
 import { ajouter, toutAfficher } from '../arbre/masques.js';
 import { centre, etat, modifier, partirDe } from '../donnees.js';
 import { NIVEAUX } from '../filtres.js';
-import { chronologie, dateEnClair } from '../modele.js';
+import { chronologie, dateEnClair, arbreFamilial } from '../modele.js';
 import { adresseFichier, envoyer } from '../serveur.js';
 import { televerser } from '../televersement.js';
 import { bouton, carte, esc, onglets, paragraphes, vide } from '../ui/composants.js';
@@ -16,7 +16,7 @@ const ou = e => [e.date && dateEnClair(e.date), e.lieu].filter(Boolean).join(', 
 const proprietaire = () => Boolean(etat.compte);
 
 function informations(arbre, p) {
-  const ans = age(p), generation = generationsDe(arbre, centre()).get(p.id);
+  const ans = age(p), generation = generationsDe(arbreFamilial(arbre), centre()).get(p.id);
   const dit = (nom, valeur) => (valeur || valeur === 0 ? `<dt>${nom}</dt><dd>${esc(valeur)}</dd>` : '');
   // l'essentiel d'abord, toujours affiché, même inconnu
   const rang = (nom, html) => `<dt>${nom}</dt><dd>${html || '—'}</dd>`;
@@ -41,12 +41,13 @@ function informations(arbre, p) {
 }
 
 /** Ce qui agit sur l'arbre, sous les informations. */
-const actions = () => `<div class="outils">${[['data-partir', '⚓ Partir de cette personne'], ['data-lignee="seulAsc"', '↑ Ses ancêtres'], ['data-lignee="seulDesc"', '↓ Ses descendants']]
+const actions = p => `<div class="outils">${(p.entourage?[]:[['data-partir', '⚓ Partir de cette personne'], ['data-lignee="seulAsc"', '↑ Ses ancêtres'], ['data-lignee="seulDesc"', '↓ Ses descendants']])
   .map(([attrs, texte]) => bouton(texte, { genre: 'doux', attrs })).join('')}${
-  proprietaire() ? bouton('Supprimer cette personne', { genre: 'doux danger', attrs: 'data-supprimer' }) : ''}</div>`;
+  proprietaire() ? bouton('Catégorie : '+(p.entourage?'Entourage':'Famille'), { genre:'doux', attrs:'data-categorie-personne' })+bouton('Supprimer cette personne', { genre: 'doux danger', attrs: 'data-supprimer' }) : ''}</div>`;
 
 /** Les proches en schéma, puis de quoi en ajouter. */
 function entourage(arbre, p, serre) {
+  if(p.entourage)return vide('Cette fiche est classée Entourage, hors arbre. Replacez-la dans l’arbre pour ajouter une parenté.');
   const complet = (arbre.familles.get(p.chezParents[0])?.conjoints.length ?? 0) >= 2;
   const ajouts = [['parent', 'Parent'], ['conjoint', 'Conjoint'], ['enfant', 'Enfant'], ['frere', 'Frère ou sœur']].filter(([l]) => l !== 'parent' || !complet);
   return famille(arbre, p, serre) + (proprietaire() ? `<div class="outils centre">${ajouts.map(([l, nom]) => bouton(`＋ ${nom}`, { genre: 'doux', attrs: `data-ajouter="${l}"` })).join('')}</div>` : '');
@@ -70,7 +71,7 @@ export const viser = cible => { vise = cible; };
 function rubrique(cle, p, titre = '') {   // sans titre : on est dans le tiroir
   const corps = cle === 'infos' ? informations(etat.arbre, p)
     : `<div class="carte-corps" data-corps="${cle}">${cle === 'famille' ? entourage(etat.arbre, p, !titre) : cle === 'frise' ? frise(etat.arbre, p) : ''}</div>`;
-  return `<div class="rubrique r-${cle}">${carte(corps, { titre })}${cle === 'infos' ? actions() : ''}</div>`;
+  return `<div class="rubrique r-${cle}">${carte(corps, { titre })}${cle === 'infos' ? actions(p) : ''}</div>`;
 }
 
 /** `page` : toutes les rubriques à la fois ; sinon une par onglet. */
@@ -87,8 +88,8 @@ export function monterFiche(zone, p, aller, situer, { page = false } = {}) {
   const photo = `<label class="bouton doux">${p.photo ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" accept="image/*" data-portrait hidden></label>${
     p.photo ? bouton('Retirer la photo', { genre: 'doux', attrs: 'data-sans-photo' }) : ''}`;
   const boutons = `${proprietaire() ? bouton('Modifier', { attrs: 'data-modifier' }) : ''}${page ? '' : bouton('Ouvrir sa fiche', { genre: 'doux', href: `#${adresseFiche(p.id)}` })}${
-    bouton('Localiser sur l’arbre', { genre: 'doux', attrs: `data-situer="${esc(p.id)}"` })}${proprietaire() ? photo : ''}`;
-  zone.innerHTML = `<div class="identite">${image}<div><h1>${esc(p.nom)}</h1><p>${esc(vie(p))}</p></div></div><div class="outils">${boutons}</div>` + (page
+    (p.entourage?'':bouton('Localiser sur l’arbre', { genre: 'doux', attrs: `data-situer="${esc(p.id)}"` }))}${proprietaire() ? photo : ''}`;
+  zone.innerHTML = `<div class="identite">${image}<div><h1>${esc(p.nom)}</h1><p>${esc(vie(p))}${p.entourage?' · Entourage hors arbre':''}</p></div></div><div class="outils">${boutons}</div>` + (page
     ? `<div class="fiche-colonnes"><div>${rubrique('infos', p, 'Informations')}${rubrique('frise', p, 'Chronologie')}</div><div>${rubrique('famille', p, 'Famille')}${rubrique('documents', p, 'Médias')}</div></div>`
     : onglets('data-onglet', Object.entries(ONGLETS), onglet) + rubrique(onglet, p));
   zone.onsubmit = zone.ondragstart = zone.ondragend = zone.ondragover = zone.ondrop = null;
@@ -100,6 +101,11 @@ export function monterFiche(zone, p, aller, situer, { page = false } = {}) {
   zone.onclick = async e => {
     const b = e.target.closest('[data-onglet],[data-modifier],[data-ajouter],[data-supprimer],[data-sans-photo],[data-partir],[data-lignee]');
     if (!b) return;
+    if (b.hasAttribute('data-categorie-personne')) {
+      const cat=p.entourage?'famille':'entourage';
+      if(confirm(`${p.nom} : ${p.entourage?'remettre dans l’arbre':'classer hors arbre'} ? La fiche entière est conservée.`))return essayer(()=>modifier([{op:'personne.categorie',id:p.id,categorie:cat}]));
+      return;
+    }
     if (b.hasAttribute('data-partir')) return essayer(() => partirDe(p.id));
     if (b.dataset.lignee) { toutAfficher(); ajouter(b.dataset.lignee, p.id); situer(p.id); return; }
     if (b.hasAttribute('data-sans-photo')) return essayer(() => modifier([{ op: 'portrait.definir', id: p.id, chemin: '' }]));

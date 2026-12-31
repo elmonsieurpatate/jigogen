@@ -57,6 +57,7 @@ export function modele(texte, syntaxe = lire(texte)) {
       personnes.set(f.ref, {
         medias: enfants(f, 'OBJE').length, citations: fiche.length, niveau: quays.length ? Math.max(...quays) : null,
         id: f.ref, prenom, patronyme, nomNaissance: valeur(jeune).split('/')[1]?.trim() ?? '', variantes: noms.map(n => valeur(n).replace(/\//g, ' ').trim()).join(' · '), cause, nom: `${prenom} ${patronyme}`.trim() || 'Sans nom', sexe: valeur(enfant(f, 'SEX')),
+        entourage: enfants(f, '_JIGO_ENTOURAGE').some(n=>valeur(n).trim()==='Y'),
         naissance, deces, vivant: valeur(enfant(f, '_VIVANT')),
         citees: fiche.map(s => ({ titre: sources.get(valeur(s)) ?? valeur(s), niveau: valeur(enfant(s, 'QUAY')) })),
         pieces: pieces(f, medias), dossiers: enfants(f, '_DOSSIER').map(valeur),
@@ -75,6 +76,15 @@ export function modele(texte, syntaxe = lire(texte)) {
   // l'auteur du fichier (SUBM) : le point de départ à défaut de réglage
   const auteur = valeur(enfant(fiches.find(f => f.tag === 'SUBM'), 'NAME')).replace(/\//g, '').replace(/\s+/g, ' ').trim();
   return { personnes, familles, auteur, communes: [...new Set(lieux.filter(Boolean).map(l => l.split(',').map(x => x.trim()).filter(Boolean)[0]))] };
+}
+
+/** Entrée des vues familiales, sans modifier le modèle complet ni le moteur de placement. */
+export function arbreFamilial(arbre) {
+  if (!arbre || ![...arbre.personnes.values()].some(p => p.entourage)) return arbre;
+  const personnes = new Map([...arbre.personnes].filter(([,p])=>!p.entourage));
+  // Défense supplémentaire pour un éventuel fichier ancien incohérent : ne jamais transmettre de référence hors arbre au moteur.
+  const familles = new Map([...arbre.familles].filter(([,f])=>[...f.conjoints,...f.enfants].every(id=>!arbre.personnes.get(id)?.entourage)));
+  return {...arbre,personnes,familles};
 }
 
 /** Les proches d'une personne : [libellé, liste de personnes]. */

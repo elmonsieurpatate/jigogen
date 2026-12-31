@@ -1,6 +1,6 @@
 /** L'état de l'application : le compte, l'arbre et ses documents. */
 import { cataloguer } from './documents.js';
-import { modele } from './modele.js';
+import { modele, arbreFamilial } from './modele.js';
 import { lire as lireGedcom } from './gedcom.js';
 import { envoyer, lienPartage, lierCompteEcriture, lire } from './serveur.js';
 
@@ -95,7 +95,7 @@ export async function modifier(operations) {
 
 /** La personne centrale : le réglage d'Administration, sinon l'auteur du fichier, sinon la première. */
 export function centre() {
-  const { arbre, moi } = etat;
+  const { moi } = etat, arbre = arbreFamilial(etat.arbre);
   if (arbre.personnes.has(moi)) return moi;
   const auteur = [...arbre.personnes.values()].find(p => p.nom.toLowerCase() === arbre.auteur.toLowerCase());
   return auteur?.id ?? arbre.personnes.keys().next().value;
@@ -103,7 +103,7 @@ export function centre() {
 
 /** Change le point de départ de l'arbre ; il est gardé avec le compte. */
 export async function partirDe(id) {
-  if (!etat.arbre?.personnes.has(id)) throw new Error('Choisissez une personne de l’arbre.');
+  if (!arbreFamilial(etat.arbre)?.personnes.has(id)) throw new Error('Choisissez une personne de l’arbre.');
   if (id === centre()) return;
   if (etat.compte) {
     const { reglages } = await lire('settings.php');
