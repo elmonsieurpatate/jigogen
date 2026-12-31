@@ -72,8 +72,12 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('[data-mx-file="o@O1@"]').click();assert(await p.locator('.mx-inspector').isVisible());
    assert.match(await p.locator('.mx-file-details').innerText(),/Inconnu/);
    await p.locator('[data-mx-close]').click();
+   // Fermer l’inspecteur recule dans history : attendre la fin du retour
+   // avant d’ouvrir un autre écran (notamment dans Firefox).
+   await p.locator('.mx-inspector').waitFor({state:'detached'});
+   await p.waitForFunction(()=>!new URLSearchParams(location.hash.slice(1)).has('d'));
    await p.goto(new URL(p.url()).href.split('#')[0]+'#p=media');
-   await p.locator('.jg-shell').waitFor();
+   await p.locator('.mx-main [data-mx-folder=people]').waitFor();
    await p.evaluate(()=>{V4.fichiers.find(x=>x.id==='o@O1@').people.push(1);dispatchEvent(new Event('v4-relu'));V4redessiner();});
    await p.locator('.mx-main [data-mx-folder=people]').click();
    await p.locator('.mx-main [data-mx-folder="person-@I2@"]').click();
