@@ -142,7 +142,7 @@ const serveur=http.createServer((q,r)=>{
    assert.match(lignes[3],/1866-10-01.*Mariage/s);
    assert.equal(lignes.length,6);
    assert.match(lignes[4],/vers 1866.*Jeanne.*serait voisin\(e\) de.*Marie.*Probable/s);
-   assert.match(lignes[5],/entre 1866 et 1867.*Jean.*partage le foyer de.*Marie/s);
+   assert.match(lignes[5],/entre 1866 et 1867.*Jean.*vit dans le même foyer que.*Marie/s);
    assert.doesNotMatch(await frise.innerText(),/Jean TEST est en couple avec Jeanne TEST/);
    const interne=p.locator('.ent-frise-interne');assert.equal(await interne.getAttribute('open'),null);
    await interne.locator(':scope > summary').click();assert.match(await interne.innerText(),/1866-12-01.*Jean TEST est en couple avec Jeanne TEST/s);
@@ -201,10 +201,13 @@ const serveur=http.createServer((q,r)=>{
    await scan.click();const doc=p.locator('.ent-consultation[open]');await doc.waitFor();assert.match(await doc.innerText(),/Acte numéro 98/);
    await doc.locator('header [data-ent-preuve-fermer]').click();await doc.waitFor({state:'detached'});
    await p.waitForFunction(pos=>Math.abs(scrollY-pos)<3,y);assert.equal(p.url(),avant);assert.notEqual(await frise.getAttribute('open'),null);
-   await fusion.locator('[data-ent-ouvrir="1"]').first().click();
+   const nomLie=fusion.locator('[data-ent-ouvrir="1"]').first();await nomLie.scrollIntoViewIfNeeded();const yFiche=await p.evaluate(()=>scrollY);await nomLie.click();
    await p.getByRole('dialog',{name:'Anne TEST'}).waitFor();
    assert.match(await p.locator('.jg-modal .ent-observation').innerText(),/Anne TEST est la sœur de Marie/s);
    assert.match(await p.locator('.jg-modal [data-ent-media]').first().getAttribute('aria-label'),/Voir le scan/);
+   await p.locator('.jg-modal header [data-ent-fermer]').click();await p.locator('.jg-modal').waitFor({state:'detached'});await p.waitForFunction(y=>Math.abs(scrollY-y)<3,yFiche);
+   assert.notEqual(await p.locator('.ent-ensemble').getAttribute('open'),null);assert.notEqual(await frise.getAttribute('open'),null);assert.notEqual(await p.locator('.ent-frise-interne').getAttribute('open'),null);assert.notEqual(await p.locator('.ent-carte').getAttribute('open'),null);assert.notEqual(await fusion.locator('.ent-frise-note').getAttribute('open'),null);
+   await p.waitForFunction(()=>document.activeElement?.matches('.ent-frise [data-ent-ouvrir="1"]'));
  },{width});
 
  for(const width of [320,390,1280])await scenario('créer preuve depuis Entourage sans perdre le brouillon','persons&q=%40I1%40&t=entourage',async p=>{

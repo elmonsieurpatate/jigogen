@@ -64,7 +64,7 @@
 .ent-frise-note summary{font-weight:400;padding:0;min-height:30px}
 .ent-frise-note p{white-space:pre-wrap;overflow-wrap:anywhere}
 .ent-frise-row .ent-pieces:empty{display:none}
-@media(max-width:600px){.ent-frise-row{grid-template-columns:minmax(0,1fr);gap:3px;padding:8px}.ent-frise-annee{margin-inline:0}}
+@media(max-width:600px){.ent-frise-row{grid-template-columns:minmax(0,1fr);gap:3px;padding:8px 7px}.ent-frise-annee{margin-inline:0;margin-block:8px}.ent-ensemble{margin-inline:8px}.ent-frise ol,.ent-frise-interne ol{gap:4px}}
 
 /* Les phrases portent la direction : noms cliquables en ligne, pièces compactes. */
 .ent-nom{display:inline!important;white-space:normal!important;overflow-wrap:anywhere;word-break:normal;max-width:100%;font:inherit!important;color:var(--c-accent)!important;text-decoration:underline;text-underline-offset:2px;min-height:0!important;height:auto!important;padding:0!important;border:0!important;background:none!important;vertical-align:baseline}
@@ -111,3 +111,9 @@
 .ent-consultation,.ent-consultation *{box-sizing:border-box}
 .ent-creation-preuve .ent-consultation-cadre,.ent-creation-preuve .ent-consultation-corps{width:100%;max-width:100%;min-width:0}
 .ent-creation-preuve .ent-consultation-corps>*{min-width:0;max-width:100%;flex-shrink:0}
+
+/* Accordéons secondaires : l'encadrement unique de Relations suffit. */
+.ent-ensemble .ent-details{border:0;padding:0;margin:6px 0}
+.ent-ensemble .ent-details>summary{padding:5px 2px}
+.ent-frise-row.ent-annee-seule{grid-template-columns:minmax(0,1fr)}
+.ent-frise-row.ent-annee-seule .ent-frise-date{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}

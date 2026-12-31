@@ -82,10 +82,11 @@
     ${V4coque.menu(S.menu, S.saisie.menu)}${personnes.form()}${V4suivi.fenetre()}${V4entourage.fenetre()}${V4listes.fenetre()}`;
 
   function render() {
-    const focus=V4ui.capturerFocus(), scrollAvant=window.scrollY;
+    const focus=V4ui.capturerFocus(), scrollAvant=window.scrollY, entourageAvant=V4entourage.avantRendu();
     app.classList.toggle('jg-cadre-actif',S.page in CADRES);
     app.classList.toggle('jg-document-mode', DOCUMENTS.includes(S.page) || surFiche() || surSuivi());
     app.innerHTML = ecran();
+    V4entourage.apresRendu(entourageAvant);
     histoire.noter(scrollAvant);
     V4icones.poser(app);
     V4cadres.apres(app);

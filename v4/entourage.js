@@ -29,7 +29,7 @@ window.V4entourage=(()=>{
   }
   function page(ctx){
     const tous=liste().filter(f=>(ctx.tout||actif(f))&&correspond(f,ctx));
-    return `<section class="jg-panel ent-panel">
+    return `<section class="jg-panel ent-panel" data-ent-contexte="${esc(ctx.personne?'personne:'+ctx.personne:ctx.dossier?'dossier:'+ctx.dossier:'tous')}">
       <header class="jg-panel-title"><h2>${I('users-round')} Entourage <small>${tous.length}</small></h2>${bouton('Ajouter','plus',`data-ent-ajouter ${attrCtx(ctx)}`,true)}</header>
       <p class="ent-hint">Ces personnes peuvent éclairer vos recherches sans faire partie de votre arbre familial.</p>
       ${tous.length>4?`<label class="jg-input ent-search">${I('search')}<input type="search" data-ent-filtre placeholder="Filtrer l’entourage…" aria-label="Filtrer l’entourage"></label>`:''}
@@ -62,7 +62,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     const enfant=sexe==='Homme'?'le fils':sexe==='Femme'?'la fille':'l’enfant';
     const conjoint=sexe==='Homme'?'le conjoint':sexe==='Femme'?'la conjointe':'en couple';
     const action={
-      cohabitant:sur?' partage le foyer de ':' partagerait le foyer de ',
+      cohabitant:sur?' vit dans le même foyer que ':' vivrait dans le même foyer que ',
       employeur:sur?' emploie ':' emploierait ',
       domestique:est+'domestique chez ',
       voisin:est+'voisin(e) de ',
@@ -139,6 +139,30 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
   }
   addEventListener('v4-session-invalide',()=>{if(consultation){consultation.d.close();consultation=null;}});
 
+
+  // Les fiches s'ouvrent au-dessus du contenu d'arrière-plan ; un redraw ne
+  // doit ni fermer les accordéons ni faire remonter l'utilisateur. Clé par
+  // personne/dossier, aussi valable lorsqu'il revient d'une autre fiche.
+  const etatsEntourage=new Map();
+  function cleDetails(d,i){
+    for(const c of ['ent-ensemble','ent-frise','ent-frise-interne','ent-carte'])if(d.classList.contains(c))return c;
+    return 'detail:'+i+':'+(d.querySelector(':scope > summary')?.textContent??'').trim();
+  }
+  function avantRendu(){
+    const panel=document.querySelector('.ent-panel[data-ent-contexte]');
+    if(!panel)return null;
+    const cle=panel.dataset.entContexte,etat=[...panel.querySelectorAll('details')].map((d,i)=>[cleDetails(d,i),d.open]);
+    etatsEntourage.set(cle,new Map(etat));
+    return {cle,y:scrollY};
+  }
+  function apresRendu(avant){
+    const panel=document.querySelector('.ent-panel[data-ent-contexte]');
+    if(!panel)return;
+    const cle=panel.dataset.entContexte,etat=etatsEntourage.get(cle);
+    if(etat)for(const [i,d] of [...panel.querySelectorAll('details')].entries())d.open=Boolean(etat.get(cleDetails(d,i)));
+    if(avant?.cle===cle)requestAnimationFrame(()=>scrollTo(0,avant.y));
+  }
+  addEventListener('v4-session-invalide',()=>etatsEntourage.clear());
   /** Créer/joindre une pièce sans quitter (ni reconstruire) le formulaire en cours.
    * Une source enregistrée est conservée au catalogue même si le lien est annulé. */
   let creationPreuve=null;
@@ -301,7 +325,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
       (interne.length?rendreFrise(interne,'ent-frise-interne','Liens entre les proches','Ces relations concernent les personnes de l’entourage entre elles. Elles ne prouvent pas la présence ou une relation de la personne étudiée à ces dates.'):'');
   }
   function rendreFrise(rows,classe,titre,hint){
-    const afficher=r=>`<li class="ent-frise-row ent-${r.genre}${r.hypothese?' ent-hypothese':''}"><div class="ent-frise-date">${esc(r.date||'Non daté')}</div><div class="ent-frise-evenement"><b>${r.titreHtml||esc(r.titre)}</b>${r.relationHtml?`<small class="ent-direction">${r.relationHtml}</small>`:''}<small>${esc([({vie:'Vie',famille:'Famille',social:'Entourage'})[r.genre],r.lieu,r.statut].filter(Boolean).join(' · '))}</small>${r.notes?`<details class="ent-frise-note"><summary>Observation</summary><p>${esc(r.notes)}</p></details>`:''}${afficherPreuves(r.preuves)}</div></li>`;
+    const afficher=r=>`<li class="ent-frise-row ent-${r.genre}${/^\d{3,4}$/.test(String(r.date??'').trim())?' ent-annee-seule':''}${r.hypothese?' ent-hypothese':''}"><div class="ent-frise-date">${esc(r.date||'Non daté')}</div><div class="ent-frise-evenement"><b>${r.titreHtml||esc(r.titre)}</b>${r.relationHtml?`<small class="ent-direction">${r.relationHtml}</small>`:''}<small>${esc([({vie:'Vie',famille:'Famille',social:'Entourage'})[r.genre],r.lieu,r.statut].filter(Boolean).join(' · '))}</small>${r.notes?`<details class="ent-frise-note"><summary>Observation</summary><p>${esc(r.notes)}</p></details>`:''}${afficherPreuves(r.preuves)}</div></li>`;
     const groupes=new Map();
     for(const r of rows.filter(r=>r.an).sort((a,b)=>a.an-b.an)){
       if(!groupes.has(r.an))groupes.set(r.an,[]);groupes.get(r.an).push(r);
@@ -426,7 +450,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     }catch(e){const z=document.querySelector('[data-ent-erreur]');if(z){z.hidden=false;z.textContent=e.message;}}
     finally{occupe=false;if(bouton)bouton.disabled=false;}
   }
-  return {page,medias,fenetre,fermer(){modal=null;},brancher(app,redessiner){
+  return {page,medias,fenetre,avantRendu,apresRendu,fermer(){modal=null;},brancher(app,redessiner){
     rendre=redessiner;
     app.addEventListener('input',e=>{if(e.target.matches('[data-ent-filtre]'))for(const b of e.target.closest('.ent-panel').querySelectorAll('[data-ent-filtrable]'))b.hidden=!V4contient(b.dataset.entFiltrable,e.target.value);if(e.target.closest('[data-ent-form]'))majDirection(e.target.closest('[data-ent-form]'));});
     app.addEventListener('change',e=>{
