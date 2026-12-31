@@ -73,7 +73,7 @@ window.V4coque = (() => {
         sections.push(`<div class="jg-menu-label">${label} (${items.length})</div>`+items.slice(0,8).map(render).join('')+(items.length>8?`<p class="jg-menu-hint">${items.length-8} autres : affinez la recherche.</p>`:''));
       };
       if(q){
-        const gens=V4.personnes.map((p,i)=>({p,i,nom:[p.first,p.last].filter(Boolean).join(' ')||'Personne sans nom',detail:[p.events.find(e=>e.type==='Naissance')?.date,p.events.find(e=>e.type==='Naissance')?.place,p.alias,String(p.variants??'')].filter(Boolean).join(' · ')}));
+        const gens=V4.personnes.map((p,i)=>({p,i,nom:[p.first,p.last].filter(Boolean).join(' ')||'Personne sans nom',detail:[p.events.find(e=>e.type==='Naissance')?.date,p.events.find(e=>e.type==='Naissance')?.place,p.birthName,p.alias,String(p.variants??'')].filter(Boolean).join(' · ')}));
         groupe('Personnes',gens.filter(({p,nom,detail})=>trouver([nom,detail,...p.events.map(e=>e.date+' '+e.place),p.occupation,p.residence].filter(Boolean).join(' '))),x=>choix(x.nom,'user',`data-person="${x.i}"`,x.detail));
         const sources=new Map();
         gens.forEach(({p,i,nom})=>p.sources.forEach(s=>{
@@ -102,7 +102,7 @@ window.V4coque = (() => {
       <details id="jigo-mobile-menu"><summary aria-label="Ouvrir le menu"><span class="jgm-hamburger" aria-hidden="true"><i></i><i></i><i></i></span></summary>
         <nav aria-label="Menu principal" class="jgm-menu-list">${groupes().map(([nom, pages]) => `${nom ? `<div class="jgm-group">${nom}</div>` : ''}${pages.map(p => lien(p, nom)).join('')}`).join('')}${permise(ADMINISTRATION) ? lien(ADMINISTRATION, 'Gestion') : ''}<div class="jgm-group">Compte</div>${V4.ecriture?lien(COMPTE,'Compte')+`<button type="button" class="jgm-link" data-mobile-sortir>${I('log-out')}<span>Se déconnecter</span></button>`:`<a class="jgm-link" href="?connexion=1">${I('user')}<span>Se connecter</span></a>`}</nav></details>`;
     entete.addEventListener('click', e => {
-      if(e.target.closest('[data-mobile-sortir]')){entete.querySelector('details').open=false;window.V4sortir().catch(e=>alert(e.message));return;}
+      if(e.target.closest('[data-mobile-sortir]')){if(!V4ui.autoriserSortie())return;entete.querySelector('details').open=false;window.V4sortir().catch(e=>alert(e.message));return;}
       const a = e.target.closest('[data-mobile-page]');
       if (!a) return;
       e.preventDefault();

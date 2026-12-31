@@ -1,11 +1,10 @@
 /* Les listes : familles, sources, qualité des données, et les actes (en galerie ou en tableau). */
 window.V4listes = (() => {
   const { esc, I, bouton, icone } = V4ui;
-  const COLONNES = ['Intitulé', 'Date', 'Type', 'Lieu', 'État'];
-  const PAGES = {
-    families: { legende: 'Les unions, familles monoparentales et fratries de votre arbre.', image: 'heart-handshake', lignes: () => V4.tables.families, colonnes: COLONNES },
-    sources: { legende: 'Les sources citées dans les fiches.', image: 'book-open', lignes: () => V4.tables.sources, colonnes: COLONNES },
-    quality: { legende: 'Les incohérences et les fiches à prouver.', image: 'shield-check', lignes: () => V4.tables.quality, colonnes: COLONNES },
+    const PAGES = {
+    families: { legende: 'Les unions, familles monoparentales et fratries de votre arbre.', image: 'heart-handshake', lignes: () => V4.tables.families, colonnes: ['Famille / union','Date de l’union','Type','Lieu','Enfants'] },
+    sources: { legende: 'Les sources citées dans les fiches.', image: 'book-open', lignes: () => V4.tables.sources, colonnes: ['Source','Date / période','Type','Personnes','Citations'] },
+    quality: { legende: 'Les incohérences et les fiches à prouver.', image: 'shield-check', lignes: () => V4.tables.quality, colonnes: ['Personne','Date','Anomalie','Lieu','État'], indices:[0,2,4] },
     acts: { legende: 'Registres, actes et pièces justificatives.', image: 'file-text', lignes: () => V4.actes, colonnes: ['Intitulé de l’acte', 'Année', 'Type', 'Lieu', 'Pièce'] },
   };
   const typesActes=()=>['Tous',...new Set(V4.actes.map(a=>a[2]))];
@@ -35,9 +34,15 @@ window.V4listes = (() => {
     return lien ? `<a class="doc-title" href="${esc(lien)}">${contenu}</a>` : contenu;
   }
 
-  const tableau = page => `<div class="jg-table-wrap"><table class="jg-table">
-    <thead><tr>${PAGES[page].colonnes.map(c => `<th>${c}</th>`).join('')}</tr></thead>
-    <tbody>${montrees.map((r, i) => `<tr><td data-label="${esc(PAGES[page].colonnes[0])}">${intitule(r, i, page)}</td><td data-label="${esc(PAGES[page].colonnes[1])}">${esc(r[1])}</td><td data-label="${esc(PAGES[page].colonnes[2])}">${page === 'acts' ? `<span class="jg-status ${teinte(r[2])}">${esc(r[2])}</span>` : esc(r[2])}</td><td data-label="${esc(PAGES[page].colonnes[3])}">${esc(r[3])}</td><td data-label="${esc(PAGES[page].colonnes[4])}"><span class="jg-status ${teinte(r[4])}">${esc(r[4])}</span></td></tr>`).join('')}</tbody></table></div>`;
+  function tableau(page){
+    const p=PAGES[page],indices=p.indices??p.colonnes.map((_,i)=>i);
+    function cellule(r,i,c){
+      const contenu=c===0?intitule(r,i,page):c===4&&['acts','quality'].includes(page)||c===2&&page==='acts'?`<span class="jg-status ${teinte(r[c])}">${esc(r[c])}</span>`:esc(r[c]);
+      return `<td data-label="${esc(p.colonnes[c])}">${contenu}</td>`;
+    }
+    return `<div class="jg-table-wrap"><table class="jg-table"><thead><tr>${indices.map(c=>`<th>${esc(p.colonnes[c])}</th>`).join('')}</tr></thead><tbody>${montrees.map((r,i)=>`<tr>${indices.map(c=>cellule(r,i,c)).join('')}</tr>`).join('')}</tbody></table></div>`;
+  }
+
 
   /* La vignette d'un acte : sa première image, ou la première page de son PDF (vignettes.js). */
   function vignette(acte, rang) {

@@ -52,7 +52,7 @@ function evenements(record, cible, tags) {
   });
 }
 
-function sourcesDe(record, cible, parRef) {
+export function sourcesDe(record, cible, parRef) {
   const sources = [], rangs = new Map();
   function visiter(n, contexte = '') {
     if (n.tag === 'SOUR' && n.reste && valeur(n) !== 'Appréciation personnelle') {
@@ -101,7 +101,7 @@ export function fiches(etat, gens, parRef) {
     const variantes = [...new Set(enfants(record,'NAME').map(n=>valeur(n).replace(/\//g,' ').replace(/\s+/g,' ').trim()).filter(n=>n&&n!==p.nom))];
     if(p.nomNaissance && !variantes.includes(p.nomNaissance)) variantes.push(p.nomNaissance);
     return {
-      id: p.id, first: p.prenom, last: p.patronyme || (p.prenom ? '' : p.nom), alias: sous(record, '_ALIAS'), variants: variantes.join(' · '),
+      id: p.id, first: p.prenom, last: p.patronyme || (p.prenom ? '' : p.nom), alias: sous(record, '_ALIAS'), birthName:p.nomNaissance||'', variants: variantes.join(' · '),
       sex: { M: 'Homme', F: 'Femme', U: 'Autre', X: 'Autre' }[p.sexe] ?? 'Non renseigné', life: p.deces ? 'Décédé(e)' : p.vivant === 'oui' || (p.vivant !== 'non' && enVie(p)) ? 'Vivant(e)' : 'Non renseigné',
       occupation: p.metier, residence: sous(record, '_DOMICILE'), generation: sous(record, '_GENERATION'), sosa: sous(record, '_SOSA'),
       certainty: sous(record, '_FIABILITE') || (p.niveau === null ? (p.citations ? 'Référence indiquée' : 'À vérifier') : FIABILITE[p.niveau]),

@@ -42,9 +42,9 @@
 .mx-grid-tile:hover, .mx-grid-tile.active, .mx-carte.choisie .mx-grid-tile, .v4-piece:hover { border-color: var(--c-accent); background: var(--c-doux); }
 .v4-image { position: relative; display: grid; place-items: center; width: 100%; margin-bottom: 6px; overflow: hidden; border-radius: var(--rayon-s); aspect-ratio: 4 / 3; }
 .v4-image > .jg-icon, .v4-image > .jg-icon svg { width: 36px; height: 36px; }
-.mx-tile-name, .v4-piece b { max-width: 100%; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.mx-tile-name,.v4-piece b{max-width:100%;font-weight:500;white-space:normal;overflow-wrap:anywhere;}
 .mx-carte .mx-tile-name { padding-right: 30px; }
-.mx-tile-meta, .mx-tile-people, .v4-piece small { max-width: 100%; overflow: hidden; color: var(--c-discret); font-size: var(--t-s); text-overflow: ellipsis; white-space: nowrap; }
+.mx-tile-meta,.mx-tile-people,.v4-piece small{max-width:100%;color:var(--c-discret);font-size:var(--t-s);white-space:normal;overflow-wrap:anywhere;}
 .mx-extrait { align-self: start; justify-self: stretch; max-height: 100%; overflow: hidden; padding: 30px 11px 10px; color: var(--c-texte); font-size: var(--t-s); line-height: 1.5; text-align: left; white-space: normal; }
 .mx-genre { position: absolute; bottom: 6px; left: 6px; display: flex; align-items: center; gap: 4px; padding: 3px 7px; border-radius: var(--rayon-s); background: var(--c-surface); color: var(--c-texte); font-size: 11px; font-weight: 600; text-transform: uppercase; box-shadow: 0 1px 4px #0003; }
 .mx-genre .jg-icon, .mx-genre svg { width: 12px; height: 12px; }
@@ -135,7 +135,6 @@
 }
 @media (max-width: 760px) {
   .mx-grid, .mx-workspace.avec-apercu .mx-grid, .v4-galerie { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
-  .mx-carte .mx-tile-name, .v4-piece b { white-space: normal; overflow-wrap: anywhere; }
   .mx-coche, .sv-personne, .pf-source-link { min-height: 44px; }
   .mx-coche { min-width: 44px; }
   .jg-modal-actions { padding-bottom: max(12px, env(safe-area-inset-bottom)); }

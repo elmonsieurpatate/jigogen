@@ -5,7 +5,7 @@ import { TYPES } from '../js/documents.js';
 import { dateEnClair, rang } from '../js/modele.js';
 import { LOGO, TITRE } from '../js/marque.js';
 import { adresseFichier } from '../js/serveur.js';
-import { APP, adresseDocument, sous, enregistrements, fiches, liensFamiliaux, mediatheque } from './modele-v4.js';
+import { APP, adresseDocument, sous, enregistrements, fiches, liensFamiliaux, mediatheque, sourcesDe } from './modele-v4.js';
 
 export function projeterV4(etat,notes,classement,suivi,centreId) {
   const { arbre } = etat, gens = [...arbre.personnes.values()];
@@ -31,7 +31,7 @@ export function projeterV4(etat,notes,classement,suivi,centreId) {
   }
   const fichesFamilles = [...arbre.familles].map(([id,f])=>({id,conjoints:personnesRef(f.conjoints),enfants:personnesRef(f.enfants),
     mariage:f.mariage?{date:dateEnClair(f.mariage.date),lieu:f.mariage.lieu}:null,divorce:f.divorce,divorceDate:dateEnClair(f.divorceDate||''),
-    sources:[...(citationsParFamille.get(id)?.values()??[])]}));
+    sources:citationsParFamille.has(id)?[...citationsParFamille.get(id).values()]:sourcesDe(parRef.get(id),id,parRef)}));
   const catalogueSources = [...parRef].filter(([,r])=>r.tag==='SOUR').map(([id,r])=>({id,title:sous(r,'TITL')||'Source sans titre',type:sous(r,'_TYPE')||'Autre',
     date:sous(r,'_DATE'),repository:sous(r,'REPO'),url:sous(r,'_URL'),notes:sous(r,'NOTE'),transcription:sous(r,'TEXT')}));
   const moi = arbre.personnes.get(centreId);

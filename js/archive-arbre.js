@@ -49,7 +49,7 @@ export async function ouvrir(fichier) {
   const [ged]=geds;
   const dossier = ged.name.slice(0, -nomDe(ged.name).length);
   const autres=new Map();
-  for(const e of entrees.filter(e=>e!==ged)){
+  for(const e of entrees.filter(entree=>entree!==ged)){
     const nom=e.name.startsWith(dossier)?e.name.slice(dossier.length):e.name;
     if(autres.has(nom))throw new Error(`Entrée ZIP dupliquée : ${nom}`);autres.set(nom,e);
   }

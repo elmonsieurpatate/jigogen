@@ -52,10 +52,10 @@ window.V4choix = (() => {
     const gens = boite.dataset.choix === 'select'
       ? [...boite.previousElementSibling.options].filter(o => o.value).map(o => {
         const p = boite.previousElementSibling.name === 'target' ? V4.personnes[Number(o.value)] : V4.personnes[V4.ids.indexOf(o.value)];
-        const detail = p ? [dates(p), p.events.find(e => e.type === 'Naissance')?.place, p.alias,p.variants].filter(Boolean).join(' · ') : '';
+        const detail = p ? [dates(p), p.events.find(e => e.type === 'Naissance')?.place, p.birthName,p.alias,p.variants].filter(Boolean).join(' · ') : '';
         return { valeur: o.value, libelle: o.textContent, detail, foin: [o.textContent,detail].join(' ') };
       })
-      : V4.personnes.map((p, i) => ({ valeur: String(boite.dataset.choix === 'id' ? V4.ids[i] : i), libelle: nom(p), detail: [dates(p),p.events.find(e=>e.type==='Naissance')?.place,p.alias,p.variants].filter(Boolean).join(' · '), foin: `${nom(p)} ${p.alias ?? ''} ${p.variants??''} ${dates(p)} ${p.events.find(e=>e.type==='Naissance')?.place??''}` }))
+      : V4.personnes.map((p, i) => ({ valeur: String(boite.dataset.choix === 'id' ? V4.ids[i] : i), libelle: nom(p), detail: [dates(p),p.events.find(e=>e.type==='Naissance')?.place,p.birthName,p.alias,p.variants].filter(Boolean).join(' · '), foin: `${nom(p)} ${p.birthName??''} ${p.alias ?? ''} ${p.variants??''} ${dates(p)} ${p.events.find(e=>e.type==='Naissance')?.place??''}` }))
         .sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'));
     const trouvees = gens.filter(g => V4contient(g.foin, texte.value));
     liste.innerHTML = trouvees.slice(0, MONTREES).map((g,i) => `<button type="button" role="option" tabindex="-1" aria-selected="false" id="${liste.id}-${i}" data-choisir="${esc(g.valeur)}" data-nom="${esc(g.libelle)}"><b>${esc(g.libelle)}</b><small>${esc(g.detail)}</small></button>`).join('')

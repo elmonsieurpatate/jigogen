@@ -35,21 +35,22 @@ function parentAjoute(enfant, parent, sexe) {
 export function commandesPersonnes(arbre) {
   async function fiche(i, saisie) {
     const avant = i === null ? null : personneDe(i);
-    const change = k => saisie[k] !== (avant?.[k] ?? '');
+    const change = k => Object.hasOwn(saisie,k) && saisie[k] !== (avant?.[k] ?? '');
     const champs = {}, extras = {};
     if (change('first')) champs.prenom = saisie.first;
     if (change('last')) champs.nom = saisie.last;
+    if (Object.hasOwn(saisie,'birthName') && change('birthName')) champs.nom_naissance = saisie.birthName;
     if (!avant || change('sex')) champs.sexe = SEXE[saisie.sex] ?? '';
     if (change('occupation')) champs.profession = saisie.occupation;
     if (avant ? change('life') : saisie.life !== 'Non renseigné') {
       champs.vivant = saisie.life === 'Vivant(e)' ? 'oui' : '';
       champs.decede = saisie.life === 'Décédé(e)';
     }
-    const evenement = type => avant?.events.find(e => e.type === type);
+    const ancienFait = type => avant?.events.find(e => e.type === type);
     for (const [prefixe, champ, type] of [['birth', 'naissance', 'Naissance'], ['death', 'deces', 'Décès']]) {
-      const e = evenement(type);
-      if (saisie[`${prefixe}Date`] !== (e?.date ?? '')) champs[`${champ}.date`] = dateGedcom(saisie[`${prefixe}Date`]);
-      if (saisie[`${prefixe}Place`] !== (e?.place ?? '')) champs[`${champ}.lieu`] = saisie[`${prefixe}Place`];
+      const e = ancienFait(type);
+      if (Object.hasOwn(saisie,`${prefixe}Date`) && saisie[`${prefixe}Date`] !== (e?.date ?? '')) champs[`${champ}.date`] = dateGedcom(saisie[`${prefixe}Date`]);
+      if (Object.hasOwn(saisie,`${prefixe}Place`) && saisie[`${prefixe}Place`] !== (e?.place ?? '')) champs[`${champ}.lieu`] = saisie[`${prefixe}Place`];
     }
     if (champs['deces.date'] || champs['deces.lieu']) { delete champs.decede; delete champs.vivant; }
     for (const [cle, k] of [['alias', 'alias'], ['domicile', 'residence'], ['generation', 'generation'], ['sosa', 'sosa'], ['certitude', 'certainty']]) {

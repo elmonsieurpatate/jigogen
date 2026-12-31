@@ -1,0 +1,20 @@
+const assert=require('node:assert/strict');
+(async()=>{
+  const {commandesPersonnes}=await import('../v4/commandes-personnes.js');
+  const {etat}=await import('../js/donnees.js');
+  const {modele}=await import('../js/modele.js');
+  const gedcom=['0 HEAD','0 @I1@ INDI','1 NAME Marie /NomUsage/','2 TYPE married','1 NAME Marie /NomNaissance/','2 TYPE birth','1 NAME Marie /Variante/','0 @S1@ SOUR','1 TITL Registre','0 TRLR'].join('\n');
+  etat.arbre=modele(gedcom);
+  global.window={V4:{ids:['@I1@'],personnes:[{first:'Marie',last:'NomUsage',birthName:'NomNaissance',variants:'Marie Variante',alias:'',sex:'Femme',events:[],sources:[]}],catalogueSources:[{id:'@S1@',title:'Registre',url:'https://example.invalid'}]}};
+  const calls=[];const api=commandesPersonnes(async ops=>{calls.push(ops);return {}});
+  await api.fiche('@I1@',{birthName:'AutreNom'});
+  assert.equal(calls[0][0].champs.nom_naissance,'AutreNom');
+  assert(!('nom' in calls[0][0].champs));assert(!('prenom' in calls[0][0].champs));assert(!('alias' in calls[0][0]));
+  await api.source('@I1@','new',{sourceRef:'@S1@',reference:'vue 10',transcriptionCitation:'Texte exact'});
+  const op=calls[1][0];
+  assert.equal(op.source,'@S1@');assert.equal(op.nouvelleCitation,true);assert.deepEqual(op.champsSource,[]);
+  assert.equal(op.texteCitation,'Texte exact');
+  await assert.rejects(api.fiche('@I999@',{}),/n’existe plus/);
+  await assert.rejects(api.evenement('@I1@','stale',{}),/a changé/);
+  console.log('  V4 : 10 vérifications commandes stables et réutilisation de sources OK');
+})().catch(err=>{console.error(err);process.exitCode=1;});

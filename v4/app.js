@@ -25,9 +25,10 @@
     S.saisie = { menu: '', personnes: '' };
   }
   function aller(page) {
+    if(page==='account'&&!V4ui.autoriserSortie())return;
     fermerTout();
     S.page = V4coque.existe(page) ? page : 'home';
-    S.personId = null;
+    S.personId = null;S.personTab='profile';
     render();
     window.scrollTo(0, 0);
   }
@@ -100,7 +101,7 @@
     const d = b.dataset;
     if (b.hasAttribute('data-retour')) { if (!histoire.reculer()) aller(surFiche() ? 'persons' : 'home'); }
     else if (d.personTab) { personnes.reset(); medias.reset(); S.personTab = d.personTab; render(); }
-    else if (b.hasAttribute('data-v4-sortir')) window.V4sortir().catch(e=>alert(e.message));
+    else if (b.hasAttribute('data-v4-sortir')) {if(V4ui.autoriserSortie())window.V4sortir().catch(e=>alert(e.message));}
     else if (d.globalAct!==undefined) { const i=Number(d.globalAct); aller('acts'); V4listes.ouvrirDirect(i); render(); }
     else if (d.globalMedia!==undefined) { aller(d.globalNotes?'notes':'media'); medias.ouvrirDirect(d.globalMedia); }
     else if(d.globalSource!==undefined){aller('sources');V4listes.ouvrirSource(d.globalSource);render();}
