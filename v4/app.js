@@ -176,7 +176,9 @@
   window.V4personne = window.V4ouvrir = ouvrirFiche;
   window.V4courante = () => (S.page === 'persons' ? S.person : null);
 
+  // La normalisation de l’historique efface les paramètres ponctuels.
+  const premiereFiche = new URLSearchParams(location.hash.slice(1)).get('nouveau')==='1';
   histoire.reprendre();
   render();
-  if(V4.ecriture&&new URLSearchParams(location.hash.slice(1)).get('nouveau')==='1') { aller('persons'); personnes.add(); }
+  if(V4.ecriture&&premiereFiche) { aller('persons'); personnes.add(); }
 })();

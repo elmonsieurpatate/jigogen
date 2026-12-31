@@ -3,7 +3,14 @@ import { envoyer, lire } from '../serveur.js';
 import { aide, bouton, carte, champ, coche, esc } from '../ui/composants.js';
 import { dire } from '../ui/message.js';
 
-const adresse = jeton => new URL(`../../?lien=${jeton}`, import.meta.url).href;
+// Le lien doit ouvrir la même version de l’application que celle qui le crée.
+const adresse = jeton => {
+  const racine = new URL('../../', import.meta.url);
+  const v4 = new URL('v4/', racine);
+  const url = location.pathname.startsWith(v4.pathname) ? v4 : racine;
+  url.searchParams.set('lien', jeton);
+  return url.href;
+};
 
 function contenu({ lien, masquer }) {
   const actuel = lien ? `<p><a class="lien" href="${esc(adresse(lien))}">${esc(adresse(lien))}</a></p>
