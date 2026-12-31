@@ -33,6 +33,7 @@ jobs:
         navigateur: [chromium, webkit, firefox]
     env:
       JIGO_BROWSER: ${{ matrix.navigateur }}
+      JIGO_UX_SCREENSHOTS: /tmp/jigo-ux-captures
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -42,3 +43,10 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps ${{ matrix.navigateur }}
       - run: npm run test:browser
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: captures-v4-${{ matrix.navigateur }}
+          path: /tmp/jigo-ux-captures/*.png
+          if-no-files-found: ignore
+          retention-days: 7
