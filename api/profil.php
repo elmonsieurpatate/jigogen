@@ -16,13 +16,14 @@ if ($action === 'marque') {
     if (mb_strlen($titre) > 40) {
         respond(422, ['error' => 'invalid_title']);
     }
-    db()->prepare('UPDATE users SET site_title = ? WHERE id = ?')->execute([$titre ?: null, $userId]);
     if (isset($body['logo'])) {
         $logo = field($body, 'logo');
         if ($logo !== '' && (strlen($logo) > MAX_LOGO || !preg_match(LOGO_PERMIS, $logo))) {
             respond(422, ['error' => 'invalid_logo']);
         }
-        db()->prepare('UPDATE users SET logo = ? WHERE id = ?')->execute([$logo ?: null, $userId]);
+        db()->prepare('UPDATE users SET site_title = ?, logo = ? WHERE id = ?')->execute([$titre ?: null, $logo ?: null, $userId]);
+    } else {
+        db()->prepare('UPDATE users SET site_title = ? WHERE id = ?')->execute([$titre ?: null, $userId]);
     }
     respond(200, ['marque' => marqueDe($userId)]);
 }
@@ -37,8 +38,10 @@ if ($action === 'motdepasse') {
     if (mb_strlen($nouveau) < 10 || strlen($nouveau) > 72) {
         respond(422, ['error' => 'invalid_password']);
     }
-    db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')
-        ->execute([password_hash($nouveau, PASSWORD_DEFAULT), $userId]);
+    $hash=password_hash($nouveau, PASSWORD_DEFAULT);
+    db()->prepare('UPDATE users SET password_hash = ? WHERE id = ?')->execute([$hash, $userId]);
+    // La session qui connaît le mot de passe peut continuer ; toutes les autres sont invalidées.
+    logIn($userId,$hash,$user['session_generation']);
     respond(200);
 }
 

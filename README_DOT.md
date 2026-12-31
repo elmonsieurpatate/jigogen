@@ -60,7 +60,7 @@ curl -s -X POST -H "Authorization: Bearer $DOT_KEY" -H "Content-Type: applicatio
   https://genea.turnjoy.dev/api/dot.php
 ```
 
-Avec `"verifier": false` (ou sans), c'est enregistré. Une liste passe **en entier
+La réponse de vérification donne `version`. Pour appliquer, transmettre `"verifier": false`, la **même version**, et `"mutation": "…"` contenant 32 caractères hexadécimaux générés aléatoirement (par ex. `openssl rand -hex 16`). Garder ce même identifiant lors d’une réponse réseau perdue : la seconde requête reçoit le même accusé au lieu de créer un doublon. Une version différente est refusée : relire et vérifier. Une liste passe **en entier
 ou pas du tout** (200 opérations au plus). `ref` nomme un élément créé pour le
 réutiliser plus loin dans la même liste.
 

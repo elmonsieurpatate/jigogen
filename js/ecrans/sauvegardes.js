@@ -36,7 +36,7 @@ export function monterSauvegardes(zone, { recharger }) {
     try {
       if (b.dataset.restaurer) {
         const gedcom = await (await fetch(adresseSauvegarde(b.dataset.restaurer), { cache: 'no-store' })).text();
-        if (!await remplacer(gedcom, etat.fichier, 'Revenir à cette sauvegarde ? L’arbre actuel est sauvegardé avant.')) return;
+        if (!await remplacer(gedcom, etat.fichier, 'Revenir à cette sauvegarde ? L’arbre actuel est sauvegardé avant.', 'restaurer')) return;
         dire('Restauré');
         await recharger();
       } else if (b.hasAttribute('data-oublier')) {

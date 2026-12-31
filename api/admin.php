@@ -12,6 +12,7 @@ if (!isAdmin(requireUser()['email'])) {
 }
 
 if ($isPost) {
+    if(!is_string($body['access_code']??null))respond(422,['error'=>'invalid_code']);
     $code = trim(field($body, 'access_code'));
     // vide = inscriptions fermées
     if ($code !== '' && (mb_strlen($code) < 6 || mb_strlen($code) > 100)) {

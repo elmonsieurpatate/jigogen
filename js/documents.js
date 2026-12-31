@@ -44,8 +44,8 @@ export function typeDe(titre, dossier, fichiers) {
 }
 
 /** Ce que le fichier contient, avant d'en faire des documents. */
-function recenser(texte) {
-  const fiches = lire(texte).fils;
+function recenser(syntaxe) {
+  const fiches = syntaxe.fils;
   const parRef = new Map(fiches.filter(f => f.ref).map(f => [f.ref, f]));
   const noteDe = n => enfants(n, 'NOTE').map(x => (pointeur(valeur(x)) ? valeur(parRef.get(valeur(x))) : valeur(x))).join('\n').trim();
   const medias = new Map();
@@ -56,9 +56,10 @@ function recenser(texte) {
     if (medias.has(cle)) return medias.get(cle);
     const noeud = pointeur(valeur(n)) ? parRef.get(cle) : n;
     if (!noeud) return null;
-    const fichier = enfant(noeud, 'FILE');
+    const fichiers = enfants(noeud, 'FILE');
+    const fichier = fichiers[0];
     const m = {
-      cle, fichier: valeur(fichier), titre: de(noeud, 'TITL') || de(fichier, 'TITL'), note: noteDe(noeud), dossier: de(noeud, '_DOSSIER'),
+      cle, fichier: valeur(fichier), fichiers: fichiers.map(valeur).filter(Boolean), titre: de(noeud, 'TITL') || de(fichier, 'TITL'), note: noteDe(noeud), dossier: de(noeud, '_DOSSIER'),
       portrait: [de(noeud, 'TYPE'), de(enfant(fichier, 'FORM'), 'TYPE')].includes('portrait'), source: null, personnes: new Set(), familles: new Set(),
     };
     medias.set(cle, m);
@@ -68,11 +69,15 @@ function recenser(texte) {
   return { fiches, parRef, noteDe, media };
 }
 
-const nouveau = (cle, titre) => ({ cle, titre, auteur: '', depot: '', note: '', niveau: null, medias: new Set(), personnes: new Set(), familles: new Set(), pages: new Set(), textes: new Set() });
+const nouveau = (cle, titre) => ({ cle, titre, auteur: '', depot: '', note: '', niveau: null, medias: new Set(), personnes: new Set(), familles: new Set(), pages: new Set(), textes: new Set(), urls: new Set(), dates: new Set(), lieux: new Set(), types: new Set() });
+const TYPES_EVENEMENT = { BIRT: 'naissance', BAPM: 'naissance', CHR: 'naissance', MARR: 'mariage', DEAT: 'deces', BURI: 'deces', CREM: 'deces', CENS: 'recensement' };
+const TYPE_SOURCE = { naissance: 'naissance', bapteme: 'naissance', mariage: 'mariage', deces: 'deces', sepulture: 'deces', recensement: 'recensement', 'document militaire': 'militaire', militaire: 'militaire' };
+const unique = values => values.size === 1 ? values.values().next().value : '';
+const lireUrls = n => ['_URL','WWW','URL'].flatMap(tag => enfants(n,tag).flatMap(f => adresses(valeur(f))));
 
 /** Les sources, leurs citations et les médias de chaque personne et famille. */
-function rassembler(texte) {
-  const { fiches, parRef, noteDe, media } = recenser(texte);
+function rassembler(syntaxe) {
+  const { fiches, parRef, noteDe, media } = recenser(syntaxe);
   const sources = new Map(), medias = new Set();
   const source = (cle, titre) => sources.get(cle) ?? sources.set(cle, nouveau(cle, titre)).get(cle);
   const joindre = (doc, noeud) => {
@@ -88,29 +93,39 @@ function rassembler(texte) {
     const d = source(f.ref, de(f, 'TITL') || 'Source sans titre'), depot = de(f, 'REPO');
     Object.assign(d, { auteur: de(f, 'AUTH'), depot: pointeur(depot) ? de(parRef.get(depot), 'NAME') : depot, note: noteDe(f) });
     if (de(f, 'TEXT')) d.textes.add(de(f, 'TEXT'));
+    reunir(d.urls, lireUrls(f));
+    if (de(f, '_DATE')) d.dateSource = de(f, '_DATE');
+    if (de(f, '_PLACE') || de(f, 'PLAC')) d.lieuSource = de(f, '_PLACE') || de(f, 'PLAC');
+    d.typeSource = TYPE_SOURCE[nettoyer(de(f, '_TYPE'))] ?? '';
     joindre(d, f);
   }
 
-  const citer = (n, qui, union) => {
+  const citer = (n, qui, union, evenement) => {
     const v = valeur(n);
     const d = source(pointeur(v) ? v : `texte:${nettoyer(v)}`, pointeur(v) ? 'Source' : v);
     reunir(d.personnes, qui);
     reunir(d.familles, union);
     if (de(n, 'PAGE')) d.pages.add(de(n, 'PAGE'));
+    reunir(d.urls, lireUrls(n));
+    const date = de(enfant(n,'DATA'),'DATE') || de(evenement,'DATE');
+    const lieu = de(evenement,'PLAC');
+    if (date) d.dates.add(date);
+    if (lieu) d.lieux.add(lieu);
+    if (TYPES_EVENEMENT[evenement?.tag]) d.types.add(TYPES_EVENEMENT[evenement.tag]);
     reunir(d.textes, [de(n, 'TEXT'), de(enfant(n, 'DATA'), 'TEXT')].filter(Boolean));
     if (/^[0-3]$/.test(de(n, 'QUAY'))) d.niveau = Math.max(d.niveau ?? 0, Number(de(n, 'QUAY')));
     joindre(d, n);
   };
-  const parcourir = (noeud, qui, union) => {
+  const parcourir = (noeud, qui, union, evenement = null) => {
     for (const f of noeud.fils) {
-      if (f.tag === 'SOUR' && f.reste && valeur(f) !== 'Appréciation personnelle') citer(f, qui, union);
+      if (f.tag === 'SOUR' && f.reste && valeur(f) !== 'Appréciation personnelle') citer(f, qui, union, evenement);
       else if (f.tag === 'OBJE') {
         const m = media(f);
         if (!m || m.portrait) continue;
         medias.add(m);
         reunir(m.personnes, qui);
         reunir(m.familles, union);
-      } else parcourir(f, qui, union);
+      } else parcourir(f, qui, union, TYPES_EVENEMENT[f.tag] || ['EVEN','RESI','OCCU'].includes(f.tag) ? f : evenement);
     }
   };
   for (const f of fiches) {
@@ -123,10 +138,10 @@ function rassembler(texte) {
 /** Chaque média va à sa source ; les autres font un document par fichier. */
 function regrouper({ sources, medias }) {
   const parAdresse = new Map();           // une adresse que deux sources citent ne désigne personne
-  for (const d of sources) for (const u of adresses(d.note)) parAdresse.set(u, parAdresse.has(u) ? null : d);
+  for (const d of sources) for (const u of new Set([...adresses(d.note),...d.urls])) parAdresse.set(u, parAdresse.has(u) ? null : d);
   const seuls = new Map();
   for (const m of medias) {
-    const cle = m.fichier && !estMemo(m.fichier) ? m.fichier : m.cle;
+    const cle = m.fichiers?.length===1 && m.fichier && !estMemo(m.fichier) ? m.fichier : m.cle;
     let doc = m.source ?? parAdresse.get(m.fichier) ?? seuls.get(cle);
     if (!doc) {
       doc = { ...nouveau(m.cle, m.titre || m.fichier.split('/').pop() || 'Média'), note: m.note };
@@ -141,20 +156,25 @@ function regrouper({ sources, medias }) {
 
 /** La forme finale : ce qui se voit, ce qui manque, les liens, le type, l'année. */
 function achever(d, communeDans, presents) {
-  const medias = [...d.medias], fichiers = medias.map(m => m.fichier).filter(Boolean);
+  const medias = [...d.medias], fichiers = medias.flatMap(m => m.fichiers ?? [m.fichier]).filter(Boolean);
   // un fichier à nous doit exister ; une adresse web reste un lien, image ou PDF compris
   const locaux = [...new Set(fichiers.filter(f => !estWeb(f) && !estMemo(f)))];
   const vues = locaux.filter(f => (estImage(f) || estPdf(f)) && (!presents || presents.has(f)));
-  const liens = [...new Set([...fichiers.filter(estWeb), ...adresses(d.note), ...[...d.pages].flatMap(adresses)])];
+  const liens = [...new Set([...d.urls, ...fichiers.filter(estWeb), ...adresses(d.note), ...[...d.pages].flatMap(adresses)])];
   const transcription = [...new Set([...d.textes, ...medias.filter(m => estMemo(m.fichier)).map(m => m.note)].filter(Boolean))].join('\n\n');
   const contenus = [vues.length && 'fichier', liens.length && 'lien', transcription && 'texte'].filter(Boolean);
-  const annee = /\b(1[5-9]\d\d|20[0-4]\d)\b/.exec(d.titre)?.[1];
+  const date = d.dateSource || unique(d.dates);
+  const anneeExplicite = /^\d{4}$/.test(date) ? date : /^(?:\d{1,2} )?(?:[A-Z]{3} )?(\d{4})$/.exec(date)?.[1] || /^(\d{4})-\d{2}(?:-\d{2})?$/.exec(date)?.[1];
+  const anneeTitre = !d.dates.size && !d.dateSource ? /\b(1[5-9]\d\d|20[0-4]\d)\b/.exec(d.titre)?.[1] : '';
+  const annee = anneeExplicite || anneeTitre;
+  const lieu = d.lieuSource || unique(d.lieux);
   return {
     cle: d.cle, titre: d.titre, auteur: d.auteur, depot: d.depot, niveau: d.niveau, pages: [...d.pages], personnes: [...d.personnes], familles: [...d.familles],
     description: [...new Set([d.note, ...medias.filter(m => !estMemo(m.fichier)).map(m => m.note)].filter(Boolean))].join('\n\n'),
     transcription, liens, vues, manquants: locaux.filter(f => !vues.includes(f)), contenus: contenus.length ? contenus : ['reference'],
-    annee: annee ? Number(annee) : null, commune: communeDans(d.titre) || communeDans(d.note),
-    type: typeDe(d.titre, medias.map(m => m.dossier).join(' '), fichiers.length ? fichiers : liens),
+    annee: annee ? Number(annee) : null, date, dates: [...d.dates], anneeOrigine: anneeExplicite ? 'date' : anneeTitre ? 'titre' : null,
+    commune: lieu || (!d.lieux.size ? communeDans(d.titre) || communeDans(d.note) : ''), lieux: [...d.lieux],
+    type: d.typeSource || unique(d.types) || typeDe(d.titre, medias.map(m => m.dossier).join(' '), fichiers.length ? fichiers : liens),
   };
 }
 
@@ -162,8 +182,8 @@ function achever(d, communeDans, presents) {
  * Tous les documents du fichier. `communes` : les noms connus de l'arbre, pour
  * reconnaître celle que cite un titre ; `presents` : les fichiers du serveur.
  */
-export function cataloguer(texte, communes = [], presents = null) {
+export function cataloguer(texte, communes = [], presents = null, syntaxe = lire(texte)) {
   const noms = [...new Set(communes)].filter(c => nettoyer(c).length > 2).sort((a, b) => b.length - a.length);
   const communeDans = t => { const p = ` ${nettoyer(t)} `; return noms.find(c => p.includes(` ${nettoyer(c)} `)) ?? ''; };
-  return regrouper(rassembler(texte)).map(d => achever(d, communeDans, presents));
+  return regrouper(rassembler(syntaxe)).map(d => achever(d, communeDans, presents));
 }

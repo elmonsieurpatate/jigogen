@@ -37,3 +37,17 @@ verifie(str_contains($vu, 'Paul /Ancien/') && str_contains($vu, "1 SOUR @S2@\n2 
 verifie(!str_contains($vu, '@S1@'), 'pas de renvoi vers une source retirée');
 verifie(str_contains($vu, 'Sans /Date/'), 'sans date, un enfant ancien suffit à dire décédé');
 verifie(str_contains($vu, 'Mort /Jeune/') && str_contains($vu, 'Force /Visible/'), 'décès noté ou statut forcé : visible');
+
+$prive = implode("\n", ['0 HEAD','0 @I1@ INDI','1 NAME Julie /Secret/','1 BIRT','2 DATE BET 1920 AND 1930','1 DEAT N',
+    '1 SOUR @S1@','0 @S1@ SOUR','1 TITL Registre','1 OBJE @O1@','1 REPO @R1@','0 @O1@ OBJE','1 FILE media/secret.png',
+    '2 TITL Pièce privée','0 @R1@ REPO','1 NAME Dépôt privé','0 @I2@ INDI','1 NAME Paul /Ancien/','1 BIRT','2 DATE 1850',
+    '1 OBJE @O2@','0 @O2@ OBJE','1 FILE media/secret.png','0 @I3@ INDI','1 NAME Ancetre /Restreint/','1 BIRT','2 DATE 1890',
+    '1 RESN privacy','0 @O3@ OBJE','1 FILE media/orphelin.png','0 TRLR']);
+$vu = masquerVivants($prive, 2026);
+foreach (['Julie /Secret/','Pièce privée','Dépôt privé','secret.png','orphelin.png','Ancetre /Restreint/'] as $secret) {
+    verifie(!str_contains($vu,$secret),'confidentialité transitive et prudente : '.$secret);
+}
+$vu=masquerVivants($prive,2026,false);
+verifie(str_contains($vu,'Julie /Secret/')&&!str_contains($vu,'Ancetre /Restreint/'),'la restriction explicite reste privée même si les vivants sont visibles');
+$incertain="0 HEAD\n0 @I1@ INDI\n1 NAME Julie /Secret/\n1 BIRT\n2 DATE 1980\n1 DEAT\n2 NOTE Date non retrouvée\n0 TRLR\n";
+verifie(!str_contains(masquerVivants($incertain,2026),'Julie /Secret/'),'une note de décès ne prouve pas le décès');

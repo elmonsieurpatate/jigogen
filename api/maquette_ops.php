@@ -17,7 +17,25 @@ trait OpsMaquette
     {
         $niveau = (int) $l[$debut] + 1;
         $bloc = array_slice($l, $debut, $long);
+        if($tag==='TEXT') {
+            $b=Gedcom::blocs($bloc,$niveau,'TEXT')[0]??null;
+            if($b||$valeur!=='') array_splice($bloc,$b[0]??count($bloc),$b[1]??0,$valeur===''?[]:Gedcom::enLignes($niveau,'TEXT',$valeur));
+            array_splice($l,$debut,$long,$bloc);return $l;
+        }
         foreach (array_reverse(Gedcom::blocs($bloc, $niveau, $tag)) as [$d, $n]) {
+            // Modification du texte d'une propriété, non des métadonnées imbriquées.
+            // PLAC peut contenir MAP, NOTE et SOUR ; DATE/PAGE aussi des preuves.
+            if ($valeur !== '' && in_array($tag,['PLAC','DATE','PAGE'],true)) {
+                $autres = [];
+                $ignorer = false;
+                foreach (array_slice($bloc,$d+1,$n-1) as $ligne) {
+                    if ((int)$ligne === $niveau+1) $ignorer = (bool)preg_match('~^\d+ (?:CONT|CONC)(?: |$)~',$ligne);
+                    if (!$ignorer) $autres[]=$ligne;
+                }
+                array_splice($bloc,$d,$n,[...Gedcom::enLignes($niveau,$tag,$valeur),...$autres]);
+                array_splice($l,$debut,$long,$bloc);
+                return $l;
+            }
             array_splice($bloc, $d, $n);
         }
         if ($valeur !== '') {
@@ -188,10 +206,13 @@ trait OpsMaquette
         $lien = self::lienWeb($op, 'url');
         $l = $this->g->lignes($source);
         $cibleLignes = $this->g->lignes($id);
-        $d = self::occurrence(self::occurrences($cibleLignes, $source), $op);
+        $nouvelle = ($op['nouvelleCitation']??false) === true;
+        if($nouvelle && array_key_exists('rangCitation',$op))throw new OpErreur('Choisissez une nouvelle citation ou une occurrence existante.');
+        $d = $nouvelle ? null : self::occurrence(self::occurrences($cibleLignes, $source), $op);
         // Une cote est propre à une citation. Les métadonnées du registre sont communes.
         $champsSource = ['TITL' => $titre, '_TYPE' => self::texte($op, 'genre'), '_DATE' => self::texte($op, 'date', 60),
             'REPO' => self::texte($op, 'depot'), '_URL' => $lien, 'NOTE' => self::texte($op, 'note', 20000, true)];
+        if(array_key_exists('transcriptionSource',$op)) $champsSource['TEXT']=self::texte($op,'transcriptionSource',20000,true);
         $modifications = $op['champsSource'] ?? array_keys($champsSource);
         if (!is_array($modifications) || array_diff($modifications, array_keys($champsSource))) throw new OpErreur('Champs source invalides.');
         $nombre = 0;
@@ -205,7 +226,10 @@ trait OpsMaquette
             if ($tag === 'REPO' && preg_grep('~^1 REPO @~', $l)) {
                 continue;
             }
-            $l = self::champ($l, $tag, $v);
+            if($tag==='TEXT') {
+                $b=Gedcom::blocs($l,1,'TEXT')[0]??null;
+                if($b||$v!=='')array_splice($l,$b[0]??count($l),$b[1]??0,$v===''?[]:Gedcom::enLignes(1,'TEXT',$v));
+            } else $l = self::champ($l, $tag, $v);
         }
         $this->g->remplacer($source, $l);
         $l = $cibleLignes;
@@ -219,6 +243,16 @@ trait OpsMaquette
         if (array_key_exists('noteCitation', $op)) {
             for ($n = 1; $d + $n < count($l) && (int) $l[$d + $n] > $niveau; $n++);
             $l = self::sousLigne($l, $d, $n, 'NOTE', self::texte($op, 'noteCitation', 20000, true));
+        }
+        if (array_key_exists('texteCitation',$op)) {
+            $texte=self::texte($op,'texteCitation',20000,true);
+            for($n=1;$d+$n<count($l)&&(int)$l[$d+$n]>$niveau;$n++);
+            $data=Gedcom::blocs($l,$niveau+1,'DATA',$d,$d+$n)[0]??null;
+            if(!$data&&$texte!=='') { array_splice($l,$d+$n,0,[($niveau+1).' DATA',...Gedcom::enLignes($niveau+2,'TEXT',$texte)]); }
+            elseif($data) {
+                $l=self::sousLigne($l,$data[0],$data[1],'TEXT',$texte);
+                if($texte===''&&($apres=Gedcom::blocs($l,$niveau+1,'DATA',$d)[0]??null)&&$apres[1]===1)array_splice($l,$apres[0],1);
+            }
         }
         $this->g->remplacer($id, $l);
         $this->resume[] = $this->quoi($id) . " — source $source enregistrée";

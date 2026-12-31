@@ -1,18 +1,29 @@
-/* Une seule règle pour toute fenêtre posée par-dessus un écran (formulaire, image en grand) :
-   « retour » (Safari, geste, bouton) la ferme, et rien d'autre. */
+/* Retour navigateur : une étape par fenêtre, y compris la visionneuse au-dessus
+   d'une citation. Une annulation refusée ne doit ni perdre le formulaire ni la route. */
 (() => {
-  const COUCHES = [['dialog[open]', '[data-fermer]'], ['.jg-modal-back', '.jg-modal header button']];
-  const ouverte = () => COUCHES.find(([c]) => document.querySelector(c));
-  let avant = false;
-  new MutationObserver(() => {
-    const maintenant = Boolean(ouverte());
-    if (maintenant === avant) return;
-    avant = maintenant;
-    if (maintenant) history.pushState({ ...history.state, couche: true }, '');
-    else if (history.state?.couche) history.back();
-  }).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['open'] });
-  addEventListener('popstate', () => {
-    const c = ouverte();
-    if (c && !history.state?.couche) { avant = false; document.querySelector(c[0]).querySelector(c[1])?.click(); }
+  const couches=()=>[...document.querySelectorAll('.jg-modal-back,dialog[open]')].sort((a,b)=>a.matches('dialog')?1:b.matches('dialog')?-1:0);
+  const etage=()=>Number(history.state?.couche||0);
+  let avant=0;
+  new MutationObserver(()=>{
+    const n=couches().length;
+    if(n===avant)return;
+    const precedent=avant;avant=n;
+    if(n>precedent){for(let i=precedent+1;i<=n;i++)history.pushState({...history.state,couche:i},'');}
+    else if(etage()>n)history.go(-(etage()-n));
+  }).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+  addEventListener('popstate',e=>{
+    const cible=etage();let n=couches().length;
+    if(n<=cible)return;
+    e.stopImmediatePropagation();
+    while(n>cible){
+      const derniere=couches().at(-1);
+      const b=derniere?.querySelector(derniere.matches('dialog')?'[data-fermer]':'.jg-modal header button');
+      if(!b)break;
+      b.click();
+      const apres=couches().length;
+      if(apres===n){history.pushState({...history.state,couche:n},'');break;}
+      n=apres;
+    }
+    avant=couches().length;
   });
 })();

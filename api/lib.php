@@ -16,7 +16,7 @@ function respond(int $status, array $data = []): never
     http_response_code($status);
     header('Content-Type: application/json; charset=utf-8');
     header('Cache-Control: no-store');
-    echo json_encode((object) $data);
+    echo json_encode((object) $data, JSON_INVALID_UTF8_SUBSTITUTE | JSON_THROW_ON_ERROR);
     exit;
 }
 
@@ -153,8 +153,12 @@ function postBody(): array
         respond(405, ['error' => 'method_not_allowed']);
     }
     exigerMarque();
-    $body = json_decode((string) file_get_contents('php://input'), true);
-    return is_array($body) ? $body : [];
+    try {
+        $raw = (string) file_get_contents('php://input');
+        $body = json_decode($raw, true, 512, JSON_THROW_ON_ERROR);
+    } catch (JsonException) { respond(400, ['error'=>'invalid_json']); }
+    if (!is_array($body) || !str_starts_with(ltrim($raw), '{')) respond(400, ['error'=>'invalid_json']);
+    return $body;
 }
 
 /** Une valeur texte du corps JSON ; tout autre type vaut ''. */
@@ -176,11 +180,31 @@ function throttle(string $action, int $max): void
     db()->prepare('INSERT INTO attempts (ip, action) VALUES (?, ?)')->execute([$ip, $action]);
 }
 
-function logIn(int $userId): void
+function sessionEpoch(): string
+{
+    $file = privateDir() . '/session-epoch.txt';
+    return is_file($file) ? trim((string)file_get_contents($file)) : 'initial';
+}
+
+function preuveSession(string $passwordHash, ?string $generation = null): string
+{
+    return hash('sha256', sessionEpoch() . ':' . $passwordHash . ':' . ($generation ?? ''));
+}
+
+function attendreCompte(?array $user): void
+{
+    $attendu = $_SERVER['HTTP_X_GENEA_USER'] ?? null;
+    if ($attendu !== null && $attendu !== (string)($user['id'] ?? 0)) {
+        respond(401, ['error'=>'not_logged_in','message'=>'Le compte a changé : rechargez la page.']);
+    }
+}
+
+function logIn(int $userId, string $passwordHash, ?string $generation = null): void
 {
     startSession();
     session_regenerate_id(true);
     $_SESSION['user_id'] = $userId;
+    $_SESSION['user_proof'] = preuveSession($passwordHash, $generation);
 }
 
 function logOut(): void
@@ -199,23 +223,46 @@ function currentUser(): ?array
 {
     startSession();
     if (isset($_SESSION['user_id'])) {
-        $q = db()->prepare('SELECT id, email, password_hash, status FROM users WHERE id = ?');
+        $q = db()->prepare('SELECT id, email, password_hash, status, session_generation FROM users WHERE id = ?');
         $q->execute([$_SESSION['user_id']]);
-        if (($user = $q->fetch()) && compteActif($user)) {
+        if (($user = $q->fetch()) && compteActif($user) && hash_equals(preuveSession($user['password_hash'],$user['session_generation']), (string)($_SESSION['user_proof'] ?? ''))) {
+            attendreCompte($user);
             return $user;
         }
         logOut();
     }
+    attendreCompte(null);
     return null;
 }
 
 /** L'utilisateur connecté, ou réponse 401. */
 function requireUser(): array
 {
-    $user = currentUser() ?? respond(401, ['error' => 'not_logged_in']);
-    $attendu = $_SERVER['HTTP_X_GENEA_USER'] ?? null;
-    if ($_SERVER['REQUEST_METHOD'] === 'POST' && $attendu !== null && $attendu !== (string)$user['id']) {
-        respond(401,['error'=>'not_logged_in','message'=>'Le compte a changé : rechargez la page.']);
-    }
-    return $user;
+    return currentUser() ?? respond(401, ['error' => 'not_logged_in']);
+}
+
+/** Le mode maintenance empêche toute écriture/lecture pendant un instantané complet.
+ * Le verrou est tenu jusqu'à la fin de la requête ; les fichiers ne sont pas effacés.
+ */
+function verrouMaintenance(): void
+{
+    static $verrou = null;
+    if (PHP_SAPI === 'cli' || $verrou !== null || !is_dir(privateDir())) return;
+    $script = basename((string)($_SERVER['SCRIPT_FILENAME'] ?? ''));
+    $exclusif = $script === 'sauvegarde-complete.php' && !isset($_GET['partie']);
+    $verrou = fopen(privateDir() . '/maintenance.lock','c');
+    if (!$verrou || !flock($verrou, $exclusif ? LOCK_EX : LOCK_SH)) throw new RuntimeException('verrou de maintenance impossible');
+}
+verrouMaintenance();
+
+/** Sérialise les écritures liées à un même arbre/compte, y compris pièces privées. */
+function verrouCompte(int $id): void
+{
+    static $verrous=[];
+    if(isset($verrous[$id]))return;
+    $dir=privateDir().'/verrous';
+    if(!is_dir($dir)&&!mkdir($dir,0700,true)&&!is_dir($dir))throw new RuntimeException('dossier de verrous inaccessible');
+    $v=fopen($dir.'/'.$id.'.lock','c');
+    if(!$v||!flock($v,LOCK_EX))throw new RuntimeException('verrou de compte indisponible');
+    $verrous[$id]=$v;
 }

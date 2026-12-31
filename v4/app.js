@@ -7,7 +7,7 @@
   const CADRES = { tree: 'arbre', places: 'carte', relatives: 'parente' };
   const DOCUMENTS = ['media', 'notes'];
 
-  const S = { page: 'home', person: null, personTab: 'profile', menu: null, saisie: { menu: '', personnes: '' } };
+  const S = { page: 'home', personId: null, get person(){ const i=V4.ids.indexOf(this.personId); return i<0?null:i; }, personTab: 'profile', menu: null, saisie: { menu: '', personnes: '' } };
   const noms = [];                 // les fiches, partagées entre l'écran « Personnes » et la médiathèque
   const personnes = JigoPersons.create({ app, renderApp: () => render(), I, esc, names: noms, onOpen: ouvrirFiche, getCurrent: () => S.person, getTab: () => S.personTab, onNames: () => medias.syncPeople(), onTree: i => { V4cadres.localiser(V4.ids[i]); aller('tree'); } });
   const medias = JigoMedia.create({ app, renderApp: () => render(), filtrer: () => filtrer(), people: noms, I, esc });
@@ -27,14 +27,14 @@
   function aller(page) {
     fermerTout();
     S.page = V4coque.existe(page) ? page : 'home';
-    S.person = null;
+    S.personId = null;
     render();
     window.scrollTo(0, 0);
   }
   function ouvrirFiche(i) {
     if(!Number.isInteger(i)||!V4.ids[i])return;
     fermerTout();
-    Object.assign(S, { page: 'persons', person: i, personTab: 'profile' });
+    Object.assign(S, { page: 'persons', personId: V4.ids[i], personTab: 'profile' });
     render();
     window.scrollTo(0, 0);
   }
@@ -42,14 +42,13 @@
   const histoire = V4historique(
     () => {
       const dossier = surDocuments() ? medias.position(surFiche() ? S.person : null, S.page === 'notes' || surFiche() && S.personTab === 'notes') : { folder: null, doc: null };
-      return { page: S.page, person: S.person, tab: S.personTab, folder: dossier.folder, doc: dossier.doc };
+      return { page: S.page, person: S.personId, tab: S.personTab, folder: dossier.folder, doc: dossier.doc };
     },
     v => {
       fermerTout();
-      Object.assign(S, { page: v.page, person: v.person, personTab: v.tab });
-      medias.aller(v.person, v.page === 'notes' || v.person !== null && v.tab === 'notes', v.folder, v.doc);
+      Object.assign(S, { page: v.page, personId: v.person, personTab: v.tab });
+      medias.aller(S.person, v.page === 'notes' || S.person !== null && v.tab === 'notes', v.folder, v.doc);
       render();
-      render();           // un document ouvert n'apparaît qu'une fois son dossier affiché
     },
   );
   const marquerMenu = V4coque.menuTelephone(aller);
@@ -59,6 +58,7 @@
     if (S.page === 'media') return medias.render(null, false);
     if (S.page === 'notes') return medias.render(null, true);
     if (S.page === 'persons') {
+      if(S.personId!==null&&S.person===null)return `<div class="jg-empty" role="status">Cette fiche n’existe plus dans l’arbre. <button type="button" data-page="persons">Retour aux personnes</button></div>`;
       if (S.person === null) return (S.creation?'<div class="pf-feedback" role="status">Choisissez une personne pour '+({union:'ajouter une union',source:'ajouter une source et sa citation',event:'ajouter un événement et sa source'}[S.creation])+'. <button type="button" data-cancel-creation>Annuler</button></div>':'')+personnes.list(S.saisie.personnes);
       return personnes.render(S.person, S.personTab) + (DOCUMENTS.includes(S.personTab) ? medias.render(S.person, S.personTab === 'notes') : '');
     }
@@ -68,17 +68,19 @@
     return V4listes.page(S.page);
   }
 
-  const ecran = () => `<div class="jg-shell">${V4coque.barreLaterale(S.page)}<main class="jg-main">${V4coque.barreDuHaut(S.page)}
+  const ecran = () => `<div class="jg-shell">${V4coque.barreLaterale(S.page)}<main class="jg-main">${V4coque.barreDuHaut(S.page,S.menu)}
     <div class="jg-content">${contenu()}<div class="jg-footer"><span>Jigo Tree · ${esc(V4.famille)}</span><span>${V4.ecriture ? 'Enregistré sur votre serveur' : 'Lecture seule'}</span></div></div></main></div>
     ${V4coque.menu(S.menu, S.saisie.menu)}${personnes.form()}${V4suivi.fenetre()}${V4listes.fenetre()}`;
 
   function render() {
+    const focus=V4ui.capturerFocus();
     histoire.noter();
     app.classList.toggle('jg-document-mode', DOCUMENTS.includes(S.page) || surFiche());
     app.innerHTML = ecran();
     V4icones.poser(app);
     V4cadres.apres(app);
     marquerMenu(S.page);
+    V4ui.restaurerFocus(focus);
   }
 
   /* Pendant qu'on tape, seuls les résultats changent. Le champ n'est jamais recréé :
@@ -99,6 +101,10 @@
     if (b.hasAttribute('data-retour')) { if (!histoire.reculer()) aller(surFiche() ? 'persons' : 'home'); }
     else if (d.personTab) { personnes.reset(); medias.reset(); S.personTab = d.personTab; render(); }
     else if (b.hasAttribute('data-v4-sortir')) window.V4sortir().catch(e=>alert(e.message));
+    else if (d.globalAct!==undefined) { const i=Number(d.globalAct); aller('acts'); V4listes.ouvrirDirect(i); render(); }
+    else if (d.globalMedia!==undefined) { aller(d.globalNotes?'notes':'media'); medias.ouvrirDirect(d.globalMedia); }
+    else if(d.globalSource!==undefined){aller('sources');V4listes.ouvrirSource(d.globalSource);render();}
+    else if (d.globalFamily!==undefined) { aller('families'); V4listes.ouvrirFamille(d.globalFamily);render(); }
     else if (d.personSource!==undefined) {
       ouvrirFiche(Number(d.personSource));S.personTab='sources';render();personnes.source(d.source);
     }
@@ -119,6 +125,7 @@
     else if (d.choisirTheme) { window.theme.choisir(d.choisirTheme); S.menu = null; render(); V4cadres.theme(); }
     else if (V4listes.clic(b)) render();
   });
+  app.addEventListener('change',e=>{if(e.target.matches('[data-type-acte]')){V4listes.filtrerType(e.target.value);render();}});
   app.addEventListener('input', e => {
     const champ = e.target.dataset.recherche;
     if (champ === undefined) return;
@@ -129,6 +136,8 @@
     filtrer();
   });
   addEventListener('keydown', e => {
+    if(e.defaultPrevented)return;
+    if(document.querySelector('.jg-modal,[role=dialog][aria-modal=true],dialog[open]')){if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k')e.preventDefault();return;}
     if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
       e.preventDefault();
       S.menu = 'recherche';
@@ -136,10 +145,14 @@
       app.querySelector('[data-global]').focus();
     } else if (e.key === 'Escape' && S.menu) { S.menu = null; render(); }
   });
-  addEventListener('v4-relu', () => { personnes.refresh(); medias.syncPeople(); });
+  addEventListener('v4-avant-relecture', e => { medias.avantRelecture(e.detail?.anciensIds); });
+  addEventListener('v4-relu', e => { personnes.refresh(); personnes.bloquerRelecture(); medias.bloquerRelecture(); medias.apresRelecture(e.detail?.anciensIds); });
 
   V4suivi.brancher(app, () => render(), aller);
-  window.V4redessiner = () => render();
+  window.V4redessiner = () => { if(!personnes.bloquerRelecture()&&!medias.bloquerRelecture())render(); };
+  window.V4sessionTerminee = () => { V4ui.finSession();medias.effacerBrouillons();document.getElementById('jigo').replaceChildren();V4cadres.vider();location.replace(location.pathname); };
+  addEventListener('v4-session-invalide',()=>{window.V4sessionTerminee();});
+  addEventListener('pageshow', e=>{if(e.persisted)location.reload();});
   window.V4aller = aller;
   window.V4personne = window.V4ouvrir = ouvrirFiche;
   window.V4courante = () => (S.page === 'persons' ? S.person : null);

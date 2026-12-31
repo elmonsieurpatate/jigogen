@@ -1,8 +1,9 @@
 /** Tout ce qui parle au serveur passe par ici. */
 const API = new URL('../api/', import.meta.url).href;
-let compteEcriture=0;
-export const lierCompteEcriture=id=>{compteEcriture=Number(id)||0;};
-const enteteCompte=()=>compteEcriture?{'X-Genea-User':String(compteEcriture)}:{};
+let compteAttendu = null;
+/** null : aucun contexte chargé ; 0 : visite anonyme explicitement attendue. */
+export const lierCompteEcriture = id => { compteAttendu = id === null ? null : Number(id); };
+const enteteCompte = (id = compteAttendu) => id === null ? {} : { 'X-Genea-User': String(id) };
 /** Le jeton d'un lien de partage (…/?lien=…), vide hors d'une visite par lien. */
 export const lienPartage = new URLSearchParams(globalThis.location?.search ?? '').get('lien') ?? '';
 /** En visite, les lectures disent par quel lien. */
@@ -32,9 +33,12 @@ async function appeler(chemin, options = {}) {
   return d;
 }
 
-export const lire = chemin => appeler(visite(chemin));
+/** Les lectures appartenant au compte doivent elles aussi être verrouillées sur ce compte.
+ *  Le contrôle d'identité initial et final doit pouvoir interroger me.php sans contexte.
+ */
+export const lire = (chemin, { compte = compteAttendu } = {}) => appeler(visite(chemin), { headers: lienPartage ? {} : enteteCompte(compte) });
 export const envoyer = (chemin, corps = {}) => appeler(chemin, { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea', 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
-export const envoyerMorceau = (partie, morceau) => appeler(`sauvegarde-complete.php?partie=${partie}`, { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea', 'Content-Type': 'application/octet-stream' }, body: morceau });
+export const envoyerMorceau = (partie, morceau, upload, total) => appeler(`sauvegarde-complete.php?${new URLSearchParams({ partie, upload, total })}`, { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea', 'Content-Type': 'application/octet-stream' }, body: morceau });
 export const adresseSiteComplet = `${API}sauvegarde-complete.php`;
 export const deposer = formulaire => appeler('media.php', { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea' }, body: formulaire });
 export const adresseFichier = chemin => (/^https?:/i.test(chemin) ? chemin : API + visite(`media.php?p=${encodeURIComponent(chemin)}`));

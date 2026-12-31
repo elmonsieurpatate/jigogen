@@ -74,6 +74,8 @@
     $('depot').elements.cible.value = id;
   };
 
+  let verification=null;
+  const mutationId=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
   $('maj').onsubmit = async e => {
     e.preventDefault();
     let operations;
@@ -83,8 +85,12 @@
       return afficher('maj-resultat', `JSON illisible : ${err.message}`);
     }
     const essai = e.submitter.value === 'verifier';
-    const res = await envoyer({ operations, verifier: essai });
+    const empreinte=JSON.stringify(operations);
+    if(!essai&&(!verification||verification.empreinte!==empreinte))return afficher('maj-resultat','Vérifiez d’abord cette liste exacte avant de l’appliquer.');
+    const res = await envoyer({ operations, verifier:essai, ...(essai?{}:{version:verification.version,mutation:verification.mutation}) });
     const d = res.data;
+    if(essai)verification=res.ok?{empreinte,version:d.version,mutation:mutationId()}:null;
+    else if(res.ok)verification=null;
     afficher('maj-resultat', !res.ok ? `REFUSÉ, rien n’est enregistré.\n${d.message || d.error}`
       : `${d.enregistre ? `ENREGISTRÉ (historique n° ${d.journal})` : essai ? 'VÉRIFICATION : rien n’est enregistré' : 'Rien à changer'}\n${d.resume.join('\n')}${d.ids ? `\nIdentifiants : ${JSON.stringify(d.ids)}` : ''}`);
     if (d.enregistre) ouvrir();

@@ -12,6 +12,7 @@ require __DIR__ . '/lib.php';
 require __DIR__ . '/arbres.php';
 require __DIR__ . '/partage.php';
 require __DIR__ . '/fichiers.php';
+require_once __DIR__ . '/notes_lib.php';
 
 function envoyer(): never
 {
@@ -50,10 +51,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 exigerMarque();                        // postBody() ne lit que le JSON
 $userId = (int) requireUser()['id'];
 session_write_close();
-$treeId = (int) (arbreDe($userId)['id'] ?? respond(409, ['error' => 'no_tree']));
+verrouCompte($userId);
+if (!isset($_FILES['file'])) notesTable();
+db()->beginTransaction();
+$arbre=arbreDe($userId,true)??respond(409,['error'=>'no_tree']);
+$treeId=(int)$arbre['id'];
 
 if (!isset($_FILES['file'])) {
-    $nom = retirerMedia($treeId, field(postBody(), 'supprimer'));
+    $chemin=field(postBody(),'supprimer');
+    $utilise=(bool)preg_match('~^\d+ FILE '.preg_quote($chemin,'~').'\s*$~m',$arbre['gedcom']);
+    if(str_starts_with($chemin,'media/note-')){
+        $q=db()->prepare('SELECT 1 FROM notes WHERE user_id=? AND (INSTR(contenu,?)>0 OR INSTR(contenu,?)>0 OR INSTR(avant,?)>0 OR INSTR(avant,?)>0) LIMIT 1');
+        $q->execute([$userId,$chemin,rawurlencode($chemin),$chemin,rawurlencode($chemin)]);$utilise=$utilise||(bool)$q->fetchColumn();
+    }
+    if($utilise)respond(409,['error'=>'conflict','message'=>'Ce document est encore rattaché à un acte ou une note.']);
+    $nom=retirerMedia($treeId,$chemin);
+    db()->commit();
     if ($nom !== null) {
         effacerFichier($nom);
     }
@@ -70,5 +83,8 @@ $q->execute([$treeId, $path]);
 if ($q->fetchColumn()) {
     respond(409, ['error' => 'conflict']);
 }
-inscrireMedia($treeId, $path, rangerFichier($fichier), $fichier);
+// Le verrou d’arbre couvre le quota et la réservation de chemin.
+$stocke=rangerFichier($fichier);
+try{inscrireMedia($treeId,$path,$stocke,$fichier);db()->commit();}
+catch(Throwable $e){if(db()->inTransaction())db()->rollBack();effacerFichier($stocke);throw $e;}
 respond(201);

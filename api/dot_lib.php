@@ -62,7 +62,7 @@ function requireAssistant(): array
                             WHERE a.owner_id = ? AND a.enabled = 1');
         $q->execute([(int) ($_SESSION['dot'] ?? 0)]);
         $a = $q->fetch();
-        if ($a && !hash_equals(hash('sha256', $a['password_hash']), (string) ($_SESSION['dot_empreinte'] ?? ''))) {
+        if ($a && !hash_equals(preuveSession($a['password_hash']), (string) ($_SESSION['dot_empreinte'] ?? ''))) {
             $a = false;
         }
         session_write_close();

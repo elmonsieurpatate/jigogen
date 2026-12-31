@@ -10,16 +10,17 @@ window.V4choix = (() => {
   const annee = (p, type) => /\d{4}/.exec(p.events.find(e => e.type === type)?.date ?? '')?.[0];
   const dates = p => [annee(p, 'Naissance'), annee(p, 'Décès')].some(Boolean) ? `${annee(p, 'Naissance') ?? '?'} – ${annee(p, 'Décès') ?? ''}` : '';
   const MONTREES = 30;
+  let numero=0;
 
   /** `valeurs` : ce que porte chaque personne (son rang, ou son identifiant). */
   function champ({ choisie = '', identifiant = false, attrs = '', placeholder = 'Chercher une personne…', desactive = false } = {}) {
     const i = choisie === '' || choisie === null ? -1 : identifiant ? V4.ids.indexOf(choisie) : Number(choisie);
-    const p = window.V4?.personnes[i];
+    const p = window.V4?.personnes[i], listeId='v4-choix-'+(++numero);
     return `<span class="v4-choix" data-choix="${identifiant ? 'id' : 'rang'}">
-      <input type="search" data-choix-texte value="${p ? esc(nom(p)) : ''}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" name="q" enterkeyhint="search" autocomplete="off" role="combobox" aria-expanded="false" ${desactive ? 'disabled' : ''}>
+      <input type="search" data-choix-texte value="${p ? esc(nom(p)) : ''}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" name="q" enterkeyhint="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="${listeId}" aria-expanded="false" ${desactive ? 'disabled' : ''}>
       <button type="button" class="v4-choix-vider" aria-label="Effacer la personne" ${p && !desactive ? '' : 'hidden'}>×</button>
       <input type="hidden" ${attrs} value="${p ? esc(choisie) : ''}">
-      <span class="v4-choix-liste" role="listbox" hidden></span></span>`;
+      <span class="v4-choix-liste" id="${listeId}" role="listbox" hidden></span><span class="mx-sr-only" data-choix-annonce role="status" aria-live="polite"></span></span>`;
   }
 
   /** Plusieurs personnes : des pastilles que l'on retire, et le même champ pour en ajouter. */
@@ -51,22 +52,25 @@ window.V4choix = (() => {
     const gens = boite.dataset.choix === 'select'
       ? [...boite.previousElementSibling.options].filter(o => o.value).map(o => {
         const p = boite.previousElementSibling.name === 'target' ? V4.personnes[Number(o.value)] : V4.personnes[V4.ids.indexOf(o.value)];
-        const detail = p ? [dates(p), p.events.find(e => e.type === 'Naissance')?.place, p.alias].filter(Boolean).join(' · ') : '';
+        const detail = p ? [dates(p), p.events.find(e => e.type === 'Naissance')?.place, p.alias,p.variants].filter(Boolean).join(' · ') : '';
         return { valeur: o.value, libelle: o.textContent, detail, foin: [o.textContent,detail].join(' ') };
       })
-      : V4.personnes.map((p, i) => ({ valeur: String(boite.dataset.choix === 'id' ? V4.ids[i] : i), libelle: nom(p), detail: [dates(p),p.events.find(e=>e.type==='Naissance')?.place,p.alias].filter(Boolean).join(' · '), foin: `${nom(p)} ${p.alias ?? ''} ${dates(p)} ${p.events.find(e=>e.type==='Naissance')?.place??''}` }))
+      : V4.personnes.map((p, i) => ({ valeur: String(boite.dataset.choix === 'id' ? V4.ids[i] : i), libelle: nom(p), detail: [dates(p),p.events.find(e=>e.type==='Naissance')?.place,p.alias,p.variants].filter(Boolean).join(' · '), foin: `${nom(p)} ${p.alias ?? ''} ${p.variants??''} ${dates(p)} ${p.events.find(e=>e.type==='Naissance')?.place??''}` }))
         .sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'));
     const trouvees = gens.filter(g => V4contient(g.foin, texte.value));
-    liste.innerHTML = trouvees.slice(0, MONTREES).map(g => `<button type="button" role="option" data-choisir="${esc(g.valeur)}" data-nom="${esc(g.libelle)}"><b>${esc(g.libelle)}</b><small>${esc(g.detail)}</small></button>`).join('')
+    liste.innerHTML = trouvees.slice(0, MONTREES).map((g,i) => `<button type="button" role="option" tabindex="-1" aria-selected="false" id="${liste.id}-${i}" data-choisir="${esc(g.valeur)}" data-nom="${esc(g.libelle)}"><b>${esc(g.libelle)}</b><small>${esc(g.detail)}</small></button>`).join('')
       + (trouvees.length > MONTREES ? `<em>${trouvees.length - MONTREES} autres : précisez le nom.</em>` : '')
       + (trouvees.length ? '' : '<em>Personne de ce nom.</em>');
     liste.hidden = false;
-    texte.setAttribute('aria-expanded', 'true');
+    texte.setAttribute('aria-expanded','true');
+    texte.removeAttribute('aria-activedescendant');
+    boite.querySelector('[data-choix-annonce]').textContent=trouvees.length?`${trouvees.length} proposition${trouvees.length===1?'':'s'}`:'Aucune personne trouvée';
   }
   function fermer(boite) {
     const { texte, liste } = parties(boite);
     liste.hidden = true;
-    texte.setAttribute('aria-expanded', 'false');
+    texte.setAttribute('aria-expanded','false');
+    texte.removeAttribute('aria-activedescendant');
   }
   function retenir(boite, v, libelle) {
     const { texte, valeur, vider } = parties(boite);
@@ -110,11 +114,28 @@ window.V4choix = (() => {
     }
     fermer(boite);
   }
-  document.addEventListener('keydown', e => {
-    const boite = e.target.closest?.('.v4-choix');
-    if (!boite) return;
-    if (e.key === 'Escape') abandonner(boite);
-    if (e.key === 'Enter') { e.preventDefault(); const o = boite.querySelector('.v4-choix-liste:not([hidden]) [data-choisir]'); if (o) retenir(boite, o.dataset.choisir, o.dataset.nom); }
+  document.addEventListener('keydown',e=>{
+    const boite=e.target.closest?.('.v4-choix');
+    if(!boite||!e.target.matches('[data-choix-texte]'))return;
+    const {texte,liste}=parties(boite);
+    if(e.key==='Escape'&&!liste.hidden){e.preventDefault();e.stopPropagation();abandonner(boite);return;}
+    if(e.key==='Tab'){abandonner(boite);return;}
+    if(!['ArrowDown','ArrowUp','Home','End','Enter'].includes(e.key))return;
+    if(liste.hidden&&e.key!=='Enter')proposer(boite);
+    if(liste.hidden)return;
+    const options=[...liste.querySelectorAll('[data-choisir]')];
+    if(!options.length){if(e.key==='Enter')e.preventDefault();return;}
+    const actif=options.findIndex(o=>o.getAttribute('aria-selected')==='true');
+    e.preventDefault();e.stopPropagation();
+    if(e.key==='Enter'){
+      const o=options[actif]??(options.length===1?options[0]:null);
+      if(o)retenir(boite,o.dataset.choisir,o.dataset.nom);
+      else boite.querySelector('[data-choix-annonce]').textContent='Choisissez explicitement une personne avec les flèches ou au toucher.';
+      return;
+    }
+    const i=e.key==='Home'?0:e.key==='End'?options.length-1:e.key==='ArrowDown'?Math.min(options.length-1,actif+1):actif<0?options.length-1:Math.max(0,actif-1);
+    options.forEach((o,j)=>o.setAttribute('aria-selected',String(j===i)));
+    texte.setAttribute('aria-activedescendant',options[i].id);options[i].scrollIntoView({block:'nearest'});
   });
   document.addEventListener('change', e => {
     if (!e.target.matches('[data-ajouter]') || !e.target.value) return;

@@ -18,7 +18,8 @@ const GESTION = {
   share: [['partage', 'Partage']],
   import: [['importer', 'Importer']],
   backup: [['sauvegardes', 'Sauvegardes'], ['sauvegarde', 'Sauvegarde complète', true]],
-  admin: [['reglages', 'Logo et paramètres'], ['compte', 'Mon compte'], ['membres', 'Membres', true], ['arbres', 'Arbres', true], ['acces', 'Accès', true], ['vues', 'Vues de l’arbre', true], ['dot', 'Assistant Dot', true]],
+  account: [['compte','Mon compte'],['reglages','Logo et paramètres']],
+  admin: [['membres', 'Membres', true], ['arbres', 'Arbres', true], ['acces', 'Accès', true], ['vues', 'Vues de l’arbre', true], ['dot', 'Assistant Dot', true]],
 };
 let onglet = '';
 async function gestion() {

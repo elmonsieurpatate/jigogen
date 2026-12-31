@@ -1,6 +1,9 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/arbres.php';
+require_once __DIR__ . '/gedcom_validation.php';
+require_once __DIR__ . '/notes_lib.php';
+require_once __DIR__ . '/suivi_lib.php';
 require __DIR__ . '/partage.php';
 require_once __DIR__ . '/marques.php';
 
@@ -24,6 +27,7 @@ if (!$isPost && ($jeton !== '' || currentUser() === null)) {
 }
 $userId = (int) requireUser()['id'];
 session_write_close();   // ne pas bloquer les autres requêtes du même navigateur
+if($isPost)verrouCompte($userId);
 
 $tree = arbreDe($userId);
 
@@ -53,6 +57,9 @@ if ($gedcom === '' || !is_int($version)) {
 if (strlen($gedcom) > MAX_GEDCOM) {
     respond(413, ['error' => 'tree_too_big']);
 }
+try { $avertissements=examinerGedcom($gedcom); } catch(InvalidArgumentException $e){respond(422,['error'=>'invalid_tree','message'=>$e->getMessage()]);}
+$mode=$body['mode']??($tree===null?'':'remplacer');
+if(!in_array($mode,['','remplacer','restaurer','fusion'],true))respond(422,['error'=>'invalid_request']);
 if ($version !== (int) ($tree['version'] ?? 0)) {
     respond(409, ['error' => 'conflict']);
 }
@@ -67,9 +74,11 @@ if ($tree === null) {
         }
         throw $e;
     }
-    respond(200, ['version' => 1]);
+    respond(200, ['version' => 1,'avertissements'=>$avertissements]);
 }
 
+// Les tables doivent exister avant la transaction (DDL MySQL).
+if(in_array($mode,['remplacer','restaurer'],true)){notesTable();suiviTable();}
 db()->beginTransaction();
 
 $update = db()->prepare('UPDATE trees SET filename = ?, gedcom = ?, version = version + 1
@@ -80,6 +89,11 @@ if ($update->rowCount() === 0) {
     respond(409, ['error' => 'conflict']);
 }
 
+// Un nouveau jeu d'identifiants ne peut pas hériter silencieusement des liens externes.
+if($mode==='remplacer'||$mode==='restaurer'){
+    try{desassocierArbre($userId);}catch(NoteErreur $e){db()->rollBack();respond($e->statut,['error'=>'refused','message'=>$e->getMessage()]);}
+}
+
 // Copie de secours de l'ancien contenu : au plus une par tranche de 10 minutes,
 // et toujours quand un autre fichier remplace l'arbre.
 $last = db()->prepare('SELECT TIMESTAMPDIFF(SECOND, MAX(created_at), NOW())
@@ -87,9 +101,9 @@ $last = db()->prepare('SELECT TIMESTAMPDIFF(SECOND, MAX(created_at), NOW())
 $last->execute([$tree['id']]);
 $since = $last->fetchColumn();
 
-if ($since === null || $since >= 600 || $filename !== $tree['filename']) {
+if ($mode!=='' || $since === null || $since >= 600 || $filename !== $tree['filename']) {
     garderVersion((int) $tree['id'], $tree['gedcom']);
 }
 
 db()->commit();
-respond(200, ['version' => $version + 1]);
+respond(200, ['version' => $version + 1,'avertissements'=>$avertissements]);

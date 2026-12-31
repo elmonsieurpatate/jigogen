@@ -1,0 +1,56 @@
+/* Régressions UX de la deuxième passe : vraies vues V4, données entièrement fictives. */
+const {lancer,contexte,nom}=require('./navigateur.cjs');
+const assert=require('node:assert/strict');
+const http=require('node:http'), fs=require('node:fs'), path=require('node:path');
+const root=path.resolve(__dirname,'..');
+const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg','.jpg':'image/jpeg','.woff2':'font/woff2'};
+const ged='0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Marie /TEST/\n1 SEX F\n0 @I2@ INDI\n1 NAME Henri /TEST/\n1 SEX M\n0 TRLR\n';
+let loggedIn=true;
+const serveur=http.createServer((q,r)=>{
+ const u=new URL(q.url,'http://localhost'),f=path.resolve(root,'.'+u.pathname);
+ if(u.pathname.startsWith('/api/')){
+   const api=u.pathname.split('/').pop();let status=200,d={};
+   if(q.method==='POST'){
+     if(api==='logout.php')loggedIn=false;
+     else {status=403;d={message:'Écritures désactivées'};}
+   }else{
+     const data={'me.php':{id:1,email:'test@example.invalid',admin:true},'tree.php':{user:1,gedcom:ged,version:1,filename:'test.ged',marque:{}},'vues.php':{vues:{}},'settings.php':{reglages:{moi:'@I1@'}},'media.php':{chemins:[]},'notes.php':{notes:[]},'classement.php':{classement:{}},'suivi.php':{suivi:[]}};
+     d=data[api]??{};
+     if(!loggedIn&&api==='me.php'){status=401;d={message:'Non connecté'};}
+     if(!loggedIn&&api==='tree.php')d={public:true,gedcom:null};
+   }
+   r.writeHead(status,{'Content-Type':'application/json'});r.end(JSON.stringify(d));return;
+ }
+ const file=u.pathname==='/v4/audit-fixture.html'?path.join(root,'tests/fixtures/v4-browser.html'):fs.existsSync(f)&&fs.statSync(f).isDirectory()?path.join(f,'index.html'):f;
+ if(!file.startsWith(root+'/')||!fs.existsSync(file)){r.writeHead(404);r.end();return;}
+ r.writeHead(200,{'Content-Type':types[path.extname(file)]||'application/octet-stream'});r.end(fs.readFileSync(file));
+});
+(async()=>{
+ await new Promise(ok=>serveur.listen(0,'127.0.0.1',ok));const browser=await lancer(), base='http://127.0.0.1:'+serveur.address().port+'/v4/';
+ let count=0;
+ async function scenario(titre,route,fn,{width=390,role='member',fixture=true}={}){
+  const ctx=await contexte(browser,width),p=await ctx.newPage(),errors=[];p.setDefaultTimeout(5000);p.on('pageerror',e=>errors.push(e.message));
+  await ctx.route('**/*',r=>r.request().url().startsWith(base.split('/v4/')[0])?r.continue():r.abort());
+  try{await p.goto(base+(fixture?'audit-fixture.html?role='+role:'')+'#p='+route);await p.locator('.jg-shell').waitFor();await fn(p);assert.deepEqual(errors,[]);count++;console.log(`OK ${nom} ${width} — ${titre}`);}finally{await ctx.close();}
+ }
+ try {
+ await scenario('menu membre et sortie mobile','home',async p=>{await p.locator('#jigo-mobile-menu summary').click();assert.equal(await p.locator('[data-mobile-page=admin]').count(),0);assert(await p.locator('[data-mobile-page=account]').isVisible());assert(await p.locator('[data-mobile-sortir]').isVisible());});
+ await scenario('menu membre bureau','home',async p=>{assert.equal(await p.locator('[data-page=admin]').count(),0);await p.locator('.jg-workspace').click();assert(await p.locator('.jg-menu [data-page=account]').isVisible());},{width:1280});
+ await scenario('connexion visiteur et avatar lecture seule','persons&q=%40I1%40&t=profile',async p=>{assert.equal(await p.locator('[data-pf-photo],[data-pf-edit]').count(),0);await p.locator('#jigo-mobile-menu summary').click();assert(await p.locator('a[href="?connexion=1"]').isVisible());},{role:'visitor'});
+ await scenario('recherche globale et détail média','home',async p=>{await p.locator('.jg-search').click();await p.locator('[data-global]').fill('introuvable par titre');const hit=p.locator('[data-global-media="o@O2@"]');assert(await hit.isVisible());await hit.click();assert(await p.locator('.mx-inspector').isVisible());assert.match(await p.locator('.mx-inspector h3').innerText(),/Référence avec source/);});
+ await scenario('recherche aucun résultat et bouton nommé','home',async p=>{assert.equal(await p.locator('.jg-top [data-menu=nouveau]').getAttribute('aria-label'),'Nouveau');await p.locator('.jg-search').click();await p.locator('[data-global]').fill('zzzzzz');assert.match(await p.locator('.jg-menu-resultats [role=status]').innerText(),/Aucun résultat/);});
+ await scenario('brouillon protégé et focus rendu','persons&q=%40I1%40&t=profile',async p=>{const ouvrir=p.locator('.pf-head-actions [data-pf-edit]');await ouvrir.click();const champ=p.locator('[name=occupation]');await champ.fill('Brouillon test');await p.keyboard.press('Control+k');assert.equal(await champ.inputValue(),'Brouillon test');assert.equal(await p.locator('.jg-menu').count(),0);p.once('dialog',d=>d.dismiss());await p.keyboard.press('Escape');assert.equal(await champ.inputValue(),'Brouillon test');p.once('dialog',d=>d.accept());await p.keyboard.press('Escape');await p.locator('.jg-modal').waitFor({state:'detached'});await p.waitForTimeout(100);assert.equal(await ouvrir.evaluate(e=>document.activeElement===e),true);});
+ await scenario('sélecteur homonymes, clavier et Escape','persons&q=%40I2%40&t=family',async p=>{await p.locator('[data-pf-link=partner]').click();const champ=p.locator('[data-choix-texte]');await champ.fill('Marie');const options=p.locator('[data-choisir]');assert.equal(await options.count(),2);await champ.press('Enter');assert.equal(await p.locator('select[name=target]').inputValue(),'');await champ.press('ArrowDown');await champ.press('ArrowDown');assert.match(await p.locator('[data-choisir][aria-selected=true]').innerText(),/1900/);await champ.press('Enter');assert.equal(await p.locator('select[name=target]').inputValue(),'2');await champ.click();await champ.fill('Marie');await champ.press('Escape');assert.equal(await p.locator('.jg-modal').count(),1);assert.equal(await champ.getAttribute('aria-expanded'),'false');});
+ await scenario('identité stable après relecture','persons&q=%40I2%40&t=profile',async p=>{assert.equal(await p.locator('.pf-heading h1').innerText(),'Inconnu');await p.evaluate(()=>{const anciensIds=[...V4.ids];dispatchEvent(new CustomEvent('v4-avant-relecture',{detail:{anciensIds}}));V4.personnes.splice(0,1);V4.ids.splice(0,1);dispatchEvent(new CustomEvent('v4-relu',{detail:{anciensIds}}));V4redessiner();});assert.equal(await p.locator('.pf-heading h1').innerText(),'Inconnu');assert.match(new URL(p.url()).hash,/%40I2%40/);});
+ await scenario('onglet invalide restauré','persons&q=%40I1%40&t=foobar',async p=>{assert.equal(await p.locator('[role=tab][aria-selected=true]').getAttribute('data-person-tab'),'profile');assert(await p.locator('.pf-card').count()>0);});
+ await scenario('filtre efface la sélection hors résultat','media',async p=>{await p.locator('[data-mx-cocher="n2"]').click();await p.locator('[data-mx-search]').fill('introuvable par titre');assert.equal(await p.locator('.mx-lot').count(),0);assert.deepEqual(await p.evaluate(()=>auditCalls),[]);});
+ await scenario('inspecteur modal accessible et Escape','media',async p=>{await p.locator('[data-mx-file="n2"]').click();assert.equal(await p.locator('.mx-inspector').getAttribute('aria-modal'),'true');assert(await p.locator('.mx-main').evaluate(e=>e.inert));assert(await p.locator('.mx-inspector').evaluate(e=>e.contains(document.activeElement)));await p.keyboard.press('Escape');assert.equal(await p.locator('.mx-inspector').count(),0);assert.equal(await p.locator('.mx-main').evaluate(e=>e.inert),false);});
+ await scenario('brouillon note, avertissement fermeture','media&d=n2',async p=>{await p.locator('[data-mx-editor]').fill('Brouillon note');assert.match(await p.locator('[data-mx-brouillon]').innerText(),/Brouillon non enregistré/);assert.equal(await p.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});dispatchEvent(e);return e.defaultPrevented;}),true);await p.locator('[data-mx-close]').click();await p.locator('[data-mx-file="n2"]').click();assert.equal(await p.locator('[data-mx-editor]').innerText(),'Brouillon note');});
+ await scenario('deux unions du même couple','persons&q=%40I1%40&t=family',async p=>{await p.evaluate(()=>{V4.liens.push({type:'partner',fam:'@F2@',a:0,b:2,date:'1850',place:'Brest',certainty:'Prouvée'},{type:'partner',fam:'@F3@',a:0,b:2,date:'1877',place:'Scaër',certainty:'Prouvée'});V4redessiner();});const g=p.locator('.pf-family-group').nth(1);assert.match(await g.innerText(),/Conjoints \/ unions 2/);assert.equal(await g.locator('[data-pf-link-edit]').count(),2);});
+ await scenario('famille monoparentale dédiée','families',async p=>{await p.evaluate(()=>{V4.familles=[{id:'@F9@',conjoints:[{id:'@I1@',i:0,nom:'Marie TEST'}],enfants:[{id:'@I2@',i:1,nom:'Enfant TEST'}],mariage:null,sources:[]}];V4.tables.families.push(['Marie TEST','—','Famille','—','1 enfant','famille:@F9@']);V4redessiner();});await p.locator('[data-famille="@F9@"]').click();assert.match(await p.locator('.jg-modal').innerText(),/Autre parent non renseigné/);assert.match(await p.locator('.jg-modal').innerText(),/Enfant TEST/);});
+ await scenario('réutiliser une source existante','persons&q=%40I1%40&t=sources',async p=>{await p.evaluate(()=>{V4.catalogueSources=[{id:'@S9@',title:'Catalogue TEST'}];V4redessiner();});await p.locator('[data-pf-source=new]').click();await p.locator('[name=sourceRef]').selectOption('@S9@');assert.equal(await p.locator('[name=title]').isDisabled(),true);await p.locator('[name=reference]').fill('Vue 22');await p.locator('[name=texteCitation]').fill('Transcription ciblée');await p.locator('[data-pf-form] button[type=submit]').click();await p.waitForTimeout(100);const calls=await p.evaluate(()=>auditCalls);assert.equal(calls[0].args[2].sourceRef,'@S9@');assert.equal(calls[0].args[2].texteCitation,'Transcription ciblée');});
+ await scenario('plusieurs pièces du même média','media',async p=>{await p.evaluate(()=>{const f=V4.fichiers.find(x=>x.id==='o@O2@');f.pieces=[{name:'Lien original',lien:'https://example.invalid/a'},{name:'Pièce manquante',manquant:true}];V4redessiner();});await p.locator('[data-mx-file="o@O2@"]').click();assert.equal(await p.locator('.mx-pieces .mx-piece').count(),2);assert.match(await p.locator('.mx-pieces').innerText(),/Original manquant/);});
+ await scenario('déconnexion dans cadre purge la coquille','account',async p=>{await p.frameLocator('iframe').getByText('Se déconnecter',{exact:true}).click();await p.locator('form[data-entree=login]').waitFor();assert.equal(loggedIn,false);assert.equal(await p.locator('.jg-shell').count(),0);assert.equal(await p.locator('iframe').count(),0);assert.equal(await p.evaluate(()=>typeof window.V4),'undefined');},{fixture:false});
+ console.log(`${count} régressions UX corrigées (${nom})`);
+ }finally{await browser.close();serveur.close();}
+})().catch(e=>{console.error(e);serveur.close();process.exitCode=1;});

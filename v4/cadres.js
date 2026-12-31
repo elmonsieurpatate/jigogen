@@ -20,21 +20,25 @@ window.V4cadres = (() => {
   const teinter = cadre => cadre.contentWindow.postMessage({ theme: window.theme.choix() }, location.origin);
   addEventListener('storage', () => { window.theme.choisir(window.theme.choix()); Object.values(cadres).forEach(teinter); });
   addEventListener('message', e => {
-    if (e.origin !== location.origin || !e.data || typeof e.data !== 'object' ||
-        !Object.values(cadres).some(c=>c.contentWindow===e.source&&c.style.visibility==='visible')) return;
+    if(e.origin!==location.origin||!e.data||typeof e.data!=='object')return;
+    const cadre=Object.values(cadres).find(c=>c.contentWindow===e.source);
+    if(!cadre)return;
+    if(e.data.sessionTerminee===true){window.V4sessionTerminee?.();return;}
+    if(cadre.style.visibility!=='visible')return;
     if (e.data.fiche) {
       const i=V4.ids.indexOf(e.data.fiche);
       if(i>=0)window.V4ouvrir(i);
     }
     if (e.data.page) window.V4aller(e.data.page);
     // un réglage a changé (logo, « moi », import…) : on relit, sans fermer l'écran qui l'a fait
-    if (e.data.relu) { gardee = e.source; V4relire().then(() => window.V4redessiner()).finally(() => { gardee = null; }); }
+    if (e.data.relu) { gardee = e.source; V4relire().then(() => window.V4redessiner()).catch(e=>{window.alert('Impossible de relire les données : '+e.message);}).finally(() => { gardee = null; }); }
   });
   addEventListener('resize', () => { const z = document.querySelector('[data-v4-cadre]'); if (z && cadres[z.dataset.v4Cadre]) placer(cadres[z.dataset.v4Cadre], z); });
   // après une écriture, l'arbre et la carte seront redessinés à la prochaine visite
   addEventListener('v4-relu', () => { for (const [vue, c] of Object.entries(cadres)) { if (c.contentWindow === gardee) continue; c.remove(); delete cadres[vue]; } });
   return {
     /** Le prochain affichage de l'arbre se centre sur cette personne. */
+    vider(){for(const [vue,c] of Object.entries(cadres)){c.remove();delete cadres[vue];}},
     localiser(id) { cherche = id; cadres.arbre?.remove(); delete cadres.arbre; },
     theme: () => Object.values(cadres).forEach(teinter),
     apres(app) {

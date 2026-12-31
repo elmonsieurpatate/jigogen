@@ -71,12 +71,9 @@ function visite(string $jeton = ''): ?array
         return null;
     }
     $masquer = (bool) $arbre['hide_living'];
-    $gedcom = $masquer ? masquerVivants($arbre['gedcom']) : $arbre['gedcom'];
-    $fichiers = null;
-    if ($masquer) {
-        preg_match_all('~^\d+ FILE (.+?)\s*$~m', $gedcom, $m);
-        $fichiers = array_flip($m[1]);
-    }
+    $gedcom = masquerVivants($arbre['gedcom'],null,$masquer);
+    preg_match_all('~^\d+ FILE (.+?)\s*$~m', $gedcom, $m);
+    $fichiers = array_flip($m[1]);
     return ['id' => (int) $arbre['id'], 'gedcom' => $gedcom, 'fichiers' => $fichiers,
         'marque' => marqueDe((int) $arbre['user_id']),
         'centre' => json_decode((string) $arbre['settings'], true)['moi'] ?? null];

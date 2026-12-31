@@ -283,7 +283,7 @@ final class Operations
             }
             $v = match (true) {
                 str_ends_with($champ, '.date') => self::date([$champ => $brut], $champ),
-                $champ === 'decede' => $brut ? 'oui' : '',
+                $champ === 'decede' => match ($brut) { true, 'oui' => 'oui', false, '', 'non' => '', default => throw new OpErreur('« decede » : booléen true/false ou oui/non.') },
                 default => self::texte([$champ => $brut], $champ),
             };
             if (($champ === 'prenom' || $champ === 'nom' || $champ === 'nom_naissance') && str_contains($v, '/')) {

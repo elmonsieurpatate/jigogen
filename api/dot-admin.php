@@ -17,6 +17,7 @@ if (!isAdmin($user['email'])) {
 }
 $userId = (int) $user['id'];
 session_write_close();
+if($isPost)verrouCompte($userId);
 dotTables();
 
 $secrets = [];

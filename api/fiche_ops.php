@@ -46,6 +46,9 @@ trait OpsFiche
     /** Parcourt les ascendants sans récursion, y compris les arbres importés imparfaits. */
     private function verifierParent(string $enfant, string $parent): void
     {
+        // Les GEDCOM importés peuvent n'avoir que le lien CHIL côté famille.
+        $famillesParEnfant = [];
+        foreach ($this->g->ids('FAM') as $fam) foreach ($this->liens($fam,'CHIL') as $child) $famillesParEnfant[$child][] = $fam;
         $vus = [];
         $pile = [$parent];
         while ($pile) {
@@ -53,7 +56,7 @@ trait OpsFiche
             if ($id === $enfant) throw new OpErreur('Cette filiation créerait un cycle dans les ancêtres.');
             if (isset($vus[$id])) continue;
             $vus[$id] = true;
-            foreach ($this->liens($id, 'FAMC') as $fam) {
+            foreach (array_unique([...$this->liens($id, 'FAMC'),...($famillesParEnfant[$id]??[])]) as $fam) {
                 array_push($pile, ...$this->liens($fam, 'HUSB'), ...$this->liens($fam, 'WIFE'));
             }
         }
@@ -86,7 +89,10 @@ trait OpsFiche
         $cible = '';
         if ($voulus) {
             $deja = array_filter($this->g->ids('FAM'), fn($f) => $f !== $ancienne && $couple($f) === $voulus);
-            // des frères et sœurs sans parents connus : on les leur donne à tous
+            // Toute attribution à une fratrie exige une portée explicite.
+            if ($ancienne !== '' && !$couple($ancienne) && count($this->liens($ancienne,'CHIL')) > 1 && ($op['fratrie']??null) !== true) {
+                throw new OpErreur('Cette fratrie sans parents a plusieurs membres. Confirmez fratrie=true pour attribuer les mêmes parents à tous, après vérification.');
+            }
             $cible = array_values($deja)[0] ?? ($ancienne !== '' && !$couple($ancienne) ? $ancienne : $this->g->creer('FAM', 'F'));
             foreach (['HUSB' => $pere, 'WIFE' => $mere] as $tag => $parent) {
                 if ($parent !== '' && !in_array($parent, $couple($cible), true)) {

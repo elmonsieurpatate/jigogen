@@ -23,24 +23,29 @@ export const sous = (n, tag) => valeur(enfant(n, tag));
 const citations = n => n.fils.flatMap(f => [...(f.tag === 'SOUR' && f.reste ? [f] : []), ...citations(f)]);
 
 /** L'arbre relu ligne à ligne : ce que le modèle de l'application ne garde pas. */
-export function enregistrements(gedcom) {
+export function enregistrements(gedcom, syntaxe = arbreGedcom(gedcom)) {
   const parRef = new Map();
-  for (const f of arbreGedcom(gedcom).fils) if (f.ref) parRef.set(f.ref, f);
+  for (const f of syntaxe.fils) if (f.ref) parRef.set(f.ref, f);
   return parRef;
 }
 
 function evenements(record, cible, tags) {
   const rangs = {};
+  const parValeur = new Map(), indexCitation = new Map();
+  for (const c of citations(record)) {
+    const v = valeur(c), rang = parValeur.get(v) ?? 0;
+    parValeur.set(v,rang+1);
+    indexCitation.set(c,rang);
+  }
   return record.fils.flatMap(n => {
     const rg = rangs[n.tag] = (rangs[n.tag] ?? -1) + 1;
     const nom = sous(n, 'TYPE');
-    if (!tags.includes(n.tag)) return [];
+    if (!tags.includes(n.tag) || (n.tag === 'DEAT' && valeur(n).trim().toUpperCase() === 'N')) return [];
     const type = EVENEMENTS[n.tag] ?? (nom === 'Service militaire' ? nom : 'Autre');
     const refs = enfants(n, 'SOUR').filter(c => valeur(c).startsWith('@'));
     const source = valeur(refs[0]);
-    const occurrences = citations(record).filter(c => valeur(c) === source);
-    const sourceCitation = refs[0] ? `${cible}|${source}|${occurrences.indexOf(refs[0])}` : '';
-    const sourceCitations=refs.map(c=>`${cible}|${valeur(c)}|${citations(record).filter(n=>valeur(n)===valeur(c)).indexOf(c)}`);
+    const sourceCitations=refs.map(c=>`${cible}|${valeur(c)}|${indexCitation.get(c)}`);
+    const sourceCitation = sourceCitations[0] ?? '';
     const niveau = sous(refs[0], 'QUAY');
     const autres = [n.tag === 'OCCU' ? valeur(n) : '', type === 'Autre' ? nom : '', sous(n, 'NOTE')].filter(Boolean);
     return [{ id: `${cible}|${n.tag}|${rg}`, type, date: date(sous(n, 'DATE')), place: sous(n, 'PLAC'), certainty: sous(n, '_FIABILITE') || (niveau !== '' ? FIABILITE[Number(niveau)] : '') || 'Référence indiquée', source, sourceCitation, sourceCitations, details: autres.join('\n'), note: sous(n, 'NOTE'), nom }];
@@ -66,6 +71,7 @@ function sourcesDe(record, cible, parRef) {
           repository: depot.startsWith('@') ? sous(parRef.get(depot), 'NAME') : depot,
           reference: sous(n, 'PAGE'), url: sous(source, '_URL'),
           notes: adresse ? sous(source, 'NOTE') : '', noteCitation: sous(n, 'NOTE'),
+          transcriptionSource: sous(source, 'TEXT'), transcriptionCitation: sous(enfant(n, 'DATA'), 'TEXT'),
           transcription: [sous(source, 'TEXT'), sous(enfant(n, 'DATA'), 'TEXT')].filter(Boolean).join('\n\n'),
           certainty: FIABILITE[Number(sous(n, 'QUAY') || -1)] || 'Référence indiquée',
           modifiable: adresse || inline >= 0,
@@ -92,10 +98,11 @@ export function fiches(etat, gens, parRef) {
     });
     const individuels = evenements(record, p.id, ['BIRT', 'BAPM', 'CHR', 'DEAT', 'BURI', 'CREM', 'CENS', 'RESI', 'OCCU', 'EDUC', 'EMIG', 'IMMI', 'NATU', 'RETI', 'EVEN']);
     const sources = [...sourcesDe(record, p.id, parRef), ...p.enCouple.flatMap(ref => (parRef.get(ref) ? sourcesDe(parRef.get(ref), ref, parRef) : []))];
-    const jeune = p.nomNaissance ? `née ${p.nomNaissance}` : '';
+    const variantes = [...new Set(enfants(record,'NAME').map(n=>valeur(n).replace(/\//g,' ').replace(/\s+/g,' ').trim()).filter(n=>n&&n!==p.nom))];
+    if(p.nomNaissance && !variantes.includes(p.nomNaissance)) variantes.push(p.nomNaissance);
     return {
-      first: p.prenom, last: p.patronyme || (p.prenom ? '' : p.nom), alias: sous(record, '_ALIAS') || jeune,
-      sex: { M: 'Homme', F: 'Femme' }[p.sexe] ?? 'Non renseigné', life: p.deces ? 'Décédé(e)' : p.vivant === 'oui' || (p.vivant !== 'non' && enVie(p)) ? 'Vivant(e)' : 'Non renseigné',
+      id: p.id, first: p.prenom, last: p.patronyme || (p.prenom ? '' : p.nom), alias: sous(record, '_ALIAS'), variants: variantes.join(' · '),
+      sex: { M: 'Homme', F: 'Femme', U: 'Autre', X: 'Autre' }[p.sexe] ?? 'Non renseigné', life: p.deces ? 'Décédé(e)' : p.vivant === 'oui' || (p.vivant !== 'non' && enVie(p)) ? 'Vivant(e)' : 'Non renseigné',
       occupation: p.metier, residence: sous(record, '_DOMICILE'), generation: sous(record, '_GENERATION'), sosa: sous(record, '_SOSA'),
       certainty: sous(record, '_FIABILITE') || (p.niveau === null ? (p.citations ? 'Référence indiquée' : 'À vérifier') : FIABILITE[p.niveau]),
       bio: p.notes.join('\n\n'), photo: p.photo ? adresseFichier(p.photo) : '', events: [...individuels, ...unions], sources: sources.map(s => ({ ...s, partages: comptes.get(s.ref) ?? 1 })),
@@ -107,21 +114,21 @@ export function liensFamiliaux(etat, parRef, index) {
   return [...etat.arbre.familles].flatMap(([ref, f]) => {
     const couple = index(f.conjoints), record = parRef.get(ref);
     return [
-      ...(couple.length > 1 ? [{ type: 'partner', fam: ref, a: couple[0], b: couple[1], date: date(f.mariage?.date), place: f.mariage?.lieu ?? '', certainty: sous(record, '_FIABILITE') || 'Référence indiquée', notes: sous(record, 'NOTE') }] : []),
+      ...(couple.length > 1 ? [{ type: 'partner', fam: ref, a: couple[0], b: couple[1], aId:f.conjoints.find(id=>index([id])[0]===couple[0]), bId:f.conjoints.find(id=>index([id])[0]===couple[1]), date: date(f.mariage?.date), place: f.mariage?.lieu ?? '', certainty: sous(record, '_FIABILITE') || 'Référence indiquée', notes: sous(record, 'NOTE') }] : []),
       ...f.enfants.flatMap(id => {
         const [b] = index([id]);
         if (b === undefined) return [];
         const famc = enfants(parRef.get(id), 'FAMC').find(n => valeur(n) === ref);
         return couple.map(a => {
           const preuve=enfants(famc,'_PARENT').find(n=>valeur(n)===etat.arbre.familles.get(ref)?.conjoints.find(p=>index([p])[0]===a));
-          return { type:'parent',fam:ref,a,b,date:'',place:'',certainty:sous(preuve,'_FIABILITE')||sous(famc,'_FIABILITE')||'Référence indiquée',notes:sous(preuve,'NOTE')||sous(famc,'NOTE') };
+          return { type:'parent',fam:ref,a,b,aId:f.conjoints.find(id=>index([id])[0]===a),bId:id,date:'',place:'',certainty:sous(preuve,'_FIABILITE')||sous(famc,'_FIABILITE')||'Référence indiquée',notes:sous(preuve,'NOTE')||sous(famc,'NOTE') };
         });
       }),
       // Fratries sans parents nommés : existent dans le GEDCOM, visible dans la fiche.
       ...(!couple.length ? index(f.enfants).flatMap((a,i,liste)=>liste.slice(i+1).map(b=>{
         const enfantId=f.enfants.find(id=>index([id])[0]===b);
         const preuve=enfants(parRef.get(enfantId),'FAMC').find(n=>valeur(n)===ref);
-        return {type:'sibling',fam:ref,a,b,date:'',place:'',certainty:sous(preuve,'_FIABILITE')||'Référence indiquée',notes:sous(preuve,'NOTE')};
+        return {type:'sibling',fam:ref,a,b,aId:f.enfants.find(id=>index([id])[0]===a),bId:enfantId,date:'',place:'',certainty:sous(preuve,'_FIABILITE')||'Référence indiquée',notes:sous(preuve,'NOTE')};
       })) : []),
     ];
   });
@@ -160,16 +167,22 @@ export function mediatheque(etat, notes, classement, parRef, ids) {
     }
   }
   const medias = [...parRef].filter(([, r]) => r.tag === 'OBJE').flatMap(([ref, r]) => {
-    const file = enfant(r, 'FILE'), chemin = valeur(file), c = classement[`o${ref}`];
-    const portrait = [sous(r, 'TYPE'), sous(enfant(file, 'FORM'), 'TYPE')].includes('portrait');
-    if (portrait) return [];
-    const titre = sous(file, 'TITL') || sous(r, 'TITL') || chemin.split('/').pop() || 'Sans titre';
-    const web = /^https?:/i.test(chemin), memo = chemin.startsWith('memo:');
-    const type = typeDe(titre, sous(r, '_DOSSIER'), [chemin]);
+    const files = enfants(r,'FILE'), c = classement[`o${ref}`];
+    const pieces = files.flatMap(file=>{
+      if ([sous(r,'TYPE'),sous(enfant(file,'FORM'),'TYPE')].includes('portrait')) return [];
+      const chemin = valeur(file), web = /^https?:/i.test(chemin), memo = chemin.startsWith('memo:');
+      const manquant = !web && !memo && (!chemin || (etat.presents && !etat.presents.has(chemin)));
+      return [{ chemin, name:sous(file,'TITL')||sous(r,'TITL')||chemin.split('/').pop()||'Sans titre',
+        format:memo?'Texte':web?'Lien':(chemin.split('.').pop()||'').toUpperCase(),
+        src:web||memo||manquant?'':adresseFichier(chemin), lien:web?chemin:'', manquant:Boolean(manquant) }];
+    });
+    if (files.length && !pieces.length) return [];
+    if (!pieces.length) pieces.push({chemin:'',name:sous(r,'TITL')||'Document sans fichier',format:'Référence',src:'',lien:'',manquant:true});
+    const premier = pieces[0], type = typeDe(premier.name, sous(r,'_DOSSIER'), pieces.map(p=>p.chemin));
     const classe = liaisons.has(ref) || cites.has(ref) ? `type-${type}` : 'unclassified';
-    return [{ id: `o${ref}`, obje: ref, folder: c?.corbeille ? 'trash' : dossier(c?.dossier) || classe, name: titre, kind: 'file',
-      format: memo ? 'Texte' : web ? 'Lien' : chemin.split('.').pop().toUpperCase(), people: gens(liaisons.get(ref)), directPeople: gens(directs.get(ref)),
-      src: web || memo || !chemin ? '' : adresseFichier(chemin), lien: web ? chemin : '', texte: sous(r, 'NOTE'), app: adresseDocument(ref) }];
+    return [{ id:`o${ref}`, obje:ref, folder:c?.corbeille?'trash':dossier(c?.dossier)||classe, name:premier.name, kind:'file',
+      format:premier.format, people:gens(liaisons.get(ref)), directPeople:gens(directs.get(ref)),
+      src:premier.src, lien:premier.lien, pieces, texte:sous(r,'NOTE'), app:adresseDocument(ref) }];
   });
   const textes = notes.filter(n => Number(n.dossier) !== 1).map(n => {
     const c = classement[`n${n.id}`];

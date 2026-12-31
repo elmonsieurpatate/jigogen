@@ -180,6 +180,18 @@ verifie($ancien('backups.php?f=' . $r['nom'])[0] === 404, 'une sauvegarde ne se 
 $pdo->exec('DELETE FROM assistants');               // une clé pour ce compte
 $pdo->exec("INSERT INTO assistants (owner_id, login, password_hash, token_hash) VALUES ($uid, 'dot', 'x', SHA2('dot_essai', 256))");
 $jeton = ['Authorization: Bearer dot_essai'];
+$dotAuteur=navigateur($port,$jeton);
+$op=[['op'=>'personne.creer','ref'=>'nouveau','champs'=>['prenom'=>'Test','nom'=>'Dot']]];
+verifie($dotAuteur('dot.php',['operations'=>$op])[0]===428,'Dot doit fournir une version et une mutation');
+[$s,$simulation]=$dotAuteur('dot.php',['operations'=>$op,'verifier'=>true]);
+verifie($s===200&&!$simulation['enregistre']&&is_int($simulation['version']),'la simulation fournit une version sans enregistrer');
+$mutationDot=['operations'=>$op,'version'=>$simulation['version'],'mutation'=>bin2hex(random_bytes(16))];
+[$s,$premierDot]=$dotAuteur('dot.php',$mutationDot);
+[$rejeuStatut,$rejeuDot]=$dotAuteur('dot.php',$mutationDot);
+verifie($s===200&&$rejeuStatut===200&&$premierDot==$rejeuDot&&$dotAuteur('dot.php')[1]['version']===$simulation['version']+1,'Dot : une réponse perdue ne crée pas une seconde personne');
+$stale=$mutationDot;$stale['mutation']=bin2hex(random_bytes(16));
+verifie($dotAuteur('dot.php',$stale)[0]===409,'Dot : une version périmée est refusée');
+
 [$s, $r] = deposer($port, 'dot.php', ['cible' => '@I1@', 'titre' => 'Scan'], $image, $jeton);
 verifie($s === 201 && str_starts_with($r['chemin'], 'media/dot-'), 'Dot dépose un fichier sur une fiche');
 verifie(deposer($port, 'dot.php', ['cible' => '@I1@'], 'texte', $jeton)[0] === 415, 'Dot : type refusé');
@@ -269,16 +281,27 @@ verifie($ancien('sauvegarde-complete.php')[0] === 403, 'la sauvegarde complète 
 [$s, $zip] = $http('sauvegarde-complete.php', $entetes);
 verifie($s === 200 && str_starts_with($zip, 'PK'), 'tout le site en un fichier');
 $avant = $compter();
+$faux=tempnam(sys_get_temp_dir(),'genea-test-zip-');file_put_contents($faux,$zip);
+$z=new ZipArchive();$z->open($faux);$z->deleteName('tables/notes.jsonl');$z->close();
+$incomplet=file_get_contents($faux);unlink($faux);$badId=bin2hex(random_bytes(16));
+$bin=[...$entetes,'Content-Type: application/octet-stream'];$js=[...$entetes,'Content-Type: application/json'];
+verifie($http('sauvegarde-complete.php?upload='.$badId.'&total='.strlen($incomplet).'&partie=0',$bin,$incomplet)[0]===200,'transfert d’une archive incomplète');
+verifie($http('sauvegarde-complete.php',$js,json_encode(['confirmation'=>'RESTAURER','upload'=>$badId,'total'=>strlen($incomplet)]))[0]===422&&$compter()==$avant,'archive incomplète refusée sans toucher aux données');
+
 $photo = $pdo->query('SELECT stored_name FROM media LIMIT 1')->fetchColumn();
 $pdo->exec("DELETE FROM users WHERE id <> $chef");
 $pdo->exec('DELETE FROM media');
 unlink("$prive/media/$photo");
 $binaire = [...$entetes, 'Content-Type: application/octet-stream'];
-verifie($http('sauvegarde-complete.php?partie=0', $binaire, substr($zip, 0, 100))[0] === 200
-    && $http('sauvegarde-complete.php?partie=1', $binaire, substr($zip, 100))[0] === 200, 'envoi par morceaux');
+$upload=bin2hex(random_bytes(16));$taille=strlen($zip);
+$url='sauvegarde-complete.php?upload='.$upload.'&total='.$taille.'&partie=';
+verifie($http($url.'1',$binaire,substr($zip,100))[0]===409,'morceau hors ordre refusé');
+verifie($http($url.'0',$binaire,substr($zip,0,100))[0]===200&&$http($url.'0',$binaire,substr($zip,0,100))[0]===200
+    && $http($url.'1',$binaire,substr($zip,100))[0]===200,'envoi par morceaux et reprise identique');
 $json = [...$entetes, 'Content-Type: application/json'];
 verifie($http('sauvegarde-complete.php', $json, '{"confirmation":"oui"}')[0] === 422, 'sans confirmation, rien ne change');
-[$s, $r] = $http('sauvegarde-complete.php', $json, '{"confirmation":"RESTAURER"}');
+[$s, $r] = $http('sauvegarde-complete.php', $json, json_encode(['confirmation'=>'RESTAURER','upload'=>$upload,'total'=>$taille]));
 verifie($s === 200 && $compter() == $avant && is_file("$prive/media/$photo"), 'tout revient à l’identique');
+verifie($admin('me.php')[0]===401,'toutes les sessions doivent se reconnecter après restauration');
 
 echo "$total vérifications réussies\n";

@@ -33,6 +33,7 @@ const MIGRATIONS = [
             FOREIGN KEY (tree_id) REFERENCES trees(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
     ],
+    5 => ['ALTER TABLE users ADD COLUMN session_generation CHAR(32) NULL'],
 ];
 
 function versionBase(PDO $pdo): int

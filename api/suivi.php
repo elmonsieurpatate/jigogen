@@ -8,6 +8,7 @@ require __DIR__ . '/suivi_lib.php';
 
 $userId = (int) requireUser()['id'];
 session_write_close();
+if($_SERVER['REQUEST_METHOD']==='POST')verrouCompte($userId);
 suiviTable();
 
 try {

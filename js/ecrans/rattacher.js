@@ -24,8 +24,9 @@ export function monterRattacher(zone, { recharger }) {
       if (!e.target.closest('[data-rattacher]')) return;
       try {
         await envoyer('backups.php', { motif: 'avant-rattachement' });
-        await envoyer('tree.php', { user: etat.compteId, filename: etat.fichier, gedcom: bilan.texte, version: etat.version });
         const refus = await deposerPhotos(sien.medias, dire);
+        if(refus)throw new Error(`Rattachement interrompu : ${refus} pièce(s) non enregistrée(s). L’arbre précédent est intact.`);
+        await envoyer('tree.php', { user: etat.compteId, filename: etat.fichier, gedcom: bilan.texte, version: etat.version, mode:'fusion' });
         dire(`${bilan.ajoutes.length} personne(s) ajoutée(s)${refus ? ` ; ${refus} photo(s) refusée(s)` : ''}`);
         recharger('personnes');
       } catch (err) { dire(err.message); }

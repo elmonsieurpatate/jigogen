@@ -248,7 +248,10 @@ function deplacerNote(int $userId, mixed $id, mixed $parent): void
     $n = uneNote($userId, $id);
     $cible = dossierCible($userId, $parent);
     // ni dans soi-même ni dans un de ses sous-dossiers
-    for ($p = $cible, $i = 0; $p !== null && $i < MAX_NOTES; $i++) {
+    $vus=[];
+    for ($p = $cible; $p !== null;) {
+        if(isset($vus[$p]))throw new NoteErreur('Ce dossier contient déjà un cycle.');
+        $vus[$p]=true;
         if ($p === (int) $n['id']) {
             throw new NoteErreur('Un dossier ne peut pas aller dans lui-même.');
         }
@@ -266,15 +269,16 @@ function supprimerNote(int $userId, mixed $id): void
     foreach (listeNotes($userId) as $n) {
         $enfants[(int) $n['parent_id']][] = (int) $n['id'];
     }
-    $ids = [$racine];
-    for ($i = 0; $i < count($ids); $i++) {
-        array_push($ids, ...($enfants[$ids[$i]] ?? []));
-    }
-    $textes = '';
+    $ids = [$racine];$vus=[$racine=>true];
+    for ($i = 0; $i < count($ids); $i++) foreach($enfants[$ids[$i]]??[] as $enfant)if(!isset($vus[$enfant])){$vus[$enfant]=true;$ids[]=$enfant;}
+    $textes = ''; $fichiers=[];
+    db()->beginTransaction();
+    try{
     foreach ($ids as $x) {
         $n = uneNote($userId, $x);
         $textes .= $n['contenu'] . $n['avant'];
         db()->prepare('DELETE FROM notes WHERE user_id = ? AND id = ?')->execute([$userId, $x]);
+        db()->prepare('DELETE FROM classement WHERE user_id = ? AND cle = ?')->execute([$userId,'n'.$x]);
     }
     preg_match_all('~media(?:%2F|/)(note-[A-Za-z0-9._-]+)~', $textes, $m);
     $encore = db()->prepare('SELECT COUNT(*) FROM notes WHERE user_id = ? AND (contenu LIKE ? OR avant LIKE ?)');
@@ -289,8 +293,34 @@ function supprimerNote(int $userId, mixed $id): void
         $q = db()->prepare('SELECT stored_name FROM media WHERE tree_id = ? AND path = ?');
         $q->execute([$treeId, "media/$nom"]);
         foreach ($q->fetchAll() as $f) {
-            @unlink(mediaDir() . '/' . $f['stored_name']);
+            $fichiers[]=$f['stored_name'];
         }
         db()->prepare('DELETE FROM media WHERE tree_id = ? AND path = ?')->execute([$treeId, "media/$nom"]);
     }
+    db()->commit();
+    }catch(Throwable $e){db()->rollBack();throw $e;}
+    foreach($fichiers as $f)@unlink(mediaDir().'/'.$f);
+}
+
+/** Avant remplacement/effacement, préserver un inventaire de l'ancien lien et
+ * détacher uniquement les références dépendantes de ses identifiants GEDCOM. */
+function desassocierArbre(int $userId): void
+{
+    $q=db()->prepare('SELECT cle,dossier,corbeille,personnes FROM classement WHERE user_id=? AND (cle LIKE \'o@%\' OR personnes IS NOT NULL)');
+    $q->execute([$userId]);$classements=$q->fetchAll();
+    $q=db()->prepare('SELECT id,titre,personne FROM suivi WHERE user_id=? AND personne IS NOT NULL');
+    $q->execute([$userId]);$taches=$q->fetchAll();
+    $q=db()->prepare('SELECT settings FROM users WHERE id=?');$q->execute([$userId]);
+    $reglages=json_decode((string)$q->fetchColumn(),true)?:[];
+    if(!$classements&&!$taches&&!isset($reglages['moi']))return;
+    $inventaire=json_encode(['classements'=>$classements,'taches'=>$taches,'anciennePersonneCentrale'=>$reglages['moi']??null],JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR|JSON_PRETTY_PRINT);
+    // Une note visible conserve les anciennes associations sans les appliquer au nouvel arbre.
+    $texte="Associations de l’ancien arbre conservées à titre de référence. Les identifiants ne désignent pas nécessairement les personnes du nouvel arbre. Vérifiez-les avant de les rattacher.\n\n".$inventaire;
+    if(strlen(paragraphes($texte))>MAX_NOTE)throw new NoteErreur('Trop d’associations pour une sauvegarde sûre : exportez les données avant de remplacer.',413);
+    creerNote($userId,null,false,'Associations avant remplacement — '.date('Y-m-d H:i:s'),paragraphes($texte));
+    db()->prepare("DELETE FROM classement WHERE user_id=? AND cle LIKE 'o@%'")->execute([$userId]);
+    db()->prepare('UPDATE classement SET personnes=NULL WHERE user_id=?')->execute([$userId]);
+    db()->prepare('UPDATE suivi SET personne=NULL WHERE user_id=?')->execute([$userId]);
+    unset($reglages['moi']);
+    db()->prepare('UPDATE users SET settings=? WHERE id=?')->execute([json_encode((object)$reglages,JSON_THROW_ON_ERROR),$userId]);
 }

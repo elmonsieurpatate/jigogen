@@ -24,19 +24,47 @@ function enregistrements(string $gedcom): array
     return $recs;
 }
 
-/** La première année des événements donnés, ou null. */
+/** Dernière année plausible d'une date, ou null si elle n'a pas de borne supérieure.
+ * Les approximations laissent volontairement une marge de prudence. */
 function anneeDe(array $rec, string ...$evenements): ?int
 {
+    $ans = [];
     foreach ($evenements as $tag) {
         foreach (Gedcom::blocs($rec, 1, $tag) as [$debut, $long]) {
             foreach (array_slice($rec, $debut, $long) as $ligne) {
-                if (preg_match('~^2 DATE .*?\b(\d{3,4})\b~', $ligne, $m)) {
-                    return (int) $m[1];
-                }
+                if (!preg_match('~^2 DATE (.+)$~', $ligne, $m)) continue;
+                $date = trim($m[1]);
+                // AFT et FROM sans TO n'ont pas de limite supérieure.
+                if (preg_match('~^(AFT|FROM)\b~i', $date) && !preg_match('~\bTO\b~i', $date)) continue;
+                if (!preg_match_all('~\b(\d{3,4})\b~', $date, $annees)) continue;
+                $an = max(array_map('intval', $annees[1]));
+                if (preg_match('~^(ABT|CAL|EST)\b~i', $date)) $an += 10;
+                // Calendriers non pris en charge / dates libres : aucune déduction.
+                if (preg_match('~^@#|^\(|\bINT\b~i', $date)) continue;
+                $ans[] = $an;
             }
         }
     }
-    return null;
+    return $ans ? max($ans) : null;
+}
+
+/** Une indication négative n'est jamais une preuve de décès. */
+function decesConfirme(array $r): bool
+{
+    foreach (['DEAT', 'BURI', 'CREM'] as $tag) {
+        foreach (Gedcom::blocs($r, 1, $tag) as [$d, $n]) {
+            if (preg_match('~^1 \S+ N\s*$~i', $r[$d])) continue;
+            if (preg_match('~^1 \S+ Y\s*$~i', $r[$d])) return true;
+            if(anneeDe(array_merge([$r[0]],array_slice($r,$d,$n)),$tag)!==null)return true;
+            if($tag!=='DEAT'&&Gedcom::blocs($r,2,'PLAC',$d,$d+$n))return true;
+        }
+    }
+    return false;
+}
+
+function restrictionPrivee(array $r): bool
+{
+    return (bool) preg_grep('~^\d+ RESN (privacy|confidential|locked)(?:\s|$)~i', $r);
 }
 
 /** Les identifiants cités par les lignes de ce niveau et de ce tag. */
@@ -52,7 +80,8 @@ function vivants(array $recs, int $annee): array
     foreach ($recs as $r) {
         if (preg_match('~^0 (@[^@]+@) (INDI|FAM)\b~', $r[0], $m)) {
             if ($m[2] === 'INDI') {
-                $personnes[$m[1]] = $r;
+                // Deux enregistrements sous le même ID : on ne peut pas départager leur vie privée.
+                $personnes[$m[1]] = isset($personnes[$m[1]]) ? [$r[0], '1 _VIVANT oui'] : $r;
             } else {
                 $unions[$m[1]] = $r;
             }
@@ -61,13 +90,14 @@ function vivants(array $recs, int $annee): array
     $vivants = [];
     foreach ($personnes as $id => $r) {
         $force = preg_match('~^1 _VIVANT (oui|non)\s*$~m', implode("\n", $r), $m) ? $m[1] : '';
+        if (restrictionPrivee($r)) { $vivants[$id] = true; continue; }
         if ($force !== '') {
             if ($force === 'oui') {
                 $vivants[$id] = true;
             }
             continue;
         }
-        if (Gedcom::blocs($r, 1, 'DEAT') || Gedcom::blocs($r, 1, 'BURI') || Gedcom::blocs($r, 1, 'CREM')) {
+        if (decesConfirme($r)) {
             continue;
         }
         $naissance = anneeDe($r, 'BIRT', 'CHR', 'BAPM');
@@ -103,7 +133,7 @@ function ficheMasquee(array $r): array
 }
 
 /** Retire les lignes qui renvoient à un enregistrement disparu, avec leurs sous-lignes. */
-function sansRenvois(array $r, array $disparus): array
+function sansRenvois(array $r, array $disparus, array $fichiersPrives = []): array
 {
     $garde = [];
     $saute = null;
@@ -112,7 +142,9 @@ function sansRenvois(array $r, array $disparus): array
         if ($saute !== null && $niveau > $saute) {
             continue;
         }
-        $saute = preg_match('~^\d+ \w+ (@[^@]+@)\s*$~', $ligne, $m) && isset($disparus[$m[1]]) ? $niveau : null;
+        $prive = preg_match('~^\d+ \S+ (@[^@]+@)\s*$~', $ligne, $m) && isset($disparus[$m[1]]);
+        $prive = $prive || (preg_match('~^\d+ FILE (.+?)\s*$~', $ligne, $m) && isset($fichiersPrives[$m[1]]));
+        $saute = $prive ? $niveau : null;
         if ($saute === null) {
             $garde[] = $ligne;
         }
@@ -120,11 +152,19 @@ function sansRenvois(array $r, array $disparus): array
     return $garde;
 }
 
-function masquerVivants(string $gedcom, ?int $annee = null): string
+/** Références documentaires transitives d'un enregistrement. */
+function referencesPrivees(array $r): array
+{
+    preg_match_all('~^\d+ (?:NOTE|SOUR|OBJE|REPO) (@[^@]+@)\s*$~m', implode("\n", $r), $m);
+    return $m[1];
+}
+
+function masquerVivants(string $gedcom, ?int $annee = null, bool $masquerVivants = true): string
 {
     $recs = enregistrements($gedcom);
-    $vivants = vivants($recs, $annee ?? (int) date('Y'));
-    $sorties = $disparus = [];
+    $vivants = $masquerVivants?vivants($recs,$annee??(int)date('Y')):[];
+    if(!$masquerVivants)foreach($recs as $r)if(preg_match('~^0 (@[^@]+@) INDI\b~',$r[0],$m)&&restrictionPrivee($r))$vivants[$m[1]]=true;
+    $sorties = $disparus = $documents = $fichiersPrives = [];
     foreach ($recs as $r) {
         preg_match('~^0 (?:(@[^@]+@) )?(\w+)~', $r[0], $m);
         [$id, $type] = [$m[1] ?? '', $m[2] ?? ''];
@@ -132,30 +172,59 @@ function masquerVivants(string $gedcom, ?int $annee = null): string
         if ($type === 'INDI' && isset($vivants[$id])) {
             $prive = true;
             $sorties[] = ficheMasquee($r);
-        } elseif ($type === 'FAM' && array_intersect_key(array_flip([...cites($r, 'HUSB'), ...cites($r, 'WIFE')]), $vivants)) {
-            $prive = true;                   // un couple vivant : ni dates ni notes
+        } elseif ($type === 'FAM' && (restrictionPrivee($r) || array_intersect_key(
+            array_flip([...cites($r, 'HUSB'), ...cites($r, 'WIFE'), ...cites($r, 'CHIL')]), $vivants))) {
+            $prive = true;                   // un membre vivant : ni dates ni notes
             $sorties[] = [$r[0], ...array_values(preg_grep('~^1 (HUSB|WIFE|CHIL) @[^@]+@\s*$~', $r))];
         } elseif ($type === 'HEAD') {
-            foreach (array_reverse(Gedcom::blocs($r, 1, 'NOTE')) as [$debut, $long]) {
-                array_splice($r, $debut, $long);
+            // En-tête minimal : l'identité de l'auteur et les commentaires ne sont pas publics.
+            $sortie = [$r[0]];
+            foreach (['GEDC','CHAR','LANG'] as $tag) {
+                foreach (Gedcom::blocs($r,1,$tag) as [$d,$n]) array_push($sortie,...array_slice($r,$d,$n));
             }
-            $sorties[] = $r;
+            $sorties[] = $sortie;
         } elseif ($type === 'SUBM') {
-            $sorties[] = [$r[0]];            // l'auteur du fichier est sans doute vivant
-        } elseif (in_array($type, ['INDI', 'FAM', 'SOUR', 'NOTE', 'OBJE', 'REPO', 'TRLR'], true)) {
+            $sorties[] = [$r[0]];
+        } elseif (in_array($type, ['SOUR','NOTE','OBJE','REPO'], true)) {
+            $documents[$id] = $r;
+            if (restrictionPrivee($r)) $disparus[$id] = true;
+            $sorties[] = $r;
+        } elseif (in_array($type, ['INDI','FAM','TRLR'], true)) {
             $sorties[] = $r;
         }
-        // les notes, sources et pièces citées par un vivant partent avec ses détails
-        if ($prive && preg_match_all('~^\d+ (?:NOTE|SOUR|OBJE) (@[^@]+@)~m', implode("\n", $r), $refs)) {
-            $disparus += array_fill_keys($refs[1], true);
+        if ($prive) {
+            $disparus += array_fill_keys(referencesPrivees($r), true);
+            preg_match_all('~^\d+ FILE (.+?)\s*$~m',implode("\n",$r),$f);
+            $fichiersPrives += array_fill_keys($f[1],true);
         }
     }
+    // Une source privée peut elle-même citer une note, un média ou un dépôt.
+    $pile = array_keys($disparus);
+    while ($pile) {
+        $id = array_pop($pile);
+        preg_match_all('~^\d+ FILE (.+?)\s*$~m',implode("\n",$documents[$id]??[]),$f);
+        $fichiersPrives += array_fill_keys($f[1],true);
+        foreach (referencesPrivees($documents[$id] ?? []) as $ref) {
+            if (!isset($disparus[$ref])) { $disparus[$ref] = true; $pile[] = $ref; }
+        }
+    }
+    // N'afficher que les documents reliés, même indirectement, à une fiche publique.
+    $permis = [];
+    $pile = [];
+    foreach ($sorties as $r) {
+        if (preg_match('~^0 @[^@]+@ (?:INDI|FAM)\b~',$r[0])) array_push($pile,...referencesPrivees($r));
+    }
+    while ($pile) {
+        $id = array_pop($pile);
+        if (isset($permis[$id]) || isset($disparus[$id]) || !isset($documents[$id])) continue;
+        $permis[$id] = true;
+        array_push($pile,...referencesPrivees($documents[$id]));
+    }
+    $disparus += array_diff_key(array_fill_keys(array_keys($documents),true), $permis);
     $lignes = [];
     foreach ($sorties as $r) {
-        if (preg_match('~^0 (@[^@]+@) (SOUR|NOTE|OBJE)\b~', $r[0], $m) && isset($disparus[$m[1]])) {
-            continue;
-        }
-        array_push($lignes, ...sansRenvois($r, $disparus));
+        if (preg_match('~^0 (@[^@]+@) (SOUR|NOTE|OBJE|REPO)\b~', $r[0], $m) && isset($disparus[$m[1]])) continue;
+        array_push($lignes, ...sansRenvois($r, $disparus, $fichiersPrives));
     }
     return implode("\n", $lignes) . "\n";
 }

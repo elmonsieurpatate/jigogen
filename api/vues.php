@@ -25,6 +25,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!isAdmin(requireUser()['email'])) {
         respond(403, ['error' => 'forbidden']);
     }
+    if(!is_array($body['vues']??null))respond(422,['error'=>'invalid_request']);
     $vues = [];
     foreach (VUES as $id) {
         $v = is_array($body['vues'][$id] ?? null) ? $body['vues'][$id] : [];

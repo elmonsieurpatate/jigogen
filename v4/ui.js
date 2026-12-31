@@ -7,7 +7,7 @@
 
   /** sorte : true = action principale, 'danger' = suppression. */
   const bouton = (texte, icone, attrs = '', sorte = false) =>
-    `<button ${type(attrs)}class="${sorte === true ? 'jg-primary' : sorte === 'danger' ? 'jg-button danger' : 'jg-button'}" ${attrs}>${I(icone)}<span>${esc(texte)}</span></button>`;
+    `<button ${type(attrs)}aria-label="${esc(texte)}" class="${sorte === true ? 'jg-primary' : sorte === 'danger' ? 'jg-button danger' : 'jg-button'}" ${attrs}>${I(icone)}<span>${esc(texte)}</span></button>`;
 
   /** Un bouton carré : une icône seule, avec son nom pour la lecture d'écran. */
   const icone = (nom, image, attrs = '') =>
@@ -23,26 +23,72 @@
       <header><h2>${esc(titre)}</h2>${icone('Fermer', 'x', fermer)}</header><div class="jg-modal-corps">${corps}</div><footer class="jg-modal-actions">${actions}</footer></${balise}></div>`;
   };
 
-  let dernier = null, ouvert = false;
-  function modalCourante() { return document.querySelector('.jg-modal[aria-modal="true"]'); }
-  function adapterFenetre() {
-    const m=modalCourante();
-    if(Boolean(m)!==ouvert) {
-      ouvert=Boolean(m);
-      if(ouvert){dernier=document.activeElement;document.body.classList.add('v4-modal-ouverte');}
-      else {document.body.classList.remove('v4-modal-ouverte');if(dernier?.isConnected)dernier.focus({preventScroll:true});dernier=null;}
-    }
-    const fond=document.querySelector('.jg-shell');
-    if(fond)fond.inert=Boolean(m&&!fond.contains(m));
-    const barre=document.getElementById('jigo-mobile-header');
-    if(barre)barre.inert=Boolean(m);
+  // Une fenêtre peut être redessinée; rendre la main au même contrôle, pas au body.
+  const retours={modal:null,inspecteur:null};
+  let sessionFinie=false;const inertes=new Set();
+  const formulaires=new WeakMap(), verificateurs=[];
+  const visible=n=>Boolean(n?.isConnected&&n.getClientRects().length&&!n.closest('[inert]'));
+  function decrire(n){
+    if(!n?.matches('button,a,input,select,textarea,summary,[tabindex]'))return null;
+    const attribut=[...n.attributes].find(a=>a.name.startsWith('data-'))??(n.name?{name:'name',value:n.name}:null);
+    if(!attribut)return null;
+    const selecteur=`${n.tagName.toLowerCase()}[${CSS.escape(attribut.name)}="${CSS.escape(attribut.value)}"]`;
+    return {selecteur,rang:[...document.querySelectorAll(selecteur)].indexOf(n),modal:Boolean(n.closest('.jg-modal')),inspecteur:Boolean(n.closest('.mx-inspector'))};
   }
-  new MutationObserver(adapterFenetre).observe(document.body,{childList:true,subtree:true});
+  let declencheur=null;
+  document.addEventListener('click',e=>{declencheur=decrire(e.target.closest?.('button,a,summary'));queueMicrotask(()=>{declencheur=null;});},true);
+  const capturerFocus=()=>declencheur??decrire(document.activeElement);
+  function retrouver(descripteur){if(!descripteur)return;const n=document.querySelectorAll(descripteur.selecteur)[descripteur.rang];if(visible(n))n.focus({preventScroll:true});}
+  function restaurerFocus(focus){
+    const m=modalCourante(), i=inspecteurCourant();
+    if(m&&!focus?.modal){if(focus)retours.modal=focus;return;}
+    if(!m&&focus?.modal){const ancien=retours.modal;retours.modal=null;requestAnimationFrame(()=>retrouver(ancien));return;}
+    if(i&&!focus?.inspecteur){if(focus)retours.inspecteur=focus;return;}
+    if(!i&&focus?.inspecteur){const ancien=retours.inspecteur;retours.inspecteur=null;requestAnimationFrame(()=>retrouver(ancien));return;}
+    if(focus)requestAnimationFrame(()=>{if(document.activeElement===document.body)retrouver(focus);});
+  }
+  function modalCourante(){return document.querySelector('.jg-modal[aria-modal="true"]');}
+  function inspecteurCourant(){return document.querySelector('.mx-inspector[aria-modal="true"]');}
+  function coucheCourante(){return document.querySelector('dialog[open]')?null:modalCourante()||inspecteurCourant();}
+  const signature=f=>JSON.stringify([...new FormData(f)].filter(([k])=>k!=='q').map(([k,v])=>[k,String(v)]));
+  const sale=f=>Boolean(f?.matches('form')&&formulaires.has(f)&&formulaires.get(f)!==signature(f));
+  function confirmerFermeture(m=modalCourante()) {
+    if(m?.matches('form[aria-busy=true]'))return false;
+    return !(m?.matches('form')&&sale(m))||confirm('Les modifications de ce formulaire ne sont pas enregistrées. Les abandonner ?');
+  }
+  function adapterFenetre(){
+    const inspecteur=document.querySelector('.mx-inspector');
+    if(inspecteur){const modal=matchMedia('(max-width:1100px)').matches;inspecteur.toggleAttribute('aria-modal',modal);if(modal){inspecteur.setAttribute('role','dialog');inspecteur.setAttribute('aria-modal','true');}else inspecteur.removeAttribute('role');}
+    const f=modalCourante(),m=coucheCourante();
+    document.body.classList.toggle('v4-modal-ouverte',Boolean(m||document.querySelector('dialog[open]')));
+    if(f?.matches('form')&&!formulaires.has(f))formulaires.set(f,signature(f));
+    // Chaque frère de la couche, à tous les niveaux de sa branche DOM, devient inerte.
+    // Un dialog natif s'occupe déjà de cette isolation.
+    const suivants=new Set();
+    if(m)for(let n=m;n?.parentElement&&n!==document.body;n=n.parentElement)for(const frere of n.parentElement.children)if(frere!==n&&!frere.matches('script,style,link'))suivants.add(frere);
+    for(const n of inertes)if(!suivants.has(n)){n.inert=false;inertes.delete(n);}
+    for(const n of suivants)if(!inertes.has(n)){n.inert=true;inertes.add(n);}
+    if(m&&!m.contains(document.activeElement))m.querySelector('[data-mx-close],input:not([type=hidden]),textarea,header button')?.focus({preventScroll:true});
+  }
+  new MutationObserver(adapterFenetre).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+  addEventListener('resize',adapterFenetre);
+  // Fonctionne pour tous les formulaires, et également lors d'un retour clavier/du navigateur.
+  document.addEventListener('click',e=>{
+    const b=e.target.closest('.jg-modal [data-pf-cancel],.jg-modal [data-mx-cancel],.jg-modal [data-sv-fermer]');
+    if(b&&!confirmerFermeture()){e.preventDefault();e.stopImmediatePropagation();}
+  },true);
+  addEventListener('beforeunload',e=>{
+    if(sessionFinie)return;
+    if(sale(modalCourante())||verificateurs.some(f=>f())){e.preventDefault();e.returnValue='';}
+  });
   document.addEventListener('keydown',e=>{
-    const m=modalCourante();if(!m)return;
-    if(e.key==='Escape'){e.preventDefault();m.querySelector('header button')?.click();return;}
+    const m=coucheCourante();if(!m||e.defaultPrevented)return;
+    if(e.key==='Escape'){
+      if(e.target.closest?.('[data-choix-texte]')?.getAttribute('aria-expanded')==='true')return;
+      e.preventDefault();e.stopPropagation();m.querySelector('header button,[data-mx-close]')?.click();return;
+    }
     if(e.key!=='Tab')return;
-    const elements=[...m.querySelectorAll('button:not([disabled]),input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],summary')].filter(n=>n.getClientRects().length);
+    const elements=[...m.querySelectorAll('button:not([disabled]),input:not([type=hidden]):not([disabled]),textarea:not([disabled]),select:not([disabled]),a[href],summary,[contenteditable=true]')].filter(n=>visible(n));
     const premier=elements[0],dernier=elements.at(-1);
     if(!premier)return;
     if(e.shiftKey&&(document.activeElement===premier||!m.contains(document.activeElement))){e.preventDefault();dernier.focus();}
@@ -51,5 +97,5 @@
   const ajuster=()=>document.documentElement.style.setProperty('--v4-espace-visible',`${globalThis.visualViewport?.height??innerHeight}px`);
   globalThis.visualViewport?.addEventListener('resize',ajuster);ajuster();
 
-  window.V4ui = { esc, I, bouton, icone, fenetre };
+  window.V4ui = { esc, I, bouton, icone, fenetre, capturerFocus, restaurerFocus, confirmerFermeture, formulaireSale:sale, enregistrerVerificateur:f=>verificateurs.push(f), finSession:()=>{sessionFinie=true;} };
 })();

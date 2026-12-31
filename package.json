@@ -2,14 +2,16 @@
   "name": "jigotree",
   "version": "2.0.0",
   "private": true,
-  "description": "Application de g\u00e9n\u00e9alogie familiale, auto-h\u00e9berg\u00e9e",
+  "description": "Application de généalogie familiale, auto-hébergée",
   "type": "commonjs",
   "scripts": {
     "test": "node tests/run-all.cjs",
-    "verifier": "sh tests/verifier.sh"
+    "verifier": "sh tests/verifier.sh",
+    "test:browser": "node tests/v4-browser.cjs && node tests/v4-integration.cjs && node tests/v4-pdf.cjs && node tests/v4-ux-regression.cjs"
   },
   "devDependencies": {
     "eslint": "^9.39.5",
-    "globals": "^15.15.0"
+    "globals": "^15.15.0",
+    "playwright": "1.62.1"
   }
 }

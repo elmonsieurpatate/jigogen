@@ -7,7 +7,7 @@ $email = strtolower(trim(field($body, 'email')));
 
 throttle('login', 10);
 
-$q = db()->prepare('SELECT id, email, password_hash, status FROM users WHERE email = ?');
+$q = db()->prepare('SELECT id, email, password_hash, status, session_generation FROM users WHERE email = ?');
 $q->execute([$email]);
 $user = $q->fetch();
 
@@ -19,5 +19,5 @@ if (!compteActif($user)) {
     respond(403, ['error' => 'account_' . $user['status']]);
 }
 
-logIn((int) $user['id']);
+logIn((int) $user['id'], $user['password_hash'], $user['session_generation']);
 respond(200, ['email' => $email, 'admin' => isAdmin($email)]);
