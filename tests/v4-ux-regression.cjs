@@ -109,6 +109,42 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('[data-menu=recherche]').click();await p.locator('[data-global]').fill('TEST HORS ARBRE');
    assert(await p.locator('.jg-menu [data-ent-ouvrir]').isVisible());
  },{width});
+
+ for(const width of [390,1280])await scenario('chronologie commune : famille, entourage, dates et preuves','persons&q=%40I1%40&t=entourage',async p=>{
+   await p.evaluate(()=>{
+     const ev=(id,type,date,certainty='Prouvée',source='')=>({id,type,date,place:'Commune fictive',certainty,source});
+     V4.personnes[0].events=[ev('a','Naissance','1838-01-06'),ev('m','Mariage','1866-10-01')];
+     V4.personnes[1].sex='Homme';V4.personnes[1].events=[ev('b','Décès','1866-02-13')];
+     V4.personnes[2].events=[ev('c','Naissance','1866-01-19')];V4.liens.push({type:'parent',a:0,b:2,certainty:'Prouvée'});
+     V4.catalogueSources=[{id:'@S9@',title:'Recensement témoin'}];
+     V4.entourage=[
+       {id:1,prenom:'Jeanne',nom:'TEST',liens:[
+          {personne:'@I1@',type:'domestique',date:'1866-08-06',certitude:'atteste',source:'@S9@'},
+          {personne:'@I1@',type:'voisin',date:'vers 1866',certitude:'probable'},
+          {personne:'@I1@',type:'temoin',date:'',certitude:'a_verifier'}]},
+       {id:2,prenom:'Jean',nom:'TEST',liens:[{personne:'@I1@',type:'cohabitant',date:'entre 1866 et 1867',certitude:'atteste'},{proche:1,type:'conjoint',date:'1866-12-01',certitude:'atteste'}]},
+     ];
+     V4redessiner();
+   });
+   await p.locator('.ent-ensemble > summary').click();await p.locator('.ent-frise > summary').click();
+   const frise=p.locator('.ent-frise');
+   const annee=frise.locator('.ent-frise-annee').filter({has:p.locator('h4',{hasText:'1866'})});
+   const lignes=await annee.locator('.ent-frise-row').allTextContents();
+   assert.match(lignes[0],/1866-01-19.*Naissance.*Enfant/s);
+   assert.match(lignes[1],/1866-02-13.*Décès.*Père/s);
+   assert.match(lignes[2],/1866-08-06.*Domestique.*Jeanne.*Attesté/s);
+   assert.match(lignes[3],/1866-10-01.*Mariage/s);
+   assert.match(lignes[4],/1866-12-01.*Conjoint.*Jean.*Jeanne/s);
+   assert.match(lignes[5],/vers 1866.*Voisin.*Probable/s);
+   assert.match(lignes[6],/entre 1866 et 1867.*Cohabitant/s);
+   assert.equal(await frise.locator('.ent-hypothese').filter({hasText:'Voisin'}).count(),1);
+   assert(await frise.locator('[data-global-source="@S9@"]').isVisible());
+   const sans=frise.locator('details').filter({has:p.locator('summary',{hasText:'Dates inconnues'})}).last();
+   await sans.locator('summary').first().click();assert.match(await sans.innerText(),/Témoin.*Jeanne/s);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-entourage-frise-'+width+'.png')});}
+   await frise.locator('[data-global-source="@S9@"]').click();assert.match(await p.locator('.jg-modal').innerText(),/Recensement témoin/);
+ },{width});
  await scenario('connexion visiteur et avatar lecture seule','persons&q=%40I1%40&t=profile',async p=>{assert.equal(await p.locator('[data-pf-photo],[data-pf-edit]').count(),0);await p.locator('#jigo-mobile-menu summary').click();assert(await p.locator('a[href="?connexion=1"]').isVisible());},{role:'visitor'});
  await scenario('recherche globale et détail média','home',async p=>{await p.locator('.jg-search').click();await p.locator('[data-global]').fill('introuvable par titre');const hit=p.locator('[data-global-media="o@O2@"]');assert(await hit.isVisible());await hit.click();assert(await p.locator('.mx-inspector').isVisible());assert.match(await p.locator('.mx-inspector h3').innerText(),/Référence avec source/);});
  await scenario('recherche aucun résultat et bouton nommé','home',async p=>{assert.equal(await p.locator('.jg-top [data-menu=nouveau]').getAttribute('aria-label'),'Nouveau');await p.locator('.jg-search').click();await p.locator('[data-global]').fill('zzzzzz');assert.match(await p.locator('.jg-menu-resultats [role=status]').innerText(),/Aucun résultat/);});
