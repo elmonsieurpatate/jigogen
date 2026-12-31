@@ -20,7 +20,7 @@ async function preparer() {
   ]):[[],{},[],[]];
   await verifierContexte(contexte);
   if(etat.compteId!==contexte||!etat.arbre)throw Object.assign(new Error('Le compte a changé.'),{statut:401});
-  return {...projeterV4(etat,notes,classement,suivi,centre()),entourage};
+  return {...projeterV4(etat,notes,classement,suivi,centre()),entourage,versionArbre:etat.version};
 }
 
 /** Met V4 à jour sans changer ses tableaux : les écrans les gardent en main. */

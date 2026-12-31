@@ -172,16 +172,18 @@ $avantSuivi=count($auteur('suivi.php')[1]['suivi']);
 verifie($auteur('suivi.php',['operations'=>[['action'=>'creer','genre'=>'tache','titre'=>'Une piste'],['action'=>'creer','genre'=>'invalide']]])[0]===422,'lot de tâches invalide refusé');
 verifie(count($auteur('suivi.php')[1]['suivi'])===$avantSuivi,'aucune moitié de lot de suivi conservée');
 $avantArbre=$auteur('tree.php')[1];
-$ent=['action'=>'creer','prenom'=>'Jeanne','nom'=>'TEST HORS ARBRE','lien'=>['personne'=>'@I1@','type'=>'voisin','date'=>'1866','certitude'=>'atteste']];
+$ent=['action'=>'creer','versionArbre'=>$avantArbre['version'],'prenom'=>'Jeanne','nom'=>'TEST HORS ARBRE','lien'=>['personne'=>'@I1@','type'=>'voisin','date'=>'1866','certitude'=>'atteste']];
 [$s,$r]=$auteur('entourage.php',$ent);$entId=$r['element']['id'];
 verifie($s===200&&$r['element']['version']===1&&$r['element']['liens'][0]['personne']==='@I1@','créer un profil indépendant lié à une personne');
 verifie($auteur('tree.php')[1]===$avantArbre,'entourage n’écrit pas dans le GEDCOM ni sa version');
 verifie($ancien('entourage.php')[1]['entourage']===[],'entourage privé, aucune fuite de données entre comptes');
 verifie($ancien('entourage.php',['action'=>'modifier','id'=>$entId,'version'=>1,'nom'=>'intrus'])[0]===404,'aucun droit d’écriture dans l’entourage d’autrui');
 verifie($auteur('entourage.php',['action'=>'modifier','id'=>$entId,'version'=>0,'nom'=>'périmé'])[0]===409,'la version protège la fiche');
+$staleEnt=$ent;$staleEnt['versionArbre']=0;
+verifie($auteur('entourage.php',$staleEnt)[0]===409,'la version de l’arbre protège les nouvelles références');
 $mal=$ent;$mal['lien']['personne']='@I999@';
 verifie($auteur('entourage.php',$mal)[0]===422&&count($auteur('entourage.php')[1]['entourage'])===1,'refus d’une référence absente sans créer de profil');
-[$s,$r]=$auteur('entourage.php',['action'=>'rattacher','id'=>$entId,'version'=>1,'personne'=>'@I1@']);
+[$s,$r]=$auteur('entourage.php',['action'=>'rattacher','id'=>$entId,'version'=>1,'versionArbre'=>$avantArbre['version'],'personne'=>'@I1@']);
 verifie($s===200&&$r['element']['integration']['personne']==='@I1@'&&$auteur('tree.php')[1]===$avantArbre,'rapprocher une identité sans créer de parenté ni doublon');
 
 

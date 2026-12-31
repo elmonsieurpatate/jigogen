@@ -2,6 +2,7 @@
 window.V4entourage=(()=>{
   const {esc,I,bouton}=V4ui;
   const types={cohabitant:'Cohabitant',employeur:'Employeur',domestique:'Domestique',voisin:'Voisin',temoin:'Témoin',parrain:'Parrain',marraine:'Marraine',parent:'Parent',enfant:'Enfant',conjoint:'Conjoint',frere_soeur:'Frère ou sœur',autre:'Autre lien'};
+  const situations={'':'Non renseignée',celibataire:'Célibataire',marie:'Marié(e)',veuf:'Veuf / veuve',divorce:'Divorcé(e)',separe:'Séparé(e)',autre:'Autre'};
   const cert={atteste:'Attesté',probable:'Probable',a_verifier:'À vérifier'};
   const famille=new Set(['parent','enfant','conjoint','frere_soeur']);
   let modal=null,rendre=()=>{},occupe=false;
@@ -33,7 +34,7 @@ window.V4entourage=(()=>{
       <header class="jg-panel-title"><h2>${I('users-round')} Entourage <small>${tous.length}</small></h2>${bouton('Ajouter','plus',`data-ent-ajouter ${attrCtx(ctx)}`,true)}</header>
       <p class="ent-hint">Ces personnes peuvent éclairer vos recherches sans faire partie de votre arbre familial.</p>
       ${tous.length>4?`<label class="jg-input ent-search">${I('search')}<input type="search" data-ent-filtre placeholder="Filtrer l’entourage…" aria-label="Filtrer l’entourage"></label>`:''}
-      <div class="ent-rows">${tous.map(f=>resume(f,ctx)).join('')||'<p class="jg-empty">Aucune personne d’entourage. Ajoutez un voisin, un témoin ou une personne rencontrée dans un acte.</p>'}</div>
+      <div class="ent-rows">${tous.map(f=>resume(f,ctx)).join('')||'<p class="jg-empty">Aucune personne d’entourage. Ajoutez un voisin, un témoin ou une personne rencontrée dans un acte.</p>'}</div>${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     </section>`;
   }
   function medias(id){
@@ -45,6 +46,21 @@ window.V4entourage=(()=>{
     const s=source(l.source),m=media(l.media);
     return `<div class="ent-pieces">${s?bouton(s.title,'book-open',`data-global-source="${esc(s.id)}"`):l.titreSource?`<small>Source : ${esc(l.titreSource)} (ancienne référence)</small>`:''}
       ${m?bouton(m.name,'file-text',`data-global-media="${esc(m.id)}"`):l.titreMedia?`<small>Document : ${esc(l.titreMedia)} (ancienne référence)</small>`:''}</div>`;
+  }
+  /** Vue locale centrée sur la personne étudiée ; aucune dépendance au moteur d'arbre. */
+  function vueEnsemble(id,profils){
+    const contacts=profils.filter(f=>f.liens.some(l=>l.personne===id));
+    if(!contacts.length)return '';
+    const ids=new Set(contacts.map(f=>f.id));
+    const links=contacts.flatMap(f=>f.liens.filter(l=>l.proche&&ids.has(l.proche)).map(l=>({f,l,autre:fiche(l.proche)})));
+    return `<details class="ent-details ent-ensemble"><summary>${I('git-merge')} Relations <small>Vue d’ensemble</small></summary>
+      <div class="ent-mini"><b class="ent-centre">${esc(personne(id))}</b><div class="ent-branches">${contacts.map(f=>{
+        const liens=f.liens.filter(l=>l.personne===id);
+        return `<div class="ent-branche ${liens.every(l=>famille.has(l.type))?'ent-famille':''}">${liens.map(l=>`<small>${esc([types[l.type],l.date,cert[l.certitude]].filter(Boolean).join(' · '))}</small>`).join('')}${boutonFiche(f.id,nom(f))}</div>`;
+      }).join('')}</div></div>
+      ${links.length?`<h3>Entre les proches</h3><div class="ent-interliens">${links.map(({f,l,autre})=>`<div class="ent-interlien ${famille.has(l.type)?'ent-famille':''}">${boutonFiche(f.id,nom(f))}<span><small>${esc([types[l.type],l.date,cert[l.certitude]].filter(Boolean).join(' · '))}</small></span>${boutonFiche(autre.id,nom(autre))}</div>`).join('')}</div>`:''}
+      <p class="ent-hint">Trait plein : lien de famille saisi. Pointillé : autre lien. Les hypothèses ne changent pas votre arbre.</p>
+    </details>`;
   }
   function relations(f){
     const voisins=f.liens.map((l,i)=>({l,i,n:contexte(l)||'Ancien lien'}));
@@ -80,7 +96,7 @@ window.V4entourage=(()=>{
     </div>${area('lien-notes','Observations sur le lien',l.notes)}${rapide?'</details>':''}`;
   }
   function profilForm(f){
-    return `<div class="ent-grid">${champ('prenom','Prénom(s)',f.prenom,120)}${champ('nom','Nom',f.nom,150)}${champ('naissance','Naissance (date ou estimation)',f.naissance,100)}${champ('deces','Décès (date ou estimation)',f.deces,100)}${champ('metier','Métier',f.metier)}</div>
+    return `<div class="ent-grid">${champ('prenom','Prénom(s)',f.prenom,120)}${champ('nom','Nom',f.nom,150)}${champ('naissance','Naissance (date ou estimation)',f.naissance,100)}${champ('deces','Décès (date ou estimation)',f.deces,100)}${champ('metier','Métier',f.metier)}${select('situation','Situation familiale',Object.entries(situations),f.situation)}</div>
       ${area('domiciles','Domiciles et lieux occupés',f.domiciles,2000)}${area('notes','Notes de recherche',f.notes,10000)}`;
   }
   const fermerBouton=()=>bouton('Fermer','x','data-ent-fermer');
@@ -103,7 +119,7 @@ window.V4entourage=(()=>{
     const liens=f.liens.map((l,i)=>`<article class="ent-observation"><div><b>${esc(types[l.type])} · ${esc(contexte(l)||'Lien ancien à vérifier')}</b><small>${esc([l.date,l.lieu,cert[l.certitude]].filter(Boolean).join(' · '))}</small></div>
       ${l.notes?`<p>${esc(l.notes)}</p>`:''}${pieces(l)}<div class="ent-actions">${bouton('Modifier','pencil',`data-ent-lien="${i}"`)}${bouton('Retirer','trash-2',`data-ent-retirer="${i}"`)}</div></article>`).join('');
     return V4ui.fenetre({titre:esc(nom(f)),fermer:'data-ent-fermer',corps:`<p class="ent-hint">Hors arbre · ${f.archive?'Archivée':f.integration?.personne?'Identité rapprochée d’une fiche existante':'Personne de recherche'}</p>
-      <div class="ent-profil">${[['Naissance',f.naissance],['Décès',f.deces],['Métier',f.metier],['Domiciles',f.domiciles],['Notes',f.notes]].filter(([,v])=>v).map(([k,v])=>`<div><small>${k}</small><p>${esc(v)}</p></div>`).join('')||'<p>Aucune information biographique renseignée.</p>'}</div>
+      <div class="ent-profil">${[['Naissance',f.naissance],['Décès',f.deces],['Métier',f.metier],['Situation familiale',f.situation?situations[f.situation]:''],['Domiciles',f.domiciles],['Notes',f.notes]].filter(([,v])=>v).map(([k,v])=>`<div><small>${k}</small><p>${esc(v)}</p></div>`).join('')||'<p>Aucune information biographique renseignée.</p>'}</div>
       ${f.integration?.personne?bouton('Ouvrir la fiche de l’arbre','user-round',`data-person="${V4.ids.indexOf(f.integration.personne)}"`):''}
       <div class="ent-actions">${bouton('Modifier la fiche','pencil','data-ent-modifier')}${bouton('Ajouter un lien','plus','data-ent-lien="new"',true)}</div>
       <h3>Liens et observations</h3>${liens||'<p class="ent-hint">Aucun lien actif. Documentez une observation.</p>'}${relations(f)}${chrono(f)}
@@ -117,7 +133,7 @@ window.V4entourage=(()=>{
     if(occupe)return;occupe=true;
     const bouton=document.querySelector('[data-ent-form] button[type=submit]');if(bouton)bouton.disabled=true;
     try{
-      const r=await V4api.entourage(op),err=r.erreur??r.avertissement;
+      const r=await V4api.entourage({...op,versionArbre:V4.versionArbre}),err=r.erreur??r.avertissement;
       if(err){const zone=document.querySelector('[data-ent-erreur]');if(zone){zone.hidden=false;zone.textContent=err;}return;}
       const id=r.resultat?.element?.id??op.id;
       if(id)ouvrir('fiche',Number(id));else{modal=null;rendre();}

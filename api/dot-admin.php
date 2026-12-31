@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/dot_lib.php';
 require __DIR__ . '/fichiers.php';
+require_once __DIR__ . '/entourage_lib.php';
 
 // Gestion de l'accès de Dot, réservée à l'administrateur.
 //   GET                               état de l'accès et historique
@@ -32,6 +33,7 @@ if ($action === 'generer') {
 } elseif ($action === 'activer' || $action === 'desactiver') {
     db()->prepare('UPDATE assistants SET enabled = ? WHERE owner_id = ?')->execute([(int) ($action === 'activer'), $userId]);
 } elseif ($action === 'annuler') {
+    entourageTable();
     db()->beginTransaction();
     $q = db()->prepare('SELECT j.id, j.avant, j.apres_hash, j.medias, t.id AS tree_id, t.gedcom
                         FROM dot_journal j JOIN trees t ON t.id = j.tree_id
@@ -42,6 +44,7 @@ if ($action === 'generer') {
     if (!hash_equals($j['apres_hash'], hash('sha256', $j['gedcom']))) {
         respond(409, ['error' => 'changed_since']);
     }
+    entourageDetacher($userId,new Gedcom($j['avant']));
     db()->prepare('UPDATE trees SET gedcom = ?, version = version + 1 WHERE id = ?')->execute([$j['avant'], $j['tree_id']]);
     db()->prepare('UPDATE dot_journal SET annule_at = NOW() WHERE id = ?')->execute([$j['id']]);
     $fichiers = [];

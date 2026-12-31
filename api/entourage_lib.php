@@ -7,6 +7,7 @@ require_once __DIR__ . '/gedcom.php';
 // Personnes observées pendant les recherches : ce registre est indépendant du GEDCOM.
 const ENTOURAGE_TYPES = ['cohabitant','employeur','domestique','voisin','temoin','parrain','marraine','parent','enfant','conjoint','frere_soeur','autre'];
 const ENTOURAGE_CERTITUDES = ['atteste','probable','a_verifier'];
+const ENTOURAGE_SITUATIONS = ['','celibataire','marie','veuf','divorce','separe','autre'];
 function entourageTable(): void
 {
     db()->exec("CREATE TABLE IF NOT EXISTS entourage (
@@ -83,6 +84,7 @@ function entourageChamps(array $b): array
     $r=[];
     foreach(['prenom'=>120,'nom'=>150,'naissance'=>100,'deces'=>100,'metier'=>200,'domiciles'=>2000,'notes'=>10000] as $k=>$max)
         if(array_key_exists($k,$b))$r[$k]=entourageTexte($b[$k],$max);
+    if(array_key_exists('situation',$b))$r['situation']=in_array($b['situation'],ENTOURAGE_SITUATIONS,true)?$b['situation']:throw new NoteErreur('Situation familiale inconnue.');
     return $r;
 }
 function entourageSauver(int $uid,array $r): array
@@ -97,10 +99,13 @@ function ecrireEntourage(int $uid,array $b): array
 {
     $arbre=arbreDe($uid);$g=$arbre?new Gedcom($arbre['gedcom']):null;
     $action=$b['action']??'';
+    $l=is_array($b['lien']??null)?$b['lien']:[];
+    $refs=in_array($action,['creer','lien.ajouter','lien.modifier'],true)&&(!empty($l['personne'])||!empty($l['source'])||!empty($l['media']))||$action==='rattacher'&&!empty($b['personne']);
+    if($refs&&(!is_int($b['versionArbre']??null)||$b['versionArbre']!==(int)($arbre['version']??0)))throw new NoteErreur('L’arbre a changé. Rechargez-le avant de rattacher une référence.',409);
     if($action==='creer'){
         $q=db()->prepare('SELECT COUNT(*) FROM entourage WHERE user_id=?');$q->execute([$uid]);
         if((int)$q->fetchColumn()>=1000)throw new NoteErreur('Limite de 1 000 profils de recherche.',413);
-        $r=entourageChamps($b)+array_fill_keys(['prenom','nom','naissance','deces','metier','domiciles','notes'],'');
+        $r=entourageChamps($b)+array_fill_keys(['prenom','nom','naissance','deces','metier','situation','domiciles','notes'],'');
         if($r['prenom']===''&&$r['nom']==='')throw new NoteErreur('Indiquez un prénom ou un nom.');
         $r['liens']=[entourageLien($uid,is_array($b['lien']??null)?$b['lien']:[],$g)];$r['archive']=false;$r['integration']=null;
         $q=db()->prepare('INSERT INTO entourage(user_id,fiche) VALUES (?,?)');
