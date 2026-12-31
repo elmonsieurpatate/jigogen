@@ -95,8 +95,8 @@ const serveur=http.createServer((q,r)=>{
    assert.match(await p.locator('.ent-medias').innerText(),/1 personne/);
    await p.locator('.ent-medias [data-person-tab=entourage]').click();
    assert.match(await p.locator('.ent-rows').innerText(),/Jeanne TEST HORS ARBRE/);
-   await p.locator('.ent-ensemble summary').click();assert.match(await p.locator('.ent-centre').innerText(),/Marie/);assert.match(await p.locator('.ent-ensemble .ent-branche').innerText(),/Voisin.*Jeanne/s);
-   await p.locator('.ent-ensemble summary').click();
+   await p.locator('.ent-ensemble > summary').click();assert.match(await p.locator('.ent-centre').innerText(),/Marie/);assert.match(await p.locator('.ent-ensemble .ent-branche').innerText(),/Voisin.*Jeanne/s);
+   await p.locator('.ent-ensemble > summary').click();
    await p.locator('.ent-rows [data-ent-ouvrir]').click();
    await p.locator('[data-ent-modifier]').click();
    await p.locator('[data-ent-form] [name=metier]').fill('Cultivatrice');
