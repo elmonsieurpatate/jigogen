@@ -140,5 +140,6 @@ export function ecritures(relire) {
   }
 
   const suivi = element => faire(() => envoyer('suivi.php',Array.isArray(element)?{operations:element}:element));
-  return { faire, suivi, ...commandes, photo, ranger, creer, renommer, ecrireNote, decrire, supprimerPersonne, associer, jeter, supprimerDossier, importer };
+  const entourage=element=>faire(()=>envoyer('entourage.php',element));
+  return { faire, suivi, entourage, ...commandes, photo, ranger, creer, renommer, ecrireNote, decrire, supprimerPersonne, associer, jeter, supprimerDossier, importer };
 }

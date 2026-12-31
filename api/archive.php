@@ -3,6 +3,7 @@ declare(strict_types=1);
 require_once __DIR__ . '/dot_lib.php';
 require_once __DIR__ . '/notes_lib.php';
 require_once __DIR__ . '/suivi_lib.php';
+require_once __DIR__ . '/entourage_lib.php';
 require_once __DIR__ . '/sauvegardes.php';
 require_once __DIR__ . '/fichiers.php';
 
@@ -11,8 +12,8 @@ require_once __DIR__ . '/fichiers.php';
 // accès à la base sont propres à chaque hébergeur).
 
 /** Dans l'ordre d'écriture : les parents avant les enfants. */
-const TABLES = ['users', 'trees', 'tree_versions', 'media', 'notes', 'classement', 'suivi', 'assistants', 'dot_journal'];
-const FORMAT = 2;
+const TABLES = ['users', 'trees', 'tree_versions', 'media', 'notes', 'classement', 'suivi', 'entourage', 'assistants', 'dot_journal'];
+const FORMAT = 3;
 const MAX_ARCHIVE = 10 * 1024 * 1024 * 1024; // limites cumulées, y compris les fichiers décompressés
 const MAX_ENTREES = 100000;
 const NOM_MEDIA = '~^media/([a-f0-9]{32})$~';
@@ -24,6 +25,7 @@ function toutesLesTables(): void
     dotTables();
     notesTable();
     suiviTable();
+    entourageTable();
 }
 
 /** Écrit l'archive dans `$zip` (chemin d'un fichier à créer). */
@@ -80,6 +82,7 @@ function archiver(string $zip, bool $tolereFichierAbsent = false): void
 function lignes(ZipArchive $z, string $table): Generator
 {
     $flux = $z->getStream("tables/$table.jsonl");
+    if ($flux === false && $table==='entourage') return; // archives historiques (formats 1/2), contrôlées avant restauration
     if ($flux === false) throw new RuntimeException("table manquante : $table");
     try {
         while (($ligne = fgets($flux, 64 * 1024 * 1024)) !== false) {
@@ -97,8 +100,8 @@ function ouvrirArchive(string $zip): ZipArchive
     try {
         if ($z->open($zip, ZipArchive::CHECKCONS) !== true || $z->numFiles > MAX_ENTREES) throw new RuntimeException('archive illisible');
         $manifeste = json_decode((string)$z->getFromName('manifeste.json'),true,32,JSON_THROW_ON_ERROR);
-        if (($manifeste['application'] ?? '') !== 'genea' || !in_array($manifeste['format']??0,[1,FORMAT],true)) throw new RuntimeException('format inconnu');
-        $requis = ['manifeste.json','access_code.txt',...array_map(fn($t)=>"tables/$t.jsonl",TABLES)];
+        if (($manifeste['application'] ?? '') !== 'genea' || !in_array($manifeste['format']??0,[1,2,FORMAT],true)) throw new RuntimeException('format inconnu');
+        $requis = ['manifeste.json','access_code.txt',...array_map(fn($t)=>"tables/$t.jsonl",array_filter(TABLES,fn($t)=>$t!=='entourage'||$manifeste['format']>=3))];
         $total=0; $noms=[];
         for($i=0;$i<$z->numFiles;$i++){
             $stat=$z->statIndex($i); $nom=$stat['name'];
@@ -120,13 +123,13 @@ function ouvrirArchive(string $zip): ZipArchive
             fclose($flux);
             $sha=hash_final($ctx); $controle=hash_final($crc);
             if ($lus!==$stat['size'] || $controle!==sprintf('%08x',$stat['crc'])) throw new RuntimeException('entrée corrompue');
-            if ($manifeste['format']===FORMAT && !hash_equals((string)($manifeste['sha256'][$nom]??''),$sha)) throw new RuntimeException('empreinte incorrecte');
+            if ($manifeste['format']>=2 && !hash_equals((string)($manifeste['sha256'][$nom]??''),$sha)) throw new RuntimeException('empreinte incorrecte');
         }
         if (array_diff($requis,array_keys($noms))) throw new RuntimeException('archive incomplète');
         $cles = ['users'=>['id','email','password_hash'],'trees'=>['id','user_id','filename','gedcom','version'],
             'tree_versions'=>['id','tree_id','gedcom'],'media'=>['id','tree_id','path','stored_name','mime','size'],
             'notes'=>['id','user_id','dossier','titre','contenu','version'],'classement'=>['user_id','cle'],
-            'suivi'=>['id','user_id','genre','titre','details','statut'],'assistants'=>['owner_id','login','password_hash','token_hash','enabled'],
+            'suivi'=>['id','user_id','genre','titre','details','statut'],'entourage'=>['id','user_id','version','fiche'],'assistants'=>['owner_id','login','password_hash','token_hash','enabled'],
             'dot_journal'=>['id','tree_id','resume','demande','avant','apres_hash','medias']];
         $admin=false;
         foreach(TABLES as $t) foreach(lignes($z,$t) as $ligne){

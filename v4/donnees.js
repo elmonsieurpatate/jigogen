@@ -12,14 +12,15 @@ import { migrerAdresse } from './adresse-ancienne.js';
 
 async function preparer() {
   const contexte=etat.compteId;
-  const [notes,classement,suivi]=etat.compte?await Promise.all([
+  const [notes,classement,suivi,entourage]=etat.compte?await Promise.all([
     lire('notes.php?tout=1').then(d=>d.notes),
     lire('classement.php').then(d=>d.classement),
     lire('suivi.php').then(d=>d.suivi),
-  ]):[[],{},[]];
+    lire('entourage.php').then(d=>d.entourage??[]),
+  ]):[[],{},[],[]];
   await verifierContexte(contexte);
   if(etat.compteId!==contexte||!etat.arbre)throw Object.assign(new Error('Le compte a changé.'),{statut:401});
-  return projeterV4(etat,notes,classement,suivi,centre());
+  return {...projeterV4(etat,notes,classement,suivi,centre()),entourage};
 }
 
 /** Met V4 à jour sans changer ses tableaux : les écrans les gardent en main. */
@@ -81,7 +82,7 @@ else try {
     window.V4sortir = async () => { await envoyer('logout.php'); purgerContexte(); if(window.V4sessionTerminee)window.V4sessionTerminee();else location.replace(location.pathname); };
     marquer();
     document.documentElement.classList.toggle('v4-lecture', !window.V4.ecriture);
-    for (const src of ['ui.js', 'icones.js', 'coque.js', 'recherche-globale.js', 'historique.js', 'cadres.js', 'vignettes.js', 'choix.js', 'nav.js', 'liens.js', 'galerie.js', 'accueil.js', 'listes.js', 'suivi.js', 'media-util.js', 'media-classement.js', 'media.js', 'person.js', 'app.js']) await charge(src);
+    for (const src of ['ui.js', 'icones.js', 'coque.js', 'recherche-globale.js', 'historique.js', 'cadres.js', 'vignettes.js', 'choix.js', 'nav.js', 'liens.js', 'galerie.js', 'accueil.js', 'listes.js', 'entourage.js', 'suivi.js', 'media-util.js', 'media-classement.js', 'media.js', 'person.js', 'app.js']) await charge(src);
   }
 } catch (e) {
   console.error(e);

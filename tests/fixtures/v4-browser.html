@@ -17,6 +17,7 @@ V4.tables.families.push(['Inconnu – Marie Anne Françoise Joséphine LE GRAND 
 V4.tables.sources.push(['Une source particulièrement longue','—','Source','1 personne','Référence','../#biblio']);
 V4.tables.quality.push(['Inconnu','—','Fiche à prouver','—','À vérifier','fiche:1']);
 V4.suivi.push({id:1,genre:'dossier',titre:'Dossier de recherche '+long,details:long,statut:'a_faire',parent_id:null,personne:'@I1@'},{id:2,genre:'tache',titre:'Tâche très longue '+long,details:long,statut:'a_faire',parent_id:1,personne:'@I1@',echeance:'2027-01-03'});
+V4.entourage=[];
 V4.propositions.push({titre:'Suggestion à vérifier',qui:'Test',personne:'@I1@'});
 if(!V4.ecriture)document.documentElement.classList.add('v4-lecture');
 window.auditCalls=[];window.auditFail=false;window.auditLag=0;
@@ -28,7 +29,7 @@ source:(...a)=>mock('source',a),evenement:(...a)=>mock('evenement',a),lienAjoute
 creer:(title,dest,opts)=>mock('creer',[title,dest,opts],()=>{if(opts.repertoire){V4.dossiers.push({id:'note-9',note:9,version:1,name:title,parent:dest});return 'note-9'}V4.fichiers.push({id:'n9',note:9,version:1,name:title,kind:'note',folder:dest,format:'Texte',people:opts.qui??[],body:''});return'n9'}),
 renommer:(f,title)=>mock('renommer',[f.id,title],()=>f.name=title),ecrireNote:(f,t,b)=>mock('ecrireNote',[f.id,t,b],()=>{f.name=t;f.body=b}),
 decrire:(f,t)=>mock('decrire',[f.id,t],()=>f.texte=t),ranger:(f,d)=>mock('ranger',[f.id,d],()=>f.folder=d),associer:(f,people)=>mock('associer',[f.id,people],()=>f.people=people),
-jeter:(f,b)=>mock('jeter',[f.id,b],()=>f.folder=b?'trash':'root'),suivi:(x)=>window.V4api.faire(()=>mock('suivi',[x])),importer:(...a)=>mock('importer',a)};
+jeter:(f,b)=>mock('jeter',[f.id,b],()=>f.folder=b?'trash':'root'),suivi:(x)=>window.V4api.faire(()=>mock('suivi',[x])),entourage:(x)=>window.V4api.faire(()=>mock('entourage',[x],()=>{let f=V4.entourage.find(f=>f.id===x.id);if(x.action==='creer'){f={id:1+V4.entourage.length,version:1,prenom:x.prenom,nom:x.nom,liens:[x.lien],archive:false};V4.entourage.push(f);}else if(x.action==='lien.ajouter')f.liens.push(x.lien);else if(x.action==='modifier')Object.assign(f,x);return {element:f};})),importer:(...a)=>mock('importer',a)};
 </script>
 <script src="ui.js"></script>
 <script src="icones.js"></script>
@@ -43,6 +44,7 @@ jeter:(f,b)=>mock('jeter',[f.id,b],()=>f.folder=b?'trash':'root'),suivi:(x)=>win
 <script src="galerie.js"></script>
 <script src="accueil.js"></script>
 <script src="listes.js"></script>
+<script src="entourage.js"></script>
 <script src="suivi.js"></script>
 <script src="media-util.js"></script><script src="media-classement.js"></script><script src="media.js"></script>
 <script src="person.js"></script>

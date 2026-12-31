@@ -171,6 +171,19 @@ verifie(count($auteur('notes.php')[1]['notes'])===$avantNotes,'pas de note orphe
 $avantSuivi=count($auteur('suivi.php')[1]['suivi']);
 verifie($auteur('suivi.php',['operations'=>[['action'=>'creer','genre'=>'tache','titre'=>'Une piste'],['action'=>'creer','genre'=>'invalide']]])[0]===422,'lot de tâches invalide refusé');
 verifie(count($auteur('suivi.php')[1]['suivi'])===$avantSuivi,'aucune moitié de lot de suivi conservée');
+$avantArbre=$auteur('tree.php')[1];
+$ent=['action'=>'creer','prenom'=>'Jeanne','nom'=>'TEST HORS ARBRE','lien'=>['personne'=>'@I1@','type'=>'voisin','date'=>'1866','certitude'=>'atteste']];
+[$s,$r]=$auteur('entourage.php',$ent);$entId=$r['element']['id'];
+verifie($s===200&&$r['element']['version']===1&&$r['element']['liens'][0]['personne']==='@I1@','créer un profil indépendant lié à une personne');
+verifie($auteur('tree.php')[1]===$avantArbre,'entourage n’écrit pas dans le GEDCOM ni sa version');
+verifie($ancien('entourage.php')[1]['entourage']===[],'entourage privé, aucune fuite de données entre comptes');
+verifie($ancien('entourage.php',['action'=>'modifier','id'=>$entId,'version'=>1,'nom'=>'intrus'])[0]===404,'aucun droit d’écriture dans l’entourage d’autrui');
+verifie($auteur('entourage.php',['action'=>'modifier','id'=>$entId,'version'=>0,'nom'=>'périmé'])[0]===409,'la version protège la fiche');
+$mal=$ent;$mal['lien']['personne']='@I999@';
+verifie($auteur('entourage.php',$mal)[0]===422&&count($auteur('entourage.php')[1]['entourage'])===1,'refus d’une référence absente sans créer de profil');
+[$s,$r]=$auteur('entourage.php',['action'=>'rattacher','id'=>$entId,'version'=>1,'personne'=>'@I1@']);
+verifie($s===200&&$r['element']['integration']['personne']==='@I1@'&&$auteur('tree.php')[1]===$avantArbre,'rapprocher une identité sans créer de parenté ni doublon');
+
 
 [$s, $r] = $auteur('backups.php', ['motif' => 'essai']);
 verifie($s === 201 && str_ends_with($r['nom'], '_essai.ged'), 'sauvegarder');
@@ -181,6 +194,8 @@ $pdo->exec('DELETE FROM assistants');               // une clé pour ce compte
 $pdo->exec("INSERT INTO assistants (owner_id, login, password_hash, token_hash) VALUES ($uid, 'dot', 'x', SHA2('dot_essai', 256))");
 $jeton = ['Authorization: Bearer dot_essai'];
 $dotAuteur=navigateur($port,$jeton);
+verifie(count($dotAuteur('dot.php?action=entourage')[1]['entourage'])===1,'Dot lit les profils hors arbre du compte autorisé');
+verifie($dotAuteur('dot.php',['entourage'=>['action'=>'modifier','id'=>$entId,'version'=>2,'metier'=>'Cultivatrice']])[0]===200,'Dot complète une fiche d’entourage par son API sécurisée');
 $op=[['op'=>'personne.creer','ref'=>'nouveau','champs'=>['prenom'=>'Test','nom'=>'Dot']]];
 verifie($dotAuteur('dot.php',['operations'=>$op])[0]===428,'Dot doit fournir une version et une mutation');
 [$s,$simulation]=$dotAuteur('dot.php',['operations'=>$op,'verifier'=>true]);
@@ -280,6 +295,7 @@ verifie(deposer($port, 'media.php', ['path' => 'media/garde.png'], $image, $ente
 verifie($ancien('sauvegarde-complete.php')[0] === 403, 'la sauvegarde complète est réservée à l’administrateur');
 [$s, $zip] = $http('sauvegarde-complete.php', $entetes);
 verifie($s === 200 && str_starts_with($zip, 'PK'), 'tout le site en un fichier');
+$entAvant=$pdo->query('SELECT * FROM entourage ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
 $avant = $compter();
 $faux=tempnam(sys_get_temp_dir(),'genea-test-zip-');file_put_contents($faux,$zip);
 $z=new ZipArchive();$z->open($faux);$z->deleteName('tables/notes.jsonl');$z->close();
@@ -303,6 +319,7 @@ verifie($http('sauvegarde-complete.php', $json, '{"confirmation":"oui"}')[0] ===
 [$s, $r] = $http('sauvegarde-complete.php', $json, json_encode(['confirmation'=>'RESTAURER','upload'=>$upload,'total'=>$taille]));
 verifie($s === 200 && $compter() == $avant && is_file("$prive/media/$photo"), 'tout revient à l’identique');
 verifie($admin('me.php')[0]===401,'toutes les sessions doivent se reconnecter après restauration');
+verifie($pdo->query('SELECT * FROM entourage ORDER BY id')->fetchAll(PDO::FETCH_ASSOC)===$entAvant,'les fiches de recherche survivent à la sauvegarde complète');
 
 echo "$total vérifications réussies\n";
 

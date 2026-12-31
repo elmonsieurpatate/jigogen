@@ -24,7 +24,7 @@ window.V4historique = (position, afficher) => {
     const q = new URLSearchParams(location.hash.slice(1)), page = q.get('p');
     if (!V4coque.existe(page)) return null;
     const person=page==='persons'?(q.get('q')||null):null;
-    const tabs=['profile','family','timeline','sources','media',...(V4.ecriture?['notes']:[])];
+    const tabs=['profile','family','timeline','sources','media',...(V4.ecriture?['notes','entourage']:[])];
     const tab=person&&tabs.includes(q.get('t'))?q.get('t'):'profile';
     const documents=['media','notes','research','tasks'].includes(page)||person&&['media','notes'].includes(tab);
     const reprise=page==='search'&&history.state?.v4?.page==='search'?history.state.v4:{};

@@ -6,6 +6,7 @@ require __DIR__ . '/sauvegardes.php';
 require __DIR__ . '/dot_lib.php';
 require __DIR__ . '/dot_ops.php';
 require __DIR__ . '/suivi_lib.php';
+require_once __DIR__ . '/entourage_lib.php';
 
 // L'API de l'assistant. Mode d'emploi : README_DOT.md.
 //   GET  ?action=personnes&q=   |  fiche&id=  |  sources  |  export  |  media&p=  |  historique
@@ -54,7 +55,13 @@ $dot = requireAssistant();
 if($methode==='POST')verrouCompte((int)$dot['owner_id']);
 notesTable();
 suiviTable();
+entourageTable();
 try {
+    if ($methode==='POST' && isset($corps['entourage'])) {
+        if(!is_array($corps['entourage']))throw new NoteErreur('Élément entourage invalide.');
+        respond(200,['element'=>ecrireEntourage((int)$dot['owner_id'],$corps['entourage'])]);
+    }
+    if (($_GET['action'] ?? '')==='entourage') respond(200,['entourage'=>listeEntourage((int)$dot['owner_id'])]);
     if (isset($corps['note'])) {
         ecrireNote((int) $dot['owner_id'], (array) $corps['note']);
     }
@@ -244,6 +251,7 @@ function enregistrer(array $dot, callable $modifier, bool $essai, string $demand
         respond(413, ['error' => 'tree_too_big']);
     }
     // visible dans GEDCOM > Sauvegardes de l'application
+    entourageDetacher((int)$dot['owner_id'],$o->g);
     sauvegarder((int) $dot['owner_id'], $arbre['gedcom'], 'avant-dot', COPIES_GARDEES, true);
     db()->prepare('UPDATE trees SET gedcom = ?, version = version + 1 WHERE id = ?')->execute([$neuf, $arbre['id']]);
     db()->prepare('INSERT INTO dot_journal (tree_id, resume, demande, avant, apres_hash, medias) VALUES (?, ?, ?, ?, ?, ?)')

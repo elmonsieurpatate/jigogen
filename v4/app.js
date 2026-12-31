@@ -19,6 +19,7 @@
   /* Ce qui était en cours sur un écran (saisie, fenêtre, sélection) ne le suit pas sur le suivant. */
   function fermerTout() {
     V4suivi.fermer();
+    V4entourage.fermer();
     personnes.reset();
     medias.reset();
     V4listes.oublier();
@@ -68,7 +69,7 @@
     if (S.page === 'persons') {
       if(S.personId!==null&&S.person===null)return `<div class="jg-empty" role="status">Cette fiche n’existe plus dans l’arbre. <button type="button" data-page="persons">Retour aux personnes</button></div>`;
       if (S.person === null) return (S.creation?'<div class="pf-feedback" role="status">Choisissez une personne pour '+({union:'ajouter une union',source:'ajouter une source et sa citation',event:'ajouter un événement et sa source'}[S.creation])+'. <button type="button" data-cancel-creation>Annuler</button></div>':'')+personnes.list(S.saisie.personnes);
-      return personnes.render(S.person, S.personTab) + (DOCUMENTS.includes(S.personTab) ? medias.render(S.person, S.personTab === 'notes') : '');
+      return personnes.render(S.person, S.personTab) + (S.personTab==='media'&&V4.ecriture?V4entourage.medias(V4.ids[S.person]):'') + (DOCUMENTS.includes(S.personTab) ? medias.render(S.person, S.personTab === 'notes') : '');
     }
     if (V4coque.GESTION.includes(S.page)) return `<div data-v4-cadre="gestion-${S.page}"></div>`;
     if (S.page in CADRES) return `<div data-v4-cadre="${CADRES[S.page]}"></div>`;
@@ -78,7 +79,7 @@
 
   const ecran = () => `<div class="jg-shell">${V4coque.barreLaterale(S.page)}<main class="jg-main">${V4coque.barreDuHaut(S.page,S.menu)}
     <div class="jg-content">${V4coque.ongletsEspace(S.page)}${contenu()}<div class="jg-footer"><span>Jigo Tree · ${esc(V4.famille)}</span><span>${V4.ecriture ? 'Espace personnel' : 'Lecture seule'}</span></div></div></main></div>
-    ${V4coque.menu(S.menu, S.saisie.menu)}${personnes.form()}${V4suivi.fenetre()}${V4listes.fenetre()}`;
+    ${V4coque.menu(S.menu, S.saisie.menu)}${personnes.form()}${V4suivi.fenetre()}${V4entourage.fenetre()}${V4listes.fenetre()}`;
 
   function render() {
     const focus=V4ui.capturerFocus(), scrollAvant=window.scrollY;
@@ -108,7 +109,7 @@
     if (!b) return;
     const d = b.dataset;
     if (b.hasAttribute('data-retour')) { if (!histoire.reculer()) aller(surFiche() ? 'persons' : 'home'); }
-    else if (d.personTab) { personnes.reset(); medias.reset(); S.personTab = d.personTab; render(); }
+    else if (d.personTab) { personnes.reset(); medias.reset(); V4entourage.fermer(); S.personTab = d.personTab; render(); }
     else if (b.hasAttribute('data-v4-sortir')) {if(V4ui.autoriserSortie())window.V4sortir().catch(e=>alert(e.message));}
     else if (b.hasAttribute('data-recherche-ouvrir')) {
       const q=S.saisie.menu;aller('search');requete=q;histoire.actualiser();render();app.querySelector('[data-recherche=globale]')?.focus();
@@ -169,6 +170,7 @@
   addEventListener('v4-avant-relecture', e => { medias.avantRelecture(e.detail?.anciensIds); });
   addEventListener('v4-relu', e => { personnes.refresh(); personnes.bloquerRelecture(); medias.bloquerRelecture(); medias.apresRelecture(e.detail?.anciensIds); });
 
+  V4entourage.brancher(app,()=>render());
   V4suivi.brancher(app, () => render(), aller, filtrer);
   window.V4redessiner = () => { if(!personnes.bloquerRelecture()&&!medias.bloquerRelecture())render(); };
   window.V4sessionTerminee = () => { V4ui.finSession();V4accueil.effacerRecents();medias.effacerBrouillons();document.getElementById('jigo').replaceChildren();V4cadres.vider();location.replace(location.pathname); };

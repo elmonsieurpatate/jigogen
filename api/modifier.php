@@ -2,6 +2,7 @@
 declare(strict_types=1);
 require __DIR__ . '/arbres.php';
 require __DIR__ . '/dot_ops.php';
+require_once __DIR__ . '/entourage_lib.php';
 
 // Le propriétaire modifie son arbre par opérations : le même moteur que
 // l'assistant, plus la suppression. POST {"version": 12, "operations": [...]}.
@@ -23,6 +24,7 @@ if ($mutation !== null && (!is_string($mutation) || !preg_match('~^[0-9a-f]{32}$
     respond(422,['error'=>'invalid_request','message'=>'Identifiant d’envoi invalide.']);
 }
 $empreinte = hash('sha256',json_encode([$body['version'],$body['operations']],JSON_THROW_ON_ERROR));
+entourageTable();
 db()->beginTransaction();
 $arbre = arbreDe($userId, true) ?? respond(409, ['error' => 'no_tree']);
 if ($mutation !== null) {
@@ -60,6 +62,7 @@ $neuf = $o->g->texte();
 if (strlen($neuf) > MAX_GEDCOM) {
     respond(413, ['error' => 'tree_too_big', 'message' => 'Arbre trop gros.']);
 }
+entourageDetacher($userId,$o->g);
 garderVersion((int) $arbre['id'], $arbre['gedcom']);
 db()->prepare('UPDATE trees SET gedcom = ?, version = version + 1 WHERE id = ?')->execute([$neuf, $arbre['id']]);
 $repondre(['version' => (int) $arbre['version'] + 1, 'resume' => $o->resume, 'ids' => (object) $refs]);

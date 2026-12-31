@@ -161,6 +161,7 @@ window.V4suivi = (() => {
           ${n.type==='tache'?`<div class="sv-filtre-taches">${onglet(false,'À faire',nTaches.filter(x=>x.statut!=='fait').length)}${onglet(true,'Terminées',nTaches.filter(x=>x.statut==='fait').length)}</div>`:''}</div>
         ${n.d&&choisi===cleDossier(n.d.id)&&n.d.details?`<p class="sv-details">${esc(n.d.details)}</p>`:''}
         ${choisi==='suggestions'?'<p class="sv-details">Suggestions automatiques : elles deviennent de vraies tâches seulement si vous les reprenez.</p>':''}${listes(n)}
+        ${!vueTaches()&&V4.ecriture&&(n.d||choisi===racine)?V4entourage.page(n.d?{dossier:Number(n.d.id),personne:n.d.personne??null}:{tout:true}):''}
         ${n.d&&V4.ecriture?`<div class="sv-pied">${vueTaches()?nouveau('tache','Tâche',parent):nouveau('piste','Piste',parent)}</div>`:''}
       </main></div></div>`;
   }

@@ -240,3 +240,19 @@ et leurs dossiers (`n12` = note, fichier ou dossier 12) et le classement.
 
 `statut` : `a_faire`, `en_cours`, `fait` (`ignore` : suggestion écartée). `supprimer` met à la corbeille ;
 `restaurer` l'en sort.
+
+## Entourage : personnes de recherche distinctes de l'arbre
+
+GET `?action=entourage` retourne `entourage`, les profils privés du propriétaire (y compris les profils archivés). Aucun ne figure dans les statistiques ou l'export GEDCOM. La sauvegarde complète ZIP inclut leur registre ; le format ancien reste restaurable.
+
+POST d'un objet `entourage` avec `action` :
+
+```json
+{"entourage":{"action":"creer","prenom":"Jeanne","nom":"Exemple","lien":{"personne":"@I1@","dossier":null,"type":"voisin","date":"1866","lieu":"Exemple","certitude":"atteste","source":null,"media":null,"notes":"Présence sur un recensement"}}}
+```
+
+- Pour compléter : `{"entourage":{"action":"modifier","id":1,"version":1,"metier":"Domestique","domiciles":"1866 : lieu","notes":"..."}}`. Champs facultatifs : prénom, nom, naissance, décès, métier, domiciles et notes (noms techniques `prenom,nom,naissance,deces,metier,domiciles,notes`).
+- Pour ajouter ou modifier un lien : `lien.ajouter` / `lien.modifier` avec id, version, objet lien (et index numérique de l'observation à modifier). `lien.retirer` avec index retire une observation, pas la fiche.
+- Lien : une personne de l'arbre `personne` (INDI) OU un autre profil hors arbre `proche` (id numérique) ; dossier facultatif, ou dossier seul. Type parmi cohabitant, employeur, domestique, voisin, temoin, parrain, marraine, parent, enfant, conjoint, frere_soeur, autre. Type familial = déclaration de recherche, pas une filiation créée. Certitude : atteste / probable / a_verifier. Source existante (SOUR), média existant (OBJE), date/période, lieu et notes facultatifs.
+- `archiver` / `restaurer` conservent les données. `rattacher` avec `personne` (INDI existant ou null) rapproche seulement l'identité ; ne crée aucun individu, événement, filiation, copie de document.
+- Les modifications exigent id et version relus ; conflit HTTP 409. La réponse contient `element`, la fiche mise à jour. Pour éviter des rapprochements erronés, les références sont détachées au remplacement de l'arbre et les libellés historiques conservés. Toujours citer les preuves, ne pas déduire une filiation.

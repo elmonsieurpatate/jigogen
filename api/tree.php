@@ -4,6 +4,7 @@ require __DIR__ . '/arbres.php';
 require_once __DIR__ . '/gedcom_validation.php';
 require_once __DIR__ . '/notes_lib.php';
 require_once __DIR__ . '/suivi_lib.php';
+require_once __DIR__ . '/entourage_lib.php';
 require __DIR__ . '/partage.php';
 require_once __DIR__ . '/marques.php';
 
@@ -78,7 +79,7 @@ if ($tree === null) {
 }
 
 // Les tables doivent exister avant la transaction (DDL MySQL).
-if(in_array($mode,['remplacer','restaurer'],true)){notesTable();suiviTable();}
+if(in_array($mode,['remplacer','restaurer'],true)){notesTable();suiviTable();entourageTable();}
 db()->beginTransaction();
 
 $update = db()->prepare('UPDATE trees SET filename = ?, gedcom = ?, version = version + 1
@@ -91,7 +92,7 @@ if ($update->rowCount() === 0) {
 
 // Un nouveau jeu d'identifiants ne peut pas hériter silencieusement des liens externes.
 if($mode==='remplacer'||$mode==='restaurer'){
-    try{desassocierArbre($userId);}catch(NoteErreur $e){db()->rollBack();respond($e->statut,['error'=>'refused','message'=>$e->getMessage()]);}
+    try{desassocierArbre($userId);entourageDetacher($userId);}catch(NoteErreur $e){db()->rollBack();respond($e->statut,['error'=>'refused','message'=>$e->getMessage()]);}
 }
 
 // Copie de secours de l'ancien contenu : au plus une par tranche de 10 minutes,

@@ -5,7 +5,7 @@ window.V4recherche = (() => {
   const groupes = [
     ['persons','Personnes','user'], ['sources','Sources et citations','book-open'],
     ['acts','Actes','file-text'], ['media','Médias','image'], ['notes','Notes','notebook-pen'],
-    ['families','Familles','heart-handshake'],
+    ['families','Familles','heart-handshake'], ['entourage','Entourage hors arbre','users-round'],
   ];
   const chaine = (...v) => v.flat(Infinity).filter(x=>x!==null&&x!==undefined&&x!=='').join(' ');
   const personnes = () => V4.personnes.map((p,i)=>{
@@ -35,15 +35,16 @@ window.V4recherche = (() => {
       sources:[...sources.values()],
       acts:(V4.actes??[]).map((a,i)=>item(a[0],a.slice(1,4).join(' · '),chaine(a.slice(0,5),a[7]?.transcription,(a[7]?.personnes??[]).map(p=>p.nom),a[7]?.pages,a[7]?.liens),`data-global-act="${i}"`,[['Transcription',a[7]?.transcription],['Personne liée',chaine((a[7]?.personnes??[]).map(p=>p.nom))],['Cote ou référence',chaine(a[7]?.pages)]])),
       media:docs.filter(f=>f.kind!=='note'), notes:docs.filter(f=>f.kind==='note'),
+      entourage:V4.ecriture?(V4.entourage??[]).filter(f=>!f.archive).map(f=>item(chaine(f.prenom,f.nom),'Hors arbre · '+chaine(f.metier,f.naissance,f.deces),chaine(f.domiciles,f.notes,f.liens.map(l=>chaine(l.type,l.date,l.lieu,l.notes))),`data-ent-ouvrir="${f.id}"`)):[],
       families:(V4.familles??[]).map(f=>item(f.conjoints.map(p=>p.nom).join(' – ')||'Parents non renseignés',f.mariage?.date??'',chaine([...f.conjoints,...f.enfants].map(p=>p.nom),f.mariage?.lieu),`data-global-family="${esc(f.id)}"`,[['Membre de la famille',chaine([...f.conjoints,...f.enfants].map(p=>p.nom))]])),
     };
   }
   let cache=null;
   addEventListener('v4-relu',()=>{cache=null;});
   function trouver(q) {
-    if(!q.trim())return groupes.map(([id,label,icon])=>({id,label,icon,items:[]}));
+    if(!q.trim())return groupes.filter(([id])=>!['notes','entourage'].includes(id)||V4.ecriture).map(([id,label,icon])=>({id,label,icon,items:[]}));
     cache??=indexer();
-    return groupes.filter(([id])=>id!=='notes'||V4.ecriture).map(([id,label,icon])=>({id,label,icon,items:cache[id].filter(r=>V4contient(r.texte,q)).map(r=>({...r,raison:r.preuves.find(([,t])=>t&&V4contient(t,q))?.[0]??'Titre ou informations'}))}));
+    return groupes.filter(([id])=>!['notes','entourage'].includes(id)||V4.ecriture).map(([id,label,icon])=>({id,label,icon,items:cache[id].filter(r=>V4contient(r.texte,q)).map(r=>({...r,raison:r.preuves.find(([,t])=>t&&V4contient(t,q))?.[0]??'Titre ou informations'}))}));
   }
   function ligne(r,icon,raison=false) {
     return `<button type="button" class="rg-resultat" ${r.attributs}>${I(icon)}<span class="jg-menu-copy">${esc(r.titre)}${r.detail?`<small>${esc(r.detail)}</small>`:''}${raison?`<small class="rg-raison">Correspondance : ${esc(r.raison)}</small>`:''}</span>${I('chevron-right')}</button>`;

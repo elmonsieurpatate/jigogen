@@ -4,6 +4,7 @@ require_once __DIR__ . '/fichiers.php';
 require_once __DIR__ . '/sauvegardes.php';
 require_once __DIR__ . '/notes_lib.php';
 require_once __DIR__ . '/suivi_lib.php';
+require_once __DIR__ . '/entourage_lib.php';
 require_once __DIR__ . '/arbres.php';
 
 // Effacer pour de bon. La seule porte : « supprimer mon compte » et
@@ -13,13 +14,13 @@ require_once __DIR__ . '/arbres.php';
 function effacerArbre(int $userId, bool $supprimerCompte = false): void
 {
     verrouCompte($userId);
-    notesTable();suiviTable();
+    notesTable();suiviTable();entourageTable();
     db()->beginTransaction();
     try {
         arbreDe($userId,true);
         $q = db()->prepare('SELECT m.stored_name FROM media m JOIN trees t ON t.id = m.tree_id WHERE t.user_id = ?');
         $q->execute([$userId]);$fichiers=$q->fetchAll(PDO::FETCH_COLUMN);
-        if (!$supprimerCompte) desassocierArbre($userId);
+        if (!$supprimerCompte) {desassocierArbre($userId);entourageDetacher($userId);}
         db()->prepare('DELETE FROM trees WHERE user_id = ?')->execute([$userId]);
         if ($supprimerCompte) db()->prepare('DELETE FROM users WHERE id = ?')->execute([$userId]);
         db()->commit();

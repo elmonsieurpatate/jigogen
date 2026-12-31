@@ -74,7 +74,7 @@
   addEventListener('resize',adapterFenetre);
   // Fonctionne pour tous les formulaires, et également lors d'un retour clavier/du navigateur.
   document.addEventListener('click',e=>{
-    const b=e.target.closest('.jg-modal [data-pf-cancel],.jg-modal [data-mx-cancel],.jg-modal [data-sv-fermer]');
+    const b=e.target.closest('.jg-modal [data-pf-cancel],.jg-modal [data-mx-cancel],.jg-modal [data-sv-fermer],.jg-modal [data-ent-fermer]');
     if(b&&!confirmerFermeture()){e.preventDefault();e.stopImmediatePropagation();}
   },true);
   const modificationsEnAttente=()=>sale(modalCourante())||verificateurs.some(f=>f());
