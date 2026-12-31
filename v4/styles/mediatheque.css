@@ -39,7 +39,8 @@
 .mx-carte { position: relative; display: flex; min-width: 0; }
 .mx-grid-tile, .v4-piece { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; width: 100%; min-width: 0; padding: 8px 8px 10px; border: 1px solid var(--c-trait); border-radius: var(--rayon); background: var(--c-surface); color: var(--c-texte); text-align: left; cursor: pointer; }
 .v4-piece { display: flex; overflow: hidden; font: inherit; }
-.mx-grid-tile:hover, .mx-grid-tile.active, .mx-carte.choisie .mx-grid-tile, .v4-piece:hover { border-color: var(--c-accent); background: var(--c-doux); }
+@media (hover: hover) and (pointer: fine) { .mx-grid-tile:hover, .v4-piece:hover { border-color: var(--c-accent); background: var(--c-doux); } }
+.mx-grid-tile.active, .mx-carte.choisie .mx-grid-tile { border-color: var(--c-accent); background: var(--c-doux); }
 .v4-image { position: relative; display: grid; place-items: center; width: 100%; margin-bottom: 6px; overflow: hidden; border-radius: var(--rayon-s); aspect-ratio: 4 / 3; }
 .v4-image > .jg-icon, .v4-image > .jg-icon svg { width: 36px; height: 36px; }
 .mx-tile-name,.v4-piece b{max-width:100%;font-weight:500;white-space:normal;overflow-wrap:anywhere;}
@@ -63,6 +64,7 @@
 .mx-file-name > span:last-child { min-width: 0; }
 .mx-file-name b { display: block; font-weight: 500; overflow-wrap: anywhere; }
 .mx-file-name small { display: block; color: var(--c-discret); font-size: var(--t-s); }
+.mx-file-name .mx-compact-meta { display: none; }
 .mx-ligne { display: flex; align-items: center; gap: 9px; }
 .mx-survol { outline: 2px dashed var(--c-accent); outline-offset: -2px; background: var(--c-doux); }
 .mx-drop { display: flex; align-items: center; justify-content: center; gap: 6px; margin: 0 12px 12px; padding: 4px 8px; border: 1px dashed var(--c-trait); border-radius: var(--rayon); background: var(--c-fond); color: var(--c-discret); text-align: center; }
@@ -135,8 +137,13 @@
 }
 @media (max-width: 760px) {
   .mx-grid, .mx-workspace.avec-apercu .mx-grid, .v4-galerie { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; padding: 10px; }
-  .mx-coche, .sv-personne, .pf-source-link { min-height: 44px; }
-  .mx-coche { min-width: 44px; }
+  .sv-personne, .pf-source-link { min-height: 44px; }
+  /* La cible tactile est grande, mais la coche reste carrée et discrète. */
+  .mx-coche { position: relative; flex: 0 0 44px; width: 44px; height: 44px; min-width: 44px; padding: 0; border: 0; background: transparent; box-shadow: none; }
+  .mx-coche::before { content: ""; grid-area: 1/1; width: 20px; height: 20px; border: 1.5px solid var(--c-discret); border-radius: 5px; background: var(--c-surface); }
+  .mx-coche[aria-checked="true"] { background: transparent; }
+  .mx-coche[aria-checked="true"]::before { border-color: var(--c-accent); background: var(--c-accent); }
+  .mx-coche > .jg-icon { grid-area: 1/1; z-index: 1; width: 16px; height: 16px; }
   .jg-modal-actions { padding-bottom: max(12px, env(safe-area-inset-bottom)); }
   .jg-modal :is(input, select, textarea) { font-size: 16px; }
 }
@@ -150,4 +157,15 @@
   .mx-table .mx-folder-row td[data-label] { display:none; }
   .mx-table .mx-folder-row .mx-actions { min-width:0; }
   .mx-table .mx-folder-row .mx-file-name { min-height:44px; width:100%; }
+  .mx-table tr.mx-file-row { grid-template-columns: minmax(0,1fr) 44px; align-items: start; gap: 2px 6px; padding: 8px; }
+  .mx-table .mx-file-row td:first-child { grid-column:1; padding:0; }
+  .mx-table .mx-file-row .mx-actions { grid-column:2; grid-row:1; align-self:center; padding:0; }
+  .mx-table .mx-file-row td[data-label="Personnes"] { grid-row:2; grid-column:1/-1; padding:2px 6px 4px 54px; font-size:var(--t-s); color:var(--c-discret); }
+  .mx-table .mx-file-row td[data-label="Personnes"]::before { display:none; }
+  .mx-table .mx-file-row td[data-vide], .mx-table .mx-file-row td:is([data-label="Type"],[data-label="Modification"]) { display:none; }
+  .mx-table .mx-file-row .mx-file-name { flex:1; width:auto; min-width:0; }
+  .mx-table .mx-file-row .mx-ligne { gap:3px; }
+  .mx-table .mx-file-row .mx-file-name .mx-compact-meta { display:block; margin-top:1px; }
+  .mx-table .mx-file-row.active { background:var(--c-doux); }
+  .mx-table .mx-file-row.active td { background:transparent; }
 }
