@@ -178,13 +178,16 @@ form[aria-busy="true"] { opacity: .6; pointer-events: none; }
 .pf-tabs { display: flex; gap: 20px; margin-bottom: 18px; border-bottom: 1px solid var(--c-trait); }
 .pf-tabs button { gap: 6px; padding: 11px 1px 12px; border-bottom: 2px solid transparent; color: var(--c-discret); font-weight: 500; white-space: nowrap; }
 .pf-tabs button[aria-selected="true"] { border-bottom-color: var(--c-accent); color: var(--c-accent); font-weight: 600; }
+.pf-tab-short { display:none; }
 .v4-onglets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
 .mx-view-switch { display: flex; flex: none; gap: 6px; }
 @media (max-width: 900px) {
-  /* au doigt : tous les onglets visibles, en grille */
-  .pf-tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; border: 0; }
-  .pf-tabs button { flex-direction: column; justify-content: center; gap: 4px; min-height: 54px; padding: 6px 2px; border: 0; border-radius: var(--rayon); font-size: var(--t-s); }
-  .pf-tabs button[aria-selected="true"] { background: var(--c-doux); }
+  /* Tous les onglets restent visibles, dans une seule ligne sur mobile. */
+  .pf-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:1px; border-bottom:1px solid var(--c-trait); margin-bottom:10px; }
+  .pf-tabs button { min-width:0; justify-content:center; gap:0; min-height:44px; padding:4px 1px; border-radius:0; font-size:clamp(11px,3.15vw,14px); border-bottom:2px solid transparent; white-space:nowrap; }
+  .pf-tabs button[aria-selected="true"] { border-bottom-color:var(--c-accent); background:var(--c-doux); }
+  .pf-tabs button > .jg-icon, .pf-tab-full { display:none; }
+  .pf-tab-short { display:block; white-space:nowrap; overflow-wrap:normal; }
   .v4-onglets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v4-onglets button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
