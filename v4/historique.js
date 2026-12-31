@@ -20,7 +20,8 @@ window.V4historique = (position, afficher) => {
     const tabs=['profile','family','timeline','sources','media',...(V4.ecriture?['notes']:[])];
     const tab=person&&tabs.includes(q.get('t'))?q.get('t'):'profile';
     const documents=['media','notes'].includes(page)||person&&['media','notes'].includes(tab);
-    return { page, person, tab, folder: documents?q.get('f'):null, doc: documents?q.get('d'):null };
+    const reprise=page==='search'&&history.state?.v4?.page==='search'?history.state.v4:{};
+    return { page, person, tab, folder: documents?q.get('f'):null, doc: documents?q.get('d'):null, ...(page==='search'?{requete:reprise.requete||'',categorie:reprise.categorie||'all'}:{}) };
   }
   function rejouer(v) {
     suspendu = true;
@@ -62,6 +63,11 @@ window.V4historique = (position, afficher) => {
       const v4 = { ...ici, n: avant.n + 1, depuis: nu };
       if (etat.couche) history.replaceState({ v4 }, '', adresse(ici));
       else history.pushState({ v4 }, '', adresse(ici));
+    },
+    /** Une saisie ou un filtre modifie l'étape courante, pas la pile de retour. */
+    actualiser() {
+      const etat=history.state||{},ici=position();
+      history.replaceState({...etat,v4:{...(etat.v4||{n:0}),...ici}},'',adresse(ici));
     },
     /** Vrai s'il y a une étape d'avant à reprendre. */
     reculer() {

@@ -1,0 +1,45 @@
+/* Navigation orientée usages et espace de recherche complet. */
+#jigo-mobile-dock { display:none; }
+.jg-espace-tabs { display:flex; align-items:center; gap:4px; padding:4px; margin-bottom:15px; border:1px solid var(--c-trait); background:var(--c-surface); border-radius:var(--rayon); }
+.jg-espace-tabs button { flex:1; min-height:44px; padding:6px 10px; color:var(--c-discret); font-weight:600; border-radius:var(--rayon-s); white-space:normal; line-height:1.25; }
+.jg-espace-tabs button[aria-current="page"] { color:var(--c-accent); background:var(--c-doux); }
+.rg-page { width:100%; max-width:1040px; display:grid; gap:14px; min-width:0; }
+.rg-page header h1 { font-size:clamp(22px,2.2vw,30px); letter-spacing:-.45px; line-height:1.25; margin-bottom:5px; }
+.rg-page header p { color:var(--c-discret); }
+.rg-champ { display:flex; align-items:center; gap:10px; min-width:0; background:var(--c-surface); color:var(--c-accent); border:1px solid var(--c-trait); border-radius:var(--rayon); padding:8px 14px; min-height:54px; }
+.rg-champ:focus-within { outline:2px solid var(--c-accent); outline-offset:1px; }
+.rg-champ input { flex:1; min-width:0; width:100%; border:0; background:none; outline:0; color:var(--c-texte); font-size:16px; }
+.rg-filtres { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:10px; }
+.rg-filtre { min-height:42px; border:1px solid var(--c-trait); background:var(--c-surface); border-radius:var(--rayon-s); padding:6px 10px; color:var(--c-discret); font-weight:600; }
+.rg-filtre[aria-pressed=true] { border-color:var(--c-accent); background:var(--c-doux); color:var(--c-accent); }
+.rg-filtre span { font-size:var(--t-s); margin-left:3px; }
+.rg-bilan { font-size:var(--t-s); color:var(--c-discret); margin:10px 0; }
+.rg-section { margin-bottom:12px; overflow:hidden; }
+.rg-section h2 { display:flex; align-items:center; gap:7px; font-size:var(--t-l); }
+.rg-section h2 span { color:var(--c-discret); margin-left:auto; }
+.rg-resultat { width:100%; display:grid; grid-template-columns:22px minmax(0,1fr) 18px; align-items:start; padding:12px 14px; gap:8px; border-bottom:1px solid var(--c-trait); text-align:left; min-height:52px; }
+.rg-resultat:hover { background:var(--c-doux); }
+.rg-resultat .jg-icon:first-child { color:var(--c-accent); }
+.rg-resultat .jg-icon:last-child { color:var(--c-discret); }
+.rg-resultat .jg-menu-copy { min-width:0; overflow-wrap:anywhere; display:block; font-weight:600; }
+.rg-resultat .jg-menu-copy small { display:block; color:var(--c-discret); font-weight:400; margin-top:4px; }
+.rg-resultat .rg-raison { color:var(--c-vert); }
+.rg-plus,.rg-ouvrir { width:100%; min-height:44px; display:flex; align-items:center; justify-content:center; gap:7px; font-weight:600; color:var(--c-accent); }
+.rg-vide { padding:24px; text-align:center; color:var(--c-discret); display:flex; flex-direction:column; align-items:center; gap:8px; }
+.rg-vide b { color:var(--c-texte); }
+.rg-vide p { max-width:45ch; }
+@media(max-width:900px) {
+  #jigo { --dock-hauteur:64px; }
+  #jigo-mobile-dock { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:stretch; position:fixed; z-index:95; left:0; right:0; bottom:0; padding:6px 6px calc(5px + env(safe-area-inset-bottom)); min-height:var(--dock-hauteur); border-top:1px solid var(--c-trait); background:var(--c-surface); }
+  #jigo-mobile-dock button { min-width:0; min-height:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--c-discret); font-size:11px; line-height:1.1; font-weight:600; padding:4px 1px; border-radius:var(--rayon); white-space:nowrap; }
+  #jigo-mobile-dock button[aria-current="page"],#jigo-mobile-dock button.actif { color:var(--c-accent); background:var(--c-doux); }
+  #jigo-mobile-dock .jg-icon,#jigo-mobile-dock svg { width:22px; height:22px; }
+  .jg-shell { padding-bottom:calc(var(--dock-hauteur) + env(safe-area-inset-bottom)); }
+  .jg-content > [data-v4-cadre] { min-height:calc(100dvh - var(--barre) - var(--dock-hauteur) - env(safe-area-inset-bottom)); }
+  .jg-espace-tabs { margin-bottom:10px; }
+  .jg-espace-tabs button { padding:6px 5px; }
+  .rg-page { gap:10px; }
+  .rg-filtres { gap:5px; }
+  .rg-filtre { min-height:44px; padding:6px 8px; }
+}
+@media(max-width:359px) { #jigo-mobile-dock button { font-size:10px; } }

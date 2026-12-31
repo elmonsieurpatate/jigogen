@@ -2,7 +2,7 @@
 import globals from 'globals';
 
 const v4Globals=Object.fromEntries([
-  'JigoMedia', 'JigoPersons', 'L', 'V4', 'V4accueil', 'V4aller', 'V4api', 'V4cadres', 'V4choix', 'V4contient', 'V4coque', 'V4courante', 'V4galerie', 'V4historique', 'V4icones', 'V4liens', 'V4listes', 'V4mediaUtil', 'V4ouvrir', 'V4pdf', 'V4personne', 'V4redessiner', 'V4relire', 'V4sortir', 'V4suivi', 'V4ui', 'pdfjsLib', 'theme'
+  'JigoMedia', 'JigoPersons', 'L', 'V4', 'V4accueil', 'V4aller', 'V4api', 'V4cadres', 'V4choix', 'V4contient', 'V4coque', 'V4courante', 'V4galerie', 'V4historique', 'V4icones', 'V4liens', 'V4listes', 'V4mediaUtil', 'V4ouvrir', 'V4pdf', 'V4personne', 'V4redessiner', 'V4recherche', 'V4relire', 'V4sortir', 'V4suivi', 'V4ui', 'pdfjsLib', 'theme'
 ].map(name=>[name,'readonly']));
 
 export default [{

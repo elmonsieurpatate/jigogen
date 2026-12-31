@@ -11,7 +11,7 @@ window.JigoMedia = (() => {
       people.forEach((name,p)=>data.folders.push({id:personRoot(p),name,parent:'people',person:p}));
     }
     syncPeople();
-    let scope=null, notes=false, folder=ROOT, search='', personFilter='', dansDossier=false, view=(()=>{try{return localStorage.getItem('v4-media-vue')||'grid'}catch{return 'grid'}})(), selected=null, modal=null, feedback='', sort='name', url=null;
+    let scope=null, notes=false, folder=ROOT, search='', personFilter='', dansDossier=false, view=(()=>{try{return localStorage.getItem('v4-media-vue')||(matchMedia('(max-width:600px)').matches?'list':'grid')}catch{return 'grid'}})(), selected=null, modal=null, feedback='', sort='name', url=null;
     const drafts=new Map();const expanded=new Set([ROOT,'branches','research']);
     const F=id=>data.folders.find(f=>f.id===id);
     const file=id=>data.files.find(f=>f.id===id);

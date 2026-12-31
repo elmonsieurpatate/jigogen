@@ -8,6 +8,7 @@
   const DOCUMENTS = ['media', 'notes'];
 
   const S = { page: 'home', personId: null, get person(){ const i=V4.ids.indexOf(this.personId); return i<0?null:i; }, personTab: 'profile', menu: null, saisie: { menu: '', personnes: '' } };
+  let requete='',categorie='all',limiteRecherche=12;
   const noms = [];                 // les fiches, partagées entre l'écran « Personnes » et la médiathèque
   const personnes = JigoPersons.create({ app, renderApp: () => render(), I, esc, names: noms, onOpen: ouvrirFiche, getCurrent: () => S.person, getTab: () => S.personTab, onNames: () => medias.syncPeople(), onTree: i => { V4cadres.localiser(V4.ids[i]); aller('tree'); } });
   const medias = JigoMedia.create({ app, renderApp: () => render(), filtrer: () => filtrer(), people: noms, I, esc });
@@ -28,6 +29,7 @@
     if(page==='account'&&!V4ui.autoriserSortie())return;
     fermerTout();
     S.page = V4coque.existe(page) ? page : 'home';
+    if(S.page==='search'){requete='';categorie='all';limiteRecherche=12;}
     S.personId = null;S.personTab='profile';
     render();
     window.scrollTo(0, 0);
@@ -36,6 +38,7 @@
     if(!Number.isInteger(i)||!V4.ids[i])return;
     fermerTout();
     Object.assign(S, { page: 'persons', personId: V4.ids[i], personTab: 'profile' });
+    V4accueil.memoriser(V4.ids[i]);
     render();
     window.scrollTo(0, 0);
   }
@@ -43,11 +46,12 @@
   const histoire = V4historique(
     () => {
       const dossier = surDocuments() ? medias.position(surFiche() ? S.person : null, S.page === 'notes' || surFiche() && S.personTab === 'notes') : { folder: null, doc: null };
-      return { page: S.page, person: S.personId, tab: S.personTab, folder: dossier.folder, doc: dossier.doc };
+      return { page: S.page, person: S.personId, tab: S.personTab, folder: dossier.folder, doc: dossier.doc, ...(S.page==='search'?{requete,categorie}: {}) };
     },
     v => {
       fermerTout();
       Object.assign(S, { page: v.page, personId: v.person, personTab: v.tab });
+      if(v.page==='search'){requete=v.requete||'';categorie=v.categorie||'all';limiteRecherche=12;}
       medias.aller(S.person, v.page === 'notes' || S.person !== null && v.tab === 'notes', v.folder, v.doc);
       render();
     },
@@ -56,6 +60,7 @@
 
   function contenu() {
     if (S.page === 'home') return V4accueil.page();
+    if (S.page === 'search') return V4recherche.page(requete,categorie,limiteRecherche);
     if (S.page === 'media') return medias.render(null, false);
     if (S.page === 'notes') return medias.render(null, true);
     if (S.page === 'persons') {
@@ -70,12 +75,13 @@
   }
 
   const ecran = () => `<div class="jg-shell">${V4coque.barreLaterale(S.page)}<main class="jg-main">${V4coque.barreDuHaut(S.page,S.menu)}
-    <div class="jg-content">${contenu()}<div class="jg-footer"><span>Jigo Tree · ${esc(V4.famille)}</span><span>${V4.ecriture ? 'Enregistré sur votre serveur' : 'Lecture seule'}</span></div></div></main></div>
+    <div class="jg-content">${V4coque.ongletsEspace(S.page)}${contenu()}<div class="jg-footer"><span>Jigo Tree · ${esc(V4.famille)}</span><span>${V4.ecriture ? 'Espace personnel' : 'Lecture seule'}</span></div></div></main></div>
     ${V4coque.menu(S.menu, S.saisie.menu)}${personnes.form()}${V4suivi.fenetre()}${V4listes.fenetre()}`;
 
   function render() {
     const focus=V4ui.capturerFocus();
     histoire.noter();
+    app.classList.toggle('jg-cadre-actif',S.page in CADRES);
     app.classList.toggle('jg-document-mode', DOCUMENTS.includes(S.page) || surFiche());
     app.innerHTML = ecran();
     V4icones.poser(app);
@@ -102,6 +108,12 @@
     if (b.hasAttribute('data-retour')) { if (!histoire.reculer()) aller(surFiche() ? 'persons' : 'home'); }
     else if (d.personTab) { personnes.reset(); medias.reset(); S.personTab = d.personTab; render(); }
     else if (b.hasAttribute('data-v4-sortir')) {if(V4ui.autoriserSortie())window.V4sortir().catch(e=>alert(e.message));}
+    else if (b.hasAttribute('data-recherche-ouvrir')) {
+      const q=S.saisie.menu;aller('search');requete=q;histoire.actualiser();render();app.querySelector('[data-recherche=globale]')?.focus();
+    }
+    else if(d.rechercheType!==undefined){categorie=d.rechercheType;limiteRecherche=12;histoire.actualiser();render();}
+    else if(d.recherchePlus!==undefined){categorie=d.recherchePlus;limiteRecherche+=16;histoire.actualiser();render();}
+    else if(d.accTache!==undefined){aller('tasks');V4suivi.ouvrirTache(d.accTache);}
     else if (d.globalAct!==undefined) { const i=Number(d.globalAct); aller('acts'); V4listes.ouvrirDirect(i); render(); }
     else if (d.globalMedia!==undefined) { aller(d.globalNotes?'notes':'media'); medias.ouvrirDirect(d.globalMedia); }
     else if(d.globalSource!==undefined){aller('sources');V4listes.ouvrirSource(d.globalSource);render();}
@@ -126,11 +138,17 @@
     else if (d.choisirTheme) { window.theme.choisir(d.choisirTheme); S.menu = null; render(); V4cadres.theme(); }
     else if (V4listes.clic(b)) render();
   });
+  app.addEventListener('submit',e=>{
+    const f=e.target.closest('[data-accueil-recherche]');if(!f)return;
+    e.preventDefault();const q=String(new FormData(f).get('q')||'').trim();
+    aller('search');requete=q;histoire.actualiser();render();app.querySelector('[data-recherche=globale]')?.focus();
+  });
   app.addEventListener('change',e=>{if(e.target.matches('[data-type-acte]')){V4listes.filtrerType(e.target.value);render();}});
   app.addEventListener('input', e => {
     const champ = e.target.dataset.recherche;
     if (champ === undefined) return;
     if (champ === 'menu') S.saisie.menu = e.target.value;
+    else if (champ === 'globale') {requete=e.target.value;limiteRecherche=12;histoire.actualiser();}
     else if (champ === 'personnes') S.saisie.personnes = e.target.value;
     else if (champ === 'liste') V4listes.chercher(e.target.value);
     else return;                       // la médiathèque écoute le sien
@@ -151,7 +169,7 @@
 
   V4suivi.brancher(app, () => render(), aller);
   window.V4redessiner = () => { if(!personnes.bloquerRelecture()&&!medias.bloquerRelecture())render(); };
-  window.V4sessionTerminee = () => { V4ui.finSession();medias.effacerBrouillons();document.getElementById('jigo').replaceChildren();V4cadres.vider();location.replace(location.pathname); };
+  window.V4sessionTerminee = () => { V4ui.finSession();V4accueil.effacerRecents();medias.effacerBrouillons();document.getElementById('jigo').replaceChildren();V4cadres.vider();location.replace(location.pathname); };
   addEventListener('v4-session-invalide',()=>{window.V4sessionTerminee();});
   addEventListener('pageshow', e=>{if(e.persisted)location.reload();});
   window.V4aller = aller;

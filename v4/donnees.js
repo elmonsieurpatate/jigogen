@@ -77,7 +77,7 @@ try {
     window.V4sortir = async () => { await envoyer('logout.php'); purgerContexte(); if(window.V4sessionTerminee)window.V4sessionTerminee();else location.replace(location.pathname); };
     marquer();
     document.documentElement.classList.toggle('v4-lecture', !window.V4.ecriture);
-    for (const src of ['ui.js', 'icones.js', 'coque.js', 'historique.js', 'cadres.js', 'vignettes.js', 'choix.js', 'nav.js', 'liens.js', 'galerie.js', 'accueil.js', 'listes.js', 'suivi.js', 'media-util.js', 'media.js', 'person.js', 'app.js']) await charge(src);
+    for (const src of ['ui.js', 'icones.js', 'coque.js', 'recherche-globale.js', 'historique.js', 'cadres.js', 'vignettes.js', 'choix.js', 'nav.js', 'liens.js', 'galerie.js', 'accueil.js', 'listes.js', 'suivi.js', 'media-util.js', 'media.js', 'person.js', 'app.js']) await charge(src);
   }
 } catch (e) {
   console.error(e);

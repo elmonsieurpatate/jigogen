@@ -39,7 +39,7 @@ export function projeterV4(etat,notes,classement,suivi,centreId) {
 
   return {
     personnes: fichesIndividuelles, ids, familles:fichesFamilles, catalogueSources, liens: liensFamiliaux(etat,parRef, index), ...mediatheque(etat,notes, classement, parRef, ids), famille, initiale: famille.split(' ').pop()[0],
-    compte: etat.compte?.email ?? 'Visiteur', ecriture: Boolean(etat.compte), admin: Boolean(etat.compte?.admin), app: APP,
+    compteId:etat.compteId, compte: etat.compte?.email ?? 'Visiteur', ecriture: Boolean(etat.compte), admin: Boolean(etat.compte?.admin), app: APP,
     marque: { logo: etat.marque.logo || LOGO, titre: etat.marque.titre || '', nom: etat.marque.titre || TITRE },
     stats: { personnes: b.personnes, generations: b.generations, sources: b.citations, verifier: b.aVerifier, debut: b.premiere ?? '?', fin: b.derniere ?? '?' },
     barres: b.periodes.map(x => x[1]), debut: b.periodes[0]?.[0] ?? 0,
@@ -47,11 +47,11 @@ export function projeterV4(etat,notes,classement,suivi,centreId) {
     suivi,
     propositions: b.aFaire.map(x => ({ titre: x.titre, qui: x.detail, personne: x.id })),
     // l'accueil montre d'abord vos tâches, puis ce que l'arbre suggère
-    afaire: [...suivi.filter(x => x.genre === 'tache' && (x.statut === 'a_faire' || x.statut === 'en_cours')).map(x => ({ titre: x.titre, qui: nom(x.personne) || 'Tâche' })),
-      ...b.aFaire.filter(x => !suivi.some(s => s.titre === x.titre && s.personne === x.id)).map(x => ({ titre: x.titre, qui: x.detail }))].slice(0, 5),
+    afaire: [...suivi.filter(x => x.genre === 'tache' && (x.statut === 'a_faire' || x.statut === 'en_cours')).map(x => ({ titre: x.titre, qui: nom(x.personne) || 'Tâche', personne:x.personne,id:x.id })),
+      ...b.aFaire.filter(x => !suivi.some(s => s.titre === x.titre && s.personne === x.id)).map(x => ({ titre: x.titre, qui: x.detail, personne:x.id }))].slice(0, 5),
     actes: etat.documents.filter(d => ['naissance', 'mariage', 'deces', 'recensement', 'militaire'].includes(d.type))
       .map(d => [d.titre, String(d.annee ?? '—'), TYPES[d.type], d.commune || '—', d.vues.length ? 'Image' : d.liens.length ? 'Lien' : 'Référence', adresseDocument(d.cle), d.vues.map(v => ({ src: adresseFichier(v), pdf: /\.pdf$/i.test(v) })),
-        {liens:d.liens,pages:d.pages,transcription:d.transcription,manquants:d.manquants,depot:d.depot,personnes:d.personnes.filter(id=>place.has(id)).map(id=>({i:place.get(id),nom:nom(id)}))}]),
+        {cle:d.cle,liens:d.liens,pages:d.pages,transcription:d.transcription,manquants:d.manquants,depot:d.depot,personnes:d.personnes.filter(id=>place.has(id)).map(id=>({i:place.get(id),nom:nom(id)}))}]),
     tables: {
       families: fichesFamilles.map(f=>[f.conjoints.map(c=>c.nom).join(' – ')||'Parents non renseignés',f.mariage?.date||'—',f.conjoints.length>1?'Union':'Famille',f.mariage?.lieu||'—',`${f.enfants.length} enfant(s)`,`famille:${f.id}`]),
       sources: [...citees.values()].sort((a,z)=>a.source.title.localeCompare(z.source.title,'fr')).map(c=>[c.source.title,c.source.date||'—',c.source.type,`${c.personnes.size} personne(s)`,`${c.citations.size} citation(s)`,c.premier!==null?`fiche-source:${c.premier}:${encodeURIComponent(c.source.id)}`:`source:${c.source.id}`]),
