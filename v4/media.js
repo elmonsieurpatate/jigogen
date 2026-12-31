@@ -124,7 +124,7 @@ window.JigoMedia = (() => {
     function points(f,dossier=false){
       if(dossier&&!(f.note&&V4.ecriture))return '';
       const id=esc(f.id),actions=dossier?action('Ouvrir','folder-open',`data-mx-folder="${id}"`)+action('Renommer ou déplacer','settings-2',`data-mx-folder-actions="${id}"`)
-        :action('Aperçu','image',`data-mx-file="${id}"`)+(f.src?action('Voir en grand','search',`data-mx-grand="${id}"`):'')+action('Télécharger','download',`data-mx-faire="download" data-id="${id}"`)
+        :action('Ouvrir','file-text',`data-mx-file="${id}"`)+(V4.ecriture&&folder!==TRASH&&f.kind==='note'?action('Modifier le texte','pencil',`data-mx-file="${id}"`):'')+(V4.ecriture&&folder!==TRASH&&aUnTexte(f)?action('Modifier le texte','pencil',`data-mx-faire="rediger" data-id="${id}"`):'')+(f.src?action('Voir en grand','search',`data-mx-grand="${id}"`):'')+action('Télécharger','download',`data-mx-faire="download" data-id="${id}"`)
         +(!V4.ecriture?'':folder===TRASH?action('Restaurer','archive',`data-mx-faire="restore" data-id="${id}"`):action('Renommer','pencil',`data-mx-faire="rename-file" data-id="${id}"`)+action('Déplacer','folder-input',`data-mx-faire="move-file" data-id="${id}"`)+action('Associer','users-round',`data-mx-faire="associate" data-id="${id}"`)+action('Mettre à la corbeille','trash-2',`data-mx-faire="trash" data-id="${id}"`,true));
       return `<button type="button" class="mx-points" data-mx-menu="${id}" aria-label="Actions pour ${esc(f.name)}" aria-haspopup="menu" aria-expanded="${menu===f.id}">${I('more')}</button>${menu===f.id?`<div class="mx-pop" role="menu">${actions}</div>`:''}`;
     }
@@ -152,15 +152,50 @@ window.JigoMedia = (() => {
       const liste=searchResults().filter(f=>f.src),pieces=liste.map(f=>({id:f.id,src:f.src,pdf:genre(f)==='pdf',titre:f.name,sous:autres(f).join(', ')}));
       V4galerie.ouvrir(pieces,pieces.findIndex(p=>p.id===id),p=>{getDraft();selected=p.id;renderApp();revealFile();});
     }
-    function getDraft(){if(!selected)return;const editor=app.querySelector('[data-mx-editor]'),name=app.querySelector('[data-mx-note-name]');if(editor&&name)drafts.set(selected,{name:name.value,body:editor.innerHTML});}
+    function getDraft(){if(!selected)return;const zone=app.querySelector('[data-mx-texte]');if(zone)drafts.set(selected,{texte:zone.value});const editor=app.querySelector('[data-mx-editor]'),name=app.querySelector('[data-mx-note-name]');if(editor&&name)drafts.set(selected,{name:name.value,body:editor.innerHTML});}
     function noteEditor(f){
       const draft=drafts.get(f.id)||{name:f.name,body:f.body||''};
       const tools=[['bold','B','Gras'],['italic','I','Italique'],['underline','U','Souligné'],['formatBlock','H','Titre'],['insertUnorderedList','•','Liste à puces'],['insertOrderedList','1.','Liste numérotée'],['createLink','Lien','Insérer un lien'],['removeFormat','Tx','Effacer la mise en forme']];
       return `<div class="mx-editor-area"><label class="mx-editor-label">Nom du texte<input data-mx-note-name value="${esc(draft.name)}" placeholder="Titre du texte"></label><div class="mx-editor-toolbar" role="toolbar" aria-label="Mise en forme">${tools.map(([cmd,txt,label])=>`<button type="button" class="mx-format ${cmd==='bold'?'bold':cmd==='italic'?'italic':cmd==='underline'?'underline':''}" data-mx-format="${cmd}" title="${esc(label)}" aria-label="${esc(label)}">${cmd==='createLink'?I('link-2'):txt}</button>`).join('')}</div><div class="mx-rich-editor" contenteditable="true" data-mx-editor role="textbox" aria-label="Contenu du texte" aria-multiline="true">${cleanHTML(draft.body)}</div><div class="mx-editor-footer"><span class="mx-muted">Texte enrichi</span>${button('Enregistrer','check','data-mx-save-note',true)}</div></div>`;
     }
+    /* Un document ouvert : d'abord ce qu'il contient (à lire, à modifier), ensuite ce qu'on en fait. */
+    let redaction=null;                       // le document dont on modifie le texte
+    /** Les médias de l'arbre portent un texte : un mémo, la transcription d'un acte, la description d'une photo. */
+    const aUnTexte=f=>Boolean(f.obje)&&f.kind==='file';
+    const nomDuTexte=f=>genre(f)==='texte'?'Texte':genre(f)==='lien'?'Notes sur ce lien':'Transcription / description';
+
+    function texteDe(f){
+      if(!aUnTexte(f))return '';
+      const brouillon=drafts.get(f.id)?.texte??f.texte??'';
+      if(redaction===f.id)return `<div class="mx-editor-area"><label class="mx-editor-label">${nomDuTexte(f)}<textarea data-mx-texte rows="14" maxlength="20000">${esc(brouillon)}</textarea></label><div class="mx-editor-footer">${button('Annuler','x','data-mx-abandonner')}${button('Enregistrer','check','data-mx-garder-texte',true)}</div></div>`;
+      const modifier=V4.ecriture&&folder!==TRASH?button(f.texte?'Modifier le texte':'Écrire un texte','pencil','data-mx-rediger',!f.texte&&genre(f)==='texte'):'';
+      return `${f.texte?`<div class="mx-lecture">${esc(f.texte)}</div>`:''}${modifier?`<div class="mx-inspector-actions">${modifier}</div>`:''}`;
+    }
+    function contenu(f){
+      if(f.kind==='note')return noteEditor(f);
+      const lien=safeLink(f.lien);
+      const piece=!f.src?'':genre(f)==='pdf'
+        ?`<div class="mx-preview"><button type="button" class="v4-image pdf" data-pdf="${esc(f.src)}" data-mx-grand="${esc(f.id)}" aria-label="Lire ${esc(f.name)}">${I('file-pdf')}</button></div>`
+        :`<div class="mx-preview"><img src="${esc(f.src)}" alt="${esc(f.name)}" data-mx-voir="${esc(f.id)}"></div>`;
+      const ouvrir=f.src?`<div class="mx-inspector-actions">${button('Voir en grand','search',`data-mx-grand="${esc(f.id)}"`,true)}</div>`
+        :lien?`<div class="mx-inspector-actions"><a class="jg-primary" href="${esc(lien)}" target="_blank" rel="noopener noreferrer">${I('link-2')}<span>Ouvrir le lien</span></a></div>`:'';
+      return piece+ouvrir+texteDe(f);
+    }
     function inspector(){
       const f=file(selected);if(!f)return '';
-      return `<section class="mx-inspector" aria-label="Détails du fichier"><div class="mx-inspector-head"><span class="mx-file-icon ${f.kind==='note'?'note':'doc'}">${I(fileIcon(f))}</span><div><h3>${esc(f.name)}</h3><span>${esc(fileMeta(f))}</span></div>${iconButton('Fermer','x','data-mx-close')}</div><div class="mx-inspector-actions">${folder===TRASH?button('Restaurer','archive','data-mx-restore'):button('Renommer','settings-2','data-mx-rename-file')+button('Déplacer','folder-input','data-mx-move-file')+button('Associer','users-round','data-mx-associate')+button('Télécharger','download','data-mx-download')+button('Corbeille','trash-2','data-mx-trash-file')}</div><div class="mx-file-details"><span><b>Dossier</b> ${esc(ou(f.folder))}</span><span><b>Personnes</b> ${liensPersonnes(f)||'Aucune'}</span>${citees(f)}</div>${f.kind==='note'?noteEditor(f):`<div class="mx-preview">${f.src?(genre(f)==='pdf'?`<button type="button" class="v4-image pdf" data-pdf="${esc(f.src)}" data-mx-grand="${esc(f.id)}" aria-label="Lire ${esc(f.name)}">${I('file-pdf')}</button>`:`<img src="${esc(f.src)}" alt="${esc(f.name)}" data-mx-voir="${esc(f.id)}">`):`<div class="mx-preview-empty">${I('file-text')}<span>${esc(f.texte||'Aucun fichier joint.')}</span>${safeLink(f.lien)?`<a href="${esc(safeLink(f.lien))}" target="_blank" rel="noopener noreferrer">Ouvrir le lien</a>`:''}</div>`}</div>`}</section>`;
+      const actions=folder===TRASH?button('Restaurer','archive','data-mx-restore')
+        :button('Renommer','pencil','data-mx-rename-file')+button('Déplacer','folder-input','data-mx-move-file')+button('Associer','users-round','data-mx-associate')+button('Télécharger','download','data-mx-download')+button('Corbeille','trash-2','data-mx-trash-file','danger');
+      return `<section class="mx-inspector" aria-label="${esc(f.name)}">
+        <div class="mx-inspector-head"><span class="mx-file-icon ${genre(f)}">${I(fileIcon(f))}</span><div><h3>${esc(f.name)}</h3><span>${esc(fileMeta(f))}</span></div>${iconButton('Fermer','x','data-mx-close')}</div>
+        ${contenu(f)}
+        <div class="mx-inspector-actions">${actions}</div>
+        <div class="mx-file-details"><span><b>Dossier</b> ${esc(ou(f.folder))}</span><span><b>Personnes</b> ${liensPersonnes(f)||'Aucune'}</span>${citees(f)}</div>
+      </section>`;
+    }
+    function garderTexte(){
+      const f=file(selected);if(!f)return;getDraft();
+      const texte=(drafts.get(f.id)?.texte??f.texte??'').trim();
+      ecrire(()=>V4api.decrire(f,texte),'Texte enregistré.',()=>{drafts.delete(f.id);redaction=null;});
     }
     function folderOptions(exclude=null){return [ROOT,...data.folders.map(f=>f.id)].filter(id=>id!==exclude&&(!exclude||!path(id).includes(exclude))).map(id=>`<option value="${esc(id)}">${esc(pathLabel(id))}</option>`).join('');}
     function dialog(){
@@ -220,7 +255,7 @@ window.JigoMedia = (() => {
       else{el.focus();if(range){sel.removeAllRanges();sel.addRange(range);}document.execCommand(cmd,false,cmd==='formatBlock'?'H3':null);}
       getDraft();
     }
-    async function download(f=file(selected)){if(!f)return;let blob=f.kind==='note'?new Blob([`<!doctype html><meta charset="utf-8"><title>${esc(f.name)}</title>${f.body||''}`],{type:'text/html'}):(f.src?await fetch(f.src).then(r=>r.ok?r.blob():null).catch(()=>null):null);if(!blob){feedback='Aucun original téléchargé pour cette référence.';renderApp();return;}const href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download=f.kind==='note'?`${f.name.replace(/\.html$/i,'')}.html`:/\.[a-z0-9]{2,4}$/i.test(f.name)?f.name:`${f.name}.${f.format.toLowerCase()}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),3000);}
+    async function download(f=file(selected)){if(!f)return;let blob=f.kind!=='note'&&!f.src&&f.texte?new Blob([f.texte],{type:'text/plain'}):f.kind==='note'?new Blob([`<!doctype html><meta charset="utf-8"><title>${esc(f.name)}</title>${f.body||''}`],{type:'text/html'}):(f.src?await fetch(f.src).then(r=>r.ok?r.blob():null).catch(()=>null):null);if(!blob){feedback='Aucun original téléchargé pour cette référence.';renderApp();return;}const href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download=f.kind==='note'?`${f.name.replace(/\.html$/i,'')}.html`:!f.src&&f.texte?`${f.name}.txt`:/\.[a-z0-9]{2,4}$/i.test(f.name)?f.name:`${f.name}.${f.format.toLowerCase()}`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),3000);}
     const coches=()=>[...choisis].map(file).filter(Boolean);
     const pluriel=n=>`${n} fichier${n===1?'':'s'}`;
     async function lot(quoi){
@@ -266,6 +301,7 @@ window.JigoMedia = (() => {
         if(d.mxFaire==='download'){renderApp();download(f);return;}
         if(d.mxFaire==='trash'){ecrire(()=>V4api.jeter(f,true),'Fichier placé dans la corbeille.',()=>{if(selected===f.id)selected=null;});return;}
         if(d.mxFaire==='restore'){ecrire(()=>V4api.jeter(f,false),'Fichier restauré.');return;}
+        if(d.mxFaire==='rediger'){selected=redaction=f.id;renderApp();revealFile();return;}
         selected=f.id;openModal(d.mxFaire);return;}
       if(d.mxFolder!==undefined){openFolder(d.mxFolder);return;}
       if(d.mxExpand!==undefined){getDraft();expanded.has(d.mxExpand)?expanded.delete(d.mxExpand):expanded.add(d.mxExpand);renderApp();return;}
@@ -276,6 +312,9 @@ window.JigoMedia = (() => {
       if(d.mxNewNote!==undefined){openModal('note');return;}
       if(d.mxUpload!==undefined){app.querySelector('[data-mx-file-input]')?.click();return;}
       if(d.mxSaveNote!==undefined){saveNote();return;}
+      if(d.mxRediger!==undefined){redaction=selected;renderApp();app.querySelector('[data-mx-texte]')?.focus();return;}
+      if(d.mxAbandonner!==undefined){drafts.delete(selected);redaction=null;renderApp();return;}
+      if(d.mxGarderTexte!==undefined){garderTexte();return;}
       if(d.mxFormat){format(d.mxFormat);return;}
       if(d.mxRenameFile!==undefined){openModal('rename-file');return;}
       if(d.mxMoveFile!==undefined){openModal('move-file');return;}
@@ -299,7 +338,7 @@ window.JigoMedia = (() => {
       if(kind==='associate'&&f)ecrire(()=>V4api.associer(f,fd.getAll('people').map(Number).filter(x=>people[x])),'Associations mises à jour.');
       if(kind==='folder-actions'){const t=F(modal?.id),dest=String(fd.get('destination'));if(t?.note)ecrire(async()=>{if(name&&name!==t.name)await V4api.renommer(t,name);if(dest!==t.parent&&dest!==t.id&&!path(dest).includes(t.id)&&(dest===ROOT||F(dest)))await V4api.ranger(t,dest);},'Dossier modifié.');}
     });
-    app.addEventListener('input',e=>{if(e.target.hasAttribute('data-mx-search')){getDraft();search=e.target.value;filtrer();}else if(e.target.closest('[data-mx-editor]')||e.target.hasAttribute('data-mx-note-name'))getDraft();});
+    app.addEventListener('input',e=>{if(e.target.hasAttribute('data-mx-search')){getDraft();search=e.target.value;filtrer();}else if(e.target.closest('[data-mx-editor]')||e.target.hasAttribute('data-mx-note-name')||e.target.hasAttribute('data-mx-texte'))getDraft();});
     app.addEventListener('change',e=>{if(e.target.hasAttribute('data-mx-file-input'))upload(e.target.files);else if(e.target.hasAttribute('data-mx-person-filter')){getDraft();personFilter=e.target.value;renderApp();}else if(e.target.hasAttribute('data-mx-sort')){getDraft();sort=e.target.value;renderApp();}});
     app.addEventListener('dragover',e=>{const drop=e.target.closest('[data-mx-drop]');if(drop){e.preventDefault();drop.classList.add('dragover');}});
     app.addEventListener('dragleave',e=>e.target.closest('[data-mx-drop]')?.classList.remove('dragover'));
@@ -309,7 +348,7 @@ window.JigoMedia = (() => {
       aller(p,n,f,doc){getDraft();const avant=[scope,notes,folder];scope=p;notes=n;choisis.clear();menu=null;modal=null;folder=f??root();selected=doc;
         // fermer un document ne doit pas effacer la recherche qui l'a trouvé
         if(avant[0]!==scope||avant[1]!==notes||avant[2]!==folder){search='';personFilter='';}path(folder).forEach(x=>expanded.add(x));},
-      reset(){getDraft();selected=null;modal=null;feedback='';},inspect(){return clone(data);}};
+      reset(){getDraft();selected=null;redaction=null;modal=null;feedback='';},inspect(){return clone(data);}};
   }
   return {create};
 })();
