@@ -1,0 +1,13 @@
+/* Le dialogue vit hors de #ecran. Il utilise donc explicitement les jetons V4,
+   comme les autres surfaces de l'application, même dans le cadre de l'arbre. */
+.panneau {
+  --bg: var(--c-fond); --surface: var(--c-surface); --surface-2: var(--c-nav);
+  --line: var(--c-trait); --text: var(--c-texte); --muted: var(--c-discret);
+  --accent: var(--c-accent); --accent-soft: var(--c-doux); --accent-ink: var(--c-sur-accent);
+  --hover: var(--c-doux); --champ: var(--c-surface); --font: var(--police);
+  --r-s: var(--rayon-s); --r-m: var(--rayon); --r-l: var(--rayon); --h: var(--ctl);
+}
+.panneau .rond { color: var(--c-discret); }
+.panneau .rond:hover, .perimetre .rond:hover { color: var(--c-accent); background: var(--c-doux); }
+#ecran .perimetre .reglage-rang { display:grid; }
+@media(max-width:360px){ #ecran .perimetre .reglage-rang:has(.champ){grid-template-columns:minmax(0,1fr)} }

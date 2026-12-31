@@ -57,6 +57,28 @@ const server=http.createServer((q,r)=>{
      await frame.locator('.arbre-plan [data-noeud]').first().waitFor({timeout:45000,state:'attached'});
      assert(await frame.locator('.arbre-attente').count()===0);
      await frame.locator('[data-voir]').click();
+     // Affichage : aperçu en direct, contrôles accessibles et aucun débordement.
+     await frame.locator('[data-options]').click();
+     const panneau=frame.locator('dialog.panneau');
+     assert(await panneau.isVisible());
+     assert.match(await panneau.locator('.affichage-reference').innerText(),/Marie Anne TEST/);
+     const mesures=await panneau.evaluate(d=>({w:innerWidth,sw:d.scrollWidth,cw:d.clientWidth,backdrop:getComputedStyle(d,'::backdrop').backgroundColor,accent:getComputedStyle(d).getPropertyValue('--accent').trim()}));
+     assert(mesures.sw<=mesures.cw+1,JSON.stringify(mesures));
+     if(mesures.w>=900)assert.equal(mesures.backdrop,'rgba(0, 0, 0, 0)');
+     assert(mesures.accent.includes('--c-accent')||mesures.accent.includes('6653bf'));
+     await panneau.locator('[data-prereglage=ascendance]').click();
+     await frame.waitForFunction(()=>document.querySelector('.arbre-compte')?.textContent.includes('3 personnes'));
+     assert(await panneau.isVisible());
+     await panneau.locator('[data-affichage-onglet=proches]').click();
+     assert(await panneau.getByText('Conjoints de la famille élargie').isVisible());
+     await panneau.locator('[data-affichage-onglet=apparence]').click();
+     await panneau.locator('[data-reglage=colorerPar]').selectOption('generation');
+     await frame.waitForFunction(()=>document.querySelector('.affichage-etat')?.textContent==='Arbre actualisé');
+     await panneau.locator('[data-zero]').click();
+     await frame.waitForFunction(()=>document.querySelector('.arbre-compte')?.textContent.includes('431 personnes'));
+     await panneau.locator('.panneau-pied [data-fermer]').click();
+     assert.equal(await panneau.count(),0);
+
     }
     const interne=await frame.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth,body:document.body.scrollWidth}));
     assert(interne.sw<=interne.w+1,JSON.stringify({name,width,interne}));

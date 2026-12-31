@@ -24,6 +24,7 @@ export const PREREGLAGES = [
   ['proche', 'Famille proche', { profondeurAscendante: 2, profondeurDescendante: 2, collateraux: 1 }],
   ['lignee', 'Lignée directe', { fratrie: false, collateraux: 0 }],
   ['ascendance', 'Ascendance', { profondeurDescendante: 0, fratrie: false, collateraux: 0 }],
+  ['descendance', 'Descendance', { profondeurAscendante: 0, fratrie: false, collateraux: 0 }],
 ];
 
 export const affichage = { ...PERIMETRE, ...APPARENCE };

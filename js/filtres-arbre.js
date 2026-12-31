@@ -1,20 +1,28 @@
-/** Le panneau « Affichage », le même sur le graphe et dans Paramètres. */
+/** Périmètre et présentation de l’arbre. Partagé par le graphe et les paramètres. */
 import { affichage, PREREGLAGES, prereglage, prereglageActif, regler, reinitialiser, TOUTES } from './affichage.js';
 import { ACTIONS, lire, retirer, toutAfficher, visible } from './arbre/masques.js';
 import { hauteurs, horsPortee } from './arbre/portee.js';
 import { centre, etat } from './donnees.js';
 import { NIVEAUX } from './filtres.js';
-import { aide, bouton, compteur, esc, interrupteur, liste, puces, volet } from './ui/composants.js';
+import { aide, bouton, compteur, esc, icone, interrupteur, liste } from './ui/composants.js';
 
-const COULEURS = [['fiabilite', 'Fiabilité'], ['generation', 'Génération'], ['patronyme', 'Nom'], ['aucun', 'Aucune']];
-const SURLIGNAGES = [['', 'Rien'], ...NIVEAUX.map((n, i) => [`fiabilite:${i}`, n]), ...[0, 1, 2, 3, 4].map(i => [`generation:${i}`, `Génération ${i}`])];
-const ouverts = new Set(['famille']);     // les sections dépliées, d'une fois sur l'autre
+const COULEURS = [['fiabilite', 'Fiabilité des informations'], ['generation', 'Génération'], ['patronyme', 'Nom de famille'], ['aucun', 'Aucune']];
+const SURLIGNAGES = [['', 'Aucun'], ...NIVEAUX.map((n, i) => [`fiabilite:${i}`, n]), ...[0, 1, 2, 3, 4].map(i => [`generation:${i}`, `Génération ${i}`])];
+const ONGLETS = [['famille', 'Famille', 'arbre'], ['proches', 'Famille élargie', 'personnes'], ['apparence', 'Apparence', 'curseurs']];
+const VUES = {
+  tout: ['Toute la famille', 'Toutes les personnes'],
+  proche: ['Famille proche', '2 générations autour de la référence'],
+  lignee: ['Lignée directe', 'Ancêtres et descendants'],
+  ascendance: ['Ancêtres', 'Parents, grands-parents…'],
+  descendance: ['Descendants', 'Enfants, petits-enfants…'],
+};
 
-const rang = (titre, detail, controle) => `<div class="reglage-rang"><div><strong>${titre}</strong>${detail ? `<small>${detail}</small>` : ''}</div>${controle}</div>`;
+const rang = (titre, detail, controle) => `<div class="reglage-rang"><div class="affichage-libelle"><strong>${titre}</strong>${detail ? `<small>${detail}</small>` : ''}</div>${controle}</div>`;
 const bascule = (cle, titre, detail = '') => rang(titre, detail, interrupteur(cle, affichage[cle], titre));
+const groupe = (titre, corps, detail = '') => `<section class="affichage-groupe"><h3>${titre}</h3>${detail ? `<p>${detail}</p>` : ''}${corps}</section>`;
 const profondeur = (cle, titre, detail, max) => {
-  const v = affichage[cle], texte = v >= TOUTES ? 'Toutes' : v;
-  return rang(titre, detail, compteur(cle, texte, titre, { moins: v > 0 && max > 0, plus: v < TOUTES }));
+  const v = affichage[cle], texte = v >= TOUTES ? 'Toutes' : v === 0 ? '0' : v;
+  return rang(titre, detail, compteur(cle, texte, titre, { moins: v > 0 && max > 0, plus: v < TOUTES && v < max }));
 };
 
 /** Une profondeur en plus ou en moins ; au bout de l'arbre, « Toutes ». */
@@ -29,67 +37,87 @@ function maximum(cle) {
 }
 
 function famille() {
-  const moi = etat.arbre.personnes.get(centre());
-  // une branche repliée : on n'est plus sur « Toute la famille », quoi que disent les réglages
-  return puces('data-prereglage', PREREGLAGES.map(([v, n]) => [v, n]), lire().length ? '' : prereglageActif())
-    + profondeur('profondeurAscendante', 'Ascendants', '', maximum('profondeurAscendante'))
-    + profondeur('profondeurDescendante', 'Descendants', '', maximum('profondeurDescendante'))
-    + bascule('fratrie', 'Frères et sœurs', moi ? `De ${esc(moi.prenom || moi.nom)}` : '')
-    + profondeur('collateraux', 'Oncles et tantes', 'Par degré d’ancêtre', maximum('collateraux'))
-    + bascule('enfantsCollateraux', 'Leurs descendants', 'Neveux et cousins')
-    + bascule('conjoints', 'Leurs conjoints')
-    + bascule('paternel', 'Côté paternel') + bascule('maternel', 'Côté maternel');
+  const actif = lire().length ? '' : prereglageActif();
+  const modes = `<div class="affichage-vues" role="group" aria-label="Vue de la famille">${PREREGLAGES.map(([v]) => {
+    const [nom, detail] = VUES[v];
+    return `<button type="button" class="affichage-vue" data-prereglage="${v}" aria-pressed="${v === actif}"><strong>${nom}</strong><small>${detail}</small></button>`;
+  }).join('')}</div>${actif ? '' : '<p class="affichage-personnalisee">Réglages personnalisés</p>'}`;
+  return groupe('Qui afficher ?', modes)
+    + groupe('Nombre de générations', profondeur('profondeurAscendante', 'Ancêtres', 'Vers les parents', maximum('profondeurAscendante'))
+      + profondeur('profondeurDescendante', 'Descendants', 'Vers les enfants', maximum('profondeurDescendante')))
+    + groupe('Branches familiales', bascule('paternel', 'Côté paternel', 'Famille du père') + bascule('maternel', 'Côté maternel', 'Famille de la mère'));
 }
 
 function branches() {
   const l = lire().filter(f => etat.arbre.personnes.has(f.id));
-  if (!l.length) return aide('Sur une fiche, le bouton ≡ puis « Affichage » replie une branche.');
+  if (!l.length) return aide('Aucune branche masquée manuellement. Vous pouvez replier une branche depuis le menu d’une fiche.');
   return l.map(f => rang(esc(etat.arbre.personnes.get(f.id).nom), ACTIONS[f.type],
-    bouton('Supprimer', { genre: 'doux danger', attrs: `data-deplier="${f.type}" data-de="${esc(f.id)}"` }))).join('');
+    bouton('Afficher', { genre: 'doux', attrs: `data-deplier="${f.type}" data-de="${esc(f.id)}"` }))).join('');
 }
 
-/** Ce que veulent dire les couleurs choisies. */
+function proches() {
+  const repliees = lire().length;
+  return groupe('Famille autour de la personne de référence',
+    bascule('fratrie', 'Frères et sœurs', 'De la personne de référence')
+    + profondeur('collateraux', 'Oncles et tantes', '1 : oncles et tantes ; 2 : grands-oncles et grandes-tantes…', maximum('collateraux'))
+    + bascule('enfantsCollateraux', 'Neveux et cousins', 'Descendance des frères, sœurs, oncles et tantes')
+    + bascule('conjoints', 'Conjoints de la famille élargie', 'Les couples de la lignée directe restent affichés'))
+    + groupe(`Branches masquées${repliees ? ` (${repliees})` : ''}`, branches());
+}
+
 function legende() {
   const teintes = affichage.colorerPar === 'fiabilite' ? NIVEAUX.map((n, i) => [`n${i}`, n]) : [];
   return `<p class="legende">${teintes.map(([c, n]) => `<span class="${c}">${n}</span>`).join('')}<span class="homme">Homme</span><span class="femme">Femme</span></p>`;
 }
 
-const apparence = () => rang('Couleur des fiches', '', liste('colorerPar', '', COULEURS, affichage.colorerPar, 'data-reglage="colorerPar" aria-label="Couleur des fiches"'))
-  + rang('Surligner', 'Fait ressortir une partie', liste('surligner', '', SURLIGNAGES, affichage.surligner, 'data-reglage="surligner" aria-label="Surligner"'))
-  + legende();
+const apparence = () => groupe('Couleurs et mise en valeur',
+  rang('Couleur des fiches', 'Choisir ce que la couleur représente', liste('colorerPar', '', COULEURS, affichage.colorerPar, 'data-reglage="colorerPar" aria-label="Couleur des fiches"'))
+  + rang('Surligner', 'Mettre en évidence un groupe', liste('surligner', '', SURLIGNAGES, affichage.surligner, 'data-reglage="surligner" aria-label="Surligner"'))
+  + legende());
 
 export function compte() {
   const total = etat.arbre.personnes.size;
   return { total, vus: total - visible(etat.arbre, horsPortee(etat.arbre, centre(), affichage)).masques };
 }
 
-function html() {
-  const { vus, total } = compte(), repliees = lire().length;
-  const section = (cle, titre, corps) => volet(cle, titre, corps, ouverts.has(cle));
-  return `<p class="perimetre-compte" aria-live="polite"><strong>${vus}</strong> / ${total} personnes visibles</p>${
-    section('famille', 'Famille', famille())}${section('branches', `Branches repliées${repliees ? ` (${repliees})` : ''}`, branches())}${
-    section('apparence', 'Apparence', apparence())}`;
+function html(onglet) {
+  const { vus, total } = compte(), moi = etat.arbre.personnes.get(centre());
+  return `<div class="affichage-resume"><div class="affichage-reference">${icone('cible')}<div><small>Personne de référence</small><strong>${esc(moi?.nom || 'Non définie')}</strong></div></div>
+    <div class="affichage-mesure" aria-live="polite"><span><strong>${vus}</strong> / ${total} personnes visibles</span><span class="affichage-jauge" aria-hidden="true"><i style="--proportion:${total ? 100 * vus / total : 0}%"></i></span></div></div>
+    <nav class="affichage-onglets" aria-label="Réglages de l’affichage">${ONGLETS.map(([id, titre, picto]) => `<button type="button" data-affichage-onglet="${id}" aria-pressed="${onglet === id}">${icone(picto)}<span>${titre}</span></button>`).join('')}</nav>
+    <div class="affichage-contenu">${{ famille, proches, apparence }[onglet]()}</div>`;
 }
 
-/** `changer(supprime)` : appelé après chaque réglage ; vrai quand une branche repliée est supprimée. */
+/** Identité du contrôle pour retrouver le focus après actualisation. */
+function identite(el) {
+  if (!el) return '';
+  return ['affichageOnglet', 'prereglage', 'compteur', 'interrupteur', 'reglage', 'deplier'].map(c => el.dataset[c] ?? '').join('|') + '|' + (el.dataset.sens ?? '') + '|' + (el.dataset.de ?? '');
+}
+
 export function monterFiltres(boite, changer = () => {}) {
-  const dessiner = () => { boite.innerHTML = html(); };
-  const appliquer = supprime => { dessiner(); changer(supprime); };
-  dessiner();
+  let onglet = 'famille';
+  const dessiner = () => {
+    const actif = boite.contains(document.activeElement) ? identite(document.activeElement) : '';
+    const scroll = boite.scrollTop;
+    boite.innerHTML = html(onglet);
+    if (actif) [...boite.querySelectorAll('button,input,select')].find(el => identite(el) === actif && !el.disabled)?.focus({ preventScroll: true });
+    boite.scrollTop = scroll;
+  };
+  const appliquer = () => { dessiner(); changer(); };
   boite.classList.add('perimetre');
+  dessiner();
   boite.addEventListener('click', e => {
-    const b = e.target.closest('button'), titre = e.target.closest('summary');
-    if (titre) { const d = titre.parentElement; ouverts[d.open ? 'delete' : 'add'](d.dataset.volet); }
+    const b = e.target.closest('button');
     if (!b) return;
-    const { prereglage: nom, compteur: cle, sens, deplier, de } = b.dataset;
+    const { affichageOnglet, prereglage: nom, compteur: cle, sens, deplier, de } = b.dataset;
+    if (affichageOnglet) { onglet = affichageOnglet; dessiner(); boite.scrollTop = 0; return; }
     if (nom) {
       prereglage(nom);
-      if (nom === 'tout') toutAfficher();       // « toute la famille » : les branches repliées aussi
-    }
-    else if (cle) regler(cle, pas(affichage[cle], Number(sens), maximum(cle)));
+      if (nom === 'tout') toutAfficher();
+    } else if (cle) regler(cle, pas(affichage[cle], Number(sens), maximum(cle)));
     else if (deplier) retirer(de, deplier);
     else return;
-    appliquer(Boolean(deplier));
+    appliquer();
   });
   boite.addEventListener('change', e => {
     const { reglage, interrupteur: cle } = e.target.dataset;

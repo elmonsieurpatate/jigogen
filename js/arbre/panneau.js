@@ -1,27 +1,45 @@
-/** Le tiroir « Affichage » par-dessus le graphe ; l'arbre se redessine en le fermant. */
+/** Le panneau d’affichage : aperçu en direct, sans modifier le moteur du graphe. */
 import { monterFiltres } from '../filtres-arbre.js';
-import { bouton, rond } from '../ui/composants.js';
+import { bouton, icone, rond } from '../ui/composants.js';
 
-/** `recentrer`, `redessiner` : ce que le graphe sait faire. */
 export function ouvrirPanneau({ recentrer, redessiner }) {
+  if (document.querySelector('.panneau[open]')) return;
   const d = Object.assign(document.createElement('dialog'), { className: 'tiroir panneau' });
-  d.innerHTML = `<div class="tiroir-tete"><strong>Affichage</strong>${rond('fermer', 'Fermer', 'data-fermer')}</div><div class="tiroir-corps"></div>
-    <div class="panneau-pied">${bouton('Réinitialiser', { genre: 'doux', attrs: 'data-zero' })}${bouton('Recentrer', { attrs: 'data-recentrer' })}</div>`;
+  d.setAttribute('aria-labelledby', 'affichage-titre');
+  d.innerHTML = `<header class="tiroir-tete"><div class="affichage-titre">${icone('curseurs')}<div><strong id="affichage-titre">Affichage de l’arbre</strong><small>Choisissez les personnes visibles.</small></div></div>${rond('fermer', 'Fermer', 'data-fermer')}</header><div class="tiroir-corps"></div>
+    <footer class="panneau-pied"><span class="affichage-etat" role="status" aria-live="polite"></span><div>${bouton('Réinitialiser', { genre: 'doux', attrs: 'data-zero' })}${bouton('Recentrer', { genre: 'doux', attrs: 'data-recentrer' })}${bouton('Terminé', { attrs: 'data-fermer' })}</div></footer>`;
   document.body.append(d);
-  let change = false;
-  const filtres = monterFiltres(d.querySelector('.tiroir-corps'), supprime => {
-    change = true;
-    if (supprime) d.close();                 // supprimer un repli : on montre tout de suite le résultat
+  const etat = d.querySelector('.affichage-etat');
+  let demande = false, enCours = null, attente = null;
+  // Un seul calcul à la fois, même lorsque plusieurs réglages changent rapidement.
+  const actualiser = () => {
+    clearTimeout(attente);
+    if (enCours || !demande) return enCours;
+    enCours = (async () => {
+      while (demande) {
+        demande = false;
+        await redessiner();
+      }
+      etat.textContent = 'Arbre actualisé';
+    })().catch(() => { etat.textContent = 'Impossible d’actualiser l’arbre. Réessayez.'; })
+      .finally(() => { enCours = null; });
+    return enCours;
+  };
+  const filtres = monterFiltres(d.querySelector('.tiroir-corps'), () => {
+    demande = true;
+    etat.textContent = 'Actualisation de l’arbre…';
+    clearTimeout(attente);
+    attente = setTimeout(actualiser, 120);
   });
-  d.addEventListener('click', e => {
+  d.addEventListener('click', async e => {
     if (e.target.closest('[data-zero]')) filtres.reinitialiser();
-    else if (e.target.closest('[data-recentrer]')) d.close('recentrer');
+    else if (e.target.closest('[data-recentrer]')) { await actualiser(); recentrer(); }
     else if (e.target === d || e.target.closest('[data-fermer]')) d.close();
   });
   d.addEventListener('close', async () => {
     d.remove();
-    if (change) await redessiner();
-    if (d.returnValue === 'recentrer') recentrer();
+    await actualiser();
+    document.querySelector('.arbre-toile [data-options]')?.focus({ preventScroll: true });
   });
   d.showModal();
 }
