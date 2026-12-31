@@ -142,3 +142,12 @@
 }
 @media (max-width: 359px) { .mx-grid > .mx-carte.dossier { grid-column: 1 / -1; } }
 
+
+/* En mobilité un dossier n'est pas une fiche document : pas de champs vides. */
+@media(max-width:650px) {
+  .mx-table tr.mx-folder-row { grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding-block:8px; }
+  .mx-table .mx-folder-row td:first-child { grid-column:auto; }
+  .mx-table .mx-folder-row td[data-label] { display:none; }
+  .mx-table .mx-folder-row .mx-actions { min-width:0; }
+  .mx-table .mx-folder-row .mx-file-name { min-height:44px; width:100%; }
+}

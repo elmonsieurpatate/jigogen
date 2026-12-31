@@ -125,7 +125,7 @@ window.V4suivi = (() => {
   return {
     page: nomPage => (nomPage === 'tasks' ? taches() : recherches()),
     fenetre,
-    ouvrirTache(id){const x=V4.suivi.find(v=>String(v.id)===String(id)&&v.genre==='tache');if(x)ouvrir(x);},
+    ouvrirTache(id){const x=V4.suivi.find(v=>String(v.id)===String(id)&&v.genre==='tache');if(x)ouvrir({...x});},
     fermer() { fiche = null; erreur = ''; menu = null; },
     brancher(app, rendre, aller) {
       redessiner = rendre;

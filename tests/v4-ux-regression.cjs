@@ -81,6 +81,16 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('.jg-espace-tabs [data-page=sources]').click();assert(await p.locator('.jg-espace-tabs [data-page=sources]').isVisible());
    await p.locator('[data-dock-page=home]').click();assert(await p.locator('.accueil-metier').isVisible());
  });
+ await scenario('dossiers mobiles compacts et contrôles accessibles','media',async p=>{
+   const row=p.locator('.mx-folder-row').first();assert(await row.count());assert(await row.locator('[data-label]').first().isHidden());assert((await row.boundingBox()).height<=88);
+   await row.locator('[data-mx-folder]').click();assert.match(await p.locator('.mx-breadcrumb').innerText(),/Documents/);
+ });
+ await scenario('accueil ouvre exactement la tâche et ne modifie pas sans enregistrer','home',async p=>{
+   await p.evaluate(()=>{V4.afaire=[{id:2,titre:'Tâche à reprendre',qui:'Marie TEST',personne:'@I1@'}];V4redessiner();});
+   await p.locator('[data-acc-tache="2"]').click();const champ=p.locator('[data-sv-form] [name=titre]');assert.match(await champ.inputValue(),/Tâche très longue/);
+   await champ.fill('Brouillon');p.once('dialog',d=>d.accept());await p.locator('.jg-modal header [data-sv-fermer]').click();
+   assert.match(await p.evaluate(()=>V4.suivi.find(x=>x.id===2).titre),/Tâche très longue/);assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
+ });
  console.log(`${count} régressions UX corrigées (${nom})`);
  }finally{await browser.close();serveur.close();}
 })().catch(e=>{console.error(e);serveur.close();process.exitCode=1;});

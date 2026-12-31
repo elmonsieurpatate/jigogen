@@ -240,3 +240,5 @@ body.v4-modal-ouverte { overflow: hidden; }
 .mx-check input { width: 18px; height: 18px; accent-color: var(--c-accent); }
 @media (max-width:600px){.pf-form-body,.pf-source-metadonnees{grid-template-columns:minmax(0,1fr);}}
 
+
+@media (max-width: 650px) { .jg-table td .doc-title { min-height:44px; width:100%; } }

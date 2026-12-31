@@ -3,6 +3,21 @@ const assert=require('node:assert/strict');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
 const ged=['0 HEAD','1 GEDC','2 VERS 5.5.1','1 CHAR UTF-8','0 @I1@ INDI','1 NAME Marie Anne /TEST/','1 SEX F','1 BIRT','2 DATE 1838','2 PLAC Scaër, Finistère, France','2 SOUR @S1@','3 PAGE 1','3 QUAY 3','1 DEAT','2 DATE 1891','2 SOUR @S1@','3 PAGE 22','3 QUAY 1','1 FAMC @F1@','0 @I2@ INDI','1 NAME Henri /TEST/','1 SEX M','1 FAMS @F1@','0 @I3@ INDI','1 NAME Renée /TEST/','1 SEX F','1 FAMS @F1@','0 @F1@ FAM','1 HUSB @I2@','1 WIFE @I3@','1 CHIL @I1@','0 @S1@ SOUR','1 TITL Registre fictif','1 TEXT Transcription unique','1 OBJE @O1@','0 @O1@ OBJE','1 FILE media/a.jpg','2 TITL Pièce fictive','1 NOTE recherche unique','0 TRLR'].join('\n')+'\n';
+// Jeu synthétique représentatif d'un arbre d'environ 430 personnes ; pas de données privées.
+const grandGed=(()=>{
+ const lignes=ged.trim().split('\n');lignes.pop();
+ for(let i=4;i<=431;i++){
+  const annee=1580+Math.round((i-4)*437/427), famille=i<=405?'@F'+(2+Math.floor((i-4)/3))+'@':'';
+  lignes.push('0 @I'+i+'@ INDI','1 NAME Prénom '+i+' /LE GRAND PATRONYME DE LA FAMILLE FICTIVE/','1 SEX '+(i%2?'M':'F'),'1 BIRT','2 DATE '+annee,'2 PLAC Saint-Commune, Finistère, France');
+  if(i<=261)lignes.push('2 SOUR @S'+(i-2)+'@','3 PAGE Vue précise '+i);
+  if(i<=238)lignes.push('1 OBJE @O'+(i-2)+'@');
+  if(famille)lignes.push((i-4)%3===2?'1 FAMC '+famille:'1 FAMS '+famille);
+ }
+ for(let f=2;f<=135;f++){const i=4+3*(f-2);lignes.push('0 @F'+f+'@ FAM','1 HUSB @I'+i+'@','1 WIFE @I'+(i+1)+'@','1 CHIL @I'+(i+2)+'@');}
+ for(let i=2;i<=259;i++)lignes.push('0 @S'+i+'@ SOUR','1 TITL Registre fictif '+i,'1 TEXT Transcription du registre '+i+' avec un nom long');
+ for(let i=2;i<=236;i++)lignes.push('0 @O'+i+'@ OBJE','1 FILE media/acte-fictif-'+i+'.jpg','2 TITL Pièce fictive '+i);
+ return lignes.concat('0 TRLR').join('\n')+'\n';
+})();
 const types={'.html':'text/html','.js':'text/javascript','.css':'text/css','.json':'application/json','.png':'image/png','.svg':'image/svg','.jpg':'image/jpeg','.woff2':'font/woff2'};
 const requests=[];
 const server=http.createServer((q,r)=>{
@@ -11,11 +26,11 @@ const server=http.createServer((q,r)=>{
   requests.push({url:q.url,method:q.method});
   let d={};
   if(q.method==='POST'){r.writeHead(403,{'Content-Type':'application/json'});r.end(JSON.stringify({message:'Écritures désactivées dans le test'}));return;}
-  const guest=u.searchParams.has('lien');
+  const guest=u.searchParams.has('lien'); const large=q.headers['x-jigo-test-role']==='large'; const contenu=large?grandGed:ged;
   const empty=q.headers['x-jigo-test-role']==='empty';const verrou=q.headers['x-jigo-test-role']==='locked';
   const api=u.pathname.split('/').pop();
   if(verrou&&api==='me.php'){r.writeHead(401,{'Content-Type':'application/json'});r.end('{}');return;}
-  const data={'me.php':{id:1,email:'test@example.invalid',admin:true},'tree.php':guest?{public:true,gedcom:ged,centre:'@I1@',marque:{}}:{user:1,gedcom:ged,version:1,filename:'test.ged',marque:{}},'vues.php':{vues:{}},'settings.php':{reglages:{moi:'@I1@'}},'media.php':{chemins:['media/a.jpg']},'notes.php':{notes:[]},'classement.php':{classement:{}},'suivi.php':{suivi:[]},'lien.php':{lien:'',masquer:true},'backups.php':{sauvegardes:[]},'admin.php':{},'comptes.php':{comptes:[]},'arbres-admin.php':{arbres:[]},'dot-admin.php':{assistant:null}};
+  const data={'me.php':{id:1,email:'test@example.invalid',admin:true},'tree.php':guest?{public:true,gedcom:contenu,centre:'@I1@',marque:{}}:{user:1,gedcom:contenu,version:1,filename:'test.ged',marque:{}},'vues.php':{vues:{}},'settings.php':{reglages:{moi:'@I1@'}},'media.php':{chemins:large?['media/a.jpg',...Array.from({length:235},(_,i)=>'media/acte-fictif-'+(i+2)+'.jpg')]:['media/a.jpg']},'notes.php':{notes:[]},'classement.php':{classement:{}},'suivi.php':{suivi:[]},'lien.php':{lien:'',masquer:true},'backups.php':{sauvegardes:[]},'admin.php':{},'comptes.php':{comptes:[]},'arbres-admin.php':{arbres:[]},'dot-admin.php':{assistant:null}};
   d=data[api]??{};if(api==='tree.php'&&(empty||verrou))d=empty?{user:1,gedcom:null,version:0}:{public:true,gedcom:null};
   r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(d));return;
  }
@@ -28,14 +43,35 @@ const server=http.createServer((q,r)=>{
  const browser=await lancer();
  const base='http://127.0.0.1:'+server.address().port+'/v4/';
  for(const width of [390,1280]){
-  const ctx=await contexte(browser,width);
+  const ctx=await contexte(browser,width); await ctx.setExtraHTTPHeaders({'X-Jigo-Test-Role':'large'});
   await ctx.route('**/*',route=>route.request().url().startsWith(base.split('/v4/')[0])?route.continue():route.abort());
-  for(const name of ['home','persons&q=%40I1%40&t=sources','tree','places','relatives','share','import','backup','admin','media','sources']){
+  for(const name of ['home','search','persons','persons&q=%40I1%40&t=profile','persons&q=%40I1%40&t=family','persons&q=%40I1%40&t=timeline','persons&q=%40I1%40&t=sources','persons&q=%40I1%40&t=media','persons&q=%40I1%40&t=notes','families','tree','places','relatives','acts','media','sources','research','tasks','notes','quality','share','import','backup','admin','account']){
    const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));
    await p.goto(base+'#p='+name);await p.locator('.jg-shell').waitFor({timeout:10000});
    const main=await p.locator('#page').innerText();const frame=p.frames()[1];if(frame)await frame.waitForFunction(()=>document.querySelector('#ecran')?.innerText.trim()!=='Chargement…',null,{timeout:10000});
    const corps=frame?await frame.locator('body').innerText().catch(()=>'?'):'';
    const mesure=await p.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth}));
+   assert.equal(await p.evaluate(()=>V4.personnes.length),431);
+   if(frame){
+    const interne=await frame.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth,body:document.body.scrollWidth}));
+    assert(interne.sw<=interne.w+1,JSON.stringify({name,width,interne}));
+    if(['admin','account','backup'].includes(name)){
+     const onglets=await frame.locator('[data-onglet]').all();
+     for(const tab of onglets){
+      const id=await tab.getAttribute('data-onglet');
+      await frame.locator('[data-onglet="'+id+'"]').click();
+      await frame.waitForFunction(id=>document.querySelector('[data-onglet="'+id+'"]')?.getAttribute('aria-selected')==='true'&&!!document.querySelector('#ecran > div')?.innerText.trim(),id);
+      const m=await frame.evaluate(()=>({w:innerWidth,sw:document.documentElement.scrollWidth}));
+      assert(m.sw<=m.w+1,JSON.stringify({name,id,width,m}));
+      console.log('Sous-écran',width,name,id);
+     }
+    }
+    if(width<900){const cadre=await p.locator('iframe:visible').boundingBox(),dock=await p.locator('#jigo-mobile-dock').boundingBox();assert(cadre.y+cadre.height<=dock.y+2,JSON.stringify({name,cadre,dock}));}
+   }
+   if(name==='home'){assert.match(await p.locator('.jg-chart-meta').innerText(),/1580–2017/);assert.equal(await p.locator('.acc-chart-col').count(),22);}
+   if(name==='media'&&width===390){const row=p.locator('.mx-folder-row').first();if(await row.count()){assert(await row.locator('[data-label]').first().isHidden());assert((await row.boundingBox()).height<=88);}}
+   if(name==='search'){await p.locator('[data-recherche=globale]').fill('Prénom 431');assert.match(await p.locator('.rg-section').first().innerText(),/Prénom 431/);}
+
    console.log(JSON.stringify({width,name,main:main.slice(0,100),frame:corps.slice(0,220),mesure,errors}));assert.deepEqual(errors,[]);assert(mesure.sw<=mesure.w);
    await p.close();
   }
