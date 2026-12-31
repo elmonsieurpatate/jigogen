@@ -5,7 +5,26 @@ window.V4suivi = (() => {
   const STATUTS = { a_faire: 'À faire', en_cours: 'En cours', fait: 'Terminé' };
   const TEINTES = { a_faire: 'orange', en_cours: 'purple', fait: 'green' };
   const NOMS = { dossier: 'dossier de recherche', piste: 'piste', tache: 'tâche' };
-  let fiche = null, erreur = '', faites = false, menu = null, traine = null, redessiner = () => {};
+  let fiche = null, erreur = '', faites = false, menu = null, traine = null, redessiner = () => {}, vueCourante = 'tasks';
+  const memoires = new Map();
+  const cleMemoire = vue => `jigo-suivi-ouvert-${V4.compteId ?? V4.compte ?? 'visiteur'}-${vue}`;
+  function memoire(vue = vueCourante) {
+    const cle = cleMemoire(vue);
+    if (!memoires.has(cle)) {
+      let val = {};
+      try { val = JSON.parse(sessionStorage.getItem(cle) || '{}') ?? {}; } catch { /* sans stockage */ }
+      memoires.set(cle, typeof val === 'object' && !Array.isArray(val) ? val : {});
+    }
+    return memoires.get(cle);
+  }
+  function memoriser(cle, ouvert, vue = vueCourante) {
+    const val = memoire(vue); val[cle] = ouvert;
+    try { sessionStorage.setItem(cleMemoire(vue), JSON.stringify(val)); } catch { /* sans stockage */ }
+  }
+  const cleDossier = id => `d-${id}`;
+  const ouvert = (cle, defaut = false) => Object.hasOwn(memoire(), cle) ? memoire()[cle] === true : defaut;
+  const ouvrirDossier = id => { if (!id) return; for (const vue of ['tasks','research']) memoriser(cleDossier(id), true, vue); };
+
 
   const nom = i => `${V4.personnes[i].first} ${V4.personnes[i].last}`.trim();
   const place = id => V4.ids.indexOf(id);
@@ -51,37 +70,71 @@ window.V4suivi = (() => {
       ${x.genre === 'piste' || x.statut === 'en_cours' ? `<span class="jg-status ${TEINTES[x.statut]}">${x.genre === 'piste' ? 'Piste · ' : ''}${STATUTS[x.statut]}</span>` : ''}${points(x)}</div>`;
   }
 
-  /** Un dossier et ce qu'il contient ; on peut y glisser une ligne. */
-  function dossier(d, lignes, ajouts) {
-    return `<div class="jg-panel sv-suite" data-sv-depot="${d.id}"><div class="sv-tete">
-      <button type="button" class="sv-texte" data-sv-ouvrir="${d.id}"><b>${I('folder-open')} ${esc(d.titre)}</b><small>${esc([personne(d.personne), STATUTS[d.statut], `${lignes.length} élément${lignes.length > 1 ? 's' : ''}`].filter(Boolean).join(' · '))}</small></button>${points(d)}</div>
-      ${d.details ? `<p class="sv-details">${esc(d.details)}</p>` : ''}
-      ${lignes.map(ligne).join('') || vide('Vide. Glissez une ligne ici, ou utilisez « ⋯ » puis « Ranger ».')}
-      ${V4.ecriture ? `<div class="sv-pied">${ajouts.map(([g, t]) => nouveau(g, t, d.id)).join('')}</div>` : ''}</div>`;
+  /** Arborescence accessible : chaque branche a sa propre commande, son compteur
+   * et un état indépendant. La modification reste dans le menu « ⋯ ». */
+  const compte = (n, singulier, pluriel) => `${n} ${n === 1 ? singulier : pluriel}`;
+  function toggle(cle, nom, detail, isOpen, classe = '', icone = 'folder') {
+    return `<button type="button" class="sv-branche ${classe}" data-sv-toggle="${esc(cle)}" aria-controls="sv-contenu-${esc(cle)}" aria-expanded="${isOpen}">
+      <span class="sv-chevron">${I('chevron-right')}</span><span class="sv-branche-icone">${I(icone)}</span>
+      <span class="sv-branche-texte"><b>${esc(nom)}</b>${detail ? `<small>${esc(detail)}</small>` : ''}</span></button>`;
   }
+  function groupe(d, genre, titre, lignes) {
+    const k = `g-${d.id}-${genre}`, o = ouvert(k,true);
+    return `<section class="sv-groupe">${toggle(k,titre,compte(lignes.length,'élément','éléments'),o,'sv-sous-branche',genre==='piste'?'folder-search':'list-todo')}
+      <div id="sv-contenu-${k}" class="sv-sous-liste" ${o?'':'hidden'}>${lignes.map(ligne).join('') || vide('Aucun élément.')}</div></section>`;
+  }
+  function dossier(d, lignes, ajouts) {
+    const k = cleDossier(d.id), o = ouvert(k,String(tous('dossier')[0]?.id)===String(d.id));
+    const pistes=lignes.filter(x=>x.genre==='piste'), taches=lignes.filter(x=>x.genre==='tache');
+    const nombres=[...(vueCourante==='research'?[compte(pistes.length,'piste','pistes')]:[]),compte(taches.length,'tâche','tâches')].join(' · ');
+    const detail=[personne(d.personne),STATUTS[d.statut],nombres].filter(Boolean).join(' · ');
+    const contenu=vueCourante==='research'
+      ? groupe(d,'piste','Pistes',pistes)+groupe(d,'tache','Tâches',taches)
+      : lignes.map(ligne).join('')||vide('Aucune tâche dans ce dossier.');
+    return `<section class="jg-panel sv-suite sv-dossier" data-sv-depot="${d.id}"><header class="sv-tete sv-dossier-tete">${toggle(k,d.titre,detail,o)}${points(d)}</header>
+      <div id="sv-contenu-${k}" class="sv-enfants" ${o?'':'hidden'}>
+        ${d.details ? `<p class="sv-details">${esc(d.details)}</p>` : ''}
+        ${contenu}
+        ${V4.ecriture ? `<div class="sv-pied">${ajouts.map(([g, t]) => nouveau(g,t,d.id)).join('')}</div>` : ''}
+      </div></section>`;
+  }
+
+  function sansDossier(k, nom, lignes, message, depot = false) {
+    if(!lignes.length&&!depot)return '';
+    const o=ouvert(k,!tous('dossier').length);
+    return `<section class="jg-panel sv-suite sv-dossier" ${depot?'data-sv-depot=""':''}><header class="sv-tete sv-dossier-tete">${toggle(k,nom,compte(lignes.length,'élément','éléments'),o,'',k==='suggestions'?'folder-search':'folder')}</header>
+      <div id="sv-contenu-${k}" class="sv-enfants" ${o?'':'hidden'}>${message?`<p class="sv-details">${esc(message)}</p>`:''}${lignes.map(ligne).join('') || vide('Aucun élément.')}</div></section>`;
+  }
+  const outilsArborescence = () => `<div class="sv-outils-arbre" aria-label="Affichage des dossiers">
+    ${bouton('Tout déplier','chevron-down','data-sv-tout="1"')}${bouton('Tout replier','chevron-right','data-sv-tout="0"')}
+  </div>`;
 
   function taches() {
     const toutes = tous('tache').filter(x => x.statut !== 'ignore');
-    const ouvertes = [...toutes.filter(x => x.statut !== 'fait'), ...suggestions()];
+    const ouvertes = toutes.filter(x => x.statut !== 'fait'), proposees = suggestions();
     const liste = (faites ? toutes.filter(x => x.statut === 'fait') : ouvertes)
-      .sort((a, b) => Boolean(a.source) - Boolean(b.source) || (a.echeance || '9999').localeCompare(b.echeance || '9999'));
+      .sort((a, b) => (a.echeance || '9999').localeCompare(b.echeance || '9999'));
     const libres = liste.filter(x => !dossierDe(x));
     const onglet = (v, t, n) => `<button type="button" class="jg-button ${faites === v ? 'sv-actif' : ''}" aria-pressed="${faites === v}" data-sv-faites="${v ? 1 : ''}">${t} (${n})</button>`;
     return `${titre('Tâches', 'Ce qu’il reste à chercher et à vérifier.', nouveau('dossier', 'Nouveau dossier') + nouveau('tache', 'Nouvelle tâche', '', true))}
-      <div class="jg-toolbar-group">${onglet(false, 'À faire', ouvertes.length)}${onglet(true, 'Terminées', toutes.filter(x => x.statut === 'fait').length)}</div>
-      ${tous('dossier').map(d => [d, liste.filter(x => dossierDe(x) === d)]).filter(([, l]) => l.length || !faites)
+      <div class="sv-barre-arbre"><div class="jg-toolbar-group">${onglet(false, 'À faire', ouvertes.length)}${onglet(true, 'Terminées', toutes.filter(x => x.statut === 'fait').length)}</div>${outilsArborescence()}</div>
+      <div class="sv-arbre">
+        ${tous('dossier').map(d => [d, liste.filter(x => dossierDe(x) === d)]).filter(([, l]) => l.length || !faites)
         .map(([d, l]) => dossier(d, l, [['tache', 'Tâche']])).join('')}
-      <div class="jg-panel sv-suite" data-sv-depot=""><div class="jg-panel-title">Sans dossier</div>
-      ${libres.map(ligne).join('') || vide(faites ? 'Aucune tâche terminée.' : 'Rien ici.')}</div>`;
+        ${sansDossier('libres','Sans dossier',libres,'',true)}
+        ${!faites?sansDossier('suggestions','Suggestions de l’arbre',proposees,'Suggestions automatiques : elles deviennent des tâches seulement lorsque vous les reprenez.'):''}
+        ${faites&&!liste.length?vide('Aucune tâche terminée.'):''}
+      </div>`;
   }
 
   function recherches() {
     const dedans = d => V4.suivi.filter(x => dossierDe(x) === d && x.statut !== 'ignore');
-    const dossiers = tous('dossier'), seules = tous('piste').filter(x => !dossierDe(x));
+    const dossiers = tous('dossier'), seules = tous('piste').filter(x => !dossierDe(x)&&x.statut!=='ignore');
     return `${titre('Dossiers & pistes', 'Une question de recherche par dossier, ses pistes et ses tâches.', nouveau('piste', 'Piste') + nouveau('dossier', 'Nouveau dossier', '', true))}
+      <div class="sv-barre-arbre">${outilsArborescence()}</div><div class="sv-arbre">
       ${dossiers.map(d => dossier(d, dedans(d), [['piste', 'Piste'], ['tache', 'Tâche']])).join('')}
-      ${seules.length ? `<div class="jg-panel sv-suite" data-sv-depot=""><div class="jg-panel-title">Pistes sans dossier</div>${seules.map(ligne).join('')}</div>` : ''}
-      ${dossiers.length || seules.length ? '' : `<div class="jg-panel sv-suite">${vide('Aucun dossier. Créez-en un pour chaque question à résoudre.')}</div>`}`;
+      ${sansDossier('libres','Pistes sans dossier',seules,'',true)}
+      ${dossiers.length || seules.length ? '' : `<div class="jg-panel sv-suite">${vide('Aucun dossier. Créez-en un pour chaque question à résoudre.')}</div>`}</div>`;
   }
 
   function fenetre() {
@@ -103,9 +156,17 @@ window.V4suivi = (() => {
   /** Une ou plusieurs écritures ; la fenêtre reste ouverte si le serveur refuse. */
   async function ecrire(...elements) {
     menu = null;
+    const anciens = new Set(tous('dossier').map(x=>String(x.id)));
     const {erreur:e,avertissement}=await V4api.suivi(elements.length===1?elements[0]:elements);
     erreur=e??avertissement??'';
-    if (!e&&!avertissement) fiche = null;
+    if (!e&&!avertissement) {
+      for(const d of tous('dossier'))if(!anciens.has(String(d.id)))ouvrirDossier(d.id);
+      for(const x of elements) {
+        if(x.parent){ouvrirDossier(x.parent);for(const vue of ['tasks','research'])for(const genre of ['piste','tache'])memoriser(`g-${x.parent}-${genre}`,true,vue);}
+        else if((x.action==='creer'&&x.genre!=='dossier')||('parent' in x&&x.parent==null))for(const vue of ['tasks','research'])memoriser('libres',true,vue);
+      }
+      fiche = null;
+    }
     redessiner();
   }
   /** La trace qui empêche une suggestion reprise ou supprimée de revenir. */
@@ -123,17 +184,23 @@ window.V4suivi = (() => {
   const ouvrir = x => { fiche = x; erreur = ''; menu = null; redessiner(); };
 
   return {
-    page: nomPage => (nomPage === 'tasks' ? taches() : recherches()),
+    page: nomPage => { vueCourante = nomPage; return nomPage === 'tasks' ? taches() : recherches(); },
     fenetre,
     ouvrirTache(id){const x=V4.suivi.find(v=>String(v.id)===String(id)&&v.genre==='tache');if(x)ouvrir({...x});},
     fermer() { fiche = null; erreur = ''; menu = null; },
     brancher(app, rendre, aller) {
       redessiner = rendre;
+      const basculer = (b, o) => {
+        memoriser(b.dataset.svToggle,o); b.setAttribute('aria-expanded',String(o));
+        const zone=document.getElementById(b.getAttribute('aria-controls')); if(zone)zone.hidden=!o;
+      };
       app.addEventListener('click', e => {
         const b = e.target.closest('button'), d = b?.dataset;
-        if (menu && !d?.svMenu && !e.target.closest('.sv-actions')) { menu = null; if (!b) redessiner(); }
+        if (menu && !d?.svMenu && !e.target.closest('.sv-actions')) { menu = null; if (!b) redessiner(); else if(d.svToggle||d.svTout!==undefined){app.querySelector('.sv-actions .mx-pop')?.remove();app.querySelector('.sv-actions [aria-expanded="true"]')?.setAttribute('aria-expanded','false');} }
         if (!b) return;
-        if (d.svNouveau) {
+        if (d.svToggle) { basculer(b,b.getAttribute('aria-expanded')!=='true'); }
+        else if (d.svTout !== undefined) { for(const branche of app.querySelectorAll('[data-sv-toggle]'))basculer(branche,d.svTout==='1'); }
+        else if (d.svNouveau) {
           if (d.svPage) aller(d.svPage);                  // depuis le menu « Nouveau »
           ouvrir({ genre: d.svNouveau, titre: '', details: '', statut: 'a_faire', parent_id: d.parent || null, personne: null, echeance: null });
         } else if (d.svMenu) { menu = menu === d.svMenu ? null : d.svMenu; redessiner(); }
@@ -156,7 +223,7 @@ window.V4suivi = (() => {
         z.classList.remove('mx-survol');
         const x = trouver(traine), vers = z.dataset.svDepot;
         traine = null;
-        if (String(dossierDe(x)?.id ?? '') !== vers) changer(x, { parent: vers || null });
+        if (String(dossierDe(x)?.id ?? '') !== vers) { ouvrirDossier(vers); changer(x, { parent: vers || null }); }
       });
       app.addEventListener('submit', e => {
         if (!e.target.matches('[data-sv-form]')) return;
