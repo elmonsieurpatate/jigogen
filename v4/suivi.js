@@ -66,32 +66,40 @@ window.V4suivi = (() => {
     const k = cle(x), retard = x.echeance && x.statut !== 'fait' && x.echeance < new Date().toISOString().slice(0, 10);
     const reperes = [x.source ? `Suggestion · ${x.source.qui}` : '', x.echeance && `${retard ? 'En retard · ' : ''}${jour(x.echeance)}`, x.details?.split('\n')[0]].filter(Boolean);
     const i = place(x.personne);
-    return `<div class="sv-ligne ${x.statut === 'fait' ? 'faite' : ''}" ${V4.ecriture ? `draggable="true" data-sv-glisser="${k}"` : ''}>
-      <button type="button" class="sv-coche" role="checkbox" aria-checked="${x.statut === 'fait'}" aria-label="Terminé : ${esc(x.titre)}" data-sv-cocher="${k}" ${V4.ecriture ? '' : 'disabled'}>${x.statut === 'fait' ? I('check') : ''}</button>
+    return `<div class="sv-ligne ${x.genre==='tache' && x.statut === 'fait' ? 'faite' : ''}" ${V4.ecriture ? `draggable="true" data-sv-glisser="${k}"` : ''}>
+      ${x.genre==='tache'? `<button type="button" class="sv-coche" role="checkbox" aria-checked="${x.statut === 'fait'}" aria-label="Terminé : ${esc(x.titre)}" data-sv-cocher="${k}" ${V4.ecriture ? '' : 'disabled'}>${x.statut === 'fait' ? I('check') : ''}</button>` : `<span class="sv-piste-icone" aria-hidden="true">${I('folder-search')}</span>`}
       <button type="button" class="sv-texte" data-sv-ouvrir="${k}"><b>${esc(x.titre)}</b>${reperes.length ? `<small class="${retard ? 'retard' : ''}">${esc(reperes.join(' · '))}</small>` : ''}</button>
       ${i >= 0 ? `<button type="button" class="sv-personne" data-person="${i}" title="Ouvrir sa fiche">${I('user')}<span>${esc(nom(i))}</span></button>` : ''}
       ${x.genre === 'piste' || x.statut === 'en_cours' ? `<span class="jg-status ${TEINTES[x.statut]}">${x.genre === 'piste' ? 'Piste · ' : ''}${STATUTS[x.statut]}</span>` : ''}${points(x)}</div>`;
   }
 
-  /** Un explorateur unique : arborescence à gauche, un seul contenu à droite.
-   * Les branches virtuelles Pistes/Tâches n'altèrent pas les données du dossier. */
+  /** Deux vues du même suivi : dossiers/pistes et tâches cochables.
+   * Le classement par dossier est commun ; aucun élément n'est dupliqué. */
   const compte = (n, singulier, pluriel) => `${n} ${n === 1 ? singulier : pluriel}`;
   const actifs = genre => tous(genre).filter(x=>x.statut!=='ignore');
   const enfants = (id,genre) => V4.suivi.filter(x=>x.statut!=='ignore'&&String(x.parent_id)===String(id)&&(!genre||x.genre===genre));
   const nonRanges = () => V4.suivi.filter(x=>x.genre!=='dossier'&&x.statut!=='ignore'&&!dossierDe(x));
   const titreDossier=d=>d.titre;
   const racine = 'root';
+  const vueTaches=()=>vueCourante==='tasks';
+  const genreVue=()=>vueTaches()?'tache':'piste';
+  const titreVue=()=>vueTaches()?'Tâches':'Dossiers & pistes';
+  const dossiersTries=()=>tous('dossier').filter(d=>d.statut!=='ignore').slice().sort((a,b)=>a.titre.localeCompare(b.titre,'fr',{numeric:true}));
+  // Les anciens liens p-ID/t-ID restent lisibles après la séparation.
+  function normaliser(id) {
+    if(/^([pt])-(\d+)$/.test(id??''))return 'd-'+id.slice(2);
+    return id;
+  }
   function noeud(id) {
-    if(id===racine)return {nom:'Recherches',icone:'folder-open',sous:[...tous('dossier').map(d=>cleDossier(d.id)),'all-tasks','all-pistes','libres',...(suggestions().length?['suggestions']:[])]};
-    if(id==='all-tasks')return {nom:'Toutes les tâches',icone:'list-todo',lignes:actifs('tache'),type:'tache'};
-    if(id==='all-pistes')return {nom:'Toutes les pistes',icone:'folder-search',lignes:actifs('piste'),type:'piste'};
-    if(id==='libres')return {nom:'Sans dossier',icone:'folder',lignes:nonRanges(),depot:''};
-    if(id==='suggestions')return {nom:'Suggestions de l’arbre',icone:'list-todo',lignes:suggestions(),type:'suggestion'};
-    const m=/^([dpt])-(\d+)$/.exec(id??'');if(!m)return null;
-    const d=un(m[2]);if(!d||d.genre!=='dossier')return null;
-    if(m[1]==='d')return {nom:titreDossier(d),icone:'folder',d,lignes:enfants(d.id),sous:[`p-${d.id}`,`t-${d.id}`],depot:String(d.id)};
-    const type=m[1]==='p'?'piste':'tache';
-    return {nom:type==='piste'?'Pistes':'Tâches',icone:type==='piste'?'folder-search':'list-todo',d,type,lignes:enfants(d.id,type),depot:String(d.id)};
+    const genre=genreVue(),taches=vueTaches(),dossiers=dossiersTries().map(d=>cleDossier(d.id));
+    if(id===racine)return {nom:titreVue(),icone:taches?'list-todo':'folder-open',sous:[...(taches?['all-tasks']:['all-pistes']),...dossiers,'libres',...(taches&&suggestions().length?['suggestions']:[])]};
+    if(id==='all-tasks'&&taches)return {nom:'Toutes les tâches',icone:'list-todo',lignes:actifs('tache'),type:'tache'};
+    if(id==='all-pistes'&&!taches)return {nom:'Toutes les pistes',icone:'folder-search',lignes:actifs('piste'),type:'piste'};
+    if(id==='libres')return {nom:'Sans dossier',icone:'folder',lignes:nonRanges().filter(x=>x.genre===genre),type:genre,depot:''};
+    if(id==='suggestions'&&taches)return {nom:'Suggestions de l’arbre',icone:'list-todo',lignes:suggestions(),type:'suggestion'};
+    const m=/^d-(\d+)$/.exec(id??'');if(!m)return null;
+    const d=un(m[1]);if(!d||d.genre!=='dossier'||d.statut==='ignore')return null;
+    return {nom:titreDossier(d),icone:'folder',d,lignes:enfants(d.id,genre),type:genre,depot:String(d.id)};
   }
   function navigation(id,fermerMobile=true) {
     if(!noeud(id))return;
@@ -120,7 +128,7 @@ window.V4suivi = (() => {
       <div class="mx-tree-content">${arbreLigne(racine)}</div></details></aside>`;
   }
   function chemin(n) {
-    const seg=[['root','Recherches']];
+    const seg=[['root',titreVue()]];
     if(n.d)seg.push([cleDossier(n.d.id),n.d.titre]);
     if(choisi!=='root'&&(!n.d||choisi!==cleDossier(n.d.id)))seg.push([choisi,n.nom]);
     return seg.map(([id,nom],i)=>i===seg.length-1?`<b aria-current="location">${esc(nom)}</b>`:`<button type="button" data-sv-nav="${esc(id)}">${esc(nom)}</button>${I('chevron-right')}`).join('');
@@ -128,16 +136,16 @@ window.V4suivi = (() => {
   const correspond=x=>!requete||V4contient([x.titre,x.details,personne(x.personne),STATUTS[x.statut],dossierDe(x)?.titre].filter(Boolean).join(' '),requete);
   function carteDossier(d) {
     const p=enfants(d.id,'piste').length,t=enfants(d.id,'tache').length;
-    return `<div class="sv-dossier-ligne" data-sv-depot="${d.id}"><button type="button" class="sv-carpeta" data-sv-nav="${cleDossier(d.id)}">${I('folder')}<span><b>${esc(d.titre)}</b><small>${esc([personne(d.personne),compte(p,'piste','pistes'),compte(t,'tâche','tâches')].filter(Boolean).join(' · '))}</small></span>${I('chevron-right')}</button>${points(d)}</div>`;
+    return `<div class="sv-dossier-ligne" data-sv-depot="${d.id}"><button type="button" class="sv-carpeta" data-sv-nav="${cleDossier(d.id)}">${I('folder')}<span><b>${esc(d.titre)}</b><small>${esc([personne(d.personne),vueTaches()?compte(t,'tâche','tâches'):compte(p,'piste','pistes')].filter(Boolean).join(' · '))}</small></span>${I('chevron-right')}</button>${points(d)}</div>`;
   }
   function listes(n) {
-    if(choisi===racine&&!requete){const dossiers=tous('dossier');return `<div data-resultats><div class="mx-list-heading"><strong>Dossiers</strong><span>${compte(dossiers.length,'dossier','dossiers')}</span></div>${dossiers.map(carteDossier).join('')||vide('Aucun dossier. Créez-en un pour chaque question à résoudre.')}</div>`;}
-    const dossiers=choisi===racine?tous('dossier').filter(correspond):[];
-    let lignes=choisi===racine?V4.suivi.filter(x=>x.genre!=='dossier'&&x.statut!=='ignore'):n.lignes??[];
+    if(choisi===racine&&!requete){const dossiers=dossiersTries();return `<div data-resultats><div class="mx-list-heading"><strong>Dossiers</strong><span>${compte(dossiers.length,'dossier','dossiers')}</span></div>${dossiers.map(carteDossier).join('')||vide('Aucun dossier. Créez-en un pour chaque question à résoudre.')}</div>`;}
+    const dossiers=choisi===racine?dossiersTries().filter(correspond):[];
+    let lignes=choisi===racine?actifs(genreVue()):n.lignes??[];
     if(n.type==='tache')lignes=lignes.filter(x=>(x.statut==='fait')===faites);
     lignes=lignes.filter(correspond).sort((a,b)=>(a.echeance||'9999').localeCompare(b.echeance||'9999'));
     return `<div data-resultats><div class="mx-list-heading"><strong>Contenu</strong><span>${dossiers.length?compte(dossiers.length,'dossier','dossiers')+' · ':''}${compte(lignes.length,'élément','éléments')}</span></div>
-      ${dossiers.map(carteDossier).join('')}${lignes.map(ligne).join('')}${!lignes.length&&!dossiers.length?'<div class="mx-empty">'+I('folder-open')+'<b>'+(requete?'Aucun résultat':'Ce dossier est vide')+'</b><span>'+(requete?'Modifiez votre recherche.':'Ajoutez une tâche ou une piste.')+'</span></div>':''}</div>`;
+      ${dossiers.map(carteDossier).join('')}${lignes.map(ligne).join('')}${!lignes.length&&!dossiers.length?'<div class="mx-empty">'+I('folder-open')+'<b>'+(requete?'Aucun résultat':'Ce dossier est vide')+'</b><span>'+(requete?'Modifiez votre recherche.':(vueTaches()?'Ajoutez une tâche.':'Ajoutez une piste.'))+'</span></div>':''}</div>`;
   }
   function explorer() {
     const n=noeud(choisi)??noeud(racine);
@@ -145,15 +153,15 @@ window.V4suivi = (() => {
     const actionDossier=nouveau('dossier','Dossier'), actionPiste=nouveau('piste','Piste',parent), actionTache=nouveau('tache','Tâche',parent,true);
     const total=actifs('tache'), nTaches=n.type==='tache'?n.lignes:total;
     const onglet=(v,t,m)=>`<button type="button" class="jg-button ${faites===v?'sv-actif':''}" aria-pressed="${faites===v}" data-sv-faites="${v?1:''}">${t} (${m})</button>`;
-    return `<div class="mx-document-screen sv-explorer"><div class="jg-titlebar"><div><div class="jg-pagetitle">Suivi de recherche</div><div class="jg-caption">Dossiers, pistes et tâches dans un seul explorateur.</div></div></div>
-      <div class="mx-actions-bar"><div class="mx-actions-left">${actionDossier}${actionPiste}${actionTache}</div></div>
+    return `<div class="mx-document-screen sv-explorer"><div class="jg-titlebar"><div><div class="jg-pagetitle">${titreVue()}</div><div class="jg-caption">${vueTaches()?'Organisez et cochez vos tâches par dossier.':'Organisez vos hypothèses et pistes de recherche.'}</div></div></div>
+      <div class="mx-actions-bar"><div class="mx-actions-left">${actionDossier}${vueTaches()?actionTache:actionPiste}</div></div>
       <div class="mx-workspace sv-explorer-workspace">${arborescence()}<main class="mx-main sv-explorer-main" ${n.depot===undefined?'':`data-sv-depot="${esc(n.depot)}"`}>
         <div class="mx-breadcrumb"><div>${chemin(n)}</div>${n.d&&choisi===cleDossier(n.d.id)?points(n.d):''}</div>
         <div class="sv-explorer-toolbar"><label class="jg-input" aria-label="Rechercher dans les recherches">${I('search')}<input type="search" data-sv-recherche autocomplete="off" placeholder="Rechercher dans ce dossier…" value="${esc(requete)}"></label>
           ${n.type==='tache'?`<div class="sv-filtre-taches">${onglet(false,'À faire',nTaches.filter(x=>x.statut!=='fait').length)}${onglet(true,'Terminées',nTaches.filter(x=>x.statut==='fait').length)}</div>`:''}</div>
         ${n.d&&choisi===cleDossier(n.d.id)&&n.d.details?`<p class="sv-details">${esc(n.d.details)}</p>`:''}
         ${choisi==='suggestions'?'<p class="sv-details">Suggestions automatiques : elles deviennent de vraies tâches seulement si vous les reprenez.</p>':''}${listes(n)}
-        ${n.d&&V4.ecriture?`<div class="sv-pied">${n.type!=='tache'?nouveau('piste','Piste',parent):''}${n.type!=='piste'?nouveau('tache','Tâche',parent):''}</div>`:''}
+        ${n.d&&V4.ecriture?`<div class="sv-pied">${vueTaches()?nouveau('tache','Tâche',parent):nouveau('piste','Piste',parent)}</div>`:''}
       </main></div></div>`;
   }
 
@@ -183,7 +191,7 @@ window.V4suivi = (() => {
       for(const d of tous('dossier'))if(!anciens.has(String(d.id))){ouvrirDossier(d.id);navigation(cleDossier(d.id),false);}
       for(const x of elements) {
         if(x.action==='creer'&&x.genre!=='dossier') {
-          if(x.parent&&choisi!==cleDossier(x.parent)&&choisi!==`${x.genre==='tache'?'t':'p'}-${x.parent}`)navigation(cleDossier(x.parent),false);
+          if(x.parent&&choisi!==cleDossier(x.parent))navigation(cleDossier(x.parent),false);
           else if(!x.parent&&choisi!== 'all-tasks'&&choisi!== 'all-pistes')navigation('libres',false);
         }
         if(x.action==='supprimer'&&!noeud(choisi))navigation(racine,false);
@@ -207,9 +215,9 @@ window.V4suivi = (() => {
   const ouvrir = x => { fiche = x; erreur = ''; menu = null; redessiner(); };
 
   return {
-    page: nomPage => { if(vueCourante!==nomPage){vueCourante=nomPage;choisi=memoire().selection;requete='';faites=false;}if(!noeud(choisi))choisi=nomPage==='tasks'?'all-tasks':racine;return explorer(); },
+    page: nomPage => { if(vueCourante!==nomPage){vueCourante=nomPage;choisi=normaliser(memoire().selection);requete='';faites=false;}if(!noeud(choisi))choisi=nomPage==='tasks'?'all-tasks':racine;return explorer(); },
     position: () => ({folder:choisi,doc:null}),
-    aller(id,vue){vueCourante=vue;choisi=noeud(id)?id:(vue==='tasks'?'all-tasks':racine);requete='';faites=false;},
+    aller(id,vue){vueCourante=vue;id=normaliser(id);choisi=noeud(id)?id:(vue==='tasks'?'all-tasks':racine);requete='';faites=false;},
     fenetre,
     ouvrirTache(id){const x=V4.suivi.find(v=>String(v.id)===String(id)&&v.genre==='tache');if(x)ouvrir({...x});},
     fermer() { fiche = null; erreur = ''; menu = null; vueCourante=null;choisi=null;requete=''; },
@@ -230,7 +238,7 @@ window.V4suivi = (() => {
           ouvrir({ genre: d.svNouveau, titre: '', details: '', statut: 'a_faire', parent_id: d.parent || null, personne: null, echeance: null });
         } else if (d.svMenu) { menu = menu === d.svMenu ? null : d.svMenu; redessiner(); }
         else if (d.svOuvrir) ouvrir({ ...trouver(d.svOuvrir) });
-        else if (d.svCocher) { const x = trouver(d.svCocher); changer(x, { statut: x.statut === 'fait' ? 'a_faire' : 'fait' }); }
+        else if (d.svCocher) { const x = trouver(d.svCocher); if(x?.genre==='tache')changer(x, { statut: x.statut === 'fait' ? 'a_faire' : 'fait' }); }
         else if (d.svRanger) changer(trouver(d.svRanger), { parent: d.vers || null });
         else if (d.svJeter) jeter(trouver(d.svJeter));
         else if (d.svFaites !== undefined) { faites = Boolean(d.svFaites); redessiner(); }

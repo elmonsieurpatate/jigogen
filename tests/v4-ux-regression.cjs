@@ -56,24 +56,24 @@ const serveur=http.createServer((q,r)=>{
    await bouton.click();await sombre.locator('summary').click();assert.equal(await sombre.locator('[data-choisir-theme=v4-terre-brulee]').getAttribute('aria-pressed'),'true');
    await sombre.locator('[data-choisir-theme=sombre]').click();assert.equal(await p.locator('html').getAttribute('data-palette'),null);assert.equal(await p.locator('html').getAttribute('data-theme'),'dark');
  },{width,fixture:false});
- for(const width of [390,1280])await scenario('explorateur unique pour dossiers, tâches et pistes','research',async p=>{
+ for(const width of [390,1280])await scenario('deux explorateurs avec classement commun','research',async p=>{
    await p.evaluate(()=>{V4.suivi.push({id:100,genre:'dossier',titre:'Dossier secondaire',details:'Détail',statut:'en_cours',parent_id:null,personne:null},{id:101,genre:'piste',titre:'Piste fictive',details:'À contrôler',statut:'a_faire',parent_id:100,personne:null},{id:102,genre:'tache',titre:'Tâche secondaire',details:'Document fictif',statut:'a_faire',parent_id:100,personne:null});V4redessiner();});
    const tree=p.locator('.sv-explorer-sidebar'),main=p.locator('.sv-explorer-main');
    const montrerArbre=async()=>{if(width===390&&!await tree.locator('details').evaluate(e=>e.open))await tree.locator('summary').click();};
    await montrerArbre();
-   assert.equal(await tree.locator('[data-sv-expand=d-1]').getAttribute('aria-expanded'),'true');
-   await tree.locator('[data-sv-expand=d-1]').click();assert.equal(await tree.locator('[data-sv-nav=p-1]').count(),0);
-   await tree.locator('[data-sv-expand=d-1]').click();assert(await tree.locator('[data-sv-nav=p-1]').isVisible());
-   assert.equal(await main.locator('.sv-carpeta').count(),2);assert.equal(await main.locator('[data-sv-cocher]').count(),0);
-   await tree.locator('[data-sv-nav=d-100]').click();assert(await main.locator('[data-sv-cocher="101"]').isVisible());assert(await main.locator('[data-sv-cocher="102"]').isVisible());
-   assert.equal(await main.locator('[data-sv-cocher="2"]').count(),0);
-   await montrerArbre();await tree.locator('[data-sv-nav=t-100]').press('Enter');assert.equal(await main.locator('[data-sv-cocher="101"]').count(),0);assert(await main.locator('[data-sv-cocher="102"]').isVisible());
-   await p.goBack();await main.locator('[data-sv-cocher="101"]').waitFor();assert(await main.locator('[data-sv-cocher="102"]').isVisible());
+   assert.equal(await tree.locator('[data-sv-expand=root]').getAttribute('aria-expanded'),'true');
+   await tree.locator('[data-sv-expand=root]').click();assert.equal(await tree.locator('[data-sv-nav=d-100]').count(),0);
+   await tree.locator('[data-sv-expand=root]').click();assert(await tree.locator('[data-sv-nav=d-100]').isVisible());
+   assert.equal(await main.locator('.sv-carpeta').count(),2);
+   await tree.locator('[data-sv-nav=d-100]').click();assert(await main.locator('[data-sv-ouvrir="101"]').isVisible());assert.equal(await main.locator('[data-sv-ouvrir="102"],[data-sv-cocher]').count(),0);
+   await montrerArbre();await tree.locator('[data-sv-nav=d-1]').click();
+   await p.goBack();await main.locator('[data-sv-ouvrir="101"]').waitFor();
+   await main.locator('[data-sv-recherche]').fill('introuvable');assert.equal(await main.locator('[data-sv-ouvrir="101"]').count(),0);await main.locator('[data-sv-recherche]').fill('');assert(await main.locator('[data-sv-ouvrir="101"]').isVisible());
+   await p.locator('.jg-espace-tabs [data-page=tasks]').click();await main.locator('[data-sv-faites]').first().waitFor();
+   await montrerArbre();await tree.locator('[data-sv-nav=d-100]').click();assert(await main.locator('[data-sv-cocher="102"]').isVisible());assert.equal(await main.locator('[data-sv-ouvrir="101"]').count(),0);
    await montrerArbre();await tree.locator('[data-sv-nav=d-1]').click();assert(await main.locator('[data-sv-cocher="2"]').isVisible());
-   await main.locator('[data-sv-recherche]').fill('introuvable');assert.equal(await main.locator('[data-sv-cocher]').count(),0);await main.locator('[data-sv-recherche]').fill('');assert(await main.locator('[data-sv-cocher="2"]').isVisible());
    assert.match(new URL(p.url()).hash,/f=d-1/);await p.reload();await p.locator('.jg-shell').waitFor();assert(await main.locator('[data-sv-cocher="2"]').isVisible());
-   await p.goto(new URL(p.url()).href.split('#')[0]+'#p=tasks');await main.locator('[data-sv-faites]').first().waitFor();assert(await main.locator('[data-sv-cocher="2"]').isVisible());
-   assert.equal(await p.locator('.jg-sidebar [data-page=tasks]').count(),0);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   assert.equal(await p.locator('.jg-espace-tabs [data-page=tasks]').count(),1);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  },{width});
  await scenario('connexion visiteur et avatar lecture seule','persons&q=%40I1%40&t=profile',async p=>{assert.equal(await p.locator('[data-pf-photo],[data-pf-edit]').count(),0);await p.locator('#jigo-mobile-menu summary').click();assert(await p.locator('a[href="?connexion=1"]').isVisible());},{role:'visitor'});
  await scenario('recherche globale et détail média','home',async p=>{await p.locator('.jg-search').click();await p.locator('[data-global]').fill('introuvable par titre');const hit=p.locator('[data-global-media="o@O2@"]');assert(await hit.isVisible());await hit.click();assert(await p.locator('.mx-inspector').isVisible());assert.match(await p.locator('.mx-inspector h3').innerText(),/Référence avec source/);});
