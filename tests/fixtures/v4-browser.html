@@ -25,6 +25,13 @@ function noteCall(name,args){auditCalls.push({name,args});}
 const mock=async(name,args,callback)=>{noteCall(name,args);if(window.auditLag)await new Promise(r=>setTimeout(r,auditLag));if(window.auditFail)throw Error('Erreur serveur simulée');return callback?.()};
 window.V4api={faire:async f=>{try {const resultat=await f();dispatchEvent(new Event('v4-relu'));return {resultat,erreur:null}} catch(e){return {erreur:e.message}}},
 fiche:(i,data)=>mock('fiche',[i,data],()=>{if(i===null){V4.personnes.push(mk(data.first,data.last));V4.ids.push('@I9@');return '@I9@'}Object.assign(V4.personnes[i],data);return V4.ids[i]}),
+preuveEntourage:x=>window.V4api.faire(()=>mock('preuveEntourage',[x],()=>{
+  const ref=x.source||'@S99@',obje=x.fichier?'@O99@':null;
+  V4.catalogueSources??=[];
+  if(!x.source)V4.catalogueSources.push({id:ref,title:x.titre,notes:x.note||'',transcription:x.transcription||'',mediaIds:obje?[obje]:[]});
+  if(obje)V4.fichiers.push({id:'o'+obje,obje,folder:'root',kind:'file',format:'png',name:x.fichier.name,people:[]});
+  return {source:ref,media:obje};
+})),
 source:(...a)=>mock('source',a),evenement:(...a)=>mock('evenement',a),lienAjouter:(...a)=>mock('lienAjouter',a),
 creer:(title,dest,opts)=>mock('creer',[title,dest,opts],()=>{if(opts.repertoire){V4.dossiers.push({id:'note-9',note:9,version:1,name:title,parent:dest});return 'note-9'}V4.fichiers.push({id:'n9',note:9,version:1,name:title,kind:'note',folder:dest,format:'Texte',people:opts.qui??[],body:''});return'n9'}),
 renommer:(f,title)=>mock('renommer',[f.id,title],()=>f.name=title),ecrireNote:(f,t,b)=>mock('ecrireNote',[f.id,t,b],()=>{f.name=t;f.body=b}),

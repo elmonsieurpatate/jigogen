@@ -92,3 +92,19 @@
 .ent-consultation-corps img{max-width:100%;height:auto;object-fit:contain}
 .ent-original{display:block;color:var(--c-accent);margin-block:8px;text-decoration:underline}
 @media(max-width:600px){.ent-consultation{width:calc(100vw - 16px);max-height:calc(var(--v4-espace-visible,100dvh) - 16px)}.ent-consultation-cadre{max-height:calc(var(--v4-espace-visible,100dvh) - 18px)}}
+
+/* La fenêtre native est hors #jigo, elle a ses propres contrôles accessibles. */
+.ent-consultation{font:var(--t-m)/1.45 var(--police);background:var(--c-surface)}
+.ent-consultation :is(button,input,select,textarea):focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
+.ent-creation-preuve .ent-consultation-corps{display:flex;flex-direction:column;gap:12px}
+.ent-creation-preuve .ent-consultation-corps>[hidden]{display:none!important}
+.ent-creation-preuve label{display:flex;flex-direction:column;gap:5px;min-width:0;font-weight:500;color:var(--c-discret)}
+.ent-creation-preuve :is(input,textarea,select){width:100%;min-width:0;max-width:100%;border:1px solid var(--c-trait);border-radius:var(--rayon-s);background:var(--c-surface);color:var(--c-texte);padding:9px;font:400 var(--saisie)/1.2 var(--police);min-height:44px}
+.ent-creation-preuve textarea{resize:vertical;min-height:82px}
+.ent-creation-preuve input[type=file]{font-size:var(--t-s);overflow:hidden}
+.ent-creation-preuve .ent-grid[hidden],.ent-creation-preuve details[hidden]{display:none!important}
+.ent-consultation-cadre>footer .jg-primary,.ent-consultation-cadre>footer .jg-button,.ent-consultation-cadre>header .jg-iconbtn{min-height:40px;padding:8px 12px;border:1px solid var(--c-trait);border-radius:var(--rayon-s);color:var(--c-texte);background:var(--c-surface);font:inherit;cursor:pointer;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.ent-consultation-cadre>footer .jg-primary{background:var(--c-accent);color:var(--c-fond);font-weight:600}
+.ent-consultation-cadre button:disabled{opacity:.55;cursor:wait}
+.ent-preuve-action{margin:8px 0}
+.ent-direction-apercu{border-left:2px solid var(--c-accent);padding:5px 9px;margin:6px 0;background:var(--c-doux);border-radius:var(--rayon-s)}

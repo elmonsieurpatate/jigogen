@@ -206,6 +206,31 @@ const serveur=http.createServer((q,r)=>{
    assert.match(await p.locator('.jg-modal .ent-observation').innerText(),/Anne TEST est la sœur de Marie/s);
    assert.match(await p.locator('.jg-modal [data-ent-media]').first().getAttribute('aria-label'),/Voir le scan/);
  },{width});
+
+ for(const width of [320,390,1280])await scenario('créer preuve depuis Entourage sans perdre le brouillon','persons&q=%40I1%40&t=entourage',async p=>{
+   await p.locator('[data-ent-ajouter]').click();const f=p.locator('[data-ent-form]');
+   await f.locator('[name=prenom]').fill('Jeanne');await f.locator('[name=nom]').fill('TEST AUTONOME');
+   await f.locator('[name=date]').fill('1861');await f.locator('[name=type]').selectOption('domestique');
+   await f.locator('details').last().locator('summary').click();await f.locator('[name=lieu]').fill('Un lieu conservé');
+   await f.locator('[name=lien-notes]').fill('Une note conservée');
+   await f.locator('[data-ent-creer-preuve]').click();
+   let dlg=p.locator('.ent-creation-preuve[open]');await dlg.waitFor();
+   await dlg.locator('[name=titre]').fill('Source fictive');await dlg.locator('[name=cote]').fill('Vue 12');
+   await dlg.locator('[name=scan]').setInputFiles({name:'image-test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')});
+   assert(await dlg.locator('.ent-consultation-corps').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+   await dlg.locator('button[type=submit]').click();await dlg.waitFor({state:'detached'});
+   assert.equal(await f.locator('[name=prenom]').inputValue(),'Jeanne');assert.equal(await f.locator('[name=date]').inputValue(),'1861');
+   assert.equal(await f.locator('[name=lieu]').inputValue(),'Un lieu conservé');assert.equal(await f.locator('[name=lien-notes]').inputValue(),'Une note conservée');
+   assert.equal(await f.locator('[name=source]').inputValue(),'@S99@');assert.equal(await f.locator('[name=media]').inputValue(),'@O99@');
+   assert.match(await f.locator('[data-ent-preuve-selection]').innerText(),/Source fictive.*image-test.png/s);
+   assert.match(await f.locator('[data-ent-direction]').innerText(),/Jeanne TEST AUTONOME serait domestique chez Marie/);
+   await f.locator('[data-ent-creer-preuve]').click();dlg=p.locator('.ent-creation-preuve[open]');assert.equal(await dlg.locator('[name=source]').inputValue(),'@S99@');assert(await dlg.locator('[name=titre]').isDisabled());
+   await dlg.locator('header [data-ent-preuve-annuler]').click();await dlg.waitFor({state:'detached'});assert.equal(await f.locator('[name=source]').inputValue(),'@S99@');
+   await f.locator('button[type=submit]').click();await p.getByRole('dialog',{name:'Jeanne TEST AUTONOME'}).waitFor();
+   assert.match(await p.locator('.jg-modal .ent-observation').innerText(),/domestique chez Marie/);
+   assert.equal(await p.locator('.jg-modal .ent-observation [data-ent-source="@S99@"]').count(),1);
+   assert.equal(await p.locator('.jg-modal .ent-observation [data-ent-media="o@O99@"]').count(),1);
+ },{width});
  await scenario('connexion visiteur et avatar lecture seule','persons&q=%40I1%40&t=profile',async p=>{assert.equal(await p.locator('[data-pf-photo],[data-pf-edit]').count(),0);await p.locator('#jigo-mobile-menu summary').click();assert(await p.locator('a[href="?connexion=1"]').isVisible());},{role:'visitor'});
  await scenario('recherche globale et détail média','home',async p=>{await p.locator('.jg-search').click();await p.locator('[data-global]').fill('introuvable par titre');const hit=p.locator('[data-global-media="o@O2@"]');assert(await hit.isVisible());await hit.click();assert(await p.locator('.mx-inspector').isVisible());assert.match(await p.locator('.mx-inspector h3').innerText(),/Référence avec source/);});
  await scenario('recherche aucun résultat et bouton nommé','home',async p=>{assert.equal(await p.locator('.jg-top [data-menu=nouveau]').getAttribute('aria-label'),'Nouveau');await p.locator('.jg-search').click();await p.locator('[data-global]').fill('zzzzzz');assert.match(await p.locator('.jg-menu-resultats [role=status]').innerText(),/Aucun résultat/);});

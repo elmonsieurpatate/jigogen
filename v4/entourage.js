@@ -118,7 +118,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     if(kind==='source'){
       const s=source(id);titre=s?.title||'Source indisponible';
       corps=s?section('Source du catalogue',[s.type,s.date,s.repository].filter(Boolean).join(' · '))+
-        (lienSecurise(s.url)?`<a class="ent-original" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Consulter l’original en ligne</a>`:'')+
+        ((lienSecurise(s.url)||String(s.notes??'').split('\n').map(l=>lienSecurise(l.trim())).find(Boolean))?`<a class="ent-original" href="${esc(lienSecurise(s.url)||String(s.notes??'').split('\n').map(l=>lienSecurise(l.trim())).find(Boolean))}" target="_blank" rel="noopener noreferrer">Consulter l’original en ligne</a>`:'')+
         section('Notes',s.notes)+section('Transcription',s.transcription):'<p>La source n’est plus disponible.</p>';
       const scans=(V4.fichiers??[]).filter(f=>f.obje&&f.folder!=='trash'&&(f.id===scan||s?.mediaIds?.includes(f.obje)));
       actions=scans.map((f,i)=>preuveBouton(scans.length===1?'Voir le scan':'Voir le scan '+(i+1),f.name,'file-text',`data-ent-voir-scan="${esc(f.id)}"`)).join('');
@@ -138,6 +138,72 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     d.querySelector('header button')?.focus({preventScroll:true});
   }
   addEventListener('v4-session-invalide',()=>{if(consultation){consultation.d.close();consultation=null;}});
+
+  /** Créer/joindre une pièce sans quitter (ni reconstruire) le formulaire en cours.
+   * Une source enregistrée est conservée au catalogue même si le lien est annulé. */
+  let creationPreuve=null;
+  function ouvrirCreationPreuve(outer,declencheur){
+    if(creationPreuve||!outer?.isConnected)return;
+    const d=document.createElement('dialog');d.className='ent-consultation ent-creation-preuve';d.setAttribute('aria-label','Créer une source ou joindre un scan');
+    creationPreuve=d;let busy=false,termine=false;
+    const choixActuel=outer.elements.source.value;
+    d.innerHTML=`<form class="ent-consultation-cadre" data-ent-preuve-form>
+      <header><h2>Source ou scan</h2><button type="button" class="jg-iconbtn" aria-label="Fermer" data-ent-preuve-annuler>×</button></header>
+      <div class="ent-consultation-corps">
+        <p class="ent-hint">La pièce créée reste au catalogue. Elle sera sélectionnée dans votre lien en cours, sans créer de personne ni de filiation.</p>
+        ${select('source','À quelle source joindre le scan ?',[['','Créer une nouvelle source'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])],choixActuel)}
+        <div data-ent-source-neuve class="ent-grid">
+          <label>Titre de la source <input name="titre" maxlength="250" required placeholder="Ex. Recensement 1861"></label>
+          ${champ('depot','Dépôt ou archives','',250)}
+          ${champ('date','Date ou période','',100)}
+          ${champ('cote','Cote / vue / numéro','',250)}
+          <label>Lien original (facultatif)<input type="url" name="lien" maxlength="1500" placeholder="https://…"></label>
+        </div>
+        <details class="ent-details" data-ent-source-precisions><summary>Notes et transcription (facultatif)</summary>
+          ${area('note','Notes de la source','',4000)}${area('transcription','Transcription','',20000)}
+        </details>
+        <label class="ent-upload">Joindre une image / PDF (10 Mo maximum)
+          <input type="file" name="scan" accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,image/jpeg,image/png,image/webp,image/gif,application/pdf">
+        </label>
+        <p class="ent-hint" data-ent-scan-info></p><p class="pf-erreur" data-ent-preuve-erreur role="alert" hidden></p>
+      </div>
+      <footer>${bouton('Annuler','x','data-ent-preuve-annuler')}${bouton('Enregistrer la preuve','check','type="submit"',true)}</footer></form>`;
+    const form=d.querySelector('form'),zone=d.querySelector('[data-ent-preuve-erreur]');
+    const configurer=()=>{
+      const existe=Boolean(form.elements.source.value);
+      for(const groupe of d.querySelectorAll('[data-ent-source-neuve],[data-ent-source-precisions]')){groupe.hidden=existe;groupe.querySelectorAll('input,textarea').forEach(e=>e.disabled=existe);}
+      form.elements.scan.required=existe;
+      d.querySelector('[data-ent-scan-info]').textContent=existe?'Le fichier sera ajouté à cette source existante.':'Vous pouvez créer la source sans scan ou joindre les deux à la fois.';
+    };
+    form.elements.source.addEventListener('change',configurer);configurer();
+    const fermer=()=>{if(!busy)d.close();};
+    d.addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+    d.addEventListener('click',e=>{if(e.target.closest('[data-ent-preuve-annuler]'))fermer();});
+    d.addEventListener('close',()=>{d.remove();if(creationPreuve===d)creationPreuve=null;if(declencheur.isConnected)declencheur.focus({preventScroll:true});});
+    form.addEventListener('submit',async e=>{
+      e.preventDefault();if(busy||termine)return;
+      const fd=new FormData(form),f=fd.get('scan'),fichier=f?.name?f:null;
+      const val=k=>String(fd.get(k)||'').trim();
+      busy=true;zone.hidden=true;
+      const envoi=form.querySelector('button[type=submit]');envoi.disabled=true;
+      try{
+        const r=await V4api.preuveEntourage({source:val('source'),titre:val('titre'),depot:val('depot'),date:val('date'),cote:val('cote'),lien:val('lien'),note:val('note'),transcription:val('transcription'),fichier});
+        if(r.erreur||r.avertissement){termine=r.statut==='a_verifier'||Boolean(r.avertissement);zone.hidden=false;zone.textContent=r.erreur||r.avertissement;return;}
+        const preuve=r.resultat,s=source(preuve?.source),m=media(preuve?.media);
+        if(!s||preuve?.media&&!m||!outer.isConnected){termine=true;zone.hidden=false;zone.textContent='La preuve a été enregistrée. Rouvrez ce formulaire pour la sélectionner dans le catalogue.';return;}
+        // Actualiser seulement les listes : aucun autre champ ni détail du brouillon ne change.
+        const choixSource=outer.elements.source,choixMedia=outer.elements.media;
+        choixSource.innerHTML=choix([['','Aucune'],...(V4.catalogueSources??[]).map(x=>[x.id,x.title])],s.id);
+        const mediaChoisi=m?.obje||choixMedia.value;
+        choixMedia.innerHTML=choix([['','Aucun'],...(V4.fichiers??[]).filter(x=>x.obje&&x.folder!=='trash').map(x=>[x.obje,x.name])],mediaChoisi);
+        const msg=outer.querySelector('[data-ent-preuve-selection]');msg.hidden=false;msg.textContent='Sélectionné : '+s.title+(m?' · '+m.name:'')+'. Enregistrez le lien pour terminer.';
+        busy=false;d.close();
+      }catch(e){zone.hidden=false;zone.textContent=e.message;}
+      finally{busy=false;envoi.disabled=termine;}
+    });
+    document.body.append(d);d.showModal();form.elements.source.focus({preventScroll:true});
+  }
+  addEventListener('v4-session-invalide',()=>{if(creationPreuve?.open)creationPreuve.close();});
   /** Les dates restent celles des actes ou des observations. Un intervalle ou
    * une année seule est un repère, pas un jour fictif. */
   function repere(valeur){
@@ -294,19 +360,19 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
   }
   function lienForm(l={},rapide=false){
     return `<div class="ent-grid">
-      ${select('type','Rôle de cette personne',Object.entries(types),l.type??'cohabitant')}
+      ${select('type','Cette personne est…',Object.entries(types),l.type??'cohabitant')}
       ${champ('date','Date ou période (facultatif)',l.date,100)}
-    </div>
+    </div><p class="ent-hint ent-direction-apercu" data-ent-direction></p>
     ${rapide?'<details class="ent-details"><summary>Préciser le lien et ses preuves</summary>':''}
     <div class="ent-grid">
-    ${select('personne','Personne de l’arbre',[['','Aucune'],...personnes()],l.personne)}
-    ${select('proche','Autre personne hors arbre',[['','Aucune'],...liste().filter(f=>actif(f)&&f.id!==modal?.id).map(f=>[f.id,nom(f)])],l.proche)}
+    ${select('personne','Par rapport à une personne de l’arbre',[['','Aucune'],...personnes()],l.personne)}
+    ${select('proche','Ou par rapport à une autre personne hors arbre',[['','Aucune'],...liste().filter(f=>actif(f)&&f.id!==modal?.id).map(f=>[f.id,nom(f)])],l.proche)}
     ${select('dossier','Dossier de recherche',[['','Aucun'],...dossiers()],l.dossier)}
     ${select('certitude','Certitude',Object.entries(cert),l.certitude??'a_verifier')}
     ${champ('lieu','Lieu',l.lieu)}
     ${select('source','Source déjà enregistrée',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])],l.source)}
     ${select('media','Document déjà enregistré',[['','Aucun'],...(V4.fichiers??[]).filter(f=>f.obje&&f.folder!=='trash').map(f=>[f.obje,f.name])],l.media)}
-    </div>${area('lien-notes','Observations sur le lien',l.notes)}${rapide?'</details>':''}`;
+    </div><div class="ent-actions ent-preuve-action">${bouton('Créer une source / joindre un scan','file-plus','data-ent-creer-preuve')}</div><p class="ent-hint" role="status" data-ent-preuve-selection hidden></p>${area('lien-notes','Observations sur le lien',l.notes)}${rapide?'</details>':''}`;
   }
   function profilForm(f){
     return `<div class="ent-grid">${champ('prenom','Prénom(s)',f.prenom,120)}${champ('nom','Nom',f.nom,150)}${champ('naissance','Naissance (date ou estimation)',f.naissance,100)}${champ('deces','Décès (date ou estimation)',f.deces,100)}${champ('metier','Métier',f.metier)}${select('situation','Situation familiale',Object.entries(situations),f.situation)}</div>
@@ -339,9 +405,16 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
       <details class="ent-details"><summary>Gérer cette fiche</summary><div class="ent-actions">${bouton('Rattacher à l’arbre','user-round','data-ent-rattacher')}${bouton(f.archive?'Restaurer':'Archiver','archive','data-ent-archiver')}</div></details><p data-ent-erreur role="alert" class="pf-erreur" hidden></p>`,
       actions:fermerBouton()});
   }
-  function ouvrir(mode,id,extra={}){modal={mode,id,...extra};rendre();}
+  function ouvrir(mode,id,extra={}){modal={mode,id,...extra};rendre();majDirection(document.querySelector('[data-ent-form]'));}
   function contexteBouton(b){return {personne:b.dataset.entPersonne||null,dossier:Number(b.dataset.entDossier)||null};}
   const lireLien=f=>({personne:f.get('personne')||null,proche:Number(f.get('proche'))||null,dossier:Number(f.get('dossier'))||null,type:f.get('type'),date:f.get('date')||'',lieu:f.get('lieu')||'',certitude:f.get('certitude'),source:f.get('source')||null,media:f.get('media')||null,notes:f.get('lien-notes')||''});
+
+  function majDirection(form){
+    const cible=form?.querySelector('[data-ent-direction]');if(!cible)return;
+    const fd=new FormData(form),f=fiche(Number(fd.get('existant')))||fiche(modal?.id)||{prenom:fd.get('prenom')||'Cette personne',nom:fd.get('nom')||''};
+    const lien=lireLien(fd);
+    cible.textContent=lien.personne||lien.proche||lien.dossier?phrase(f,lien):'Choisissez par rapport à qui vous documentez ce lien.';
+  }
   async function sauver(op){
     if(occupe)return;occupe=true;
     const bouton=document.querySelector('[data-ent-form] button[type=submit]');if(bouton)bouton.disabled=true;
@@ -355,12 +428,19 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
   }
   return {page,medias,fenetre,fermer(){modal=null;},brancher(app,redessiner){
     rendre=redessiner;
-    app.addEventListener('input',e=>{if(e.target.matches('[data-ent-filtre]'))for(const b of e.target.closest('.ent-panel').querySelectorAll('[data-ent-filtrable]'))b.hidden=!V4contient(b.dataset.entFiltrable,e.target.value);});
+    app.addEventListener('input',e=>{if(e.target.matches('[data-ent-filtre]'))for(const b of e.target.closest('.ent-panel').querySelectorAll('[data-ent-filtrable]'))b.hidden=!V4contient(b.dataset.entFiltrable,e.target.value);if(e.target.closest('[data-ent-form]'))majDirection(e.target.closest('[data-ent-form]'));});
+    app.addEventListener('change',e=>{
+      const form=e.target.closest('[data-ent-form]');if(!form)return;
+      if(e.target.name==='proche'&&e.target.value&&form.elements.personne)form.elements.personne.value='';
+      else if(e.target.name==='personne'&&e.target.value&&form.elements.proche)form.elements.proche.value='';
+      majDirection(form);
+    });
     app.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b||!V4.ecriture)return;
       const d=b.dataset,f=fiche(modal?.id);
       if(d.entSource!==undefined){lirePreuve('source',d.entSource,d.entScan,b);return;}
       else if(d.entMedia!==undefined){lirePreuve('media',d.entMedia,null,b);return;}
+      else if(b.hasAttribute('data-ent-creer-preuve')){ouvrirCreationPreuve(b.closest('[data-ent-form]'),b);return;}
       else if(b.hasAttribute('data-ent-ajouter'))ouvrir('ajout',null,{ctx:contexteBouton(b)});
       else if(d.entOuvrir){if(fiche(d.entOuvrir))ouvrir('fiche',Number(d.entOuvrir));}
       else if(b.hasAttribute('data-ent-fermer')){modal=null;rendre();}

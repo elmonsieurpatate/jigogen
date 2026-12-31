@@ -139,7 +139,29 @@ export function ecritures(relire) {
     return ajoutes;
   }
 
+
+  /** Crée une preuve hors filiation. Les SOUR/OBJE sont au catalogue,
+   * sans créer de citation, INDI ni FAM. L'observation est enregistrée séparément
+   * par le formulaire Entourage, avec le numéro de version relu. */
+  const preuveEntourage=({source,titre,depot,cote,date,lien,note,transcription,fichier})=>faire(async()=>{
+    const catalogue=source?window.V4.catalogueSources?.find(s=>s.id===source):null;
+    if(source&&!catalogue)throw new Error('Cette source n’existe plus. Rechargez la liste.');
+    if(!source&&!String(titre??'').trim())throw new Error('Indiquez le titre de la nouvelle source.');
+    if(source&&!fichier)throw new Error('Choisissez le scan à joindre à cette source.');
+    if(fichier&&(!/\.(?:jpeg|jpg|png|webp|gif|pdf)$/i.test(fichier.name)||fichier.name.length>250||fichier.size<=0||fichier.size>10*1024*1024))throw new Error('Choisissez une image ou un PDF de 10 Mo maximum.');
+    if(lien&&!/^https?:\/\//i.test(lien))throw new Error('Indiquez un lien https:// ou http://.');
+    const cible=source||'preuveSource',ops=[];
+    if(!source){
+      const renseignements=[date&&'Date / période : '+date,cote&&'Cote / vue : '+cote,note].filter(Boolean).join('\n');
+      ops.push({op:'source.creer',ref:cible,titre,depot,lien,note:renseignements});
+      if(transcription?.trim())ops.push({op:'source.transcrire',source:cible,texte:transcription});
+    }
+    if(fichier){const chemin=await televerser(fichier);ops.push({op:'media.ajouter',ref:'preuveMedia',cible,chemin,titre:fichier.name});}
+    const ids=await arbre(ops);
+    return {source:source||ids.preuveSource,media:ids.preuveMedia||null};
+  });
+
   const suivi = element => faire(() => envoyer('suivi.php',Array.isArray(element)?{operations:element}:element));
   const entourage=element=>faire(()=>envoyer('entourage.php',element));
-  return { faire, suivi, entourage, ...commandes, photo, ranger, creer, renommer, ecrireNote, decrire, supprimerPersonne, associer, jeter, supprimerDossier, importer };
+  return { faire, suivi, entourage, preuveEntourage, ...commandes, photo, ranger, creer, renommer, ecrireNote, decrire, supprimerPersonne, associer, jeter, supprimerDossier, importer };
 }
