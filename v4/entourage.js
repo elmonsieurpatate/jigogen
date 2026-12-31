@@ -172,7 +172,9 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     if(creationPreuve||!outer?.isConnected)return;
     const d=document.createElement('dialog');d.className='ent-consultation ent-creation-preuve';d.setAttribute('aria-label','Créer une source ou joindre un scan');
     creationPreuve=d;let busy=false,termine=false;
-    const choixActuel=outer.elements.source.value;
+    const champSource=declencheur.dataset.entCreerPreuve||'source';
+    const cibleSource=outer.elements[champSource];if(!cibleSource){creationPreuve=null;return;}
+    const choixActuel=cibleSource.value;
     d.innerHTML=`<form class="ent-consultation-cadre" data-ent-preuve-form>
       <header><h2>Source ou scan</h2><button type="button" class="jg-iconbtn" aria-label="Fermer" data-ent-preuve-annuler>×</button></header>
       <div class="ent-consultation-corps">
@@ -218,11 +220,13 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
         const preuve=r.resultat,s=source(preuve?.source),m=media(preuve?.media);
         if(!s||preuve?.media&&!m||!outer.isConnected){termine=true;zone.hidden=false;zone.textContent='La preuve a été enregistrée. Rouvrez ce formulaire pour la sélectionner dans le catalogue.';return;}
         // Actualiser seulement les listes : aucun autre champ ni détail du brouillon ne change.
-        const choixSource=outer.elements.source,choixMedia=outer.elements.media;
-        choixSource.innerHTML=choix([['','Aucune'],...(V4.catalogueSources??[]).map(x=>[x.id,x.title])],s.id);
-        const mediaChoisi=m?.obje||choixMedia.value;
-        choixMedia.innerHTML=choix([['','Aucun'],...(V4.fichiers??[]).filter(x=>x.obje&&x.folder!=='trash').map(x=>[x.obje,x.name])],mediaChoisi);
-        const msg=outer.querySelector('[data-ent-preuve-selection]');msg.hidden=false;msg.textContent='Sélectionné : '+s.title+(m?' · '+m.name:'')+'. Enregistrez le lien pour terminer.';
+        for(const n of ['source','sourceNaissance','sourceDeces']){
+          const choixSource=outer.elements[n];if(!choixSource)continue;
+          choixSource.innerHTML=choix([['','Aucune'],...(V4.catalogueSources??[]).map(x=>[x.id,x.title])],n===champSource?s.id:choixSource.value);
+        }
+        const choixMedia=outer.elements.media;
+        if(choixMedia){const mediaChoisi=champSource==='source'&&m?m.obje:choixMedia.value;choixMedia.innerHTML=choix([['','Aucun'],...(V4.fichiers??[]).filter(x=>x.obje&&x.folder!=='trash').map(x=>[x.obje,x.name])],mediaChoisi);}
+        const msg=outer.querySelector('[data-ent-preuve-selection="'+champSource+'"]');if(msg){msg.hidden=false;msg.textContent='Sélectionné : '+s.title+(m?' · '+m.name:'')+'. Enregistrez '+(champSource==='source'?'le lien':'la fiche')+' pour terminer.';}
         busy=false;d.close();
       }catch(e){zone.hidden=false;zone.textContent=e.message;}
       finally{busy=false;envoi.disabled=termine;}
@@ -401,7 +405,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     ${champ('lieu','Lieu',l.lieu)}
     ${select('source','Source déjà enregistrée',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])],l.source)}
     ${select('media','Document déjà enregistré',[['','Aucun'],...(V4.fichiers??[]).filter(f=>f.obje&&f.folder!=='trash').map(f=>[f.obje,f.name])],l.media)}
-    </div><div class="ent-actions ent-preuve-action">${bouton('Créer une source / joindre un scan','file-plus','data-ent-creer-preuve')}</div><p class="ent-hint" role="status" data-ent-preuve-selection hidden></p>${area('lien-notes','Observations sur le lien',l.notes)}${rapide?'</details>':''}`;
+    </div><div class="ent-actions ent-preuve-action">${bouton('Créer une source / joindre un scan','file-plus','data-ent-creer-preuve="source"')}</div><p class="ent-hint" role="status" data-ent-preuve-selection="source" hidden></p>${area('lien-notes','Observations sur le lien',l.notes)}${rapide?'</details>':''}`;
   }
 
   function profilForm(f={},creation=false,ouvert=false){
@@ -416,11 +420,11 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
       ${dateChamp('naissance','Naissance',f.naissance)}
       ${champ('lieuNaissance','Lieu de naissance',f.lieuNaissance,250)}
       ${select('certitudeNaissance','Fiabilité de la naissance',Object.entries(cert),f.certitudeNaissance??'a_verifier')}
-      ${select('sourceNaissance','Source de naissance',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])],f.sourceNaissance)}
+      <div class="ent-fait-preuve">${select('sourceNaissance','Source de naissance',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])],f.sourceNaissance)}${bouton('Créer / joindre un scan','file-plus','data-ent-creer-preuve="sourceNaissance"')}<p class="ent-hint" role="status" data-ent-preuve-selection="sourceNaissance" hidden></p></div>
       ${dateChamp('deces','Décès',f.deces)}
       ${champ('lieuDeces','Lieu de décès',f.lieuDeces,250)}
       ${select('certitudeDeces','Fiabilité du décès',Object.entries(cert),f.certitudeDeces??'a_verifier')}
-      ${select('sourceDeces','Source de décès',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])],f.sourceDeces)}
+      <div class="ent-fait-preuve">${select('sourceDeces','Source de décès',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])],f.sourceDeces)}${bouton('Créer / joindre un scan','file-plus','data-ent-creer-preuve="sourceDeces"')}<p class="ent-hint" role="status" data-ent-preuve-selection="sourceDeces" hidden></p></div>
       </div>${area('domiciles','Domiciles et lieux occupés',f.domiciles,2000)}${area('notes','Notes de recherche',f.notes,10000)}`;
     const identite=`<div class="ent-grid" data-ent-identite>${champ('prenom','Prénom(s)',f.prenom,120)}${champ('nom','Nom',f.nom,150)}${select('certitudeIdentite','Certitude de l’identité',Object.entries(certIdentite),f.certitudeIdentite??'a_verifier')}</div>`;
     return identite+(creation?`<details class="ent-details" data-ent-bio ${ouvert?'open':''}><summary>Informations détaillées (facultatif)</summary>${biographie}</details>`:biographie);

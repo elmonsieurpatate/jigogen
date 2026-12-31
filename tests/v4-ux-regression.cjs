@@ -216,7 +216,7 @@ const serveur=http.createServer((q,r)=>{
    await f.locator('[name=date]').fill('1861');await f.locator('[name=type]').selectOption('domestique');
    await f.locator('details').last().locator('summary').click();await f.locator('[name=lieu]').fill('Un lieu conservé');
    await f.locator('[name=lien-notes]').fill('Une note conservée');
-   await f.locator('[data-ent-creer-preuve]').click();
+   await f.locator('[data-ent-creer-preuve="source"]').click();
    let dlg=p.locator('.ent-creation-preuve[open]');await dlg.waitFor();
    await dlg.locator('[name=titre]').fill('Source fictive');await dlg.locator('[name=cote]').fill('Vue 12');
    await dlg.locator('[name=scan]').setInputFiles({name:'image-test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')});
@@ -225,9 +225,9 @@ const serveur=http.createServer((q,r)=>{
    assert.equal(await f.locator('[name=prenom]').inputValue(),'Jeanne');assert.equal(await f.locator('[name=date]').inputValue(),'1861');
    assert.equal(await f.locator('[name=lieu]').inputValue(),'Un lieu conservé');assert.equal(await f.locator('[name=lien-notes]').inputValue(),'Une note conservée');
    assert.equal(await f.locator('[name=source]').inputValue(),'@S99@');assert.equal(await f.locator('[name=media]').inputValue(),'@O99@');
-   assert.match(await f.locator('[data-ent-preuve-selection]').innerText(),/Source fictive.*image-test.png/s);
+   assert.match(await f.locator('[data-ent-preuve-selection="source"]').innerText(),/Source fictive.*image-test.png/s);
    assert.match(await f.locator('[data-ent-direction]').innerText(),/Jeanne TEST AUTONOME serait domestique chez Marie/);
-   await f.locator('[data-ent-creer-preuve]').click();dlg=p.locator('.ent-creation-preuve[open]');assert.equal(await dlg.locator('[name=source]').inputValue(),'@S99@');assert(await dlg.locator('[name=titre]').isDisabled());
+   await f.locator('[data-ent-creer-preuve="source"]').click();dlg=p.locator('.ent-creation-preuve[open]');assert.equal(await dlg.locator('[name=source]').inputValue(),'@S99@');assert(await dlg.locator('[name=titre]').isDisabled());
    await dlg.locator('header [data-ent-preuve-annuler]').click();await dlg.waitFor({state:'detached'});assert.equal(await f.locator('[name=source]').inputValue(),'@S99@');
    await f.locator('button[type=submit]').click();await p.getByRole('dialog',{name:'Jeanne TEST AUTONOME'}).waitFor();
    assert.match(await p.locator('.jg-modal .ent-observation').innerText(),/domestique chez Marie/);

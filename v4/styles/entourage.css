@@ -129,3 +129,5 @@
 @media(max-width:600px){.pf-ajouts{width:100%}.pf-ajouts button{flex:1 1 130px}.pf-people .pf-list-toolbar{flex-wrap:wrap}.pf-people .pf-list-toolbar .mx-search{flex:1 1 100%}.pf-people .pf-list-toolbar .pf-sort{flex:1 1 110px;min-width:0;max-width:100%}.pf-head-status .jg-button{max-width:100%;white-space:normal;min-height:36px;height:auto}}
 
 .pf-identite-cert{display:inline-flex;gap:4px;align-items:center;color:var(--c-discret);font-size:var(--t-s)}
+
+.ent-fait-preuve{display:grid;gap:6px;min-width:0}.ent-fait-preuve .jg-button{width:fit-content;max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
