@@ -117,3 +117,13 @@
 .ent-ensemble .ent-details>summary{padding:5px 2px}
 .ent-frise-row.ent-annee-seule{grid-template-columns:minmax(0,1fr)}
 .ent-frise-row.ent-annee-seule .ent-frise-date{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* Catégorie stable et fiabilité séparée : une seule étiquette de catégorie. */
+.pf-categorie,.ent-categorie{display:inline-flex!important;align-items:center;width:fit-content;max-width:100%;border-radius:999px;padding:3px 8px;font-size:var(--t-s);color:var(--c-accent);background:var(--c-doux);font-weight:600;white-space:normal;overflow-wrap:anywhere}
+.pf-categorie-ent{border:1px dashed var(--c-trait)}
+.pf-ajouts{display:flex;flex-wrap:wrap;gap:6px;min-width:0}
+.pf-ajouts button{white-space:normal;min-height:44px;height:auto;max-width:100%}
+.ent-date-aide{font-size:var(--t-s);font-weight:400;color:var(--c-discret);line-height:1.35;overflow-wrap:anywhere}
+.ent-bio{min-width:0}
+.ent-grid[hidden],.ent-details[hidden]{display:none!important}
+@media(max-width:600px){.pf-ajouts{width:100%}.pf-ajouts button{flex:1 1 130px}.pf-list-toolbar .pf-sort{min-width:0;max-width:100%}.pf-head-status .jg-button{max-width:100%;white-space:normal;min-height:36px;height:auto}}

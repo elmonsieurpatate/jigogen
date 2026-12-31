@@ -4,6 +4,7 @@ window.V4entourage=(()=>{
   const types={cohabitant:'Cohabitant',employeur:'Employeur',domestique:'Domestique',voisin:'Voisin',temoin:'Témoin',parrain:'Parrain',marraine:'Marraine',parent:'Parent',enfant:'Enfant',conjoint:'Conjoint',frere_soeur:'Frère ou sœur',autre:'Autre lien'};
   const situations={'':'Non renseignée',celibataire:'Célibataire',marie:'Marié(e)',veuf:'Veuf / veuve',divorce:'Divorcé(e)',separe:'Séparé(e)',autre:'Autre'};
   const cert={atteste:'Attesté',probable:'Probable',a_verifier:'À vérifier'};
+  const certIdentite={atteste:'Certain',probable:'Probable',a_verifier:'À vérifier'};
   const famille=new Set(['parent','enfant','conjoint','frere_soeur']);
   let modal=null,rendre=()=>{},occupe=false;
   const liste=()=>V4.entourage??[];
@@ -18,6 +19,7 @@ window.V4entourage=(()=>{
   const correspond=(f,ctx)=>ctx.tout||ctxLiens(f,ctx).length>0||ctx.personne&&f.integration?.personne===ctx.personne;
   const attrCtx=ctx=>`data-ent-personne="${esc(ctx.personne??'')}" data-ent-dossier="${esc(ctx.dossier??'')}"`;
   const choix=(opts,val)=>opts.map(([id,n])=>`<option value="${esc(id)}" ${String(id)===String(val??'')?'selected':''}>${esc(n)}</option>`).join('');
+  const dateChamp=(n,t,v='')=>`<label>${t}<input name="${n}" data-ent-date maxlength="100" value="${esc(v)}" placeholder="Ex. 06/01/1838 ou vers 1838"><small class="ent-date-aide">Date exacte, année, « vers 1838 », « entre 1838 et 1840 », ou vide si inconnue.</small></label>`;
   const champ=(n,t,v='',max=200)=>`<label>${t}<input name="${n}" maxlength="${max}" value="${esc(v)}"></label>`;
   const select=(n,t,opts,val)=>`<label>${t}<select name="${n}">${choix(opts,val)}</select></label>`;
   const area=(n,t,v='',max=5000)=>`<label>${t}<textarea name="${n}" maxlength="${max}" rows="3">${esc(v)}</textarea></label>`;
@@ -25,7 +27,7 @@ window.V4entourage=(()=>{
   const dossiers=()=>V4.suivi.filter(d=>d.genre==='dossier'&&d.statut!=='ignore').map(d=>[d.id,d.titre]);
   function resume(f,ctx){
     const l=ctxLiens(f,ctx),details=[f.metier,l.map(x=>[phrase(f,x),x.date,x.lieu].filter(Boolean).join(' · ')).filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
-    return `<button type="button" class="ent-row" data-ent-ouvrir="${f.id}" data-ent-filtrable="${esc([nom(f),details,f.domiciles,f.notes].join(' '))}">${I('user-round')}<span><b>${esc(nom(f))}</b><small>${esc(details||'Hors arbre')}</small></span>${f.archive?'<span class="jg-status">Archivée</span>':''}${I('chevron-right')}</button>`;
+    return `<button type="button" class="ent-row" data-ent-ouvrir="${f.id}" data-ent-filtrable="${esc([nom(f),details,f.domiciles,f.notes].join(' '))}">${I('user-round')}<span><b>${esc(nom(f))}</b><small>${esc(details||(f.integration?.personne?'Dossier de recherche associé':'Entourage · hors arbre'))}</small></span>${f.archive?'<span class="jg-status">Archivée</span>':''}${I('chevron-right')}</button>`;
   }
   function page(ctx){
     const tous=liste().filter(f=>(ctx.tout||actif(f))&&correspond(f,ctx));
@@ -55,7 +57,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
   }
   /** Le sujet est toujours le profil portant le lien, y compris les liens inverses. */
   function phrase(f,l,html=false){
-    const a=nomLie(nom(f),`data-ent-ouvrir="${esc(f.id)}"`,html),b=cible(l,html),sur=l.certitude==='atteste',sexe=pRattache(f)?.sex;
+    const a=nomLie(nom(f),`data-ent-ouvrir="${esc(f.id)}"`,html),b=cible(l,html),sur=l.certitude==='atteste',sexe=pRattache(f)?.sex||({M:'Homme',F:'Femme',U:'Autre'})[f.sexe];
     if(!b){const texte=l.dossier?' : recherche liée au dossier « '+(dossier(l.dossier)?.titre||'Ancien dossier')+' » ('+(types[l.type]||'lien')+')':' : ancien lien sans destinataire (à vérifier)';return a+(html?esc(texte):texte);}
     const est=sur?' est ':' serait ',role=sexe==='Homme'?'le frère':sexe==='Femme'?'la sœur':'frère ou sœur';
     const parent=sexe==='Homme'?'le père':sexe==='Femme'?'la mère':'un parent';
@@ -385,7 +387,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
   function lienForm(l={},rapide=false){
     return `<div class="ent-grid">
       ${select('type','Cette personne est…',Object.entries(types),l.type??'cohabitant')}
-      ${champ('date','Date ou période (facultatif)',l.date,100)}
+      ${dateChamp('date','Date ou période (facultatif)',l.date)}
     </div><p class="ent-hint ent-direction-apercu" data-ent-direction></p>
     ${rapide?'<details class="ent-details"><summary>Préciser le lien et ses preuves</summary>':''}
     <div class="ent-grid">
@@ -398,41 +400,78 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     ${select('media','Document déjà enregistré',[['','Aucun'],...(V4.fichiers??[]).filter(f=>f.obje&&f.folder!=='trash').map(f=>[f.obje,f.name])],l.media)}
     </div><div class="ent-actions ent-preuve-action">${bouton('Créer une source / joindre un scan','file-plus','data-ent-creer-preuve')}</div><p class="ent-hint" role="status" data-ent-preuve-selection hidden></p>${area('lien-notes','Observations sur le lien',l.notes)}${rapide?'</details>':''}`;
   }
-  function profilForm(f){
-    return `<div class="ent-grid">${champ('prenom','Prénom(s)',f.prenom,120)}${champ('nom','Nom',f.nom,150)}${champ('naissance','Naissance (date ou estimation)',f.naissance,100)}${champ('deces','Décès (date ou estimation)',f.deces,100)}${champ('metier','Métier',f.metier)}${select('situation','Situation familiale',Object.entries(situations),f.situation)}</div>
-      ${area('domiciles','Domiciles et lieux occupés',f.domiciles,2000)}${area('notes','Notes de recherche',f.notes,10000)}`;
+
+  function profilForm(f={},creation=false,ouvert=false){
+    const sexe=[['','Non renseigné'],['M','Homme'],['F','Femme'],['U','Autre']];
+    const biographie=`<div class="ent-grid">
+      ${champ('nomNaissance','Nom de naissance (facultatif)',f.nomNaissance,150)}
+      ${champ('alias','Variantes / alias',f.alias,250)}
+      ${select('sexe','Sexe',sexe,f.sexe)}
+      ${select('vie','Statut de vie',[['','Non renseigné'],['vivant','Vivant(e)'],['decede','Décédé(e)']],f.vie)}
+      ${champ('metier','Métier',f.metier)}
+      ${select('situation','Situation familiale',Object.entries(situations),f.situation)}
+      ${dateChamp('naissance','Naissance',f.naissance)}
+      ${champ('lieuNaissance','Lieu de naissance',f.lieuNaissance,250)}
+      ${select('certitudeNaissance','Fiabilité de la naissance',Object.entries(cert),f.certitudeNaissance??'a_verifier')}
+      ${select('sourceNaissance','Source de naissance',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])],f.sourceNaissance)}
+      ${dateChamp('deces','Décès',f.deces)}
+      ${champ('lieuDeces','Lieu de décès',f.lieuDeces,250)}
+      ${select('certitudeDeces','Fiabilité du décès',Object.entries(cert),f.certitudeDeces??'a_verifier')}
+      ${select('sourceDeces','Source de décès',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])],f.sourceDeces)}
+      </div>${area('domiciles','Domiciles et lieux occupés',f.domiciles,2000)}${area('notes','Notes de recherche',f.notes,10000)}`;
+    const identite=`<div class="ent-grid" data-ent-identite>${champ('prenom','Prénom(s)',f.prenom,120)}${champ('nom','Nom',f.nom,150)}${select('certitudeIdentite','Certitude de l’identité',Object.entries(certIdentite),f.certitudeIdentite??'a_verifier')}</div>`;
+    return identite+(creation?`<details class="ent-details" data-ent-bio ${ouvert?'open':''}><summary>Informations détaillées (facultatif)</summary>${biographie}</details>`:biographie);
+  }
+  function faitsProfil(f){
+    return [['Naissance','Naissance','naissance'],['Décès','Deces','deces']].map(([label,cle,date])=>{
+      const v=[f[date],f['lieu'+cle]].filter(Boolean).join(' · ');
+      if(!v&&!f['source'+cle]&&!f['titreSource'+cle])return '';
+      return `<div><small>${label} · ${esc(cert[f['certitude'+cle]]||'À vérifier')}</small><p>${esc(v||'Date inconnue')}</p>${pieces({source:f['source'+cle],titreSource:f['titreSource'+cle]})}</div>`;
+    }).join('');
   }
   const fermerBouton=()=>bouton('Fermer','x','data-ent-fermer');
   function fenetre(){
     if(!modal||!V4.ecriture)return '';
     const f=fiche(modal.id);
     if(modal.mode==='ajout'){
-      const c=modal.ctx,defaut={personne:c.personne,dossier:c.dossier};
-      return V4ui.fenetre({titre:'Ajouter à l’entourage',fermer:'data-ent-fermer',formulaire:'data-ent-form',corps:
-      `<p class="ent-hint">Une personne de recherche n’est pas ajoutée à l’arbre.</p><div class="ent-grid">${champ('prenom','Prénom(s)','',120)}${champ('nom','Nom','',150)}</div>
+      const c=modal.ctx,defaut={personne:c.personne,dossier:c.dossier},sansLien=!c.personne&&!c.dossier;
+      return V4ui.fenetre({titre:sansLien?'Nouvelle personne d’entourage':'Ajouter à l’entourage',fermer:'data-ent-fermer',formulaire:'data-ent-form',corps:
+      `<p class="ent-hint">Entourage : personne de recherche, distincte de l’arbre familial. Vous pouvez compléter tous ses renseignements maintenant ou plus tard.</p>${profilForm({},true,sansLien)}
       ${liste().some(actif)?`<details class="ent-details"><summary>Utiliser une fiche existante</summary>${select('existant','Personne déjà enregistrée',[['','Créer une nouvelle fiche'],...liste().filter(actif).map(p=>[p.id,nom(p)])],'')}</details>`:''}
-      ${lienForm(defaut,Boolean(c.personne||c.dossier))}<p data-ent-erreur role="alert" class="pf-erreur" hidden></p>`,actions:fermerBouton()+bouton('Enregistrer','check','type="submit"',true)});
+      ${sansLien?`<details class="ent-details"><summary>Documenter un lien maintenant (facultatif)</summary>${lienForm(defaut,false)}</details>`:lienForm(defaut,true)}<p data-ent-erreur role="alert" class="pf-erreur" hidden></p>`,actions:fermerBouton()+bouton('Enregistrer','check','type="submit"',true)});
     }
     if(!f)return '';
-    if(modal.mode==='modifier'||modal.mode==='lien'||modal.mode==='rattacher'){
-      const titre=modal.mode==='modifier'?'Modifier la fiche':modal.mode==='lien'?'Documenter un lien':'Rattacher à une fiche de l’arbre';
-      let corps=modal.mode==='modifier'?profilForm(f):modal.mode==='lien'?lienForm(f.liens[modal.index]??{}):`<p class="ent-hint">Choisissez une personne déjà présente dans votre arbre si vous avez établi son identité. Aucun lien familial, événement ou doublon ne sera créé. La fiche de recherche et ses preuves sont conservées.</p>${select('personne','Fiche existante',[['','Sans rattachement'],...personnes()],f.integration?.personne)}`;
-      return V4ui.fenetre({titre,fermer:'data-ent-fermer',formulaire:'data-ent-form',corps:corps+'<p data-ent-erreur role="alert" class="pf-erreur" hidden></p>',actions:fermerBouton()+bouton('Enregistrer','check','type="submit"',true)});
+    if(modal.mode==='modifier'||modal.mode==='lien'||modal.mode==='rattacher'||modal.mode==='integrer'){
+      const titre=modal.mode==='modifier'?'Modifier la fiche':modal.mode==='lien'?'Documenter un lien':modal.mode==='integrer'?'Ajouter à l’arbre familial':'Rattacher à une fiche de l’arbre';
+      let corps=modal.mode==='modifier'?profilForm(f):modal.mode==='lien'?lienForm(f.liens[modal.index]??{}):modal.mode==='integrer'?`<p class="ent-hint">Une fiche familiale distincte sera créée pour ${esc(nom(f))}. Les noms, métier, dates utilisables, lieux et fiabilité seront repris. Les anciens libellés de dates non interprétables resteront dans le dossier de recherche. Les liens, notes et documents de recherche resteront accessibles dans son onglet Entourage. Aucun parent, conjoint ou enfant ne sera ajouté automatiquement.</p><p class="ent-hint">Si cette personne est déjà dans votre arbre, choisissez plutôt « Rattacher à une fiche existante ».</p>`:`<p class="ent-hint">Choisissez une personne déjà présente dans votre arbre si vous avez établi son identité. Aucun lien familial, événement ou doublon ne sera créé. La fiche de recherche et ses preuves sont conservées. Retirer le rattachement ne supprime pas la personne de l’arbre.</p>${select('personne','Fiche existante',[['','Sans rattachement'],...personnes()],f.integration?.personne)}`;
+      return V4ui.fenetre({titre,fermer:'data-ent-fermer',formulaire:'data-ent-form',corps:corps+'<p data-ent-erreur role="alert" class="pf-erreur" hidden></p>',actions:fermerBouton()+bouton(modal.mode==='integrer'?'Créer dans l’arbre':'Enregistrer','check','type="submit"',true)});
     }
     const liens=f.liens.map((l,i)=>`<article class="ent-observation"><div><b>${phrase(f,l,true)}</b><small>${esc([l.date,l.lieu,cert[l.certitude]].filter(Boolean).join(' · '))}</small></div>
       ${l.notes?`<p>${esc(l.notes)}</p>`:''}${pieces(l)}<div class="ent-actions">${bouton('Modifier','pencil',`data-ent-lien="${i}"`)}${bouton('Retirer','trash-2',`data-ent-retirer="${i}"`)}</div></article>`).join('');
-    return V4ui.fenetre({titre:esc(nom(f)),fermer:'data-ent-fermer',corps:`<p class="ent-hint">Hors arbre · ${f.archive?'Archivée':f.integration?.personne?'Identité rapprochée d’une fiche existante':'Personne de recherche'}</p>
-      <div class="ent-profil">${[['Naissance',f.naissance],['Décès',f.deces],['Métier',f.metier],['Situation familiale',f.situation?situations[f.situation]:''],['Domiciles',f.domiciles],['Notes',f.notes]].filter(([,v])=>v).map(([k,v])=>`<div><small>${k}</small><p>${esc(v)}</p></div>`).join('')||'<p>Aucune information biographique renseignée.</p>'}</div>
+    return V4ui.fenetre({titre:esc(nom(f)),fermer:'data-ent-fermer',corps:`<p class="ent-hint"><span class="ent-categorie">${f.integration?.personne?'Famille · dossier de recherche':'Entourage · hors arbre'}</span> · Identité : ${esc(certIdentite[f.certitudeIdentite]||'À vérifier')}${f.archive?' · Archivée':''}</p>
+      <div class="ent-profil">${faitsProfil(f)}${[['Nom de naissance',f.nomNaissance],['Variantes',f.alias],['Sexe',({M:'Homme',F:'Femme',U:'Autre'})[f.sexe]],['Statut de vie',({vivant:'Vivant(e)',decede:'Décédé(e)'})[f.vie]],['Métier',f.metier],['Situation familiale',f.situation?situations[f.situation]:''],['Domiciles',f.domiciles],['Notes',f.notes]].filter(([,v])=>v).map(([k,v])=>`<div><small>${k}</small><p>${esc(v)}</p></div>`).join('')||'<p>Aucune information biographique renseignée.</p>'}</div>
       ${f.integration?.personne?bouton('Ouvrir la fiche de l’arbre','user-round',`data-person="${V4.ids.indexOf(f.integration.personne)}"`):''}
       <div class="ent-actions">${bouton('Modifier la fiche','pencil','data-ent-modifier')}${bouton('Ajouter un lien','plus','data-ent-lien="new"',true)}</div>
       <h3>Liens et observations</h3>${liens||'<p class="ent-hint">Aucun lien actif. Documentez une observation.</p>'}${relations(f)}${chrono(f)}
-      <details class="ent-details"><summary>Gérer cette fiche</summary><div class="ent-actions">${bouton('Rattacher à l’arbre','user-round','data-ent-rattacher')}${bouton(f.archive?'Restaurer':'Archiver','archive','data-ent-archiver')}</div></details><p data-ent-erreur role="alert" class="pf-erreur" hidden></p>`,
+      <details class="ent-details"><summary>Gérer cette fiche</summary><div class="ent-actions">${bouton(f.integration?.personne?'Modifier / retirer le rattachement':'Rattacher à une fiche existante','user-round','data-ent-rattacher') + (!f.archive&&!f.integration?.personne?bouton('Créer la fiche dans l’arbre','user-plus','data-ent-integrer',true):'')}${bouton(f.archive?'Restaurer':'Archiver','archive','data-ent-archiver')}</div></details><p data-ent-erreur role="alert" class="pf-erreur" hidden></p>`,
       actions:fermerBouton()});
   }
   function ouvrir(mode,id,extra={}){modal={mode,id,...extra};rendre();majDirection(document.querySelector('[data-ent-form]'));}
   function contexteBouton(b){return {personne:b.dataset.entPersonne||null,dossier:Number(b.dataset.entDossier)||null};}
   const lireLien=f=>({personne:f.get('personne')||null,proche:Number(f.get('proche'))||null,dossier:Number(f.get('dossier'))||null,type:f.get('type'),date:f.get('date')||'',lieu:f.get('lieu')||'',certitude:f.get('certitude'),source:f.get('source')||null,media:f.get('media')||null,notes:f.get('lien-notes')||''});
 
+
+  const champsProfil=['prenom','nom','nomNaissance','alias','sexe','vie','naissance','lieuNaissance','deces','lieuDeces','metier','situation','domiciles','notes','certitudeIdentite','certitudeNaissance','certitudeDeces','sourceNaissance','sourceDeces'];
+  function lireProfil(fd){return Object.fromEntries(champsProfil.filter(k=>fd.has(k)).map(k=>[k,k.startsWith('source')?fd.get(k)||null:fd.get(k)||'']));}
+  function validerDates(form,ancien={}){
+    const valider=V4api.dateEntourage;
+    if(!valider)return true;
+    for(const input of form.querySelectorAll('[data-ent-date]')){
+      if(input.disabled||input.value===String(ancien[input.name]??''))continue;
+      try{valider(input.value);}catch(e){const z=form.querySelector('[data-ent-erreur]');z.hidden=false;z.textContent=e.message;input.closest('details')?.setAttribute('open','');input.focus();return false;}
+    }
+    return true;
+  }
   function majDirection(form){
     const cible=form?.querySelector('[data-ent-direction]');if(!cible)return;
     const fd=new FormData(form),f=fiche(Number(fd.get('existant')))||fiche(modal?.id)||{prenom:fd.get('prenom')||'Cette personne',nom:fd.get('nom')||''};
@@ -450,11 +489,15 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     }catch(e){const z=document.querySelector('[data-ent-erreur]');if(z){z.hidden=false;z.textContent=e.message;}}
     finally{occupe=false;if(bouton)bouton.disabled=false;}
   }
-  return {page,medias,fenetre,avantRendu,apresRendu,fermer(){modal=null;},brancher(app,redessiner){
+  return {page,medias,fenetre,avantRendu,apresRendu,ajouter:()=>ouvrir('ajout',null,{ctx:{tout:true}}),fermer(){modal=null;},brancher(app,redessiner){
     rendre=redessiner;
     app.addEventListener('input',e=>{if(e.target.matches('[data-ent-filtre]'))for(const b of e.target.closest('.ent-panel').querySelectorAll('[data-ent-filtrable]'))b.hidden=!V4contient(b.dataset.entFiltrable,e.target.value);if(e.target.closest('[data-ent-form]'))majDirection(e.target.closest('[data-ent-form]'));});
     app.addEventListener('change',e=>{
       const form=e.target.closest('[data-ent-form]');if(!form)return;
+      if(e.target.name==='existant'){
+        const utilise=Boolean(e.target.value);
+        for(const section of form.querySelectorAll('[data-ent-identite],[data-ent-bio]')){section.hidden=utilise;section.querySelectorAll('input,select,textarea').forEach(n=>n.disabled=utilise);}
+      }
       if(e.target.name==='proche'&&e.target.value&&form.elements.personne)form.elements.personne.value='';
       else if(e.target.name==='personne'&&e.target.value&&form.elements.proche)form.elements.proche.value='';
       majDirection(form);
@@ -472,19 +515,24 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
       else if(b.hasAttribute('data-ent-modifier'))ouvrir('modifier',f.id);
       else if(d.entLien!==undefined)ouvrir('lien',f.id,{index:d.entLien==='new'?null:Number(d.entLien)});
       else if(b.hasAttribute('data-ent-rattacher'))ouvrir('rattacher',f.id);
+      else if(b.hasAttribute('data-ent-integrer'))ouvrir('integrer',f.id);
       else if(d.entRetirer!==undefined&&confirm('Retirer cette observation ? La fiche reste conservée.'))sauver({action:'lien.retirer',id:f.id,version:f.version,index:Number(d.entRetirer)});
       else if(b.hasAttribute('data-ent-archiver'))sauver({action:f.archive?'restaurer':'archiver',id:f.id,version:f.version});
     });
     app.addEventListener('submit',e=>{
       if(!e.target.matches('[data-ent-form]')||!modal)return;e.preventDefault();
       const f=new FormData(e.target),p=fiche(modal.id),base=p?{id:p.id,version:p.version}:{};
+      const ancien=modal.mode==='lien'?p?.liens[modal.index]??{}:p??{};
+      if(!validerDates(e.target,ancien))return;
       if(modal.mode==='ajout'){
-        const exist=fiche(Number(f.get('existant')));
-        if(exist)sauver({action:'lien.ajouter',id:exist.id,version:exist.version,lien:lireLien(f)});
-        else sauver({action:'creer',prenom:f.get('prenom')||'',nom:f.get('nom')||'',lien:lireLien(f)});
-      }else if(modal.mode==='modifier')sauver({action:'modifier',...base,...Object.fromEntries(f)});
+        const exist=fiche(Number(f.get('existant'))),lien=lireLien(f),lie=Boolean(lien.personne||lien.proche||lien.dossier);
+        if(!lie&&(exist||lien.date||lien.lieu||lien.notes||lien.source||lien.media)){const z=e.target.querySelector('[data-ent-erreur]');z.hidden=false;z.textContent='Choisissez une personne ou un dossier pour enregistrer ce lien.';return;}
+        if(exist)sauver({action:'lien.ajouter',id:exist.id,version:exist.version,lien});
+        else sauver({action:'creer',...lireProfil(f),...(lie?{lien}:{})});
+      }else if(modal.mode==='modifier')sauver({action:'modifier',...base,...lireProfil(f)});
       else if(modal.mode==='lien')sauver({action:modal.index===null?'lien.ajouter':'lien.modifier',...base,index:modal.index,lien:lireLien(f)});
       else if(modal.mode==='rattacher')sauver({action:'rattacher',...base,personne:f.get('personne')||null});
+      else if(modal.mode==='integrer')sauver({action:'integrer',...base});
     });
   }};
 })();

@@ -234,6 +234,29 @@ const serveur=http.createServer((q,r)=>{
    assert.equal(await p.locator('.jg-modal .ent-observation [data-ent-source="@S99@"]').count(),1);
    assert.equal(await p.locator('.jg-modal .ent-observation [data-ent-media="o@O99@"]').count(),1);
  },{width});
+
+ for(const width of [320,390,1280])await scenario('menu Ajouter, catégorie entourage et fiche détaillée sans lien','home',async p=>{
+   await p.locator('[data-menu=nouveau]').filter({visible:true}).first().click();
+   assert(await p.locator('[data-create-person]').isVisible());await p.locator('[data-create-entourage]').click();
+   const f=p.locator('[data-ent-form]');await f.waitFor();assert.match(await f.innerText(),/Nouvelle personne d’entourage/);
+   await f.locator('[name=prenom]').fill('Autonome');await f.locator('[name=nom]').fill('TEST CATÉGORIE');
+   await f.locator('[name=certitudeIdentite]').selectOption('probable');
+   await f.locator('[name=sexe]').selectOption('F');await f.locator('[name=naissance]').fill('vers 1838');
+   await f.locator('[name=lieuNaissance]').fill('Scaër fictif');await f.locator('[name=certitudeNaissance]').selectOption('probable');
+   await f.locator('[name=metier]').fill('Journalière');await f.locator('[name=notes]').fill('Note autonome');
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   await f.locator('button[type=submit]').click();await p.getByRole('dialog',{name:'Autonome TEST CATÉGORIE'}).waitFor();
+   assert.match(await p.locator('.ent-profil').innerText(),/Naissance.*Probable.*1838.*Scaër fictif/s);
+   assert.match(await p.locator('.ent-profil').innerText(),/Journalière.*Note autonome/s);
+   assert.match(await p.locator('.jg-modal .ent-hint').first().innerText(),/Entourage.*Identité : Probable/s);
+   assert.equal(await p.evaluate(()=>V4.entourage.find(f=>f.prenom==='Autonome').liens.length),0);
+   await p.locator('.jg-modal header [data-ent-fermer]').click();
+   await p.locator('[data-pf-categorie]').selectOption('entourage');
+   assert.equal(await p.locator('.pf-table tbody tr').count(),1);assert.match(await p.locator('.pf-table tbody').innerText(),/Autonome.*Entourage/s);
+   await p.locator('[data-pf-categorie]').selectOption('famille');assert.equal(await p.locator('[data-pf-entourage]').count(),0);
+   await p.locator('[data-pf-categorie]').selectOption('all');await p.locator('[data-search][data-recherche=personnes]').fill('Autonome');assert.equal(await p.locator('.pf-table tbody tr').count(),1);
+   await p.locator('[data-menu=recherche]').filter({visible:true}).first().click();await p.locator('[data-global]').fill('Autonome');assert(await p.locator('.jg-menu [data-ent-ouvrir]').isVisible());
+ },{width});
  await scenario('connexion visiteur et avatar lecture seule','persons&q=%40I1%40&t=profile',async p=>{assert.equal(await p.locator('[data-pf-photo],[data-pf-edit]').count(),0);await p.locator('#jigo-mobile-menu summary').click();assert(await p.locator('a[href="?connexion=1"]').isVisible());},{role:'visitor'});
  await scenario('recherche globale et détail média','home',async p=>{await p.locator('.jg-search').click();await p.locator('[data-global]').fill('introuvable par titre');const hit=p.locator('[data-global-media="o@O2@"]');assert(await hit.isVisible());await hit.click();assert(await p.locator('.mx-inspector').isVisible());assert.match(await p.locator('.mx-inspector h3').innerText(),/Référence avec source/);});
  await scenario('recherche aucun résultat et bouton nommé','home',async p=>{assert.equal(await p.locator('.jg-top [data-menu=nouveau]').getAttribute('aria-label'),'Nouveau');await p.locator('.jg-search').click();await p.locator('[data-global]').fill('zzzzzz');assert.match(await p.locator('.jg-menu-resultats [role=status]').innerText(),/Aucun résultat/);});

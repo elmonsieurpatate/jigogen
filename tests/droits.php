@@ -293,6 +293,25 @@ $compter = fn() => $pdo->query('SELECT (SELECT COUNT(*) FROM users), (SELECT COU
     (SELECT COUNT(*) FROM media), (SELECT COUNT(*) FROM tree_versions), (SELECT SUM(CRC32(gedcom)) FROM trees)')->fetch(PDO::FETCH_NUM);
 $chef = (int) $pdo->query("SELECT id FROM users WHERE email = 'admin@exemple.fr'")->fetchColumn();
 $admin('tree.php', ['user' => $chef, 'filename' => 'chef.ged', 'gedcom' => "0 HEAD\n0 @I1@ INDI\n1 NAME Zoé /Éà/\n0 TRLR\n", 'version' => 0]);
+
+$avantPromotion=$admin('tree.php')[1];
+verifie($admin('entourage.php',['action'=>'creer','prenom'=>'Date invalide','naissance'=>'31/02/1838'])[0]===422,'date civile impossible refusée dans l’entourage');
+verifie($admin('entourage.php',['action'=>'creer','prenom'=>'Dates inversées','naissance'=>'1860','deces'=>'1850'])[0]===422,'chronologie naissance et décès inversée refusée');
+[$s,$profil]=$admin('entourage.php',['action'=>'creer','prenom'=>'Promotion','nom'=>'FICTIVE','sexe'=>'F','naissance'=>'entre 1838 et 1840','certitudeNaissance'=>'probable','certitudeIdentite'=>'probable','lieuNaissance'=>'Commune fictive','notes'=>'Conserver ces recherches']);
+verifie($s===200&&$profil['element']['liens']===[]&&$admin('tree.php')[1]===$avantPromotion,'profil autonome hors arbre sans lien initial ni écriture GEDCOM');
+$pid=$profil['element']['id'];$pv=$profil['element']['version'];$av=$avantPromotion['version'];
+verifie($admin('entourage.php',['action'=>'integrer','id'=>$pid,'version'=>$pv,'versionArbre'=>$av+1])[0]===409,'promotion protégée contre une version d’arbre périmée');
+verifie($admin('entourage.php',['action'=>'integrer','id'=>$pid,'version'=>0,'versionArbre'=>$av])[0]===409,'promotion protégée contre une version de fiche périmée');
+[$s,$promotion]=$admin('entourage.php',['action'=>'integrer','id'=>$pid,'version'=>$pv,'versionArbre'=>$av]);
+$integre=$promotion['element']['integration']['personne']??null;$apresPromotion=$admin('tree.php')[1];
+verifie($s===200&&$integre&&$promotion['element']['notes']==='Conserver ces recherches'&&str_contains($apresPromotion['gedcom'],"0 $integre INDI")&&str_contains($apresPromotion['gedcom'],'2 DATE BET 1838 AND 1840')&&!preg_match('~^0 @[^@]+@ FAM$~m',$apresPromotion['gedcom']),'promotion atomique : une personne, dates et notes conservées, aucune famille ajoutée');
+verifie($admin('entourage.php',['action'=>'integrer','id'=>$pid,'version'=>$promotion['element']['version'],'versionArbre'=>$apresPromotion['version']])[0]===409&&$admin('tree.php')[1]===$apresPromotion,'promotion répétée refusée sans doublon');
+$ancienProfil=['prenom'=>'Ancienne date','nom'=>'FICTIVE','naissance'=>'avant la foire','deces'=>'','metier'=>'','situation'=>'','domiciles'=>'','notes'=>'','liens'=>[],'archive'=>false,'integration'=>null];
+$pdo->prepare('INSERT INTO entourage(user_id,fiche) VALUES (?,?)')->execute([$chef,json_encode($ancienProfil)]);
+$legacyId=(int)$pdo->lastInsertId();
+[$s,$legacy]=$admin('entourage.php',['action'=>'modifier','id'=>$legacyId,'version'=>1,'naissance'=>'avant la foire','notes'=>'Libellé conservé']);
+verifie($s===200&&$legacy['element']['naissance']==='avant la foire','date historique libre inchangée conservée');
+verifie($admin('entourage.php',['action'=>'modifier','id'=>$legacyId,'version'=>2,'naissance'=>'n’importe quoi'])[0]===422,'nouvelle date arbitraire refusée');
 verifie(deposer($port, 'media.php', ['path' => 'media/garde.png'], $image, $entetes)[0] === 201, 'une photo à emporter');
 verifie($ancien('sauvegarde-complete.php')[0] === 403, 'la sauvegarde complète est réservée à l’administrateur');
 [$s, $zip] = $http('sauvegarde-complete.php', $entetes);

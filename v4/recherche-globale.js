@@ -10,8 +10,9 @@ window.V4recherche = (() => {
   const chaine = (...v) => v.flat(Infinity).filter(x=>x!==null&&x!==undefined&&x!=='').join(' ');
   const personnes = () => V4.personnes.map((p,i)=>{
     const nom=chaine(p.first,p.last)||'Personne sans nom', naissance=p.events.find(e=>e.type==='Naissance');
-    const detail=[naissance?.date,naissance?.place,p.birthName,p.alias,p.variants].filter(Boolean).join(' · ');
-    return {p,i,nom,detail,texte:chaine(nom,detail,p.occupation,p.residence,p.events.map(e=>chaine(e.date,e.place)))};
+    const suivi=V4.ecriture?(V4.entourage??[]).filter(f=>!f.archive&&f.integration?.personne===V4.ids[i]):[];
+    const detail=['Famille',naissance?.date,naissance?.place,p.birthName,p.alias,p.variants].filter(Boolean).join(' · ');
+    return {p,i,nom,detail,texte:chaine(nom,detail,p.occupation,p.residence,p.events.map(e=>chaine(e.date,e.place)),suivi.map(f=>chaine(f.prenom,f.nom,f.alias,f.notes,f.domiciles,f.metier)))};
   });
   const lienPersonne=i=>`data-person="${i}"`;
   const item=(titre,detail,texte,attributs,preuves=[])=>({titre,detail,texte:chaine(titre,detail,texte),attributs,preuves});
@@ -35,7 +36,7 @@ window.V4recherche = (() => {
       sources:[...sources.values()],
       acts:(V4.actes??[]).map((a,i)=>item(a[0],a.slice(1,4).join(' · '),chaine(a.slice(0,5),a[7]?.transcription,(a[7]?.personnes??[]).map(p=>p.nom),a[7]?.pages,a[7]?.liens),`data-global-act="${i}"`,[['Transcription',a[7]?.transcription],['Personne liée',chaine((a[7]?.personnes??[]).map(p=>p.nom))],['Cote ou référence',chaine(a[7]?.pages)]])),
       media:docs.filter(f=>f.kind!=='note'), notes:docs.filter(f=>f.kind==='note'),
-      entourage:V4.ecriture?(V4.entourage??[]).filter(f=>!f.archive).map(f=>item(chaine(f.prenom,f.nom),'Hors arbre · '+chaine(f.metier,f.naissance,f.deces),chaine(f.domiciles,f.notes,f.liens.map(l=>chaine(l.type,l.date,l.lieu,l.notes))),`data-ent-ouvrir="${f.id}"`)):[],
+      entourage:V4.ecriture?(V4.entourage??[]).filter(f=>!f.archive&&!f.integration?.personne).map(f=>item(chaine(f.prenom,f.nom),'Entourage · hors arbre · '+chaine(f.metier,f.naissance,f.deces),chaine(f.domiciles,f.notes,f.nomNaissance,f.alias,f.lieuNaissance,f.lieuDeces,f.liens.map(l=>chaine(l.type,l.date,l.lieu,l.notes))),`data-ent-ouvrir="${f.id}"`)):[],
       families:(V4.familles??[]).map(f=>item(f.conjoints.map(p=>p.nom).join(' – ')||'Parents non renseignés',f.mariage?.date??'',chaine([...f.conjoints,...f.enfants].map(p=>p.nom),f.mariage?.lieu),`data-global-family="${esc(f.id)}"`,[['Membre de la famille',chaine([...f.conjoints,...f.enfants].map(p=>p.nom))]])),
     };
   }

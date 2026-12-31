@@ -8,6 +8,7 @@ import { envoyerOperations, purgerContexte } from '../js/donnees.js';
 import { deposer as deposerServeur, envoyer as envoyerServeur } from '../js/serveur.js';
 
 import { commandesPersonnes,idDe } from './commandes-personnes.js';
+import { dateGedcom } from './date.js';
 export { dateGedcom } from './date.js';
 
 export function ecritures(relire) {
@@ -162,6 +163,7 @@ export function ecritures(relire) {
   });
 
   const suivi = element => faire(() => envoyer('suivi.php',Array.isArray(element)?{operations:element}:element));
+  const dateEntourage=v=>dateGedcom(String(v??'').trim().replace(/^(\d{3,4})\s*[-–—]\s*(\d{3,4})$/,'entre $1 et $2'));
   const entourage=element=>faire(()=>envoyer('entourage.php',element));
-  return { faire, suivi, entourage, preuveEntourage, ...commandes, photo, ranger, creer, renommer, ecrireNote, decrire, supprimerPersonne, associer, jeter, supprimerDossier, importer };
+  return { faire, suivi, entourage, preuveEntourage, dateEntourage, ...commandes, photo, ranger, creer, renommer, ecrireNote, decrire, supprimerPersonne, associer, jeter, supprimerDossier, importer };
 }

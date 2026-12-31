@@ -137,6 +137,7 @@
     else if (d.createMedia&&V4.ecriture) { aller('media'); medias.action(d.createMedia); }
     else if (b.hasAttribute('data-cancel-creation')) { S.creation=null;render(); }
     else if (b.hasAttribute('data-create-person')) { aller('persons'); personnes.add(); }
+    else if (b.hasAttribute('data-create-entourage')&&V4.ecriture) { aller('persons'); V4entourage.ajouter(); }
     else if (d.page) aller(d.page);
     else if (d.menu) { S.menu = S.menu === d.menu ? null : d.menu; S.saisie.menu = ''; render(); if (S.menu === 'recherche') app.querySelector('[data-global]').focus(); }
     else if (d.choisirTheme) { window.theme.choisir(d.choisirTheme); S.menu = null; render(); V4cadres.theme(); }

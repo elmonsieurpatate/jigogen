@@ -59,7 +59,8 @@ window.V4coque = (() => {
       return deroulant('Thème', liste.filter(t=>!t.mode).map(option).join('')+dossier('light','Clair')+dossier('dark','Sombre'));
     },
     nouveau: () => deroulant('Créer ou importer', [
-      choix('Personne', 'user-plus', 'data-create-person'),
+      choix('Personne de l’arbre', 'user-plus', 'data-create-person'),
+      choix('Personne d’entourage (hors arbre)', 'users-round', 'data-create-entourage'),
       choix('Union', 'heart-handshake', 'data-create-action="union"'),
       choix('Acte', 'file-text', 'data-create-action="event"'),
       choix('Source', 'book-open', 'data-create-action="source"'),

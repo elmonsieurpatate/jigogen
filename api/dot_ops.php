@@ -99,6 +99,9 @@ final class Operations
         return $v !== '' ? $v : throw new OpErreur("« $cle » est obligatoire.");
     }
 
+    /** Réutilisation du validateur civil pour les dates des fiches de recherche. */
+    public static function verifierDateGedcom(string $date): string { return self::date(['date'=>$date], 'date'); }
+
     private static function date(array $a, string $cle): string
     {
         $v = self::texte($a, $cle, 60);
