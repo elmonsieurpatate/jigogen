@@ -14,7 +14,7 @@ export function ouvrirPorte(zone) {
     : form('login','Mon compte',email+mdp(),'Se connecter')
       + form('acces','Voir l’arbre familial',champ('mot','Mot d’accès','password'),'Consulter')
       + `<details><summary>Créer un compte</summary><p>Une demande est envoyée à l’administrateur avant activation.</p>${form('register','Demander un compte',email+mdp(true),'Envoyer ma demande')}</details>`;
-  zone.innerHTML=`<main class="v4-porte"><h1>Jigo Tree</h1>${contenu}<p data-entree-message role="status"></p></main>`;
+  zone.innerHTML=`<main class="v4-porte"><h1>JigoGen</h1>${contenu}<p data-entree-message role="status"></p></main>`;
   const message=t=>{zone.querySelector('[data-entree-message]').textContent=t;};
   let occupe=false;
   async function agir(travail) {

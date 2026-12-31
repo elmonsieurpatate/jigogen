@@ -1,6 +1,6 @@
 <?php
 // À copier HORS de public_html, dans un dossier "genea-private" placé à côté :
-//   domains/genea.turnjoy.dev/genea-private/config.php
+//   domains/jigogen.turnjoy.dev/genea-private/config.php
 // Le déploiement Git n'y touche pas. Ne jamais committer le vrai fichier.
 
 return [

@@ -13,7 +13,7 @@ export function ecranEntree(zone, compte, fini) {
     ? `<h1>Votre arbre</h1>${vide('Aucun arbre pour le moment.')}${groupe('', ligne({ titre: 'Importer un fichier GEDCOM', fichier: ACCEPTES }))}
        <p class="centre">${bouton('Créer la première personne', { attrs: 'data-premier' })}</p>${
        compte.admin ? '<details><summary class="lien">Restaurer une sauvegarde complète</summary><div data-restauration></div></details>' : ''}`
-    : `<h1>Jigo Tree</h1><h2>Voir l’arbre familial</h2>${formulaire('acces', champ('mot', 'Mot d’accès', '', 'type="password" required'), 'Entrer')}
+    : `<h1>JigoGen</h1><h2>Voir l’arbre familial</h2>${formulaire('acces', champ('mot', 'Mot d’accès', '', 'type="password" required'), 'Entrer')}
        <h2>Mon compte</h2>${formulaire('login', champ('email', 'E-mail', '', 'type="email" required autocomplete="email"') + champ('password', 'Mot de passe', '', 'type="password" required autocomplete="current-password"'), 'Se connecter')}
        <details><summary class="lien">Créer un compte</summary>${formulaire('register', champ('email', 'E-mail', '', 'type="email" required') + champ('password', 'Mot de passe (10 caractères)', '', 'type="password" required minlength="10"'), 'Demander un compte')}</details>`;
   const restauration = zone.querySelector('[data-restauration]');
@@ -39,7 +39,7 @@ export function ecranEntree(zone, compte, fini) {
 
 /** La porte d'un arbre partagé par lien. */
 function ecranLien(zone, fini) {
-  zone.innerHTML = `<h1>Jigo Tree</h1><h2>Un arbre partagé avec vous</h2>${formulaire('acces', champ('mot', 'Mot de passe du lien', '', 'type="password" required'), 'Voir l’arbre')}`;
+  zone.innerHTML = `<h1>JigoGen</h1><h2>Un arbre partagé avec vous</h2>${formulaire('acces', champ('mot', 'Mot de passe du lien', '', 'type="password" required'), 'Voir l’arbre')}`;
   zone.onsubmit = async e => {
     e.preventDefault();
     try {

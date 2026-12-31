@@ -81,7 +81,7 @@ return {
   dot: () => { etat.dotCoupe = !etat.dotCoupe; rendre(); },
   cle: admin.nouveauSecret,
   'annuler-dot': b => confirmer('Annuler cette modification ?', 'L’arbre revient à son état d’avant.', 'Annuler la modification', () => { journal.find(j => j.id === b.dataset.id).annulee = true; rendre(); }),
-  'titre-site': () => formulaire('Titre du site', [['titre', 'Titre', 'text', etat.titreSite ?? 'Jigo Tree']], 'Enregistrer', v => { etat.titreSite = v.titre; rendre(); }),
+  'titre-site': () => formulaire('Titre du site', [['titre', 'Titre', 'text', etat.titreSite ?? 'JigoGen']], 'Enregistrer', v => { etat.titreSite = v.titre; rendre(); }),
   logo: () => dialogueAvis('Logo', [['fichier', 'Image', 'file']], 'Envoyer', 'Logo changé (simulation)'),
   'restaurer-site': admin.restaurerSite,
   mdp: () => dialogueAvis('Mot de passe', [['ancien', 'Actuel', 'password'], ['nouveau', 'Nouveau', 'password']], 'Changer', 'Mot de passe changé (simulation)'),

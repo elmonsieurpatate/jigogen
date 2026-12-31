@@ -4,6 +4,16 @@ DirectoryIndex index.html
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
+    # L'ancien domaine est une adresse de redirection seulement. Ne jamais
+    # rediriger l'API ni une écriture (même avec un ancien préfixe /app/).
+    RewriteCond %{HTTP_HOST} ^genea\.turnjoy\.dev(?::(?:80|443))?$ [NC]
+    RewriteRule ^(?:app/+)?api(?:/|$) - [G,L,NC]
+    RewriteCond %{HTTP_HOST} ^genea\.turnjoy\.dev(?::(?:80|443))?$ [NC]
+    RewriteCond %{REQUEST_METHOD} !^(GET|HEAD)$
+    RewriteRule ^ - [G,L]
+    RewriteCond %{HTTP_HOST} ^genea\.turnjoy\.dev(?::(?:80|443))?$ [NC]
+    RewriteRule ^(?:app(?:/+|$))?(.*)$ https://jigogen.turnjoy.dev/$1 [R=302,L]
+
     # Ce qui est dans le dépôt mais ne doit pas être servi.
     RewriteRule (^|/)\. - [F]
     RewriteRule ^(db|tests|node_modules|docs)(/|$) - [F]

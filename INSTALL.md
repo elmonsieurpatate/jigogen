@@ -1,4 +1,4 @@
-# Installer Jigo Tree
+# Installer JigoGen
 
 Il faut un hébergement avec PHP 8.1 ou plus (pdo_mysql, mbstring, fileinfo,
 zip, dom), MySQL ou MariaDB, et HTTPS. Aucune compilation, aucune dépendance.

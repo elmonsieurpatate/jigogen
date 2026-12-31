@@ -22,7 +22,7 @@ const PAGES = {
   assistant: () => page('Assistant Dot', 'Il lit et complète l’arbre, sans rien supprimer', section('Accès', lignes([
     reglage(etat.dotCoupe ? 'Accès coupé' : 'Accès actif', 'Dernière utilisation : 29 décembre', `${btn(etat.dotCoupe ? 'Réactiver' : 'Couper', 'data-action="dot"')}${btn('Nouvelle clé', 'data-action="cle"')}`)]))
     + section('Modifications de l’assistant', lignes(journal.map(j => reglage(j.resume, j.date, j.annulee ? etiquette('Annulée') : btn('Annuler', `data-action="annuler-dot" data-id="${j.id}"`)))))),
-  configuration: () => page('Configuration', 'Le site, pour tout le monde', section('Identité', lignes([reglage('Titre du site', etat.titreSite ?? 'Jigo Tree', btn('Modifier', 'data-action="titre-site"')), reglage('Logo', 'Affiché à la connexion', btn('Changer', 'data-action="logo"'))]))
+  configuration: () => page('Configuration', 'Le site, pour tout le monde', section('Identité', lignes([reglage('Titre du site', etat.titreSite ?? 'JigoGen', btn('Modifier', 'data-action="titre-site"')), reglage('Logo', 'Affiché à la connexion', btn('Changer', 'data-action="logo"'))]))
     + section('Inscriptions', lignes([reglage('Accepter les demandes de compte', 'Chaque demande passe par vous.', bascule('Accepter les demandes', true))]))),
   restauration: () => page('Sauvegarde et restauration', 'Tout le site, en un seul fichier', section('Sauvegarder', lignes([reglage('Sauvegarde complète', 'Comptes, arbres, photos, notes, réglages. Données personnelles : gardez-la chez vous.', btn('Télécharger', 'data-action="telecharger"'))]))
     + section('Restaurer', lignes([reglage('Remplacer tout le site', 'Demande de taper RESTAURER.', btn('Restaurer…', 'data-action="restaurer-site"', 'danger'))]))),

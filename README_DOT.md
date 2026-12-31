@@ -1,4 +1,4 @@
-# Accès de l'assistant (Dot) à Jigo Tree
+# Accès de l'assistant (Dot) à JigoGen
 
 Dot agit **à la place du propriétaire sur les données** : arbre (y compris les
 retraits), scans, médiathèque et ses dossiers, notes, dossiers de recherche,
@@ -11,7 +11,7 @@ le reste passe par la corbeille. Aucun secret ni donnée familiale ne doit être
 **Consigne à Dot** : avant de retirer ou de supprimer quelque chose, le dire à
 Julien et attendre son accord.
 
-Adresse du site : `https://genea.turnjoy.dev`
+Adresse du site : `https://jigogen.turnjoy.dev`
 
 ## 1. Obtenir et retirer l'accès (Julien)
 
@@ -31,7 +31,7 @@ envoyer un fichier et relire l'historique.
 (ou `X-Dot-Token: <clé>` si le premier n'arrive pas).
 
 ```bash
-curl -s -H "Authorization: Bearer $DOT_KEY" https://genea.turnjoy.dev/api/dot.php
+curl -s -H "Authorization: Bearer $DOT_KEY" https://jigogen.turnjoy.dev/api/dot.php
 ```
 
 ## 3. Lire
@@ -57,7 +57,7 @@ Dans la page : coller la liste dans « Opérations », **Vérifier**, puis
 ```bash
 curl -s -X POST -H "Authorization: Bearer $DOT_KEY" -H "Content-Type: application/json" \
   -d '{"verifier":true,"operations":[{"op":"personne.modifier","id":"@I1@","champs":{"profession":"Sabotier"}}]}' \
-  https://genea.turnjoy.dev/api/dot.php
+  https://jigogen.turnjoy.dev/api/dot.php
 ```
 
 La réponse de vérification donne `version`. Pour appliquer, transmettre `"verifier": false`, la **même version**, et `"mutation": "…"` contenant 32 caractères hexadécimaux générés aléatoirement (par ex. `openssl rand -hex 16`). Garder ce même identifiant lors d’une réponse réseau perdue : la seconde requête reçoit le même accusé au lieu de créer un doublon. Une version différente est refusée : relire et vérifier. Une liste passe **en entier
@@ -131,7 +131,7 @@ Page `/dot.html`, partie 3 ; ou :
 ```bash
 curl -s -X POST -H "Authorization: Bearer $DOT_KEY" \
   --form-string cible=@I1@ --form-string "titre=Acte fictif" --form-string "description=Vue 2" \
-  -F file=@acte.pdf https://genea.turnjoy.dev/api/dot.php
+  -F file=@acte.pdf https://jigogen.turnjoy.dev/api/dot.php
 ```
 
 `cible` est une personne, une famille ou une source (`@S1@`). JPEG, PNG, WebP, GIF ou PDF, 10 Mo au

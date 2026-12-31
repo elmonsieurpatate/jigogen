@@ -78,7 +78,7 @@
   }
 
   const ecran = () => `<div class="jg-shell">${V4coque.barreLaterale(S.page)}<main class="jg-main">${V4coque.barreDuHaut(S.page,S.menu)}
-    <div class="jg-content">${V4coque.ongletsEspace(S.page)}${contenu()}<div class="jg-footer"><span>Jigo Tree · ${esc(V4.famille)}</span><span>${V4.ecriture ? 'Espace personnel' : 'Lecture seule'}</span></div></div></main></div>
+    <div class="jg-content">${V4coque.ongletsEspace(S.page)}${contenu()}<div class="jg-footer"><span>JigoGen · ${esc(V4.famille)}</span><span>${V4.ecriture ? 'Espace personnel' : 'Lecture seule'}</span></div></div></main></div>
     ${V4coque.menu(S.menu, S.saisie.menu)}${personnes.form()}${V4suivi.fenetre()}${V4entourage.fenetre()}${V4listes.fenetre()}`;
 
   function render() {

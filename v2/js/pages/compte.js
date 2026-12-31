@@ -28,7 +28,7 @@ const PLAN = [
 export const plan = () => `<div class="page">${titre('Plan de la maquette', 'Famille inventée. Rien n’est enregistré ni envoyé ; l’application actuelle est inchangée.')}${PLAN.map(([g, l]) => section(g, lignes(l.map(([n, h]) => rangee({ nom: n, href: h, apres: ic('d') }))))).join('')}
   ${section('Demanderait du travail côté serveur', lignes(['Sélecteur d’arbre : aujourd’hui, un arbre par compte', 'Pistes et tâches saisies', 'Familles et Sources comme pages à part (lecture seule possible sans serveur)'].map(n => rangee({ nom: n }))))}</div>`;
 
-export const connexion = () => `<div class="page">${titre('Jigo Tree', 'Ce que voit une personne non connectée')}
+export const connexion = () => `<div class="page">${titre('JigoGen', 'Ce que voit une personne non connectée')}
   ${section('Voir l’arbre familial', '<form class="actions" data-form="mot"><input class="saisie filtre" type="password" placeholder="Mot d’accès" aria-label="Mot d’accès"><button class="btn plein">Entrer</button></form>')}
   ${section('Mon compte', '<form class="actions" data-form="compte"><input class="saisie filtre" type="email" placeholder="E-mail" aria-label="E-mail"><input class="saisie filtre" type="password" placeholder="Mot de passe" aria-label="Mot de passe"><button class="btn">Se connecter</button></form>')}
   ${section('Pas encore de compte', `<div class="actions">${btn(`${ic('plus')} Demander un compte`, 'data-action="inscription"')}</div>`)}</div>`;

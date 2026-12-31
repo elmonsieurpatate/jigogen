@@ -1,6 +1,6 @@
 <img src="img/logo.webp" alt="" width="96" height="96">
 
-# Jigo Tree
+# JigoGen
 
 Généalogie familiale auto-hébergée, pensée pour le téléphone. PHP sans
 framework, MySQL, modules JavaScript sans compilation.
