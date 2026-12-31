@@ -132,6 +132,9 @@ let browser;
   const tree=page.frameLocator('#v4-arbre'), frame=()=>page.frames().find(f=>f.url().includes('ecran.html?vue=arbre'));
   await tree.locator('.arbre-plan [data-noeud]').first().waitFor({timeout:45000,state:'attached'});
   assert.match(await tree.locator('[data-reference]').innerText(),/Marie Anne TEST/);
+  // La mise à jour du cadre déclenche aussi une relecture asynchrone du parent.
+  // Attendre cet événement réel avant la prochaine action ou un rechargement.
+  await page.evaluate(()=>{window.__relus=0;addEventListener('v4-relu',()=>{window.__relus++;});});
   await tree.locator('[data-reference]').click();
   const dlg=tree.locator('.reference-dialog');
   await dlg.locator('[data-choix-texte]').fill('Henri');
@@ -140,11 +143,13 @@ let browser;
   await frame().waitForFunction(()=>document.querySelector('[data-reference] strong')?.textContent==='Henri TEST'&&!!document.querySelector('.noeud.moi[data-noeud="@I2@"]'));
   assert.equal(moi,'@I2@');
   assert.equal(ecritures,1);
+  await page.waitForFunction(()=>window.__relus>=1);
   await tree.locator('[data-voir]').click();
   await tree.locator('[data-menu="@I1@"]').click({timeout:10000});
   await tree.getByRole('button',{name:/Définir comme personne de référence/}).click();
   await frame().waitForFunction(()=>document.querySelector('[data-reference] strong')?.textContent==='Marie Anne TEST'&&!!document.querySelector('.noeud.moi[data-noeud="@I1@"]'));
   assert.equal(moi,'@I1@');assert.equal(ecritures,2);
+  await page.waitForFunction(()=>window.__relus>=2);
   await page.reload();
   await tree.locator('.noeud.moi[data-noeud="@I1@"]').waitFor({state:'attached',timeout:45000});
   assert.match(await tree.locator('[data-reference]').innerText(),/Marie Anne TEST/);
