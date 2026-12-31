@@ -15,7 +15,7 @@ DirectoryIndex index.html
 
     # L'entrée V4 devient l'accueil ; les modules et les cadres sous /v4/
     # restent à leur place. Le préfixe et les paramètres sont conservés.
-    RewriteCond %{REQUEST_URI} ^(.*)/v4/(?:index\.html)?$
+    RewriteCond %{THE_REQUEST} "\s+([^?\s]*)/v4/(?:index\.html)?(?:[?\s])"
     RewriteRule ^v4/(?:index\.html)?$ %1/ [R=302,L,NE]
 </IfModule>
 
