@@ -1,0 +1,33 @@
+name: Vérification V4 (sans déploiement)
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  regression:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.head_ref, 'dot/v4-')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: PHP, MariaDB et dépendances
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y php-cli php-mysql php-mbstring php-xml mariadb-server mariadb-client
+          npm ci
+      - name: Tests de l'application et de l'API sur une base jetable
+        run: npm run verifier
+      - name: Navigateur Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Régression fonctionnelle V4 à 4 tailles d'écran
+        run: node tests/v4-browser.cjs
+      - name: Entrée réelle, cadres, contexte de partage
+        run: node tests/v4-integration.cjs

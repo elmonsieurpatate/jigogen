@@ -73,7 +73,7 @@
 
 /* le document ouvert */
 .mx-inspector { min-width: 0; padding: 14px; background: var(--c-surface); }
-.mx-inspector-head { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.mx-inspector-head { display: flex; align-items: center; gap: 10px; min-width: 0; margin-bottom: 12px; }
 .mx-inspector-head > div { flex: 1; min-width: 0; }
 .mx-inspector-head h3 { font-size: var(--t-l); overflow-wrap: anywhere; }
 .mx-inspector-head > div > span { display: block; color: var(--c-discret); font-size: var(--t-s); }
@@ -98,7 +98,6 @@
 .mx-rich-editor :is(h2, h3) { margin: 8px 0; font-size: 1.2em; }
 .mx-editor-footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; padding: 10px 12px; border-top: 1px solid var(--c-trait); }
 
-.mx-inspector-head { margin-bottom: 12px; }
 .mx-lecture { padding: 14px; border: 1px solid var(--c-trait); border-radius: var(--rayon); background: var(--c-surface); font-size: var(--t-l); line-height: 1.65; white-space: pre-wrap; overflow-wrap: break-word; }
 .mx-preview + .mx-inspector-actions + .mx-lecture { margin-top: 0; }
 :is(.mx-inspector, #jigo) .mx-inspector-actions a.jg-primary { color: var(--c-sur-accent); }

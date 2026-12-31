@@ -88,3 +88,21 @@ Le fichier `v4/style.css` faisait environ 55 Ko avec les règles de nombreux éc
 - Corriger une régression avec un test qui échoue avant et passe après, pas avec une nouvelle règle CSS de rattrapage.
 - Un parcours annoncé fonctionne jusqu'au retour du serveur. En cas d'incertitude indiquer ce qui est enregistré, non enregistré, ou à vérifier.
 - Ne pas déclarer « tous les bugs résolus » tant qu'une matrice réelle de validation n'est pas passée. Les preuves ci-dessus justifient un lot important de corrections à relire et valider avant production, pas une certification complète du site.
+
+### Reproduire les tests navigateur
+
+Sur une copie de travail (jamais sur l'arbre réel) :
+
+```sh
+npm ci
+npm test
+npm run verifier
+npm install --no-save --package-lock=false playwright
+npx playwright install chromium
+node tests/v4-browser.cjs
+node tests/v4-integration.cjs
+```
+
+Le navigateur V4 (fixture fictive) a terminé les **64 vérifications de tailles et 15 scénarios** sans erreur JavaScript et sans débordement horizontal du viewport. Les asserts couvrent notamment l'inconnu, les homonymes, le retour de l'onglet, le bouton fermer, la saisie après erreur, la recherche de transcription, la protection des notes privées et la création de source depuis le menu Nouveau. Les tests de calendrier côté PHP et JS sont indépendants du service API simulé. Le test CSS empêche les répétitions exactes de sélecteurs hors media queries. Les écrans intégrés sont testés avec un serveur HTTP local en lecture seule ; cela ne prouve pas les droits et écritures en base réelle.
+
+La configuration GitHub Actions proposée n'a aucun accès de déploiement et n'utilise aucune donnée de production.
