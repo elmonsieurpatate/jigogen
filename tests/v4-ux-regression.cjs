@@ -189,7 +189,7 @@ const serveur=http.createServer((q,r)=>{
  for(const width of [320,390,768,1280])await scenario('fiche : onglets compacts et compteurs alignés','persons&q=%40I1%40&t=profile',async p=>{
    await p.evaluate(()=>{V4.liens.splice(0);const a=V4.personnes[0],s=a.sources[0];a.sources=Array.from({length:7},(_,i)=>({...s,id:'@S'+(i+10)+'@'}));V4.fichiers.splice(0,V4.fichiers.length,...Array.from({length:8},(_,i)=>({id:'o@O'+(i+20)+'@',kind:'file',folder:'root',name:'Document fictif '+i,people:[0],format:'jpg'})));V4redessiner();});
    const tabs=p.locator('.pf-tabs'),rows=tabs.locator('[role=tab]'),metrics=p.locator('.pf-suivi-items');
-   assert.equal(await rows.count(),6);const ts=await rows.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect(),s=e.querySelector('.pf-tab-short'),b=(getComputedStyle(s).display==='none'?e.querySelector('.pf-tab-full'):s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,label:b.width};}));
+   assert.equal(await rows.count(),7);assert.equal(await tabs.locator('[data-person-tab=entourage]').count(),1);const ts=await rows.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect(),s=e.querySelector('.pf-tab-short'),b=(getComputedStyle(s).display==='none'?e.querySelector('.pf-tab-full'):s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,label:b.width};}));
    assert(ts.every(t=>Math.abs(t.y-ts[0].y)<1&&t.right<=width+1&&t.label<=t.w+1),JSON.stringify(ts));
    if(width<900)assert((await tabs.boundingBox()).height<=48);
    assert.deepEqual(await metrics.locator('b').allTextContents(),['0','7','8']);
