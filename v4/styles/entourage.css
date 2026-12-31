@@ -79,7 +79,7 @@
 @media(max-width:600px){.ent-pieces :is(button,a){min-height:40px!important}}
 
 /* Native modal: hauteur du viewport utilisable iOS, corps seul scrollable. */
-.ent-consultation{padding:0!important;margin:auto;max-height:calc(var(--v4-espace-visible,100dvh) - 24px);width:min(720px,calc(100vw - 24px));max-width:100%;border:1px solid var(--c-trait);border-radius:var(--rayon-s);background:var(--c-fond);color:var(--c-texte);overflow:hidden}
+.ent-consultation{font:var(--t-m)/1.45 var(--police);padding:0!important;margin:auto;max-height:calc(var(--v4-espace-visible,100dvh) - 24px);width:min(720px,calc(100vw - 24px));max-width:100%;border:1px solid var(--c-trait);border-radius:var(--rayon-s);background:var(--c-fond);color:var(--c-texte);overflow:hidden}
 .ent-consultation::backdrop{background:rgba(0,0,0,.52)}
 .ent-consultation-cadre{display:flex;flex-direction:column;max-height:calc(var(--v4-espace-visible,100dvh) - 26px);min-height:0;min-width:0;background:var(--c-fond)}
 .ent-consultation-cadre>header,.ent-consultation-cadre>footer{flex:0 0 auto;display:flex;gap:8px;align-items:center;padding:12px;min-width:0}
@@ -94,7 +94,6 @@
 @media(max-width:600px){.ent-consultation{width:calc(100vw - 16px);max-height:calc(var(--v4-espace-visible,100dvh) - 16px)}.ent-consultation-cadre{max-height:calc(var(--v4-espace-visible,100dvh) - 18px)}}
 
 /* La fenêtre native est hors #jigo, elle a ses propres contrôles accessibles. */
-.ent-consultation{font:var(--t-m)/1.45 var(--police);background:var(--c-surface)}
 .ent-consultation :is(button,input,select,textarea):focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
 .ent-creation-preuve .ent-consultation-corps{display:flex;flex-direction:column;gap:12px}
 .ent-creation-preuve .ent-consultation-corps>[hidden]{display:none!important}
