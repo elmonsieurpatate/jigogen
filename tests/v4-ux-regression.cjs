@@ -87,15 +87,15 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('[data-ent-form] [name=media]').selectOption('@O1@');
    await p.locator('[data-ent-form] button[type=submit]').click();
    await p.getByRole('dialog',{name:'Jeanne TEST HORS ARBRE'}).waitFor();
-   assert.match(await p.locator('.ent-observation').innerText(),/Voisin.*1866/s);
-   assert.match(await p.locator('.jg-modal .ent-observation .ent-pieces').innerText(),/Acte numéro 98/);
+   assert.match(await p.locator('.ent-observation').innerText(),/Jeanne.*serait voisin\(e\) de.*Marie.*1866/s);
+   assert.match(await p.locator('.jg-modal .ent-observation [data-global-media]').getAttribute('aria-label'),/Acte numéro 98/);
    assert.equal(await p.evaluate(()=>V4.ids.length),initial);
    await p.locator('.jg-modal header [data-ent-fermer]').click();
    await p.locator('[role=tab][data-person-tab=media]').click();
    assert.match(await p.locator('.ent-medias').innerText(),/1 personne/);
    await p.locator('.ent-medias [data-person-tab=entourage]').click();
    assert.match(await p.locator('.ent-rows').innerText(),/Jeanne TEST HORS ARBRE/);
-   await p.locator('.ent-ensemble > summary').click();assert.match(await p.locator('.ent-centre').innerText(),/Marie/);assert.match(await p.locator('.ent-ensemble .ent-branche').innerText(),/Voisin.*Jeanne/s);
+   await p.locator('.ent-ensemble > summary').click();assert.match(await p.locator('.ent-centre').innerText(),/Marie/);assert.match(await p.locator('.ent-ensemble .ent-branche').innerText(),/Jeanne.*serait voisin\(e\) de.*Marie/s);
    await p.locator('.ent-ensemble > summary').click();
    await p.locator('.ent-rows [data-ent-ouvrir]').click();
    await p.locator('[data-ent-modifier]').click();
@@ -132,18 +132,52 @@ const serveur=http.createServer((q,r)=>{
    const lignes=await annee.locator('.ent-frise-row').allTextContents();
    assert.match(lignes[0],/1866-01-19.*Naissance.*Enfant/s);
    assert.match(lignes[1],/1866-02-13.*Décès.*Père/s);
-   assert.match(lignes[2],/1866-08-06.*Domestique.*Jeanne.*Attesté/s);
+   assert.match(lignes[2],/1866-08-06.*Jeanne.*est domestique chez.*Marie.*Attesté/s);
    assert.match(lignes[3],/1866-10-01.*Mariage/s);
-   assert.match(lignes[4],/1866-12-01.*Conjoint.*Jean.*Jeanne/s);
-   assert.match(lignes[5],/vers 1866.*Voisin.*Probable/s);
-   assert.match(lignes[6],/entre 1866 et 1867.*Cohabitant/s);
-   assert.equal(await frise.locator('.ent-hypothese').filter({hasText:'Voisin'}).count(),1);
+   assert.match(lignes[4],/1866-12-01.*Jean.*est en couple avec.*Jeanne/s);
+   assert.match(lignes[5],/vers 1866.*Jeanne.*serait voisin\(e\) de.*Marie.*Probable/s);
+   assert.match(lignes[6],/entre 1866 et 1867.*Jean.*partage le foyer de.*Marie/s);
+   assert.equal(await frise.locator('.ent-hypothese').filter({hasText:'voisin(e)'}).count(),1);
    assert(await frise.locator('[data-global-source="@S9@"]').isVisible());
    const sans=frise.locator('details').filter({has:p.locator('summary',{hasText:'Dates inconnues'})}).last();
-   await sans.locator('summary').first().click();assert.match(await sans.innerText(),/Témoin.*Jeanne/s);
+   await sans.locator('summary').first().click();assert.match(await sans.innerText(),/Jeanne.*serait témoin pour.*Marie/s);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-entourage-frise-'+width+'.png')});}
    await frise.locator('[data-global-source="@S9@"]').click();assert.match(await p.locator('.jg-modal').innerText(),/Recensement témoin/);
+ },{width});
+
+ for(const width of [320,390,1280])await scenario('liens directionnels et fusion sans perte de preuves','persons&q=%40I1%40&t=entourage',async p=>{
+   await p.evaluate(()=>{
+     V4.catalogueSources=[{id:'@S9@',title:'Acte de naissance fictif'}];
+     V4.personnes[2].sex='Femme';V4.personnes[2].events=[{id:'s',type:'Naissance',date:'1832-04-02',certainty:'Prouvée',source:'@S9@',details:'Détail de l’acte'}];
+     V4.personnes[1].events=[{id:'c',type:'Naissance',date:'1810-01-02',certainty:'Prouvée',source:'@S9@'}];
+     V4.entourage=[
+       {id:1,prenom:'Anne',nom:'TEST',naissance:'2 avril 1832',integration:{personne:'@I3@'},liens:[{personne:'@I1@',type:'frere_soeur',date:'1832-04-02',certitude:'atteste',source:'@S9@',media:'@O1@',notes:'Note de fratrie'}]},
+       {id:2,prenom:'Jean',nom:'TEST',liens:[{personne:'@I1@',type:'domestique',date:'1861',certitude:'atteste'},{proche:1,type:'enfant',date:'1861',certitude:'a_verifier'}]},
+       {id:3,prenom:'Pierre',nom:'TEST',naissance:'1811-01-02',integration:{personne:'@I2@'},liens:[{personne:'@I1@',type:'parent',date:'',certitude:'probable'}]},
+     ];
+     V4redessiner();
+   });
+   await p.locator('.ent-ensemble > summary').click();await p.locator('.ent-frise > summary').click();
+   const frise=p.locator('.ent-frise'),fusion=frise.locator('.ent-frise-row').filter({hasText:'Naissance de Anne TEST'});
+   assert.equal(await fusion.count(),1);
+   assert.match(await fusion.innerText(),/Anne TEST.*est la sœur de.*Marie.*Prouvée/s);
+   assert.doesNotMatch(await fusion.innerText(),/Fiche de recherche · à vérifier/);
+   assert.equal(await fusion.locator('[data-global-source="@S9@"]').count(),1);
+   assert.equal(await fusion.locator('[data-global-media]').count(),1);
+   await fusion.locator('.ent-frise-note summary').click();assert.match(await fusion.innerText(),/Détail de l’acte.*Note de fratrie/s);
+   const rows=frise.locator('.ent-frise-row');assert.equal(await rows.filter({hasText:'Naissance de Pierre TEST'}).count(),2);
+   assert.match(await rows.filter({hasText:'Date de la fiche de recherche différente'}).innerText(),/1811.*à contrôler/s);
+   const suite=frise.locator('details').filter({has:p.locator('summary',{hasText:'Afficher la suite'})}).last();
+   if(await suite.count())await suite.locator('summary').first().click();
+   assert.match(await frise.innerText(),/Jean TEST est domestique chez Marie/s);
+   assert.match(await frise.innerText(),/Jean TEST serait l’enfant d’Anne TEST/s);
+   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
+   assert.match(await p.locator('.ent-interliens').innerText(),/Jean TEST serait l’enfant d’Anne TEST/s);
+   await fusion.locator('[data-ent-ouvrir="1"]').first().click();
+   await p.getByRole('dialog',{name:'Anne TEST'}).waitFor();
+   assert.match(await p.locator('.jg-modal .ent-observation').innerText(),/Anne TEST est la sœur de Marie/s);
+   assert.match(await p.locator('.jg-modal [data-global-media]').first().getAttribute('aria-label'),/Voir le scan/);
  },{width});
  await scenario('connexion visiteur et avatar lecture seule','persons&q=%40I1%40&t=profile',async p=>{assert.equal(await p.locator('[data-pf-photo],[data-pf-edit]').count(),0);await p.locator('#jigo-mobile-menu summary').click();assert(await p.locator('a[href="?connexion=1"]').isVisible());},{role:'visitor'});
  await scenario('recherche globale et détail média','home',async p=>{await p.locator('.jg-search').click();await p.locator('[data-global]').fill('introuvable par titre');const hit=p.locator('[data-global-media="o@O2@"]');assert(await hit.isVisible());await hit.click();assert(await p.locator('.mx-inspector').isVisible());assert.match(await p.locator('.mx-inspector h3').innerText(),/Référence avec source/);});

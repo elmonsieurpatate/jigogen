@@ -42,7 +42,7 @@ const failures=[];let total=0;
     assert.deepEqual(await api('tree.php'),avant);
     await fiche('entourage');await p.locator('.ent-rows').getByText('Proche'+width+' RechercheTest',{exact:true}).waitFor();
     await click('.ent-ensemble > summary');await click('.ent-frise > summary');
-    assert.match(await p.locator('.ent-frise').innerText(),/1866.*Voisin.*Proche/s);
+    assert.match(await p.locator('.ent-frise').innerText(),/1866.*Proche.*est voisin\(e\) de/s);
     assert(await p.locator('.ent-frise [data-global-source="'+ref+'"]').isVisible());
     assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
     await fiche('media');assert.match(await p.locator('.ent-medias').innerText(),/1 personne/);
