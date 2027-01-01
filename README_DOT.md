@@ -230,6 +230,15 @@ et leurs dossiers (`n12` = note, fichier ou dossier 12) et le classement.
   `research`, `unclassified`, `type-naissance`… ou `null` (place d'origine).
 - Envoyer un fichier dans un dossier : multipart avec `cible=note:12`.
 
+Les documents d'une enquête sont rangés dans « Dossiers » (adresse stable
+`enquete-<id>`, l'identifiant du dossier de suivi). Les sous-dossiers restent
+des dossiers de notes ordinaires (`note-<id>`). Un document créé dans cet
+espace ne reçoit **aucune personne automatiquement**, même si l'enquête porte
+sur quelqu'un. Les anciens classements et associations restent inchangés.
+Leur recherche ne mélange pas les nouveaux documents indépendants avec
+la médiathèque personnelle. Une enquête retirée du suivi conserve les
+documents classés dans son adresse d'origine.
+
 ## Dossiers de recherche, pistes et tâches
 
 `GET ?action=suivi`, puis `{"suivi": {…}}` :

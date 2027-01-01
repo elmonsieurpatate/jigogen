@@ -6,6 +6,7 @@ window.V4suivi = (() => {
   const TEINTES = { a_faire: 'orange', en_cours: 'purple', fait: 'green' };
   const NOMS = { dossier: 'dossier de recherche', piste: 'piste', tache: 'tâche' };
   let fiche = null, erreur = '', faites = false, menu = null, traine = null, redessiner = () => {}, vueCourante = null, choisi = null, requete = '', arbreMobile = false;
+  let ouvrirDocumentsApresCreation=false, allerDocuments=()=>{};
   const memoires = new Map();
   const cleMemoire = vue => `jigo-suivi-ouvert-${V4.compteId ?? V4.compte ?? 'visiteur'}-${vue}`;
   function memoire(vue = vueCourante) {
@@ -83,7 +84,7 @@ window.V4suivi = (() => {
   const racine = 'root';
   const vueTaches=()=>vueCourante==='tasks';
   const genreVue=()=>vueTaches()?'tache':'piste';
-  const titreVue=()=>vueTaches()?'Tâches':'Dossiers & pistes';
+  const titreVue=()=>vueTaches()?'Tâches':'Pistes de recherche';
   const dossiersTries=()=>tous('dossier').filter(d=>d.statut!=='ignore').slice().sort((a,b)=>a.titre.localeCompare(b.titre,'fr',{numeric:true}));
   // Les anciens liens p-ID/t-ID restent lisibles après la séparation.
   function normaliser(id) {
@@ -154,7 +155,7 @@ window.V4suivi = (() => {
     const total=actifs('tache'), nTaches=n.type==='tache'?n.lignes:total;
     const onglet=(v,t,m)=>`<button type="button" class="jg-button ${faites===v?'sv-actif':''}" aria-pressed="${faites===v}" data-sv-faites="${v?1:''}">${t} (${m})</button>`;
     return `<div class="mx-document-screen sv-explorer"><div class="jg-titlebar"><div><div class="jg-pagetitle">${titreVue()}</div><div class="jg-caption">${vueTaches()?'Organisez et cochez vos tâches par dossier.':'Organisez vos hypothèses et pistes de recherche.'}</div></div></div>
-      <div class="mx-actions-bar"><div class="mx-actions-left">${actionDossier}${vueTaches()?actionTache:actionPiste}</div></div>
+      <div class="mx-actions-bar"><div class="mx-actions-left">${actionDossier}${vueTaches()?actionTache:actionPiste}${!vueTaches()&&n.d?bouton('Documents du dossier','folder-open',`data-dossier-docs="${n.d.id}"`):''}</div></div>
       <div class="mx-workspace sv-explorer-workspace">${arborescence()}<main class="mx-main sv-explorer-main" ${n.depot===undefined?'':`data-sv-depot="${esc(n.depot)}"`}>
         <div class="mx-breadcrumb"><div>${chemin(n)}</div>${n.d&&choisi===cleDossier(n.d.id)?points(n.d):''}</div>
         <div class="sv-explorer-toolbar"><label class="jg-input" aria-label="Rechercher dans les recherches">${I('search')}<input type="search" data-sv-recherche autocomplete="off" placeholder="Rechercher dans ce dossier…" value="${esc(requete)}"></label>
@@ -189,6 +190,8 @@ window.V4suivi = (() => {
     const {erreur:e,avertissement}=await V4api.suivi(elements.length===1?elements[0]:elements);
     erreur=e??avertissement??'';
     if (!e&&!avertissement) {
+      const nouveauDossier=tous('dossier').find(d=>!anciens.has(String(d.id)));
+      if(ouvrirDocumentsApresCreation&&nouveauDossier){fiche=null;ouvrirDocumentsApresCreation=false;allerDocuments(nouveauDossier.id);return;}
       for(const d of tous('dossier'))if(!anciens.has(String(d.id))){ouvrirDossier(d.id);navigation(cleDossier(d.id),false);}
       for(const x of elements) {
         if(x.action==='creer'&&x.genre!=='dossier') {
@@ -221,9 +224,9 @@ window.V4suivi = (() => {
     aller(id,vue){vueCourante=vue;id=normaliser(id);choisi=noeud(id)?id:(vue==='tasks'?'all-tasks':racine);requete='';faites=false;},
     fenetre,
     ouvrirTache(id){const x=V4.suivi.find(v=>String(v.id)===String(id)&&v.genre==='tache');if(x)ouvrir({...x});},
-    fermer() { fiche = null; erreur = ''; menu = null; vueCourante=null;choisi=null;requete=''; },
+    fermer() { ouvrirDocumentsApresCreation=false;fiche = null; erreur = ''; menu = null; vueCourante=null;choisi=null;requete=''; },
     brancher(app, rendre, aller, filtrer) {
-      redessiner = rendre;
+      redessiner = rendre;allerDocuments=id=>aller('notes',{folder:'enquete-'+id});
       let bureau=estBureau();
       addEventListener('resize',()=>{const d=estBureau();if(d===bureau)return;bureau=d;const t=app.querySelector('.sv-explorer-tree');if(t)t.open=d||arbreMobile;});
       app.addEventListener('toggle',e=>{if(e.target.matches?.('.sv-explorer-tree')&&e.target.isConnected&&!estBureau())arbreMobile=e.target.open;},true);
@@ -235,7 +238,8 @@ window.V4suivi = (() => {
         if (d.svNav) { navigation(d.svNav);redessiner(); }
         else if(d.svExpand){memoriser(d.svExpand,b.getAttribute('aria-expanded')!=='true');redessiner();}
         else if (d.svNouveau) {
-          if (d.svPage) aller(d.svPage);                  // depuis le menu « Nouveau »
+          if (d.svPage) aller(d.svPage);
+          ouvrirDocumentsApresCreation=d.svDocuments!==undefined;                  // depuis le menu « Nouveau »
           ouvrir({ genre: d.svNouveau, titre: '', details: '', statut: 'a_faire', parent_id: d.parent || null, personne: null, echeance: null });
         } else if (d.svMenu) { menu = menu === d.svMenu ? null : d.svMenu; redessiner(); }
         else if (d.svOuvrir) ouvrir({ ...trouver(d.svOuvrir) });
@@ -243,7 +247,7 @@ window.V4suivi = (() => {
         else if (d.svRanger) changer(trouver(d.svRanger), { parent: d.vers || null });
         else if (d.svJeter) jeter(trouver(d.svJeter));
         else if (d.svFaites !== undefined) { faites = Boolean(d.svFaites); redessiner(); }
-        else if (b.hasAttribute('data-sv-fermer')) { fiche = null; redessiner(); }
+        else if (b.hasAttribute('data-sv-fermer')) { ouvrirDocumentsApresCreation=false;fiche = null; redessiner(); }
         else if (b.hasAttribute('data-sv-supprimer')) jeter(fiche);
       });
       app.addEventListener('dragstart', e => { const n = e.target.closest?.('[data-sv-glisser]'); if (!n) return; traine = n.dataset.svGlisser; e.dataTransfer.setData('text/plain', trouver(traine).titre); e.dataTransfer.effectAllowed = 'move'; });

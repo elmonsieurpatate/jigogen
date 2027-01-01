@@ -27,14 +27,15 @@
     S.creation = null;
     S.saisie = { menu: '', personnes: '' };
   }
-  function aller(page) {
+  function aller(page,cible=null) {
     if(page==='account'&&!V4ui.autoriserSortie())return;
     fermerTout();
-    const dossier=page==='sources'?'sources-catalogue':page==='notes'?'research':null;
+    const dossier=page==='sources'?'sources-catalogue':null;
     S.page = V4coque.existe(page) ? (dossier?'media':page) : 'home';
     if(S.page==='search'){requete='';categorie='all';limiteRecherche=12;}
     S.personId = null;S.personTab='profile';
-    if(dossier)medias.aller(null,false,dossier,null);
+    if(S.page==='notes'||S.page==='media')medias.aller(null,S.page==='notes',cible?.folder??dossier,cible?.doc??null);
+    if(S.page==='research'&&cible?.folder)V4suivi.aller(cible.folder,'research');
     render();
     window.scrollTo(0, 0);
   }
@@ -57,11 +58,12 @@
     },
     v => {
       fermerTout();
-      const legacyGlobal=['sources','notes'].includes(v.page),dossier=legacyGlobal?(v.page==='sources'?'sources-catalogue':v.folder||'research'):v.person&&dossierDocument(v.tab,v.person);
-      Object.assign(S, { page: legacyGlobal?'media':v.page, personId: v.person, personTab: dossier&&v.person?'media':v.tab });
+      const legacyGlobal=v.page==='sources',dossier=legacyGlobal?'sources-catalogue':v.person&&dossierDocument(v.tab,v.person);
+      const enquete=v.page==='notes'||v.page==='media'&&medias.estDossier(v.folder);
+      Object.assign(S, { page: enquete?'notes':legacyGlobal?'media':v.page, personId: v.person, personTab: dossier&&v.person?'media':v.tab });
       if(v.page==='search'){requete=v.requete||'';categorie=v.categorie||'all';limiteRecherche=12;}
       if(surSuivi())V4suivi.aller(v.folder,v.page);
-      else medias.aller(S.person,false,dossier||v.folder,v.doc);
+      else medias.aller(S.person,enquete,dossier||v.folder,v.doc);
       render();
     },
   );
@@ -138,8 +140,10 @@
     else if(d.recherchePlus!==undefined){categorie=d.recherchePlus;limiteRecherche+=16;histoire.actualiser();render();}
     else if(d.accTache!==undefined){aller('tasks');V4suivi.ouvrirTache(d.accTache);}
     else if (d.globalAct!==undefined) { const i=Number(d.globalAct); aller('acts'); V4listes.ouvrirDirect(i); render(); }
-    else if (d.globalMedia!==undefined) { aller('media'); medias.ouvrirDirect(d.globalMedia); }
-    else if(d.globalSource!==undefined){aller('media');const doc=V4.fichiers.find(f=>f.source===d.globalSource);medias.aller(null,false,doc?.folder||'sources-catalogue',null);V4listes.ouvrirSource(d.globalSource);render();}
+    else if(d.dossierDocs!==undefined){aller('notes',{folder:'enquete-'+d.dossierDocs});}
+    else if(d.dossierPistes!==undefined){aller('research',{folder:'d-'+d.dossierPistes});}
+    else if (d.globalMedia!==undefined) { const doc=V4.fichiers.find(f=>f.id===d.globalMedia);if(doc)aller(medias.estDocumentDossier(doc.id)?'notes':'media',{folder:doc.folder,doc:doc.id}); }
+    else if(d.globalSource!==undefined){const doc=V4.fichiers.find(f=>f.source===d.globalSource),enquete=medias.estDocumentDossier(doc?.id);aller(enquete?'notes':'media',{folder:doc?.folder||'sources-catalogue'});V4listes.ouvrirSource(d.globalSource);render();}
     else if (d.globalFamily!==undefined) { aller('families'); V4listes.ouvrirFamille(d.globalFamily);render(); }
     else if (d.personSource!==undefined) {
       if(!surFiche()||S.person!==Number(d.personSource)||S.personTab!=='media')ouvrirFiche(Number(d.personSource),'sources');

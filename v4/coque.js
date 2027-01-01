@@ -5,14 +5,14 @@ window.V4coque = (() => {
     ['', [['home', 'Accueil', 'layout-dashboard'], ['tree', 'Arbre familial', 'network'], ['search','Rechercher','search']]],
     ['Généalogie', [['persons', 'Personnes', 'users-round'], ['families', 'Familles & unions', 'heart-handshake'], ['relatives', 'Parentés', 'git-merge'], ['places', 'Lieux et carte', 'map-pin']]],
     ['Archives', [['acts', 'Actes', 'file-text'], ['sources', 'Sources', 'book-open'], ['media', 'Médiathèque', 'image']]],
-    ['Recherches', [['research', 'Dossiers & pistes', 'folder-search'], ['tasks', 'Tâches', 'list-todo'], ['notes', 'Notes', 'notebook-pen']]],
+    ['Recherches', [['notes', 'Dossiers', 'folder-search'], ['tasks', 'Tâches', 'list-todo']]],
     ['Gestion', [['quality', 'Qualité des données', 'shield-check'], ['share', 'Partage', 'share-2'], ['import', 'Import / export', 'arrow-down-up'], ['backup', 'Sauvegardes', 'database']]],
   ];
   const ADMINISTRATION = ['admin', 'Administration', 'settings-2'];
   const COMPTE=['account','Mon compte','user-round'];
   /** Les écrans qui règlent le compte : réservés à qui peut écrire. */
   const GESTION = ['share', 'import', 'backup', 'admin','account'];
-  const PAGES = [...GROUPES.flatMap(g => g[1]), ADMINISTRATION,COMPTE];
+  const PAGES = [...GROUPES.flatMap(g => g[1]), ['research','Pistes','folder-search'], ADMINISTRATION,COMPTE];
 
   const permise = ([id]) => id==='admin'?V4.admin:id==='account'?V4.connecte||V4.ecriture:['share','import','backup'].includes(id)?V4.proprietaire??V4.ecriture:V4.ecriture || ((V4.connecte||V4.ecriture)&&['research','tasks','notes'].includes(id)) || ![...GESTION,'research','tasks','notes'].includes(id);
   // Une seule définition des entrées, utilisée sur ordinateur comme sur mobile.
@@ -27,7 +27,7 @@ window.V4coque = (() => {
   const logo = () => V4.marque.logo ? `<img src="${esc(V4.marque.logo)}" alt="">` : esc(V4.initiale||'J');
 
   function barreLaterale(courante) {
-    const actif=courante;
+    const actif=courante==='research'?'notes':courante;
     const lien = ([id, nom, image]) => `<button type="button" class="jg-navlink${id === actif ? ' active' : ''}" data-page="${id}" aria-current="${id === actif ? 'page' : 'false'}">${I(image)}<span>${nom}</span></button>`;
     return `<aside class="jg-sidebar">
       <div class="jg-brand"><span class="jg-brand-mark">${logo()}</span><span>${marque()}</span></div>
@@ -79,7 +79,7 @@ window.V4coque = (() => {
       : `<a class="jg-link" href="?connexion=1">Se connecter</a>`),
     recherche: saisie => {
       const q=saisie.trim(),{total,html}=V4recherche.rapide(q);
-      const pages=PAGES.filter(p=>permise(p)&&!['sources','notes'].includes(p[0])&&V4contient(p[1],q));
+      const pages=PAGES.filter(p=>permise(p)&&!['sources','research'].includes(p[0])&&V4contient(p[1],q));
       return deroulant('', `<label class="jg-input">${I('search')}<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-global data-recherche="menu" aria-label="Rechercher partout" placeholder="Personne, acte, note…" value="${esc(saisie)}"></label>
         <div class="jg-menu-resultats" data-resultats><p role="status" class="jg-menu-hint">${q?(total?`${total} résultat${total===1?'':'s'}`:'Aucun résultat.'):'Recherchez dans votre arbre et ses documents.'}</p>
         ${q?`<button class="rg-ouvrir" type="button" data-recherche-ouvrir>Voir tous les résultats ${I('arrow-right')}</button>`:''}
@@ -109,7 +109,7 @@ window.V4coque = (() => {
       menu.setAttribute('aria-expanded','true');
     }
     function dessinerMenu(courante){
-      const actif=courante;
+      const actif=courante==='research'?'notes':courante;
       volet.innerHTML=`<header class="jgm-drawer-header"><h2 id="jgm-titre-menu">Menu principal</h2>${icone('Fermer le menu','x','data-fermer')}</header><nav class="jgm-menu-list" aria-label="Menu principal">
         ${V4.connecte?`<button type="button" class="jgm-link jgm-switch" data-espaces>${I('network')}<span><b>${esc(V4.famille)}</b><small>Changer d’arbre</small></span>${I('chevrons-up-down')}</button>`:''}
         ${sectionsNavigation().filter(([,pages])=>pages.length).map(([nom,pages])=>`<div class="jgm-group">${nom}</div>${pages.map(p=>lien(p,nom)).join('')}`).join('')}
@@ -163,7 +163,7 @@ window.V4coque = (() => {
     if(fiche)return '';
     const familles=[
       {label:'Personnes',routes:[['persons','Personnes'],['families','Familles'],['relatives','Parentés'],['places','Lieux']]},
-      {label:'Recherches',routes:[['research','Dossiers & pistes'],['tasks','Tâches']]},
+      {label:'Dossiers de recherche',routes:[['notes','Documents'],['research','Pistes'],['tasks','Tâches']]},
     ];
     const groupe=familles.find(g=>g.routes.some(r=>r[0]===page));
     if(!groupe)return '';
