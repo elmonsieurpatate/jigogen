@@ -217,22 +217,29 @@
 .mx-rich-editor :is(ul,ol),.mx-lecture :is(ul,ol) {padding-left:22px;}
 /* L'ajout d'un document est une page de rédaction : pas de boîte
    flottante ni de plafond de hauteur pendant l'ouverture du clavier. */
-#jigo:has(.mx-editor-screen) :is(.jg-sidebar,.jg-top,#jigo-mobile-header,.jg-footer,.jg-espace-tabs) {display:none;}
-#jigo:has(.mx-editor-screen) .jg-shell {display:block;}
-#jigo:has(.mx-editor-screen) .jg-content {padding:0;}
+/* La page remplace le contenu principal ; aucun panneau de personne derrière. */
 .mx-editor-screen {max-width:760px;margin:0 auto;background:var(--c-surface);min-height:100dvh;}
-.mx-editor-screen-head {position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--c-trait);background:var(--c-surface);}
+.mx-editor-screen-head {position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:12px 16px;border-bottom:1px solid var(--c-trait);background:var(--c-surface);}
 .mx-editor-screen-head h2 {flex:1;min-width:0;font-size:var(--t-xl);line-height:1.2;overflow-wrap:anywhere;}
-.mx-editor-screen-fields {display:flex;flex-direction:column;gap:14px;padding:14px;min-width:0;}
-.mx-editor-screen-fields label {display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--c-discret);}
+.mx-editor-screen-fields {display:flex;flex-direction:column;gap:18px;padding:20px;min-width:0;}
+.mx-editor-screen-fields label {display:flex;flex-direction:column;gap:6px;min-width:0;font-weight:500;}
+.mx-editor-screen-fields label :is(input,textarea,select) {width:100%;}
 .mx-editor-screen-fields label[hidden] {display:none;}
+.mx-editor-destination {display:flex;align-items:center;gap:8px;color:var(--c-discret);font-size:var(--t-s);}
+.mx-editor-destination .jg-icon {color:var(--c-accent);}
+.mx-editor-destination b {color:var(--c-texte);font-weight:500;}
+.mx-attachment {display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px;padding:14px;border:1px dashed var(--c-trait);border-radius:var(--rayon);background:var(--c-fond);}
+.mx-attachment .mx-field-label {font-weight:600;}
+.mx-attachment [data-mx-attachment-name] {max-width:100%;overflow-wrap:anywhere;font-size:var(--t-s);}
+.mx-editor-screen small {font-weight:400;color:var(--c-discret);}
+.mx-editor-sharing {display:grid;gap:8px;min-width:0;}
 .mx-editor-screen .pf-erreur {margin:8px 14px;}
-.mx-editor-form [aria-busy=true] {pointer-events:none;}
 @media(max-width:600px){
   html:has(.mx-editor-screen) {scroll-padding-top:116px;scroll-padding-bottom:12px;}
+  .mx-editor-screen-head {padding:8px 10px;}
   .mx-editor-screen-head h2 {font-size:17px;}
   .mx-editor-screen-head .jg-primary {gap:4px;padding:0 7px;min-height:44px;}
-  .mx-editor-screen-fields {padding:10px;}
+  .mx-editor-screen-fields {padding:14px;gap:16px;}
   .mx-editor-screen-fields .mx-editor-toolbar {position:sticky;top:61px;z-index:2;}
   .mx-rich-block .mx-editor-toolbar {padding:3px;gap:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;}
   .mx-rich-block .mx-format {flex:0 0 44px;width:44px;height:44px;}

@@ -183,7 +183,7 @@ const failures=[];let total=0;
       await click('.mx-actions-bar [data-mx-new-document]');
       const titre='Ajout '+type+' '+width;
       const f=await form('[data-mx-form=document]',{type,name:titre,description:'Description '+type,texte:'Texte '+type});
-      if(type==='image')await f.locator('[name=fichier]').setInputFiles({name:'image'+width+'.png',mimeType:'image/png',buffer:image});
+      if(type==='image'){const [chooser]=await Promise.all([p.waitForEvent('filechooser'),f.locator('[data-mx-choose-file]').click()]);await chooser.setFiles({name:'image'+width+'.png',mimeType:'image/png',buffer:image});assert.match(await f.locator('[data-mx-attachment-name]').innerText(),/image.*png/);}
       if(type==='lien')await f.locator('[name=lien]').fill('https://example.invalid/lien');
       await save(f);await p.locator('.mx-inspector').waitFor();
       assert.match(await p.locator('.mx-inspector').innerText(),new RegExp(titre));

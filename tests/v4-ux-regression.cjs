@@ -415,6 +415,39 @@ const serveur=http.createServer((q,r)=>{
    await p.evaluate(()=>V4ouvrir(1,'media'));await p.locator('.mx-main [data-mx-folder="shared-person-@I2@"]').click();
    assert(await p.locator('[data-mx-file="n950"]').isVisible());
  },{width});
+ // Reproduire les captures de production : fiche individuelle, thème sombre,
+ // nouveau formulaire, choix d’un fichier par un clic réel puis envoi.
+ for(const width of [320,390,1280])await scenario('page document autonome depuis une fiche, choix du fichier et retour aux tâches','persons&q=%40I1%40&t=media',async p=>{
+   await p.evaluate(()=>{document.documentElement.dataset.theme='dark';});
+   await p.locator('.mx-actions-bar [data-mx-new-document]').click();const form=p.locator('[data-mx-form=document]');
+   await form.waitFor();assert.equal(await p.locator('.jg-shell,.pf-header,.jg-modal-back,.jg-sidebar,.jg-top').count(),0,'aucun écran derrière l’éditeur');
+   assert.equal(await p.locator('#jigo-mobile-header').isVisible(),false);
+   assert.equal(await form.locator('header').evaluate(e=>getComputedStyle(e).display),'flex');
+   const champs=await form.locator('.mx-editor-screen-fields label:visible').evaluateAll(es=>es.map(e=>{const c=e.querySelector('input,select,textarea');if(!c)return true;const a=e.getBoundingClientRect(),b=c.getBoundingClientRect();return getComputedStyle(e).display==='flex'&&b.width>=a.width-2&&b.right<=innerWidth+1;}));assert(champs.every(Boolean));
+   await form.locator('[name=type]').selectOption('image');
+   await form.locator('button[type=submit]').click();assert(await form.locator('[data-mx-attachment-error]').isVisible());
+   const [chooser]=await Promise.all([p.waitForEvent('filechooser'),form.locator('[data-mx-choose-file]').click()]);
+   await chooser.setFiles({name:'preuve-photo.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==','base64')});
+   assert.match(await form.locator('[data-mx-attachment-name]').innerText(),/preuve-photo.png/);
+   assert.equal(await form.locator('[name=name]').inputValue(),'preuve-photo.png');
+   assert.equal(await form.locator('[data-mx-attachment-error]').isVisible(),false);
+   await form.locator('[name=description]').fill('Un document de test');
+   await form.locator('[data-mx-create-editor]').fill('Transcription');
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.evaluate(()=>window.scrollTo(0,0));await p.screenshot({path:path.join(d,nom+'-fiche-ajout-photo-'+width+'.png')});}
+   await form.locator('button[type=submit]').click();await p.locator('.mx-inspector').waitFor();assert.match(await p.locator('.mx-inspector').innerText(),/preuve-photo.png/);
+   assert.equal(await p.evaluate(()=>auditCalls.find(c=>c.name==='ajouterDocument').args[2].fichier),'preuve-photo.png');
+   await p.locator('[data-mx-close]').click();assert(await p.locator('.pf-header').isVisible());
+   if(width<900){await p.locator('#jigo-mobile-menu').click();await p.locator('[data-mobile-page=tasks]').click();}else await p.locator('.jg-sidebar [data-page=tasks]').click();
+   await p.locator('.sv-explorer-main').waitFor();assert(await p.locator('[data-sv-faites]').first().isVisible());
+ },{width});
+ // La vraie entrée (index.html) ne doit pas demander l'ancienne feuille CSS.
+ await scenario('entrée principale : CSS et scripts versionnés ensemble après actualisation','home',async p=>{
+   const revision=await p.evaluate(()=>new URL(document.querySelector('script[type=module]').src).searchParams.get('v'));assert(revision);
+   const css=await p.evaluate(()=>performance.getEntriesByType('resource').map(e=>e.name).find(u=>new URL(u).pathname.endsWith('/styles/mediatheque.css')));assert(css);assert.equal(new URL(css).searchParams.get('v'),revision);
+   const script=await p.evaluate(()=>Array.from(document.scripts).find(e=>new URL(e.src||location.href).pathname.endsWith('/media.js')).src);assert.equal(new URL(script).searchParams.get('v'),revision);
+   await p.reload();await p.locator('.jg-shell').waitFor();assert(await p.locator('#jigo-mobile-menu').isVisible());
+ },{fixture:false,width:390});
  for(const width of [320,390,1280])await scenario('édition riche dès la création, clavier mobile et persistance','media',async p=>{
    await p.locator('.mx-actions-bar [data-mx-new-document]').click();const form=p.locator('[data-mx-form=document]');
    await p.waitForFunction(()=>document.activeElement?.matches('.mx-editor-screen-head [data-mx-cancel]'));
@@ -597,7 +630,7 @@ const serveur=http.createServer((q,r)=>{
    const ouvrir=async()=>{await bouton.click();await volet.waitFor({state:'visible'});};
    const fermer=async()=>{await volet.waitFor({state:'hidden'});await p.waitForFunction(()=>!history.state?.couche);};
    await ouvrir();
-   assert.deepEqual(await volet.locator('[data-mobile-page]').evaluateAll(es=>es.slice(0,5).map(e=>e.dataset.mobilePage)),['home','tree','persons','media','research']);
+   assert.deepEqual(await volet.locator('[data-mobile-page]').evaluateAll(es=>es.map(e=>e.dataset.mobilePage)),['home','tree','search','persons','families','relatives','places','acts','sources','media','research','tasks','notes','quality','share','import','backup','account']);
    assert(await volet.locator('[data-fermer]').isVisible());
    assert.equal(await volet.locator('i[data-lucide]').count(),0,'Toutes les icônes du menu sont rendues');
    await p.waitForFunction(()=>Math.abs(document.getElementById('jigo-mobile-drawer').getBoundingClientRect().left)<1);

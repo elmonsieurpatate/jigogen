@@ -83,7 +83,7 @@
     return V4listes.page(S.page);
   }
 
-  const ecran = () => `<div class="jg-shell">${V4coque.barreLaterale(S.page)}<main class="jg-main">${V4coque.barreDuHaut(S.page,S.menu)}
+  const ecran = () => medias.pageEdition()?medias.rendreEdition():`<div class="jg-shell">${V4coque.barreLaterale(S.page)}<main class="jg-main">${V4coque.barreDuHaut(S.page,S.menu)}
     <div class="jg-content">${V4coque.ongletsEspace(S.page,surFiche())}${contenu()}<div class="jg-footer"><span>JigoGen · ${esc(V4.famille)}</span><span>${V4.ecriture ? 'Espace personnel' : 'Lecture seule'}</span></div></div></main></div>
     ${V4coque.menu(S.menu, S.saisie.menu)}${personnes.form()}${V4suivi.fenetre()}${V4entourage.fenetre()}${V4listes.fenetre()}`;
 
@@ -91,6 +91,8 @@
     const focus=V4ui.capturerFocus(), scrollAvant=window.scrollY, entourageAvant=V4entourage.avantRendu();
     app.classList.toggle('jg-cadre-actif',S.page in CADRES);
     app.classList.toggle('jg-document-mode', DOCUMENTS.includes(S.page) || surFiche() || surSuivi());
+    const edition=medias.pageEdition();
+    const enteteMobile=document.getElementById('jigo-mobile-header');if(enteteMobile)enteteMobile.hidden=edition;
     app.innerHTML = ecran();
     V4entourage.apresRendu(entourageAvant);
     histoire.noter(scrollAvant);
