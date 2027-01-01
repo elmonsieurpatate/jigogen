@@ -1,6 +1,6 @@
 /* Point d’entrée unique du design V4. Les règles suivent leurs composants, dans un ordre explicite. */
 @import url("styles/socle.css");
-@import url("styles/navigation.css");
+@import url("styles/navigation.css?v=20270101-media-navig1");
 @import url("styles/accueil.css");
 @import url("styles/personnes.css?v=20270101-media-navig1");
 @import url("styles/recherche.css");
