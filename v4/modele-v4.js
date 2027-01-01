@@ -192,7 +192,7 @@ export function mediatheque(etat, notes, classement, parRef, ids) {
       if ([sous(r,'TYPE'),sous(enfant(file,'FORM'),'TYPE')].includes('portrait')) return [];
       const chemin = valeur(file), web = /^https?:/i.test(chemin), memo = chemin.startsWith('memo:');
       const manquant = !web && !memo && (!chemin || (etat.presents && !etat.presents.has(chemin)));
-      return [{ chemin, name:sous(file,'TITL')||sous(r,'TITL')||chemin.split('/').pop()||'Sans titre',
+      return [{ chemin, name:sous(file,'TITL')||sous(r,'TITL')||sous(file,'_JIGO_FILE_ORIGINAL')||chemin.split('/').pop()||'Sans titre',
         format:memo?'Texte':web?'Lien':(chemin.split('.').pop()||'').toUpperCase(),
         src:web||memo||manquant?'':adresseFichier(chemin), lien:web?chemin:'', manquant:Boolean(manquant) }];
     });

@@ -7,7 +7,7 @@ import { adresseFichier, deposer } from './serveur.js';
 import { isZip, makeZip, readZip } from './zip.js';
 
 const LIGNE_FICHIER = /^(\s*\d+ FILE )(.*?)(\r?)$/gm;
-const nomDe = chemin => chemin.split('/').pop();
+const nomDe = chemin => chemin.replaceAll('\\','/').split('/').pop();
 const chemins = texte => [...texte.matchAll(LIGNE_FICHIER)].map(m => m[2].trim());
 const web = chemin => /^[a-z]{2,}:/i.test(chemin);
 
@@ -23,12 +23,23 @@ export function relier(texte, noms) {
     const possibles=exacts.length?exacts:noms.filter(x=>nomDe(normal(x)).toLowerCase()===nomDe(voulu).toLowerCase());
     if(possibles.length>1)throw new Error(`Plusieurs fichiers correspondent à « ${ligne} » : corrigez l’archive.`);
     const nom=possibles[0];
-    const extension = (/\.([A-Za-z0-9]{1,5})$/.exec(voulu)?.[1] ?? 'bin').toLowerCase();
-    const chemin=`media/import-${prefix}-${neufs.size+1}.${extension}`;
+    const extension = (/\.([A-Za-z0-9]{1,8})$/.exec(voulu)?.[1] ?? 'bin').toLowerCase();
+    const original=nomDe(voulu)||'fichier';
+    const stem=original.replace(/\.[^.]+$/,'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Za-z0-9._-]+/g,'-').replace(/^[.-]+|[.-]+$/g,'')||'fichier';
+    const base=`import-${prefix}-${neufs.size+1}-`;
+    const chemin=`media/${base}${stem.slice(0,100-base.length-extension.length-1)}.${extension}`;
     neufs.set(ligne, chemin);
     if(nom)liens.set(chemin,nom);else manquants.push(ligne);
   }
-  const sortie = texte.replace(LIGNE_FICHIER, (tout, avant, valeur, fin) => (neufs.has(valeur.trim()) ? avant + neufs.get(valeur.trim()) + fin : tout));
+  // La référence reste visible et isolée, avec le nom exact conservé pour les pièces absentes.
+  const absents=new Set(manquants);
+  const sortie = texte.replace(LIGNE_FICHIER, (tout, avant, valeur, fin, offset, source) => {
+    const ligne=valeur.trim();if(!neufs.has(ligne))return tout;
+    const niveau=Number(avant.trim().split(/\s+/)[0])+1, suite=source.slice(offset+tout.length);
+    const existe=new RegExp(`^\\n${niveau} _JIGO_FILE_ORIGINAL `).test(suite);
+    const origine=absents.has(ligne)&&!existe?`${fin}\n${niveau} _JIGO_FILE_ORIGINAL ${nomDe(ligne)||'fichier'}`:'';
+    return avant+neufs.get(ligne)+origine+fin;
+  });
   return { texte: sortie, liens, manquants };
 }
 
@@ -39,10 +50,12 @@ export async function ouvrir(fichier) {
     return texte;
   };
   if (!await isZip(fichier)) {
+    if(fichier.size>10*1024*1024)throw new Error('GEDCOM trop volumineux (10 Mo maximum).');
     const {texte,manquants}=relier(verifier(decoder(await fichier.arrayBuffer())),[]);
     return {texte,nom:fichier.name,medias:[],manquants};
   }
   const entrees = (await readZip(fichier)).filter(e => !/(^|\/)(__MACOSX\/|\._)/.test(e.name));
+  if(entrees.some(e=>e.name.replaceAll('\\','/').replace(/^(\.\/)+/,'').toLowerCase()==='manifeste.json'))throw new Error('Cette archive complète JigoGen doit être importée dans « Importer un arbre JigoGen complet » (ou restauration du site pour une sauvegarde globale).');
   const geds=entrees.filter(e=>/\.ged$/i.test(e.name));
   if(!geds.length)throw new Error('Ce .zip ne contient aucun fichier .ged');
   if(geds.length>1)throw new Error('Ce .zip contient plusieurs GEDCOM : ne conservez que le fichier à importer.');
@@ -54,11 +67,13 @@ export async function ouvrir(fichier) {
     if(autres.has(nom))throw new Error(`Entrée ZIP dupliquée : ${nom}`);autres.set(nom,e);
   }
   const { texte, liens, manquants } = relier(verifier(decoder(await (await ged.blob()).arrayBuffer())), [...autres.keys()]);
-  return { texte, nom: nomDe(ged.name), manquants, medias: [...liens].map(([chemin, nom]) => ({ chemin, blob: () => autres.get(nom).blob() })) };
+  // Valider les fichiers effectivement utilisés avant la moindre écriture sur le serveur.
+  const medias=[];for(const [chemin,nom] of liens){const e=autres.get(nom);await e.blob();medias.push({chemin,blob:()=>e.blob()});}
+  return { texte, nom: nomDe(ged.name), manquants, medias };
 }
 
 /** Envoie les photos, une fois l'arbre enregistré ; rend le nombre de refus. */
-export async function deposerPhotos(medias, avancement) {
+export async function deposerPhotos(medias, avancement, reussi = () => {}) {
   let refus = 0;
   for (const [i, m] of medias.entries()) {
     avancement(`Photo ${i + 1}/${medias.length}…`);
@@ -67,7 +82,8 @@ export async function deposerPhotos(medias, avancement) {
       envoi.append('path', m.chemin);
       envoi.append('file', await m.blob(), nomDe(m.chemin));
       await deposer(envoi);
-    } catch { refus++; } // un conflit n’établit jamais que les octets sont identiques
+    } catch { refus++; continue; }
+    reussi(m.chemin); // un conflit n’établit jamais que les octets sont identiques
   }
   return refus;
 }

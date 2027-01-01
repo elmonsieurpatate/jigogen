@@ -75,6 +75,15 @@ const MIGRATIONS = [
         'ALTER TABLE classement ADD COLUMN texte MEDIUMTEXT NULL',
     ],
     8 => ['ALTER TABLE classement ADD COLUMN texte_html MEDIUMTEXT NULL'],
+    9 => ['CREATE TABLE IF NOT EXISTS tree_imports (
+        receipt CHAR(64) PRIMARY KEY,
+        owner_id INT UNSIGNED NOT NULL,
+        scope_id INT UNSIGNED NOT NULL,
+        result_json TEXT NOT NULL,
+        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY(owner_id) REFERENCES users(id) ON DELETE CASCADE,
+        FOREIGN KEY(scope_id) REFERENCES tree_spaces(scope_id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4'],
 ];
 
 function versionBase(PDO $pdo): int

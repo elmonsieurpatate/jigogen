@@ -63,6 +63,7 @@ async function gestion() {
     quoi: '',
     seulement: { importer: 'echange', sauvegardes: 'sauvegardes' }[onglet],
     ouvrir: () => {},
+    archiveImportee() { dire({ relu: true }); },
     async recharger() { await charger(); dire({ relu: true }); await dessiner(); },
   });
 }
