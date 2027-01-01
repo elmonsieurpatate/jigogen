@@ -113,7 +113,7 @@ let browser;
  for(const width of [320,390,1280]){
   const ctx=await contexte(browser,width);await ctx.setExtraHTTPHeaders({'X-Jigo-Test-Role':'multi'});
   await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
-  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.message));p.setDefaultTimeout(12000);
+  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.stack||e.message));p.setDefaultTimeout(12000);
   await p.goto(base);await p.locator('.jg-shell').waitFor();
   const tel=width<900,volet=p.locator('#jigo-mobile-drawer'),menu=p.locator('#jigo-mobile-menu'),liens=['home','tree','persons','media','research','quality','share','import','backup','admin','account'];
   async function ouvrirMenu(){if(tel){await menu.click();await volet.waitFor({state:'visible'});assert.deepEqual(await volet.locator('[data-mobile-page]').evaluateAll(es=>es.map(e=>e.dataset.mobilePage)),liens);}else assert.deepEqual(await p.locator('.jg-sidebar [data-page]').evaluateAll(es=>es.map(e=>e.dataset.page)),liens);}
