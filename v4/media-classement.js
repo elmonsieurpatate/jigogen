@@ -30,14 +30,14 @@ window.V4mediaClassement=(()=>{
     const titre=[f.name,f.dossierOriginal,f.categorie,...pieces.map(p=>p.name)].join(' ');
     // L'étiquette de piste prévaut sur un mot comme « mariage » ou « décès ».
     if(estPiste(titre)||m&&categorieAncienne(m[2])==='pistes')return 'pistes';
-    if(f.kind==='note'||/^texte$/i.test(f.format||'')||pieces.every(p=>/^memo:/i.test(p.chemin||'')))return 'notes';
+    if(f.kind==='note'||pieces.every(p=>/^memo:/i.test(p.chemin||'')))return 'notes';
     const web=p=>Boolean(p.lien)||/^https?:/i.test(p.chemin||'')||/^lien$/i.test(p.format||'');
     const local=pieces.filter(p=>!web(p));
     if(pieces.length&&!local.length)return 'liens';
     const image=p=>/^(?:image\/)?(?:png|jpe?g|gif|webp|bmp|tiff?|svg|heic|avif)$/i.test(p.format||'')||/\.(?:png|jpe?g|gif|webp|bmp|tiff?|svg|heic|avif)(?:\?|$)/i.test(p.chemin||p.src||'');
     const texte=p=>/^(?:txt|md|rtf|text\/plain)$/i.test(p.format||'')||/\.(?:txt|md|rtf)$/i.test(p.chemin||'');
-    if(local.some(texte)&&local.every(texte))return 'notes';
     if(historiques[type(f)]==='actes'||estActe(titre))return 'actes';
+    if(/^texte$/i.test(f.format||'')||local.some(texte)&&local.every(texte))return 'notes';
     if(local.some(image)||type(f)==='photo')return 'images';
     if(type(f)==='memo')return 'notes';
     if(type(f)==='lien'||pieces.some(web))return 'liens';

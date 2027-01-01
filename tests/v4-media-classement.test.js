@@ -36,6 +36,7 @@ const attendus=['actes','images','actes','divers','actes','pistes','liens','note
 files.forEach((f,i)=>assert.equal(C.typePour(f,i===11?'@I2@':'@I1@',d),attendus[i],f.id));
 assert.equal(C.typePour(files[0],'@I2@',d),'actes','fichier partagé classé une seule fois chez chacun');
 assert.equal(C.typePour(files[11],'@I1@',d),'images','rangement explicite réservé au propriétaire');
+assert.equal(C.categoriePersonne({kind:'file',format:'Texte',categorie:'naissance',name:'Acte transcrit'}),'actes');
 assert.equal(C.type(files[0]),'mariage','classification générale inchangée');
 assert.equal(JSON.stringify({files,base}),avant,'aucune modification des fichiers/dossiers réels');
 assert.equal(JSON.stringify(C.construire(ids,noms,files,d)),JSON.stringify(d),'projection idempotente');
