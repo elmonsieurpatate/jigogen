@@ -16,6 +16,56 @@ export async function remplacer(gedcom, nom, question, mode='remplacer') {
   return true;
 }
 
+/**
+ * Un import GEDCOM ne doit pas abandonner les pièces déjà déposées si le GEDCOM
+ * est refusé. Ne jamais effacer les anciens chemins ; le serveur refuse aussi
+ * explicitement la suppression d'une pièce encore référencée.
+ */
+export async function enregistrerAvecMedias(medias, requete, {
+  lireApi = lire, envoyerApi = envoyer, depot = deposerPhotos, progression = dire,
+} = {}) {
+  const references = new Set([...requete.gedcom.matchAll(/^\d+ FILE (.*)$/gm)].map(m=>m[1].trim()));
+  const candidats=medias.filter(m=>references.has(m.chemin));
+  const inventaire = async()=> {
+    const r=await lireApi('media.php?liste');
+    if(!Array.isArray(r.chemins))throw new Error('Inventaire des pièces indisponible.');
+    return new Set(r.chemins);
+  };
+  const anciens=candidats.length?await inventaire():new Set();
+  const recus=new Set();
+  let arbreEnvoye=false, incertain=false;
+  try {
+    const refus=await depot(candidats,progression,chemin=>{if(!anciens.has(chemin))recus.add(chemin);});
+    if(refus)throw new Error(`${refus} pièce(s) non enregistrée(s). L’arbre précédent n’a pas été remplacé.`);
+    arbreEnvoye=true;
+    return await envoyerApi('tree.php',requete);
+  } catch(e) {
+    // Réponse perdue : identifier l'enregistrement exact avant de nettoyer.
+    if(arbreEnvoye&&e instanceof TypeError){
+      try{
+        const t=await lireApi('tree.php');
+        if(t.user===requete.user&&t.gedcom===requete.gedcom&&t.version>requete.version)
+          return {version:t.version,avertissements:[]};
+      }catch{incertain=true;}
+    }
+    let restants=0, inventaireIncomplet=false;
+    if(candidats.length){
+      try{
+        const apres=await inventaire();
+        for(const m of candidats)if(!anciens.has(m.chemin)&&apres.has(m.chemin))recus.add(m.chemin);
+      }catch{inventaireIncomplet=true;}
+      for(const chemin of recus){
+        try{await envoyerApi('media.php',{supprimer:chemin});}
+        catch{restants++;}
+      }
+    }
+    const detail=incertain?' Résultat incertain : vérifiez l’arbre avant de réessayer.':
+      restants||inventaireIncomplet?' Certaines pièces nouvelles n’ont pas pu être vérifiées ou nettoyées.':
+      recus.size?' Les nouvelles pièces non utilisées ont été nettoyées.':'';
+    throw new Error((e?.message||'Import interrompu.')+detail);
+  }
+}
+
 /** `ouvert` : le résultat de `ouvrir` ; l'arbre d'abord, ses photos ensuite. */
 export async function importerOuvert({ texte, nom, medias, manquants=[] }) {
   let courant=await lire('tree.php');
@@ -27,9 +77,7 @@ export async function importerOuvert({ texte, nom, medias, manquants=[] }) {
     await envoyer('tree.php',{user:courant.user,filename:'arbre.ged',gedcom:'0 HEAD\n0 TRLR\n',version:courant.version});
     courant=await lire('tree.php');
   }
-  const refus=await deposerPhotos(medias,dire);
-  if(refus){dire(`Import interrompu : ${refus} pièce(s) non enregistrée(s). L’arbre précédent n’a pas été remplacé.`);return false;}
-  const resultat=await envoyer('tree.php',{user:courant.user,filename:nom,gedcom:texte,version:courant.version,mode:'remplacer'});
+  const resultat=await enregistrerAvecMedias(medias,{user:courant.user,filename:nom,gedcom:texte,version:courant.version,mode:'remplacer'});
   const n=manquants.length+(resultat.avertissements?.length||0);
   dire(n?`Arbre importé ; ${manquants.length} pièce(s) absente(s), ${resultat.avertissements?.length||0} liaison(s) à vérifier.`:'Arbre importé');
   return true;

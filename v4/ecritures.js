@@ -62,8 +62,9 @@ export function ecritures(relire) {
 
   // ── Médiathèque et notes ──
 
-  const classer = (cle, valeurs) => envoyer('classement.php', { cle, ...valeurs });
-  const notes = corps => envoyer('notes.php', corps);
+  const portable = corps => Object.fromEntries(Object.entries(corps).map(([cle,v])=>[cle,['contenu','texte_html'].includes(cle)&&typeof v==='string'?(window.V4mediaUtil?.conserverHTML(v)??v):v]));
+  const classer = (cle, valeurs) => envoyer('classement.php', { cle, ...portable(valeurs) });
+  const notes = corps => envoyer('notes.php', portable(corps));
   const personnes = liste => [...new Set(liste.map(idDe))];
   const numeroDe = dossier => (/^note-(\d+)$/.exec(dossier)?.[1] ?? null);
   /** Un dossier de la maquette, tel qu'on le retient. */
@@ -103,7 +104,7 @@ export function ecritures(relire) {
     await envoyer('backups.php', { motif: 'avant-suppression' });
     await arbre([{ op: 'personne.supprimer', id }]);
   }
-  const ecrireNote = (objet, titre, contenu, description=objet.description||'') => notes({ action: 'enregistrer', id: objet.note, version: objet.version, titre, description, contenu: contenu.replace(/(src|href)="[^"]*\/api\/media\.php\?p=([^&"]+)(?:&[^"]*)?"/g, '$1="api/media.php?p=$2"') });
+  const ecrireNote = (objet, titre, contenu, description=objet.description||'') => notes({ action: 'enregistrer', id: objet.note, version: objet.version, titre, description, contenu });
   const associer = (objet, liste) => (objet.obje ? arbre([{ op: 'media.lier', id: objet.obje, personnes: personnes(liste) }]) : classer(objet.id, { personnes: personnes(liste) }));
   const jeter = (objet, corbeille) => classer(objet.id, { corbeille });
   const supprimerDossier = dossier => notes({ action: 'supprimer', id: dossier.note });

@@ -1,6 +1,7 @@
 /** Recette navigateur + API PHP + MariaDB, appelée exclusivement par droits.php
  * sur son installation jetable. Aucun mock d'écriture ou de lecture. */
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const { lancer, contexte } = require('./navigateur.cjs');
 const base=process.env.JIGO_TEST_URL;
 if(!/^http:\/\/127\.0\.0\.1:\d+$/.test(base||''))throw new Error('Une installation de test locale est obligatoire.');
@@ -306,6 +307,34 @@ const failures=[];let total=0;
   await check('arbre et navigation vers les fiches',async()=>{await go('tree');const f=p.frameLocator('iframe:visible');await f.locator('.arbre-plan [data-noeud]').first().waitFor({state:'attached',timeout:45000});await f.locator('[data-voir]').click();assert.equal(await f.locator('.arbre-attente').count(),0);});
   await check('document : renommer, déplacer, corbeille et restaurer',async()=>{const doc=(await api('notes.php')).notes.find(n=>n.titre==='document'+width+'.png');assert(doc&&folderId);await go('media');await click(`[data-mx-file="n${doc.id}"]`);await click('[data-mx-rename-file]');await save(await form('[data-mx-form]',{name:'Renomme'+width+'.png'}));assert((await api('notes.php')).notes.some(n=>n.id==doc.id&&n.titre==='Renomme'+width+'.png'));await go('media');await click(`[data-mx-file="n${doc.id}"]`);await click('[data-mx-move-file]');await save(await form('[data-mx-form]',{destination:'note-'+folderId}));assert((await api('notes.php')).notes.some(n=>n.id==doc.id&&n.parent_id==folderId));await go('media');await click(`[data-mx-folder="note-${folderId}"]`);await click(`[data-mx-file="n${doc.id}"]`);await click('[data-mx-trash-file]');await p.waitForFunction(async id=>(await fetch('../api/classement.php').then(r=>r.json())).classement['n'+id]?.corbeille,doc.id);await go('media');if(!await p.locator('[data-mx-folder=trash]').first().isVisible())await p.locator('[data-mx-tree-toggle]').click();await click('[data-mx-folder=trash]');await click(`[data-mx-file="n${doc.id}"]`);await click('[data-mx-restore]');await p.waitForFunction(async id=>!(await fetch('../api/classement.php').then(r=>r.json())).classement['n'+id]?.corbeille,doc.id);});
   await check('export GEDCOM et ZIP depuis interface',async()=>{await go('import');const f=p.frameLocator('iframe:visible');for(const [sel,ext] of [['[data-ged]','.ged'],['[data-zip]','.zip']]){const [dl]=await Promise.all([p.waitForEvent('download'),f.locator(sel).click()]);assert(dl.suggestedFilename().endsWith(ext));assert.equal(await dl.failure(),null);}});
+  await check('archive JigoGen entière : export puis import privé dans un nouvel arbre',async()=>{
+    const sourceAvant=await api('tree.php'), notesAvant=await api('notes.php'), classementAvant=await api('classement.php'), suiviAvant=await api('suivi.php');
+    await go('import');let f=p.frameLocator('iframe:visible');
+    assert(await f.locator('[data-ged]').isVisible());assert(await f.locator('[data-zip]').isVisible());
+    const [dl]=await Promise.all([p.waitForEvent('download'),f.locator('[data-zip-complet]').click()]);
+    assert(dl.suggestedFilename().endsWith('.zip'));assert.equal(await dl.failure(),null);
+    const archive={name:'arbre-jigogen.zip',mimeType:'application/zip',buffer:fs.readFileSync(await dl.path())};
+    // Une archive native ne doit jamais pouvoir écraser l’arbre par le chemin d’import GEDCOM.
+    await f.locator('#corps-importer input[type=file]').setInputFiles(archive);
+    await f.locator('#message').filter({hasText:/archive.*JigoGen|archive complète/i}).waitFor();
+    assert(await f.locator('[data-importer]').isDisabled());assert.deepEqual(await api('tree.php'),sourceAvant);
+    const importer=f.locator('[data-import-complet]');
+    await importer.locator('[name=nom]').fill('Copie complète recette '+width);
+    await importer.locator('[name=fichier]').setInputFiles(archive);
+    await importer.locator('button[type=submit]').click();
+    const ouvrir=importer.locator('[data-arbre-importe]');await ouvrir.waitFor({timeout:45000});
+    const id=Number(await ouvrir.getAttribute('data-arbre-importe'));assert(id>0&&id!==sourceAvant.user);
+    const copie=await api('tree.php?arbre='+id);
+    assert(copie.gedcom.includes('Recette'+width));assert.equal(copie.user,id);
+    const titres=d=>d.notes.map(n=>n.titre).sort();
+    assert.deepEqual(titres(await api('notes.php?arbre='+id)),titres(notesAvant));
+    const taches=d=>d.suivi.map(t=>[t.genre,t.titre,t.statut].join('|')).sort();
+    assert.deepEqual(taches(await api('suivi.php?arbre='+id)),taches(suiviAvant));
+    assert.deepEqual(await api('tree.php'),sourceAvant);assert.deepEqual(await api('notes.php'),notesAvant);assert.deepEqual(await api('classement.php'),classementAvant);
+    await ouvrir.click();await p.waitForURL(new RegExp('arbre='+id));await p.locator('.jg-shell').waitFor();
+    assert.equal(await p.evaluate(()=>V4.compteId),id);
+    await go('home'); // l’arbre principal reste intact pour la suite de la recette.
+  });
   await check('inscription, validation administrateur, arbre séparé, suspension',async()=>{const email='recette'+width+'@exemple.fr';const member=await contexte(browser,width);try{const m=await member.newPage();await m.goto(base+'/');await m.locator('details summary').click();const reg=m.locator('[data-entree=register]');await reg.locator('[name=email]').fill(email);await reg.locator('[name=password]').fill('motdepasse123');await reg.locator('button[type=submit]').click();await m.getByText('Demande envoyée.',{exact:false}).waitFor();const account=(await api('comptes.php')).comptes.find(c=>c.email===email);assert(account&&account.status==='pending');await go('admin');const af=p.frameLocator('iframe:visible');await af.locator(`[data-compte="${account.id}"][data-action=accepter]`).click();await af.locator(`[data-compte="${account.id}"][data-action=suspendre]`).waitFor();const ml=m.locator('[data-entree=login]');await ml.locator('[name=email]').fill(email);await ml.locator('[name=password]').fill('motdepasse123');await ml.locator('button[type=submit]').click();await m.locator('[data-premier]').waitFor();await m.locator('[data-premier]').click();await m.locator('[data-pf-form]').waitFor();await m.locator('[name=first]').fill('Membre'+width);await m.locator('[data-pf-form] button[type=submit]').click();await m.locator('[data-pf-form]').waitFor({state:'detached'});const mt=await member.request.get(base+'/api/tree.php').then(r=>r.json());assert(mt.gedcom.includes('Membre'+width));assert(!(await ged()).includes('Membre'+width));assert.equal((await member.request.get(base+'/api/comptes.php')).status(),403);
     // Importer un fichier différent dans CET arbre de test, vérifier puis restaurer.
     m.on('dialog',d=>{d.accept().catch(()=>{});});await m.goto(base+'/?recette=import#p=import');const mf=m.frameLocator('iframe:visible');await mf.locator('#corps-importer input[type=file]').setInputFiles({name:'test.ged',mimeType:'text/plain',buffer:Buffer.from('0 HEAD\n1 GEDC\n2 VERS 5.5.1\n1 CHAR UTF-8\n0 @I1@ INDI\n1 NAME Import /Test/\n0 TRLR\n')});await mf.locator('[data-importer]:enabled').click();await m.waitForFunction(async()=>(await fetch('../api/tree.php').then(r=>r.json())).gedcom.includes('Import /Test/'));await m.goto(base+'/?recette=backup#p=backup');const bf=m.frameLocator('iframe:visible');await bf.locator('[data-restaurer*="avant-import"]').first().click();await m.waitForFunction(async w=>(await fetch('../api/tree.php').then(r=>r.json())).gedcom.includes('Membre'+w),width);await bf.locator('[data-restaurer]').first().waitFor();

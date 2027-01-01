@@ -28,19 +28,39 @@ const path = require('path');
   assert.strictEqual(reste.length, 0, 'les dossiers sont ignorés');
   assert.strictEqual(await (await sien.blob()).text(), '0 TRLR\n'.repeat(100));
   assert.ok(!await isZip(new Blob(['0 HEAD'])));
+  // CRC faux, données tronquées, taille déclarée falsifiée et noms dangereux.
+  const simple=await makeZip([{name:'a.txt',data:'original'}]), octets=new Uint8Array(await simple.arrayBuffer());
+  const alterer=fn=>{const b=octets.slice();fn(new DataView(b.buffer),b);return new Blob([b]);};
+  const local=(await readZip(alterer((v,b)=>{b[30+5]^=1;})))[0];
+  await assert.rejects(local.blob(),/CRC32|corrompues/);
+  await assert.rejects(readZip(simple.slice(0,-2)),/Archive ZIP invalide/);
+  const central=30+5+8;
+  await assert.rejects(readZip(alterer(v=>v.setUint32(central+24,0x7fffffff,true))),/taille excessive/);
+  await assert.rejects(readZip(alterer(v=>v.setUint32(central+42,0x7fffffff,true))),/hors limites/);
+  await assert.rejects(readZip(await makeZip([{name:'../secret',data:'x'}])),/nom de fichier interdit/);
+  await assert.rejects(readZip(await makeZip([{name:'x',data:'a'},{name:'x',data:'b'}])),/dupliquée/);
+  const deflate=await makeZip([{name:'a.txt',data:'répétition '.repeat(10000),compress:true}]);
+  const mauvais=new Uint8Array(await deflate.arrayBuffer());mauvais[35]^=0xff;
+  await assert.rejects((await readZip(new Blob([mauvais])))[0].blob(),/corrompues/);
   console.log('  zip — OK');
 })().catch(e => { console.error(e); process.exit(1); });
 
 (async()=>{
-  const {relier,deposerPhotos}=await import('../js/archive-arbre.js');
+  const {relier,deposerPhotos,ouvrir}=await import('../js/archive-arbre.js');const {makeZip}=await import('../js/zip.js');
   const texte='0 HEAD\n0 @O1@ OBJE\n1 FILE media/a.jpg\n0 TRLR\n';
   assert.throws(()=>relier(texte,['A/a.jpg','B/a.jpg']),/Plusieurs fichiers/);
   const a=relier(texte,['media/a.jpg']), b=relier(texte,['media/a.jpg']);
   assert.notStrictEqual(a.texte,b.texte,'deux imports ne réutilisent pas le chemin');
   assert(!a.texte.includes('FILE media/a.jpg'));
   assert.equal(relier(texte,[]).manquants.length,1);
+  const absent=relier(texte.replace('media/a.jpg','C:\\actes\\Décès mère.jpg'),[]);
+  assert.match(absent.texte,/FILE media\/import-[\da-f]+-1-Deces-mere.jpg/);assert.match(absent.texte,/_JIGO_FILE_ORIGINAL Décès mère.jpg/);
+  const full=await makeZip([{name:'manifeste.json',data:'{"application":"JigoGen-arbre","format":1}'},{name:'arbre.ged',data:texte}]);await assert.rejects(ouvrir(full),/archive complète JigoGen/);
+  const ordinaire=await makeZip([{name:'dossier/arbre.ged',data:texte},{name:'dossier/media/a.jpg',data:'original'}]);const ouvert=await ouvrir(ordinaire);assert.equal(await (await ouvert.medias[0].blob()).text(),'original');assert.equal(ouvert.manquants.length,0);
+  const endommage=new Uint8Array(await ordinaire.arrayBuffer());const pos=30+'dossier/arbre.ged'.length+texte.length+30+'dossier/media/a.jpg'.length;endommage[pos]^=1;await assert.rejects(ouvrir(new Blob([endommage])),/CRC32|corrompues/);
   const avant=globalThis.fetch;
   try {globalThis.fetch=async()=>new Response(JSON.stringify({error:'conflict'}),{status:409,headers:{'Content-Type':'application/json'}});
-    assert.equal(await deposerPhotos([{chemin:'media/a.jpg',blob:async()=>new Blob(['scan'])}],()=>{}),1,'409 = conflit, jamais succès supposé');
+    const recus=[];assert.equal(await deposerPhotos([{chemin:'media/a.jpg',blob:async()=>new Blob(['scan'])}],()=>{},p=>recus.push(p)),1,'409 = conflit, jamais succès supposé');assert.deepEqual(recus,[]);
+    globalThis.fetch=async()=>new Response('{}',{status:201,headers:{'Content-Type':'application/json'}});assert.equal(await deposerPhotos([{chemin:'media/b.jpg',blob:async()=>new Blob(['scan'])}],()=>{},p=>recus.push(p)),0);assert.deepEqual(recus,['media/b.jpg']);
   } finally {globalThis.fetch=avant;}
 })().catch(e=>{console.error(e);process.exit(1);});

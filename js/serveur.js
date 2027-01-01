@@ -40,7 +40,8 @@ async function appeler(chemin, options = {}) {
  */
 export const lire = (chemin, { compte = compteAttendu } = {}) => appeler(visite(chemin), { headers: lienPartage ? {} : enteteCompte(compte) });
 export const envoyer = (chemin, corps = {}) => appeler(chemin, { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea', 'Content-Type': 'application/json' }, body: JSON.stringify(corps) });
-export const envoyerMorceau = (partie, morceau, upload, total) => appeler(`sauvegarde-complete.php?${new URLSearchParams({ partie, upload, total })}`, { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea', 'Content-Type': 'application/octet-stream' }, body: morceau });
+export const envoyerMorceau = (partie, morceau, upload, total, endpoint = 'sauvegarde-complete.php') => appeler(`${endpoint}?${new URLSearchParams({ partie, upload, total })}`, { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea', 'Content-Type': 'application/octet-stream' }, body: morceau });
+export const adresseArchiveArbre = () => API + avecArbre(`archive-arbre-complete.php${compteAttendu>0?'?compte='+compteAttendu:''}`);
 export const adresseSiteComplet = `${API}sauvegarde-complete.php`;
 export const deposer = formulaire => appeler('media.php', { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea' }, body: formulaire });
 export const adresseFichier = chemin => (/^https?:/i.test(chemin) ? chemin : API + avecArbre(visite(`media.php?p=${encodeURIComponent(chemin)}${compteAttendu>0?'&compte='+compteAttendu:''}`)));

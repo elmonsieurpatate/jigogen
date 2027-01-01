@@ -18,6 +18,10 @@ export function crc32(octets) {
   return (c ^ DEBORDE) >>> 0;
 }
 
+// Le nom d'une entrée sans drapeau UTF-8 est codé en CP437 (spécification ZIP).
+const CP437 = "ÇüéâäàåçêëèïîìÄÅÉæÆôöòûùÿÖÜ¢£¥₧ƒáíóúñÑªº¿⌐¬½¼¡«»░▒▓│┤╡╢╖╕╣║╗╝╜╛┐└┴┬├─┼╞╟╚╔╩╦╠═╬╧╨╤╥╙╘╒╓╫╪┘┌█▄▌▐▀αßΓπΣσµτΦΘΩδ∞φε∩≡±≥≤⌠⌡÷≈°∙·√ⁿ²■ ";
+const decoderNom=(octets,utf8)=>utf8?new TextDecoder('utf-8',{fatal:true}).decode(octets):Array.from(octets,o=>o<128?String.fromCharCode(o):CP437[o-128]).join('');
+
 const passer = (blob, flux) => new Response(blob.stream().pipeThrough(flux)).blob();
 
 /** Un bloc binaire : `champs` est une suite de [taille en octets, valeur]. */
@@ -61,65 +65,97 @@ export async function makeZip(entrees) {
   return new Blob([...corps, ...index, fin], { type: 'application/zip' });
 }
 
-const lire = async (blob, debut, longueur) => new DataView(await blob.slice(debut, debut + longueur).arrayBuffer());
-const u64 = (vue, p) => vue.getUint32(p, true) + vue.getUint32(p + 4, true) * 2 ** 32;
+// Les limites sont celles de l'import GEDCOM (10 Mio par original, 500 Mio de médias).
+const LIMITES = { fichiers: 10000, index: 16*1024*1024, fichier: 10*1024*1024, total: 510*1024*1024 };
+const erreur = message => new Error(`Archive ZIP invalide : ${message}.`);
+function bornes(debut,longueur,limite) {
+  if(!Number.isSafeInteger(debut)||!Number.isSafeInteger(longueur)||debut<0||longueur<0||debut>limite||longueur>limite-debut)throw erreur('taille ou position hors limites');
+}
+const lire = async (blob, debut, longueur) => {bornes(debut,longueur,blob.size);return new DataView(await blob.slice(debut, debut + longueur).arrayBuffer());};
+const u64 = (vue, p) => {bornes(p,8,vue.byteLength);const n=vue.getUint32(p,true)+vue.getUint32(p+4,true)*2**32;if(!Number.isSafeInteger(n))throw erreur('taille ZIP64 trop grande');return n;};
 
 /** Où est l'index, et combien il compte d'entrées (format « 64 » compris). */
 async function trouverIndex(blob) {
   const debut = Math.max(0, blob.size - 22 - 0xFFFF);
   const queue = await lire(blob, debut, blob.size - debut);
   let p = queue.byteLength - 22;
-  while (p >= 0 && queue.getUint32(p, true) !== FIN) p--;
-  if (p < 0) throw new Error('Ce fichier n’est pas un .zip');
-  const index = { nombre: queue.getUint16(p + 10, true), taille: queue.getUint32(p + 12, true), position: queue.getUint32(p + 16, true) };
+  while (p >= 0 && (queue.getUint32(p, true) !== FIN || p+22+queue.getUint16(p+20,true)!==queue.byteLength)) p--;
+  if (p < 0) throw erreur('fin de l’archive introuvable');
+  if(queue.getUint16(p+4,true)||queue.getUint16(p+6,true)||queue.getUint16(p+8,true)!==queue.getUint16(p+10,true))throw erreur('archives sur plusieurs disques non prises en charge');
+  const index = { nombre: queue.getUint16(p + 10, true), taille: queue.getUint32(p + 12, true), position: queue.getUint32(p + 16, true), limite:debut+p };
   if (index.nombre !== 0xFFFF && index.taille !== DEBORDE && index.position !== DEBORDE) return index;
   const repere = await lire(blob, debut + p - 20, 20);
-  if (repere.getUint32(0, true) !== REPERE64) return index;
-  const fin = await lire(blob, u64(repere, 8), 56);
-  return fin.getUint32(0, true) === FIN64 ? { nombre: u64(fin, 32), taille: u64(fin, 40), position: u64(fin, 48) } : index;
+  if (repere.getUint32(0, true) !== REPERE64 || repere.getUint32(4,true)!==0||repere.getUint32(16,true)!==1)throw erreur('repère ZIP64 absent ou multidisque');
+  const pos=u64(repere,8);bornes(pos,56,debut+p-20);
+  const fin = await lire(blob,pos,56);
+  if(fin.getUint32(0,true)!==FIN64||fin.getUint32(16,true)||fin.getUint32(20,true)||u64(fin,24)!==u64(fin,32))throw erreur('index ZIP64 absent ou multidisque');
+  return { nombre: u64(fin, 32), taille: u64(fin, 40), position: u64(fin, 48), limite:pos };
 }
 
 /** Les tailles trop grandes pour 32 bits sont dans un champ à part, dans cet ordre. */
 function elargir(vue, debut, longueur, valeurs) {
-  for (let p = debut; p + 4 <= debut + longueur; p += 4 + vue.getUint16(p + 2, true)) {
-    if (vue.getUint16(p, true) !== 1) continue;
-    let q = p + 4;
-    for (const cle of ['taille', 'range', 'position']) {
-      if (valeurs[cle] === DEBORDE) { valeurs[cle] = u64(vue, q); q += 8; }
-    }
+  const fin=debut+longueur;bornes(debut,longueur,vue.byteLength);
+  for(let p=debut;p<fin;){
+    bornes(p,4,fin);const t=vue.getUint16(p,true),l=vue.getUint16(p+2,true);bornes(p+4,l,fin);
+    if(t===1){let q=p+4;for(const cle of Object.keys(valeurs))if(valeurs[cle]===DEBORDE){bornes(q,8,p+4+l);valeurs[cle]=u64(vue,q);q+=8;}}
+    p+=4+l;
   }
+  if(Object.values(valeurs).includes(DEBORDE))throw erreur('taille ZIP64 manquante');
   return valeurs;
 }
 
-async function extraire(blob, { name, position, range, methode, chiffre }) {
-  if (chiffre) throw new Error(`${name} est protégé par un mot de passe`);
+async function extraire(blob, entree) {
+  const {name,position,range,taille,methode,drapeaux,crc,limite,nomOctets}=entree;
   const tete = await lire(blob, position, 30);
-  const debut = position + 30 + tete.getUint16(26, true) + tete.getUint16(28, true);
-  const donnees = blob.slice(debut, debut + range);
-  if (methode === 0) return donnees;
-  if (methode === 8) return passer(donnees, new DecompressionStream('deflate-raw'));
-  throw new Error(`${name} : compression inconnue`);
+  if(tete.getUint32(0,true)!==LOCAL||tete.getUint16(6,true)!==drapeaux||tete.getUint16(8,true)!==methode)throw erreur(`${name} : en-tête local incohérent`);
+  const lNom=tete.getUint16(26,true),lPlus=tete.getUint16(28,true),debut=position+30+lNom+lPlus;
+  bornes(position,30+lNom+lPlus,limite);bornes(debut,range,limite);
+  const local=await lire(blob,position+30,lNom+lPlus);
+  if(lNom!==nomOctets.length||nomOctets.some((o,i)=>o!==local.getUint8(i)))throw erreur(`${name} : nom local incohérent`);
+  if(!(drapeaux&8)){
+    const v=elargir(local,lNom,lPlus,{taille:tete.getUint32(22,true),range:tete.getUint32(18,true)});
+    if(tete.getUint32(14,true)!==crc||v.taille!==taille||v.range!==range)throw erreur(`${name} : tailles ou CRC incohérents`);
+  }
+  const donnees=blob.slice(debut,debut+range),flux=methode===0?donnees.stream():donnees.stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  const lecteur=flux.getReader();let n=0,c=DEBORDE;const morceaux=[];
+  try{
+    while(true){const {done,value}=await lecteur.read();if(done)break;n+=value.byteLength;if(n>taille)throw erreur(`${name} : taille décompressée excessive`);for(const o of value)c=TABLE[(c^o)&0xFF]^(c>>>8);morceaux.push(value);}
+    if(n!==taille||((c^DEBORDE)>>>0)!==crc)throw erreur(`${name} : CRC32 ou taille incorrecte`);
+  }catch(e){await lecteur.cancel().catch(()=>{});throw erreur(`${name} : données corrompues (${e.message})`);}finally{lecteur.releaseLock();}
+  return new Blob(morceaux);
 }
 
-/** La liste des fichiers : [{ name, size, blob() }]. */
+/** La liste des fichiers : [{ name, size, blob() }]. Chaque extraction vérifie CRC et taille. */
 export async function readZip(blob) {
-  const { nombre, taille, position } = await trouverIndex(blob);
+  const { nombre, taille, position, limite } = await trouverIndex(blob);
+  bornes(position,taille,limite);
+  if(nombre>LIMITES.fichiers||taille>LIMITES.index)throw erreur('index trop volumineux');
   const vue = await lire(blob, position, taille);
-  const sortie = [];
-  for (let n = 0, p = 0; n < nombre && p + 46 <= vue.byteLength && vue.getUint32(p, true) === CENTRAL; n++) {
-    const drapeaux = vue.getUint16(p + 8, true), methode = vue.getUint16(p + 10, true);
-    const [lNom, lPlus, lCommentaire] = [28, 30, 32].map(i => vue.getUint16(p + i, true));
-    const name = new TextDecoder(drapeaux & UTF8 ? 'utf-8' : 'windows-1252').decode(new Uint8Array(vue.buffer, p + 46, lNom));
-    const v = elargir(vue, p + 46 + lNom, lPlus, { range: vue.getUint32(p + 20, true), taille: vue.getUint32(p + 24, true), position: vue.getUint32(p + 42, true) });
-    p += 46 + lNom + lPlus + lCommentaire;
-    if (name.endsWith('/')) continue;                  // un dossier
-    const entree = { name, position: v.position, range: v.range, methode, chiffre: Boolean(drapeaux & 1) };
-    sortie.push({ name, size: v.taille, blob: () => extraire(blob, entree) });
+  const sortie = [],noms=new Set();let p=0,total=0;
+  for(let n=0;n<nombre;n++){
+    bornes(p,46,vue.byteLength);if(vue.getUint32(p,true)!==CENTRAL)throw erreur('index central incomplet');
+    const drapeaux=vue.getUint16(p+8,true),methode=vue.getUint16(p+10,true),crc=vue.getUint32(p+16,true);
+    const [lNom,lPlus,lCommentaire]=[28,30,32].map(i=>vue.getUint16(p+i,true));bornes(p+46,lNom+lPlus+lCommentaire,vue.byteLength);
+    const nomOctets=new Uint8Array(vue.buffer,p+46,lNom),name=decoderNom(nomOctets,Boolean(drapeaux&UTF8));
+    const nomNormal=name.replaceAll('\\','/').replace(/^(\.\/)+/,'').normalize('NFC');
+    if(!nomNormal||/[\x00-\x1f]/.test(name)||/^(?:\/|[A-Za-z]:)/.test(nomNormal)||nomNormal.split('/').includes('..'))throw erreur('nom de fichier interdit');
+    if(noms.has(nomNormal))throw erreur(`entrée dupliquée : ${name}`);noms.add(nomNormal);
+    if(drapeaux&1)throw erreur(`${name} : fichier protégé par mot de passe`);
+    if(![0,8].includes(methode))throw erreur(`${name} : compression inconnue`);
+    if(vue.getUint16(p+34,true)!==0)throw erreur('archive multidisque');
+    const v=elargir(vue,p+46+lNom,lPlus,{taille:vue.getUint32(p+24,true),range:vue.getUint32(p+20,true),position:vue.getUint32(p+42,true)});
+    bornes(v.position,30,position);bornes(v.position+30,v.range,position);
+    if(v.taille>LIMITES.fichier||(total+=v.taille)>LIMITES.total||methode===0&&v.range!==v.taille)throw erreur(`${name} : taille excessive ou incohérente (10 Mo par fichier, 510 Mo au total)`);
+    p+=46+lNom+lPlus+lCommentaire;
+    if(nomNormal.endsWith('/'))continue;
+    const entree={name,...v,methode,drapeaux,crc,limite:position,nomOctets};
+    sortie.push({name,size:v.taille,blob:()=>extraire(blob,entree)});
   }
+  if(p!==vue.byteLength)throw erreur('nombre d’entrées ou taille de l’index incorrects');
   return sortie;
 }
 
 /** Au contenu, pas au nom. */
 export async function isZip(blob) {
-  return Boolean(blob) && blob.size >= 4 && (await lire(blob, 0, 4)).getUint32(0, true) === LOCAL;
+  return Boolean(blob) && blob.size >= 4 && [LOCAL,FIN].includes((await lire(blob,0,4)).getUint32(0,true));
 }
