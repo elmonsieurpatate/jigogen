@@ -203,11 +203,12 @@ const serveur=http.createServer((q,r)=>{
    assert.doesNotMatch(await frise.innerText(),/Jean TEST serait l’enfant d’Anne TEST/s);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    await p.locator('.ent-carte > summary').click();assert.doesNotMatch(await p.locator('.ent-carte').innerText(),/Jean TEST serait l’enfant d’Anne TEST/s);await p.locator('.ent-frise-interne > summary').click();assert.match(await p.locator('.ent-frise-interne').innerText(),/Jean TEST serait l’enfant d’Anne TEST/s);
-   const scan=fusion.locator('[data-ent-media]');await scan.scrollIntoViewIfNeeded();const avant=p.url(),y=await p.evaluate(()=>scrollY);
+   const scan=fusion.locator('[data-ent-media]');await scan.evaluate(e=>e.scrollIntoView({block:'center'}));await p.waitForFunction(()=>!history.state?.couche&&history.state?.v4?.scrollY===scrollY);const avant=p.url(),y=await p.evaluate(()=>scrollY);
+   assert((await scan.boundingBox()).y>=60,'le bouton doit être réellement cliquable, sous l’en-tête fixe');
    await scan.click();const doc=p.locator('.ent-consultation[open]');await doc.waitFor();assert.match(await doc.innerText(),/Acte numéro 98/);
    await doc.locator('header [data-ent-preuve-fermer]').click();await doc.waitFor({state:'detached'});
    await p.waitForFunction(pos=>Math.abs(scrollY-pos)<3,y);assert.equal(p.url(),avant);assert.notEqual(await frise.getAttribute('open'),null);
-   const nomLie=fusion.locator('[data-ent-ouvrir="1"]').first();await nomLie.scrollIntoViewIfNeeded();const yFiche=await p.evaluate(()=>scrollY);await nomLie.click();
+   const nomLie=fusion.locator('[data-ent-ouvrir="1"]').first();await nomLie.evaluate(e=>e.scrollIntoView({block:'center'}));await p.waitForFunction(()=>!history.state?.couche&&history.state?.v4?.scrollY===scrollY);const yFiche=await p.evaluate(()=>scrollY);await nomLie.click();
    await p.getByRole('dialog',{name:'Anne TEST'}).waitFor();
    assert.match(await p.locator('.jg-modal .ent-observation').innerText(),/Anne TEST est la sœur de Marie/s);
    assert.match(await p.locator('.jg-modal [data-ent-media]').first().getAttribute('aria-label'),/Voir le scan/);

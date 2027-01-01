@@ -16,7 +16,7 @@ window.V4historique = (position, afficher) => {
     const etat=history.state, v=etat?.v4;
     // Le focus natif d’un dialogue peut déplacer le document derrière lui.
     // Ce déplacement temporaire ne doit pas écraser la position mémorisée.
-    if(suspendu||enRetour||restauration||document.querySelector('dialog[open]')||!v||!meme(v,position()))return;
+    if(suspendu||enRetour||restauration||document.querySelector('dialog[open],.jg-modal-back')||!v||!meme(v,position()))return;
     if(v.scrollY!==window.scrollY)history.replaceState({...etat,v4:{...v,scrollY:window.scrollY}},'');
   },{passive:true});
   const meme = (a, b) => a && b && ['page', 'person', 'tab', 'folder', 'doc'].every(k => a[k] === b[k]);

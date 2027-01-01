@@ -6,7 +6,7 @@ window.V4entourage=(()=>{
   const cert={atteste:'Attesté',probable:'Probable',a_verifier:'À vérifier'};
   const certIdentite={atteste:'Certain',probable:'Probable',a_verifier:'À vérifier'};
   const famille=new Set(['parent','enfant','conjoint','frere_soeur']);
-  let modal=null,rendre=()=>{},occupe=false;
+  let modal=null,rendre=()=>{},occupe=false,positionModal=null;
   const liste=()=>V4.entourage??[];
   const fiche=id=>liste().find(f=>Number(f.id)===Number(id));
   // Les noms dans les observations anciennes restent tels qu'ils ont été relevés.
@@ -119,13 +119,8 @@ window.V4entourage=(()=>{
     const precedent=consultation;
     if(!precedent){
       const d=document.createElement('dialog');d.className='ent-consultation';d.setAttribute('aria-label','Consulter la preuve');
-      const focus=declencheur,precedentY=history.state?.v4?.scrollY,rect=focus?.getBoundingClientRect();
-      // Un clic peut déplacer le document pour donner le focus au bouton.
-      // Si ce bouton était entièrement visible à la position précédente,
-      // on restaure celle-ci plutôt que le déplacement momentanément imposé.
-      const ancienVisible=rect&&Number.isFinite(precedentY)&&Math.abs(scrollY-precedentY)>innerHeight/2&&rect.top+scrollY>=precedentY&&rect.bottom+scrollY<=precedentY+innerHeight;
-      const scroll={x:scrollX,y:ancienVisible?precedentY:scrollY};
-      V4nav.memoriserDefilement(scroll.y);
+      const scroll={x:scrollX,y:scrollY},focus=declencheur;
+      V4nav.memoriserDefilement();
       consultation={d,scroll,focus,retour:null};
       d.addEventListener('close',()=>{d.remove();if(consultation?.d===d)consultation=null;
         requestAnimationFrame(()=>{if(focus?.isConnected)focus.focus({preventScroll:true});scrollTo(scroll.x,scroll.y);});});
@@ -484,7 +479,8 @@ window.V4entourage=(()=>{
       <details class="ent-details"><summary>Gérer cette fiche</summary><div class="ent-actions">${bouton(f.integration?.personne?'Modifier / retirer le rattachement':'Rattacher à une fiche existante','user-round','data-ent-rattacher') + (!f.archive&&!f.integration?.personne?bouton('Créer la fiche hors arbre','user-plus','data-ent-materialiser',true)+bouton('Créer la fiche dans l’arbre','user-plus','data-ent-integrer'):'')}${bouton(f.archive?'Restaurer':'Archiver','archive','data-ent-archiver')}</div></details><p data-ent-erreur role="alert" class="pf-erreur" hidden></p>`,
       actions:fermerBouton()});
   }
-  function ouvrir(mode,id,extra={}){modal={mode,id,...extra};rendre();majDirection(document.querySelector('[data-ent-form]'));}
+  function ouvrir(mode,id,extra={}){if(!modal){positionModal=scrollY;V4nav.memoriserDefilement();}modal={mode,id,...extra};rendre();majDirection(document.querySelector('[data-ent-form]'));}
+  function fermerModal(){const y=positionModal;positionModal=null;modal=null;rendre();if(Number.isFinite(y))requestAnimationFrame(()=>{scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y));});}
   function contexteBouton(b){return {personne:b.dataset.entPersonne||null,dossier:Number(b.dataset.entDossier)||null};}
   const lireLien=f=>({personne:f.get('personne')||null,proche:Number(f.get('proche'))||null,dossier:Number(f.get('dossier'))||null,type:f.get('type'),date:f.get('date')||'',lieu:f.get('lieu')||'',certitude:f.get('certitude'),source:f.get('source')||null,media:f.get('media')||null,notes:f.get('lien-notes')||''});
 
@@ -513,13 +509,13 @@ window.V4entourage=(()=>{
       const r=await V4api.entourage({...op,versionArbre:V4.versionArbre}),err=r.erreur??r.avertissement;
       if(err){const zone=document.querySelector('[data-ent-erreur]');if(zone){zone.hidden=false;zone.textContent=err;}return;}
       const element=r.resultat?.element,id=element?.id??op.id;
-      if(op.action==='lier.personnes'||op.depuisFiche){modal=null;rendre();return;}
+      if(op.action==='lier.personnes'||op.depuisFiche){fermerModal();return;}
       if((op.materialiser||op.action==='materialiser')&&element?.integration?.personne){modal=null;window.V4ouvrir(V4.ids.indexOf(element.integration.personne),'profile');return;}
       if(id)ouvrir('fiche',Number(id));else{modal=null;rendre();}
     }catch(e){const z=document.querySelector('[data-ent-erreur]');if(z){z.hidden=false;z.textContent=e.message;}}
     finally{occupe=false;if(bouton)bouton.disabled=false;}
   }
-  return {page,medias,fenetre,avantRendu,apresRendu,ajouter:()=>ouvrir('ajout',null,{ctx:{tout:true}}),fermer(){modal=null;},brancher(app,redessiner){
+  return {page,medias,fenetre,avantRendu,apresRendu,ajouter:()=>ouvrir('ajout',null,{ctx:{tout:true}}),fermer(){modal=null;positionModal=null;},brancher(app,redessiner){
     rendre=redessiner;
     app.addEventListener('input',e=>{if(e.target.matches('[data-ent-filtre]'))for(const b of e.target.closest('.ent-panel').querySelectorAll('[data-ent-filtrable]'))b.hidden=!V4contient(b.dataset.entFiltrable,e.target.value);if(e.target.closest('[data-ent-form]'))majDirection(e.target.closest('[data-ent-form]'));});
     app.addEventListener('change',e=>{
@@ -543,7 +539,7 @@ window.V4entourage=(()=>{
       else if(d.entRetirerRef!==undefined&&confirm('Retirer ce lien des deux fiches ?')){const p=fiche(Number(d.entRetirerRef));if(p)sauver({action:'lien.retirer',id:p.id,version:p.version,index:Number(d.entIndex),depuisFiche:true});}
       else if(b.hasAttribute('data-ent-ajouter'))ouvrir('ajout',null,{ctx:contexteBouton(b)});
       else if(d.entOuvrir){if(fiche(d.entOuvrir))ouvrir('fiche',Number(d.entOuvrir));}
-      else if(b.hasAttribute('data-ent-fermer')){modal=null;rendre();}
+      else if(b.hasAttribute('data-ent-fermer')){fermerModal();}
       else if(!f)return;
       else if(b.hasAttribute('data-ent-modifier'))ouvrir('modifier',f.id);
       else if(d.entLien!==undefined)ouvrir('lien',f.id,{index:d.entLien==='new'?null:Number(d.entLien)});

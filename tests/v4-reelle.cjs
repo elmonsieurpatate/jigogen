@@ -117,7 +117,7 @@ const failures=[];let total=0;
     assert.match(await p.locator('.ent-frise').innerText(),/Tiers.*serait domestique chez.*Recette/s);
     await click('.ent-frise [data-ent-source="'+ref+'"]');const dlg=p.locator('.ent-consultation[open]');await dlg.waitFor();assert.match(await dlg.innerText(),/Vue 123.*Transcription fictive/s);assert(await dlg.locator('[data-ent-voir-scan="o'+obje+'"]').isVisible());
     await click('[data-ent-voir-scan="o'+obje+'"]',dlg);await dlg.locator('img').waitFor();await p.waitForFunction(()=>{const i=document.querySelector('.ent-consultation img');return i?.complete&&i.naturalWidth>0;});await click('header [data-ent-preuve-fermer]',dlg);await dlg.waitFor({state:'detached'});
-    const nomFrise=p.locator('.ent-frise [data-ent-ouvrir="'+ficheTiers.id+'"]').first();await nomFrise.scrollIntoViewIfNeeded();const avantFiche=await p.evaluate(()=>scrollY);await nomFrise.click();
+    const nomFrise=p.locator('.ent-frise [data-ent-ouvrir="'+ficheTiers.id+'"]').first();await nomFrise.evaluate(e=>e.scrollIntoView({block:'center'}));await p.waitForFunction(()=>!history.state?.couche&&history.state?.v4?.scrollY===scrollY);const avantFiche=await p.evaluate(()=>scrollY);await nomFrise.click();
     await p.getByRole('dialog',{name:'Tiers'+width+' Autonome'}).waitFor();
     await click('.jg-modal header [data-ent-fermer]');await p.locator('.jg-modal').waitFor({state:'detached'});await p.waitForFunction(y=>Math.abs(scrollY-y)<3,avantFiche);assert.notEqual(await p.locator('.ent-frise').getAttribute('open'),null);
     await p.locator('.ent-relations-directes [data-ent-ouvrir="'+ficheTiers.id+'"]').first().click();await click('.jg-modal details:has([data-ent-archiver]) > summary');await click('[data-ent-archiver]');
