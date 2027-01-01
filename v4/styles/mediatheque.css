@@ -43,6 +43,7 @@
 
 .mx-grid, .v4-galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; padding: 12px; }
 .mx-workspace.avec-apercu .mx-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); }
+.mx-folder-grid + .mx-file-grid {padding-top:0;}
 .mx-carte { position: relative; display: flex; min-width: 0; }
 .mx-grid-tile, .v4-piece { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; width: 100%; min-width: 0; padding: 8px 8px 10px; border: 1px solid var(--c-trait); border-radius: var(--rayon); background: var(--c-surface); color: var(--c-texte); text-align: left; cursor: pointer; }
 .v4-piece { display: flex; overflow: hidden; font: inherit; }

@@ -450,6 +450,8 @@ const serveur=http.createServer((q,r)=>{
    await main.locator('[data-mx-view=grid]').click();
    const nomDossier=main.locator('[data-mx-folder=people] .mx-tile-name');
    assert((await nomDossier.boundingBox()).height<=25,'Personnes tient sur une ligne');
+   assert((await main.locator('[data-mx-folder=people]').boundingBox()).height<=160,'un dossier ne doit pas prendre la hauteur d’une vignette de document');
+   assert.equal(await main.locator('.mx-folder-grid .mx-file-grid').count(),0);
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.evaluate(()=>document.documentElement.dataset.theme='dark');await p.screenshot({path:path.join(d,`audit-media-personne-${nom}-${width}.png`)});}
    await main.locator('[data-mx-folder=branches]').click();
