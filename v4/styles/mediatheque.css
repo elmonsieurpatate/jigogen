@@ -279,6 +279,8 @@
   .mx-scope-switch .puce:first-child{flex:1.25 1 0;}
 }
 @media(max-width:359px){
+  /* Trois actions et deux modes : conserver des cibles tactiles entières au lieu de couper les mots. */
+  .mx-context-actions:has(.mx-actions-left > button:nth-child(3)) .mx-scope-switch .puce > span:not(.jg-icon){display:none;}
   .mx-breadcrumb:has([data-mx-folder-actions]) .mx-tree-toggle{width:var(--ctl);min-width:var(--ctl);padding:0;}
   .mx-breadcrumb:has([data-mx-folder-actions]) .mx-tree-toggle > span:not(.jg-icon){display:none;}
 }

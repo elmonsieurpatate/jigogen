@@ -444,6 +444,7 @@ const serveur=http.createServer((q,r)=>{
    assert((await barre.boundingBox()).height<=64);
    assert.equal(await enquete.getAttribute('title'),'Nouvelle enquête');
    if(width<700){assert(await enquete.locator('span:not(.jg-icon)').isHidden());assert(await dossier.locator('span:not(.jg-icon)').isHidden());}
+   if(width<360)assert(await boutons[0].locator('span:not(.jg-icon)').isHidden());
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.evaluate(()=>document.documentElement.dataset.theme='dark');await p.screenshot({path:path.join(d,`audit-dossiers-commandes-${nom}-${width}.png`)});}
    await enquete.click();assert(await p.locator('[data-sv-form]').isVisible());
