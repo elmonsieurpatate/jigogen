@@ -504,7 +504,9 @@ window.JigoMedia = (() => {
     function openModal(kind,id){if(V4nav.differerNavigation(()=>openModal(kind,id)))return;getDraft();const edition=kind==='document'||kind==='note';
       if(edition)V4nav.memoriserDefilement();
       modal={kind,id};feedback='';renderApp();
-      if(edition)requestAnimationFrame(()=>{window.scrollTo(0,0);app.querySelector('.mx-editor-screen header [data-mx-cancel]')?.focus({preventScroll:true});});
+      // Le formulaire existe déjà après renderApp. Ne jamais programmer une
+      // prise de focus ultérieure : Safari peut être en train de saisir le titre.
+      if(edition){window.scrollTo(0,0);app.querySelector('.mx-editor-screen header [data-mx-cancel]')?.focus({preventScroll:true});}
     }
     app.addEventListener('paste',e=>{if(!e.target.closest('[data-mx-rich]'))return;e.preventDefault();const html=e.clipboardData?.getData('text/html');if(html)document.execCommand('insertHTML',false,cleanHTML(html));else document.execCommand('insertText',false,e.clipboardData?.getData('text/plain')||'');getDraft();});
     app.addEventListener('click',e=>{const i=e.target.closest('img[data-mx-voir]');if(i&&i.closest('.mx-document-screen'))voir(i.dataset.mxVoir);});
