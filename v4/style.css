@@ -1,10 +1,10 @@
 /* Point d’entrée unique du design V4. Les règles suivent leurs composants, dans un ordre explicite. */
-@import url("../components/ui/theme.css?v=20270101-assainissement1");
-@import url("styles/navigation.css?v=20270101-assainissement1");
+@import url("../components/ui/theme.css?v=20270101-densite1");
+@import url("styles/navigation.css?v=20270101-densite1");
 @import url("styles/accueil.css");
-@import url("styles/personnes.css?v=20270101-assainissement1");
+@import url("styles/personnes.css?v=20270101-densite1");
 @import url("styles/recherche.css");
-@import url("styles/mediatheque.css?v=20270101-assainissement1");
+@import url("styles/mediatheque.css?v=20270101-densite1");
 @import url("styles/visionneuse.css");
 @import url("styles/cadres.css");
 
@@ -14,7 +14,7 @@
 
 @import url("styles/affichage.css");
 
-@import url("styles/entourage.css?v=20270101-assainissement1");
+@import url("styles/entourage.css?v=20270101-densite1");
 
 /* Le sélecteur d'arbre est distinct du compte et reste accessible sur mobile. */
 /* Seulement le dialogue natif « Mes arbres », pas les autres fenêtres. */

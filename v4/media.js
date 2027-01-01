@@ -156,7 +156,7 @@ window.JigoMedia = (() => {
       return `${avecOrigine?`<span class="mx-tile-meta">Origine : ${esc(origine)}</span>`:''}<span class="mx-person-names"><b>${esc(libelle)} :</b> ${esc(noms.join(', ')||'Personne')}${reste?` · +${reste} autre${reste===1?'':'s'}`:''}</span>`;
     }
     function detailsPartage(f){const {origine,rangs,libelle}=infoPartage(f);return `<span><b>Origine du document</b> ${esc(origine)}</span><details class="mx-partage-details"><summary>${esc(libelle)} (${rangs.length})</summary><div>${rangs.map(i=>JigoUI.button(`type="button" class="v4-nom" data-person="${i}"`, String(esc(people[i])))).join(' ')||'Aucune personne'}</div></details>`;}
-    function choixContenu(){return `<div class="mx-scope-switch" role="group" aria-label="Vue des fichiers">${JigoUI.button(`type="button" class="puce" data-mx-contenu="dossier" aria-pressed="${folder!==ALL}"`, `${I('folder')} Par dossier`)}${JigoUI.button(`type="button" class="puce" data-mx-contenu="tous" aria-pressed="${folder===ALL}"`, `${I('list')} Tous les fichiers`)}</div>`;}
+    function choixContenu(){return `<div class="mx-scope-switch" role="group" aria-label="Vue des fichiers">${JigoUI.button(`type="button" class="puce" data-mx-contenu="dossier" aria-label="Par dossier" title="Par dossier" aria-pressed="${folder!==ALL}"`, `${I('folder')}<span>Par dossier</span>`)}${JigoUI.button(`type="button" class="puce" data-mx-contenu="tous" aria-label="Tous les fichiers" title="Tous les fichiers" aria-pressed="${folder===ALL}"`, `${I('list')}<span class="mx-scope-full">Tous les fichiers</span><span class="mx-scope-short" aria-hidden="true">Tous</span>`)}</div>`;}
     let arborescenceOuverte=false;
     let desktop=window.innerWidth>900;
     addEventListener('resize',()=>{const d=window.innerWidth>900;if(d===desktop)return;desktop=d;const t=app.querySelector('.mx-tree');if(t)t.open=d||arborescenceOuverte;});
@@ -172,9 +172,9 @@ window.JigoMedia = (() => {
     }
     const nomChemin=id=>scope!==null&&id===root()?'Médias':folderLabel(id);
     function breadcrumb(){
-      if(folder===TRASH||folder===ALL)return `${JigoUI.button(`type="button" class="mx-crumb" data-mx-folder="${esc(root())}"`, String(esc(nomChemin(root()))))}${I('chevron-right')}<span class="mx-crumb-current" aria-current="location">${esc(folderLabel(folder))}</span>`;
+      if(folder===TRASH||folder===ALL)return `${JigoUI.button(`type="button" class="mx-crumb" data-mx-folder="${esc(root())}" title="${esc(nomChemin(root()))}"`, String(esc(nomChemin(root()))))}${I('chevron-right')}<span class="mx-crumb-current" aria-current="location">${esc(folderLabel(folder))}</span>`;
       const chain=path(folder),start=scope===null?0:Math.max(0,chain.indexOf(root()));
-      return chain.slice(start).map((id,i)=>`${i?I('chevron-right'):''}${JigoUI.button(`type="button" class="mx-crumb ${id===folder?'mx-crumb-current':''}" data-mx-folder="${esc(id)}" ${id===folder?'aria-current="location"':''}`, String(esc(nomChemin(id))))}`).join('');
+      return chain.slice(start).map((id,i)=>`${i?I('chevron-right'):''}${JigoUI.button(`type="button" class="mx-crumb ${id===folder?'mx-crumb-current':''}" data-mx-folder="${esc(id)}" title="${esc(nomChemin(id))}" ${id===folder?'aria-current="location"':''}`, String(esc(nomChemin(id))))}`).join('');
     }
     function navigation(){
       const parent=parentDossier();
@@ -383,7 +383,7 @@ window.JigoMedia = (() => {
       const fichiersEtDossiers=(ds.length||totalDocs||!sourceVue)?`<div class="mx-list-heading"><strong>${esc(summary)}</strong><span>${ds.length?ds.length+' dossier'+(ds.length===1?'':'s')+' · ':''}${totalDocs} document${totalDocs===1?'':'s'}</span></div>${ds.length||fs.length?list(fs,ds):refsSansDocument?'':`<div class="mx-empty">${I('folder-open')}<b>${search||personFilter!==''||typeFilter?'Aucun résultat':'Ce dossier est vide'}</b><span>${peutRecevoir(folder)?'Ajoutez un dossier ou un document.':folder===TRASH?'Les éléments mis à la corbeille apparaîtront ici.':'Partagez un document depuis son dossier.'}</span></div>`}`:'';
       const entourage=scope!==null&&V4.ecriture&&folder===root()&&!search&&personFilter===''&&!typeFilter?V4entourage.medias(V4.ids[scope]):'';
       const contenuDossier=(['partages','partage'].includes(F(folder)?.virtuel)?'<p class="mx-muted mx-partage-info">Les documents partagés restent à leur emplacement d’origine.</p>':'')+fichiersEtDossiers+entourage+(sourceVue?`${ajoutSource?`<div class="mx-catalogue-actions">${ajoutSource}</div>`:''}${!typeFilter||typeFilter==='source'?sourcesListe():''}`:'');
-      const actions=canCreate?(recherche()&&folder===RESEARCH?button('Nouvelle enquête','folder-search','data-sv-nouveau="dossier" data-sv-page="research" data-sv-documents'):'')+button('Nouveau dossier','folder-plus','data-mx-new-folder')+button('Ajouter','plus','data-mx-new-document',true):'';
+      const actions=canCreate?(recherche()&&folder===RESEARCH?button('Nouvelle enquête','folder-search','data-sv-nouveau="dossier" data-sv-page="research" data-sv-documents'):'')+button('Nouveau dossier','folder-plus','data-mx-new-folder title="Nouveau dossier"')+button('Ajouter','plus','data-mx-new-document',true):'';
       const enquete=recherche()&&path(folder).find(id=>/^enquete-\d+$/.test(id)&&V4.suivi.some(d=>'enquete-'+d.id===id&&d.genre==='dossier'&&d.statut!=='ignore'));
       const pistes=enquete?button('Pistes du dossier','folder-search',`data-dossier-pistes="${enquete.slice(8)}"`):'';
       return `<div class="mx-document-screen">${heading}<div class="mx-workspace ${selected&&file(selected)?'avec-apercu':''}">
