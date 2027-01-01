@@ -25,6 +25,11 @@
 .jg-arbre-ligne span,.jg-arbre-membre span{flex:1;min-width:0;overflow-wrap:anywhere}
 .jg-arbre-ligne small,.jg-arbre-membre small{display:block;color:var(--c-discret)}
 .jg-arbre-ligne[aria-current=true]{border-color:var(--c-accent)}
-.jgm-arbre{display:flex;align-items:center;gap:5px;min-width:0;max-width:45%;padding:7px;border:1px solid var(--c-trait);border-radius:8px;background:var(--c-surface);color:var(--c-texte);font:inherit}
-.jgm-arbre span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.jgm-arbre{display:flex;align-items:center;gap:5px;min-width:0;max-width:min(45%,calc(100vw - 245px));padding:7px;border:1px solid var(--c-trait);border-radius:8px;background:var(--c-surface);color:var(--c-texte);font:inherit}
+.jgm-arbre-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.jgm-arbre .jg-icon{flex:none}
+#jigo-mobile-header:has(.jgm-arbre) .jgm-brand > span:last-child{display:none}
+@media (max-width:359px){.jgm-arbre-nom{display:none}}
+.jg-arbres-dialog[open]{width:min(650px,calc(100vw - 24px));padding:0}
+.jg-arbres-dialog input,.jg-arbres-dialog select{font-size:16px}
 .jgm-arbre svg{flex-shrink:0;width:15px;height:15px}

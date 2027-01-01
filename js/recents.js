@@ -1,5 +1,5 @@
 /** Les dernières fiches ouvertes sur cet appareil. */
-const CLE = 'jigogen-v2-recents';
+const CLE = 'jigogen-v2-recents' + ':' + (new URLSearchParams(globalThis.location?.search??'').get('arbre')??'principal');
 
 export function recents() {
   try { return JSON.parse(localStorage.getItem(CLE)) || []; } catch { return []; }

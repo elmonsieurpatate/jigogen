@@ -14,7 +14,7 @@ function membre(c) {
   const [nom, genre, actions] = ETATS[c.status];
   return carte(`<div class="carte-corps"><p><strong>${esc(c.email)}</strong> ${badge(nom, genre)}</p>${aide(`Inscrit le ${new Date(c.created_at.replace(' ', 'T')).toLocaleDateString('fr-FR')} · ${contenu(c.arbre)}`)}
     <div class="outils">${actions.map(([a, texte]) => bouton(texte, { genre: 'doux', attrs: `data-compte="${c.id}" data-action="${a}"` })).join('')}${c.arbre ? telechargement(c) : ''}</div>
-    ${effacement(c, 'Supprimer ce membre', 'Le compte, son arbre, ses photos, ses documents et ses sauvegardes disparaissent.')}</div>`);
+    ${effacement(c, 'Supprimer ce membre', 'Le compte, tous ses arbres, ses photos, ses documents et ses sauvegardes disparaissent.')}</div>`);
 }
 
 export function ecranMembres(zone) {

@@ -10,6 +10,8 @@ window.V4espaces = (() => {
   }
   async function ouvrir() {
     if(!V4ui.autoriserSortie())return;
+    if(document.querySelector('.jg-arbres-dialog[open]'))return;
+    const declencheur=document.activeElement;
     const d=document.createElement('dialog');
     d.className='jg-modal large jg-arbres-dialog';
     d.setAttribute('aria-labelledby','jg-arbres-titre');
@@ -19,12 +21,12 @@ window.V4espaces = (() => {
       <form data-action="creer"><label>Nom du nouvel arbre<input name="nom" maxlength="100" required placeholder="Ex. Famille Bourgain"></label><button class="jg-primary" type="submit">Créer un arbre vide</button></form>
       ${V4.proprietaire?'<details><summary>Gérer cet arbre</summary><form data-action="renommer"><label>Nouveau nom<input name="nom" required maxlength="100"></label><button class="jg-primary" type="submit">Renommer</button></form><hr><h3>Accès à cet arbre</h3><div data-membres>Chargement…</div><form data-action="inviter"><label>E-mail d’un compte actif<input type="email" name="email" required></label><label>Autorisation<select name="role"><option value="reader">Lecture seule</option><option value="editor">Modification</option></select></label><button class="jg-primary" type="submit">Donner accès</button></form></details>':''}
       <p data-resultat role="status"></p></div>`;
-    document.body.append(d);d.showModal();V4icones.poser(d);
+    document.getElementById('jigo').append(d);d.showModal();V4icones.poser(d);
     const resultat=t=>{d.querySelector('[data-resultat]').textContent=t;};
     const membres=d.querySelector('[data-membres]');
     const afficherMembres=liste=>{if(membres)membres.innerHTML=liste.length?liste.map(m=>`<div class="jg-arbre-membre"><span>${esc(m.email)}<small>${roles[m.role]||''}</small></span><button type="button" data-retirer="${m.id}">Retirer</button></div>`).join(''):'<p>Vous seul avez accès à cet arbre.</p>';};
     if(membres)window.V4arbres('membres').then(r=>afficherMembres(r.membres)).catch(e=>{membres.textContent=e.message;});
-    d.addEventListener('close',()=>d.remove(),{once:true});
+    d.addEventListener('close',()=>{d.remove();declencheur?.focus({preventScroll:true});},{once:true});
     d.addEventListener('click',async e=>{
       const b=e.target.closest('button');if(!b)return;
       if(b.hasAttribute('data-fermer'))d.close();

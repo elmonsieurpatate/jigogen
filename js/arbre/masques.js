@@ -3,7 +3,7 @@
  * fermeture de l'onglet. L'arbre n'est jamais modifié. Masquer coupe des liens
  * parent → enfant ; disparaît ce qui n'est plus relié à la personne.
  */
-const CLE = 'branches';
+const CLE = 'branches' + ':' + (new URLSearchParams(globalThis.location?.search??'').get('arbre')??'principal');
 export const ACTIONS = {
   asc: 'Masquer ses parents et ancêtres',
   desc: 'Masquer ses enfants et descendants',

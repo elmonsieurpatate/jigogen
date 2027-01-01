@@ -9,7 +9,7 @@ const motDePasse = () => carte(`<form class="carte-corps" data-motdepasse>${cham
   bouton('Changer de mot de passe', { attrs: 'type="submit"' })}</form>`, { titre: 'Mot de passe' });
 
 const suppression = () => carte(`<div class="carte-corps"><details><summary class="lien">Supprimer mon compte</summary><form data-supprimer>${
-  aide('Votre arbre, vos photos et toutes vos données seront effacés définitivement.')}${champ('password', 'Mot de passe', '', 'type="password" required autocomplete="current-password"')}${
+  aide('Tous vos arbres, vos photos et toutes vos données seront effacés définitivement.')}${champ('password', 'Mot de passe', '', 'type="password" required autocomplete="current-password"')}${
   bouton('Supprimer définitivement', { genre: 'doux danger', attrs: 'type="submit"' })}</form></details></div>`);
 
 async function partir(fichier, corps) {

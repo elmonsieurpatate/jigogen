@@ -43,5 +43,5 @@ export const envoyer = (chemin, corps = {}) => appeler(chemin, { method: 'POST',
 export const envoyerMorceau = (partie, morceau, upload, total) => appeler(`sauvegarde-complete.php?${new URLSearchParams({ partie, upload, total })}`, { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea', 'Content-Type': 'application/octet-stream' }, body: morceau });
 export const adresseSiteComplet = `${API}sauvegarde-complete.php`;
 export const deposer = formulaire => appeler('media.php', { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea' }, body: formulaire });
-export const adresseFichier = chemin => (/^https?:/i.test(chemin) ? chemin : API + avecArbre(visite(`media.php?p=${encodeURIComponent(chemin)}${arbreSelection&&compteAttendu!==null?'&compte='+compteAttendu:''}`)));
-export const adresseSauvegarde = nom => API + avecArbre(`backups.php?f=${encodeURIComponent(nom)}${arbreSelection&&compteAttendu!==null?'&compte='+compteAttendu:''}`);
+export const adresseFichier = chemin => (/^https?:/i.test(chemin) ? chemin : API + avecArbre(visite(`media.php?p=${encodeURIComponent(chemin)}${compteAttendu>0?'&compte='+compteAttendu:''}`)));
+export const adresseSauvegarde = nom => API + avecArbre(`backups.php?f=${encodeURIComponent(nom)}${compteAttendu>0?'&compte='+compteAttendu:''}`);

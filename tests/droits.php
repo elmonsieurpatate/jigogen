@@ -341,6 +341,17 @@ verifie($ancien('modifier.php'.$select,['user'=>$second,'version'=>$vide['versio
 $ancienId=$ancien('me.php')[1]['id'];
 verifie($admin('espaces.php'.$select,['action'=>'retirer','membre'=>$ancienId])[0]===200&&$ancien('tree.php'.$select)[0]===403,'le retrait enlève immédiatement les droits');
 verifie(!in_array($second,array_column($admin('comptes.php')[1]['comptes'],'id'),true),'un espace interne ne figure pas dans les comptes');
+verifie(navigateur($port)('tree.php'.$select)[1]['gedcom']===null,'un lien privé sans session affiche la connexion, jamais l’arbre principal');
+verifie(deposer($port,'media.php'.$select,['path'=>'media/deuxieme.png'],$image,$entetes)[0]===201,'média dans le second arbre');
+verifie(!in_array('media/deuxieme.png',$admin('media.php?liste')[1]['chemins'],true)&&$admin('media.php'.$select.'&p=media/deuxieme.png')[0]===200,'média inaccessible depuis le premier arbre');
+verifie($ancien('media.php'.$select.'&p=media/deuxieme.png')[0]===403,'URL directe refusée au compte non autorisé');
+$cleMulti=$admin('dot-admin.php',['action'=>'generer'])[1]['secrets']['cle'];
+$dotMulti=navigateur($port,['Authorization: Bearer '.$cleMulti]);
+verifie($dotMulti('dot.php?action=version')[1]['version']===$primaire['version'],'ancienne API Dot reste sur le premier arbre');
+verifie($dotMulti('dot.php?action=version&arbre='.$second)[1]['personnes']===1,'Dot peut sélectionner explicitement le second arbre');
+verifie(in_array($second,array_column($dotMulti('dot.php?action=espaces')[1]['espaces'],'id'),true),'Dot liste les arbres possédés');
+verifie($dotMulti('dot.php?action=version&arbre='.$ancienId)[0]===403,'Dot ne lit pas un arbre d’un autre propriétaire');
+
 verifie(deposer($port, 'media.php', ['path' => 'media/garde.png'], $image, $entetes)[0] === 201, 'une photo à emporter');
 verifie($ancien('sauvegarde-complete.php')[0] === 403, 'la sauvegarde complète est réservée à l’administrateur');
 [$s, $zip] = $http('sauvegarde-complete.php', $entetes);

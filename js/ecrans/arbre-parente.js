@@ -8,7 +8,7 @@ import { aide, badge, esc, liste } from '../ui/composants.js';
 
 const VERDICTS = ['Non prouvée', 'Probable', 'Prouvée'];
 const SOLIDITE = ['incertaine', 'probable', 'prouvee'];
-const CLE = 'genea-parente';
+const CLE = 'genea-parente' + ':' + (new URLSearchParams(globalThis.location?.search??'').get('arbre')??'principal');
 
 function lireChoix(arbre) {
   try {

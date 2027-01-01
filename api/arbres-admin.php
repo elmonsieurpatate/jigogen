@@ -44,4 +44,18 @@ if ($isPost) {
     effacerArbre((int) $body['id']);
 }
 
-respond(200, ['arbres' => array_values(array_filter(bilanComptes(), fn($c) => $c['arbre'] !== null))]);
+$arbres=array_values(array_filter(bilanComptes(),fn($c)=>$c['arbre']!==null));
+$q=db()->query("SELECT s.scope_id,s.name,s.owner_id,o.email,t.gedcom,t.updated_at,t.share_token,
+    (SELECT COUNT(*) FROM media m WHERE m.tree_id=t.id) AS fichiers,
+    (SELECT COALESCE(SUM(m.size),0) FROM media m WHERE m.tree_id=t.id) AS octets
+    FROM tree_spaces s JOIN users o ON o.id=s.owner_id JOIN trees t ON t.user_id=s.scope_id
+    WHERE s.scope_id<>s.owner_id ORDER BY o.email,s.name");
+foreach($q->fetchAll() as $r){
+    $id=(int)$r['scope_id'];$propre=(int)$r['owner_id']===(int)$admin['id'];
+    $arbres[]=['id'=>$id,'email'=>$r['email'],'nom'=>$r['name'],'espace'=>true,'admin'=>$propre,
+        'arbre'=>['personnes'=>preg_match_all('~^0 @[^@]+@ INDI~m',$r['gedcom']),
+        'familles'=>preg_match_all('~^0 @[^@]+@ FAM\b~m',$r['gedcom']),'fichiers'=>(int)$r['fichiers'],
+        'octets'=>(int)$r['octets'],'sauvegardes'=>count(sauvegardesDe($id)),
+        'partage'=>$r['share_token']!==null,'modifie'=>$r['updated_at']]];
+}
+respond(200,['arbres'=>$arbres]);

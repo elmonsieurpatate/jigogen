@@ -39,6 +39,14 @@ const failures=[];let total=0;
     const second=await api('tree.php?arbre='+scope);
     assert(!second.gedcom.includes('@I1@'));
     assert.deepEqual(await api('tree.php'),primaire);
+    if(width===390){
+      await p.setViewportSize({width:320,height:680});
+      await p.locator('.jgm-arbre').click();
+      await p.locator('.jg-arbres-dialog').waitFor();
+      assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+      await p.locator('.jg-arbres-dialog [data-fermer]').click();
+      await p.setViewportSize({width:390,height:844});
+    }
     await click('[data-espaces]');
     await p.locator('.jg-arbres-dialog [data-arbre="'+primaire.user+'"]').click();
     await p.waitForURL(url=>url.searchParams.get('arbre')===String(primaire.user));

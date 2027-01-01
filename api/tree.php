@@ -25,7 +25,7 @@ $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 $body   = $isPost ? postBody() : [];
 $jeton  = is_string($_GET['lien'] ?? null) ? $_GET['lien'] : '';
 if (!$isPost && ($jeton !== '' || currentUser() === null)) {
-    if($jeton===''&&(isset($_GET['arbre'])||isset($_SERVER['HTTP_X_GENEA_SPACE'])))respond(401,['error'=>'not_logged_in']);
+    if($jeton===''&&(isset($_GET['arbre'])||isset($_SERVER['HTTP_X_GENEA_SPACE'])))respond(200,['public'=>true,'gedcom'=>null]);
     repondreVisite($jeton);
 }
 $espace = requireEspace($isPost);

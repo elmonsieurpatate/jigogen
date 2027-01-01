@@ -23,6 +23,8 @@ dotTables();
 
 $secrets = [];
 $action = field($body, 'action');
+$scope=espaceDemande($userId);
+if((droitEspace($userId,$scope)['role']??'')!=='owner')$scope=$userId;
 
 if ($action === 'generer') {
     $mot = rtrim(strtr(base64_encode(random_bytes(18)), '+/', '-_'), '=');
@@ -33,18 +35,20 @@ if ($action === 'generer') {
 } elseif ($action === 'activer' || $action === 'desactiver') {
     db()->prepare('UPDATE assistants SET enabled = ? WHERE owner_id = ?')->execute([(int) ($action === 'activer'), $userId]);
 } elseif ($action === 'annuler') {
+    if((droitEspace($userId,espaceDemande($userId))['role']??'')!=='owner')respond(403,['error'=>'forbidden']);
+    verrouCompte($scope);
     entourageTable();
     db()->beginTransaction();
     $q = db()->prepare('SELECT j.id, j.avant, j.apres_hash, j.medias, t.id AS tree_id, t.gedcom
                         FROM dot_journal j JOIN trees t ON t.id = j.tree_id
                         WHERE j.id = ? AND t.user_id = ? AND j.annule_at IS NULL FOR UPDATE');
-    $q->execute([(int) ($body['id'] ?? 0), $userId]);
+    $q->execute([(int) ($body['id'] ?? 0), $scope]);
     $j = $q->fetch() ?: respond(404, ['error' => 'not_found']);
     // modifié depuis (par toi ou par Dot) : on n'écrase rien
     if (!hash_equals($j['apres_hash'], hash('sha256', $j['gedcom']))) {
         respond(409, ['error' => 'changed_since']);
     }
-    entourageDetacher($userId,new Gedcom($j['avant']));
+    entourageDetacher($scope,new Gedcom($j['avant']));
     db()->prepare('UPDATE trees SET gedcom = ?, version = version + 1 WHERE id = ?')->execute([$j['avant'], $j['tree_id']]);
     db()->prepare('UPDATE dot_journal SET annule_at = NOW() WHERE id = ?')->execute([$j['id']]);
     $fichiers = [];
@@ -62,5 +66,5 @@ $q->execute([$userId]);
 $acces = $q->fetch() ?: null;
 $q = db()->prepare('SELECT j.id, j.created_at, j.resume, j.annule_at FROM dot_journal j
                     JOIN trees t ON t.id = j.tree_id WHERE t.user_id = ? ORDER BY j.id DESC LIMIT 50');
-$q->execute([$userId]);
+$q->execute([$scope]);
 respond(200, ['acces' => $acces, 'secrets' => $secrets ?: null, 'journal' => $q->fetchAll()]);
