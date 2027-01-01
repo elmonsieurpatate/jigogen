@@ -412,6 +412,7 @@ const serveur=http.createServer((q,r)=>{
  },{width});
  for(const width of [320,390,1280])await scenario('explorateur : mêmes ajouts dans tous les dossiers et type libre','persons&q=%40I1%40&t=media',async p=>{
    const main=p.locator('.mx-main');
+   await p.evaluate(()=>{window.mxTrace=[];for(const type of ['pointerdown','pointerup','click','submit','invalid','popstate','hashchange'])document.addEventListener(type,e=>{const el=e.target?.closest?.('button,input,textarea,select,form,[contenteditable]');mxTrace.push({type,el:el?.outerHTML?.slice(0,200),url:location.hash,couche:history.state?.couche});if(mxTrace.length>80)mxTrace.shift();},true);});
    const dossiers=[['person-@I1@:images','image'],['person-@I1@:liens','lien'],['person-@I1@:notes','texte'],['person-@I1@:actes','fichier'],['person-@I1@:pistes','fichier'],['person-@I1@:divers','fichier'],['sources-person-@I1@','source']];
    for(const [dossier,preset] of dossiers){
      await main.locator('[data-mx-folder="'+dossier+'"]').click();
@@ -431,7 +432,8 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('.mx-actions-bar [data-mx-new-document]').click();
    const form=p.locator('[data-mx-form=document]');await form.locator('[name=type]').selectOption('texte');
    await form.locator('[name=name]').fill('Texte mis dans Sources');await form.locator('[name=description]').fill('Description');await form.locator('[name=texte]').fill('Contenu');
-   await form.locator('button[type=submit]').click();await form.waitFor({state:'detached'});
+   await form.locator('button[type=submit]').click();
+   try{await form.waitFor({state:'detached'});}catch(e){console.error(JSON.stringify(await p.evaluate(()=>({trace:window.mxTrace,appels:auditCalls,adresse:location.hash,histoire:history.state,formulaire:[...document.querySelectorAll('[data-mx-form=document] :invalid')].map(e=>[e.name,e.validationMessage]),erreur:document.querySelector('.pf-erreur')?.textContent,actif:document.activeElement?.outerHTML?.slice(0,200)}))));throw e;}
    assert(await p.locator('[data-mx-editor]').isVisible());assert.match(await p.locator('[data-mx-editor]').innerText(),/Contenu/);
    await p.locator('[data-mx-close]').click();
    assert(await main.getByText('Texte mis dans Sources',{exact:true}).isVisible());

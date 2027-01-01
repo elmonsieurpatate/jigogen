@@ -79,7 +79,7 @@ window.JigoMedia = (() => {
     const hint=(s)=>`<span class="mx-muted">${esc(s)}</span>`;
     const button=V4ui.bouton,iconButton=V4ui.icone;
     function switchScope(p,n){if(scope===p&&notes===n)return;getDraft();scope=p;notes=n;choisis.clear();menu=null;folder=root();avantTous=folder;search='';personFilter='';typeFilter='';dansDossier=false;selected=null;modal=null;feedback='';expanded.add(root());if(!desktop)arborescenceOuverte=false;}
-    function openFolder(id){id=canonique(id);if(id!==ROOT&&id!==TRASH&&id!==ALL&&!F(id))return;getDraft();choisis.clear();menu=null;if(id===ALL&&folder!==ALL)avantTous=folder;folder=id;path(id).forEach(x=>expanded.add(x));selected=null;search='';personFilter='';typeFilter='';feedback='';if(!desktop)arborescenceOuverte=false;renderApp();
+    function openFolder(id){if(V4nav.differerNavigation(()=>openFolder(id)))return;id=canonique(id);if(id!==ROOT&&id!==TRASH&&id!==ALL&&!F(id))return;getDraft();choisis.clear();menu=null;if(id===ALL&&folder!==ALL)avantTous=folder;folder=id;path(id).forEach(x=>expanded.add(x));selected=null;search='';personFilter='';typeFilter='';feedback='';if(!desktop)arborescenceOuverte=false;renderApp();
       if(!desktop&&scope!==null)requestAnimationFrame(()=>app.querySelector('.mx-navigation')?.scrollIntoView({block:'start'}));
     }
     function treeNode(id,level){
@@ -187,7 +187,7 @@ window.JigoMedia = (() => {
     function toolbar(){
       const source=isSources(folder);
       const filtres=personFilter!==''||typeFilter||dansDossier||sort!=='name';
-      return `<div class="mx-main-toolbar"><div class="mx-tools-left"><label class="mx-search">${I('search')}<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-mx-search value="${esc(search)}" placeholder="${esc(dansDossier&&folder!==root()&&folder!==ALL?(desktop?'Dans ce dossier':'Ce dossier'):desktop&&folder!==root()&&folder!==ALL?'Rechercher partout':desktop?'Rechercher…':'Chercher…')}" aria-label="${recherche()?'Rechercher dans les dossiers':'Rechercher dans les médias'}"></label></div><div class="mx-tools-right">${`<div class="mx-view-switch"><button type="button" data-mx-view="list" aria-label="Liste" aria-pressed="${view==='list'}">${I('list')}</button><button type="button" data-mx-view="grid" aria-label="Galerie" aria-pressed="${view==='grid'}">${I('layout-grid')}</button></div>`}<button type="button" class="jg-iconbtn mx-filter-toggle" data-mx-filtres aria-label="Filtres et tri" aria-expanded="${filtresOuverts}" aria-pressed="${filtres}">${I('settings-2')}</button></div>${filtresOuverts?`<div class="mx-advanced">${personSelect()}<label>Type <select class="mx-sort" data-mx-type aria-label="Type de document">${types.map(([id,n])=>`<option value="${id}" ${typeFilter===id?'selected':''}>${n}</option>`).join('')}</select></label>${!source&&folder!==root()&&folder!==TRASH&&folder!==ALL?`<label class="mx-check"><input type="checkbox" data-mx-dans-dossier ${dansDossier?'checked':''}> Limiter la recherche à ce dossier</label>`:''}<label>Tri <select class="mx-sort" data-mx-sort aria-label="Tri"><option value="name" ${sort==='name'?'selected':''}>Nom</option><option value="date" ${sort==='date'?'selected':''}>${source?'Date':'Modification'}</option></select></label></div>`:''}</div>`;
+      return `<div class="mx-main-toolbar"><div class="mx-tools-left"><label class="mx-search">${I('search')}<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-mx-search value="${esc(search)}" placeholder="${esc(dansDossier&&folder!==root()&&folder!==ALL?(desktop?'Dans ce dossier':'Ce dossier'):desktop&&folder!==root()&&folder!==ALL?'Rechercher partout':desktop?'Rechercher…':innerWidth<360?'Mot-clé':'Chercher…')}" aria-label="${recherche()?'Rechercher dans les dossiers':'Rechercher dans les médias'}"></label></div><div class="mx-tools-right">${`<div class="mx-view-switch"><button type="button" data-mx-view="list" aria-label="Liste" aria-pressed="${view==='list'}">${I('list')}</button><button type="button" data-mx-view="grid" aria-label="Galerie" aria-pressed="${view==='grid'}">${I('layout-grid')}</button></div>`}<button type="button" class="jg-iconbtn mx-filter-toggle" data-mx-filtres aria-label="Filtres et tri" aria-expanded="${filtresOuverts}" aria-pressed="${filtres}">${I('settings-2')}</button></div>${filtresOuverts?`<div class="mx-advanced">${personSelect()}<label>Type <select class="mx-sort" data-mx-type aria-label="Type de document">${types.map(([id,n])=>`<option value="${id}" ${typeFilter===id?'selected':''}>${n}</option>`).join('')}</select></label>${!source&&folder!==root()&&folder!==TRASH&&folder!==ALL?`<label class="mx-check"><input type="checkbox" data-mx-dans-dossier ${dansDossier?'checked':''}> Limiter la recherche à ce dossier</label>`:''}<label>Tri <select class="mx-sort" data-mx-sort aria-label="Tri"><option value="name" ${sort==='name'?'selected':''}>Nom</option><option value="date" ${sort==='date'?'selected':''}>${source?'Date':'Modification'}</option></select></label></div>`:''}</div>`;
     }
     const choisis=new Set();
     let menu=null;
@@ -501,7 +501,7 @@ window.JigoMedia = (() => {
     app.addEventListener('drop',e=>{const c=cibleDe(e);if(!c)return;e.preventDefault();c.n.classList.remove('mx-survol');
       if(traine){deposerDans(traine,c.id);traine=null;}else if(c.id!==TRASH&&c.id!==ALL)upload(e.dataTransfer.files,c.id);});
     app.addEventListener('click',e=>{if(menu!==null&&app.querySelector('.mx-pop')&&!e.target.closest('button')){menu=null;renderApp();}});
-    function openModal(kind,id){getDraft();const edition=kind==='document'||kind==='note';
+    function openModal(kind,id){if(V4nav.differerNavigation(()=>openModal(kind,id)))return;getDraft();const edition=kind==='document'||kind==='note';
       if(edition)V4nav.memoriserDefilement();
       modal={kind,id};feedback='';renderApp();
       if(edition)requestAnimationFrame(()=>{window.scrollTo(0,0);app.querySelector('.mx-editor-screen header [data-mx-cancel]')?.focus({preventScroll:true});});
@@ -531,7 +531,7 @@ window.JigoMedia = (() => {
       if(d.mxExpand!==undefined){getDraft();expanded.has(d.mxExpand)?expanded.delete(d.mxExpand):expanded.add(d.mxExpand);renderApp();return;}
       if(d.mxContenu){if(d.mxContenu==='tous'&&folder!==ALL)openFolder(ALL);else if(d.mxContenu==='dossier'&&folder===ALL)openFolder(avantTous===ROOT||F(avantTous)?avantTous:root());return;}
       if(d.mxView){getDraft();view=d.mxView;try{localStorage.setItem('v4-media-vue',view)}catch{}renderApp();return;}
-      if(d.mxFile){getDraft();selected=d.mxFile;renderApp();revealFile();return;}
+      if(d.mxFile){const ouvrir=()=>{getDraft();selected=d.mxFile;renderApp();revealFile();};if(!V4nav.differerNavigation(ouvrir))ouvrir();return;}
       if(d.mxClose!==undefined){if(occupe)return;getDraft();selected=null;renderApp();return;}
       if(d.mxNewFolder!==undefined&&peutRecevoir(folder)){openModal('folder');return;}
       if(d.mxChooseFile!==undefined){b.closest('form')?.elements.fichier.click();return;}
