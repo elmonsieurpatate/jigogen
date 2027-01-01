@@ -40,12 +40,12 @@ body { margin: 0; min-width: 0; background: var(--c-fond); }
 .jg-icon svg { width: 18px; height: 18px; stroke-width: 1.7; }
 
 /* ═════════ 4. Boutons ═════════ */
-.jg-button, .jg-primary, .jg-iconbtn, .jg-search, .bouton, .puce, .rond, .mx-view-switch button, .v4-onglets button, #jigo-mobile-menu > summary {
+.jg-button, .jg-primary, .jg-iconbtn, .jg-search, .bouton, .puce, .rond, .mx-view-switch button, .v4-onglets button {
   box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--ctl); min-height: var(--ctl); padding: 0 14px;
   border: 1px solid var(--c-trait); border-radius: var(--rayon); background: var(--c-surface); color: var(--c-texte); box-shadow: none; filter: none;
   font: 500 var(--t-m)/1.2 var(--police); white-space: nowrap; text-decoration: none; cursor: pointer;
 }
-.jg-iconbtn, .rond, .mx-view-switch button, #jigo-mobile-menu > summary { width: var(--ctl); min-width: var(--ctl); padding: 0; flex: none; }
+.jg-iconbtn, .rond, .mx-view-switch button { width: var(--ctl); min-width: var(--ctl); padding: 0; flex: none; }
 .jg-primary, .bouton:not(.doux) { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-sur-accent); }
 .jg-button.danger, .bouton.danger { color: var(--c-rose); }
 .puce[aria-pressed="true"], .mx-view-switch button[aria-pressed="true"], .v4-onglets button[aria-selected="true"], .sv-actif { background: var(--c-doux); border-color: transparent; color: var(--c-accent); font-weight: 600; }
