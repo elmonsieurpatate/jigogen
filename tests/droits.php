@@ -396,7 +396,7 @@ $insNote->execute([$sourceScope,null,1,'Dossier portable','',null,2,'2026-01-01 
 $htmlPortable='<p>Observation <img src="https://ancien.example.invalid/app/api/media.php?p=media%2Fnote-image.png&amp;arbre=999&amp;compte=999" alt="Scan"> <a href="https://example.invalid/preuve">Preuve</a></p>';
 $insNote->execute([$sourceScope,$dossierOrig,0,'Note portable',$htmlPortable,'<p>Ancienne observation</p>',4,'2026-01-02 10:00:00']);$noteOrig=(int)$pdo->lastInsertId();
 $insNote->execute([$sourceScope,$dossierOrig,2,'Pièce portable','media/note-image.png',null,1,'2026-01-03 10:00:00']);$pieceOrig=(int)$pdo->lastInsertId();
-$insNote->execute([$sourceScope,$dossierOrig,3,'Lien portable','https://example.invalid/document',null,1,'2026-01-04 10:00:00']);
+$insNote->execute([$sourceScope,$dossierOrig,3,'Lien portable','https://example.invalid/document',null,1,'2026-01-04 10:00:00']);$lienOrig=(int)$pdo->lastInsertId();
 $pdo->prepare('INSERT INTO classement(user_id,cle,dossier,personnes,description,texte,texte_html) VALUES (?,?,?,?,?,?,?)')->execute([$sourceScope,'n'.$noteOrig,'note-'.$dossierOrig,'["@I1@"]','Description originale','Texte original','<b>Gras</b>']);
 $pdo->prepare('INSERT INTO classement(user_id,cle,dossier,personnes) VALUES (?,?,?,?)')->execute([$sourceScope,'o@O1@','p:@I1@:actes','["@I1@"]']);
 $suiviPortable=$pdo->prepare('INSERT INTO suivi(user_id,genre,parent_id,titre,details,statut,personne,echeance) VALUES (?,?,?,?,?,?,?,?)');
@@ -404,11 +404,11 @@ $suiviPortable->execute([$sourceScope,'dossier',null,'Recherche portable','Déta
 $suiviPortable->execute([$sourceScope,'piste',$suiviOrig,'Piste portable','Observation','a_faire','@I1@','2027-01-02']);
 $suiviPortable->execute([$sourceScope,'tache',$suiviOrig,'Tâche personne supprimée','Provenance conservée','fait','@I99@',null]);
 $suiviPortable->execute([$sourceScope,'dossier',null,'Enquête ancienne','Historique','ignore',null,null]);$enqueteAncienne=(int)$pdo->lastInsertId();
-$classPortable=$pdo->prepare('INSERT INTO classement(user_id,cle,dossier,personnes,texte_html) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE dossier=VALUES(dossier),texte_html=VALUES(texte_html)');
+$classPortable=$pdo->prepare('INSERT INTO classement(user_id,cle,dossier,personnes,texte_html) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE dossier=VALUES(dossier),personnes=VALUES(personnes),texte_html=VALUES(texte_html)');
 $classPortable->execute([$sourceScope,'o@O1@','enquete-'.$suiviOrig,'["@I1@"]','<a href="/app/api/media.php?p=media%2Facte.png&amp;arbre=999">Original</a>']);
 $classPortable->execute([$sourceScope,'n'.$pieceOrig,'enquete-'.$enqueteAncienne,'["@I1@"]',null]);
 $classPortable->execute([$sourceScope,'n'.$noteOrig,'note-'.$dossierOrig,'["@I1@","@I99@"]','<b>Gras</b>']);
-$pdo->prepare('INSERT INTO classement(user_id,cle,dossier,personnes) VALUES (?,?,?,?)')->execute([$sourceScope,'n'.($pieceOrig+1),'p:@I99@:images','["@I99@"]']);
+$pdo->prepare('INSERT INTO classement(user_id,cle,dossier,personnes) VALUES (?,?,?,?)')->execute([$sourceScope,'n'.$lienOrig,'p:@I99@:images','["@I99@"]']);
 $classPortable->execute([$sourceScope,'s@S1@','enquete-999998','["@I1@"]',null]);
 
 $ficheEnt=$pdo->prepare('INSERT INTO entourage(user_id,fiche,version) VALUES (?,?,?)');
