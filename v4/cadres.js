@@ -27,10 +27,11 @@ window.V4cadres = (() => {
     const cadre=Object.values(cadres).find(c=>c.contentWindow===e.source);
     if(!cadre)return;
     if(e.data.sessionTerminee===true){window.V4sessionTerminee?.();return;}
+    if(e.data.fenetres!==undefined){cadre.dataset.fenetres=String(Math.max(0,Number(e.data.fenetres)||0));return;}
     if(cadre.style.visibility!=='visible')return;
     if (e.data.fiche) {
       const i=V4.ids.indexOf(e.data.fiche);
-      if(i>=0)window.V4ouvrir(i);
+      if(i>=0)window.V4ouvrir(i, ['profile','family','timeline','sources','media'].includes(e.data.tab)?e.data.tab:'profile');
     }
     if (e.data.page) window.V4aller(e.data.page);
     // un réglage a changé (logo, « moi », import…) : on relit, sans fermer l'écran qui l'a fait
@@ -41,12 +42,13 @@ window.V4cadres = (() => {
   addEventListener('v4-relu', () => { for (const [vue, c] of Object.entries(cadres)) { if (c.contentWindow === gardee) continue; c.remove(); delete cadres[vue]; } });
   return {
     /** Le prochain affichage de l'arbre se centre sur cette personne. */
+    fermerFenetre(){const c=Object.values(cadres).find(c=>c.style.visibility==='visible'&&Number(c.dataset.fenetres)>0);if(!c)return false;c.contentWindow.postMessage({fermerFenetre:true},location.origin);return true;},
     vider(){for(const [vue,c] of Object.entries(cadres)){c.remove();delete cadres[vue];}},
     localiser(id) { cherche = id; cadres.arbre?.remove(); delete cadres.arbre; },
     theme: () => Object.values(cadres).forEach(teinter),
     apres(app) {
       const zone = app.querySelector('[data-v4-cadre]');
-      for (const c of Object.values(cadres)) c.style.visibility = 'hidden';
+      for (const c of Object.values(cadres)){if(c.style.visibility==='visible'&&(!zone||c.id!==`v4-${zone.dataset.v4Cadre}`))c.contentWindow.postMessage({masquer:true},location.origin);c.style.visibility='hidden';}
       if (!zone) return;
       const vue = zone.dataset.v4Cadre, cadre = cadres[vue] ??= creer(vue);
       cadre.style.visibility = 'visible';

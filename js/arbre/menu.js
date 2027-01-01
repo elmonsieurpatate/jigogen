@@ -62,9 +62,9 @@ export async function menuCarte(id, pres, agir) {
   const choisi = await menu(id === centre() ? `${p.nom} · Référence` : p.nom, [...reference, ...miseEnValeur(id, agir), { titre: 'Affichage', choix: affichage(id) }, { titre: 'Individu', choix: INDIVIDU, ouvert: true }], { pres });
   if (!choisi) return;
   if (choisi.startsWith('liens:')) { const mode = choisi.slice('liens:'.length); return mode ? agir.lier(id, mode) : agir.lier(); }
-  if (choisi === 'page') { location.hash = adresseFiche(id); return; }
+  if (choisi === 'page') { if(window.parent!==window)return agir.fiche(id,'profile'); location.hash = adresseFiche(id); return; }
   if (choisi === 'apercu') return apercu(id, pres);
-  if (choisi === 'infos') { viser('infos'); return agir.fiche(id); }   // le tiroir, sur son premier onglet
+  if (choisi === 'infos') { if(window.parent!==window)return agir.fiche(id,'profile'); viser('infos'); return agir.fiche(id); }   // le tiroir, sur son premier onglet
   if (choisi === 'partir') {
     try { await partirDe(id); dire(`Personne de référence : ${p.nom}`); return (agir.reference ?? agir.redessiner)(id); }
     catch (e) { dire(e.message); return; }

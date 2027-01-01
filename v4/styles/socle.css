@@ -182,12 +182,15 @@ form[aria-busy="true"] { opacity: .6; pointer-events: none; }
 .v4-onglets { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 16px; }
 .mx-view-switch { display: flex; flex: none; gap: 6px; }
 @media (max-width: 900px) {
-  /* Tous les onglets restent visibles, dans une seule ligne sur mobile. */
-  .pf-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:1px; border-bottom:1px solid var(--c-trait); margin-bottom:10px; }
-  .pf-tabs button { min-width:0; justify-content:center; gap:0; min-height:44px; padding:4px 1px; border-radius:0; font-size:clamp(11px,3.15vw,14px); border-bottom:2px solid transparent; white-space:nowrap; }
-  .pf-tabs button[aria-selected="true"] { border-bottom-color:var(--c-accent); background:var(--c-doux); }
-  .pf-tabs button > .jg-icon, .pf-tab-full { display:none; }
-  .pf-tab-short { display:block; white-space:nowrap; overflow-wrap:normal; }
+  /* Sept onglets ne tiennent pas sur un téléphone : deux rangées lisibles,
+     cibles d'au moins 44 px, sans défilement horizontal ni libellé tronqué. */
+  .pf-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:4px; border:1px solid var(--c-trait); border-radius:var(--rayon); background:var(--c-surface); margin-bottom:12px; }
+  .pf-tabs button { display:flex; flex-direction:column; min-width:0; justify-content:center; gap:3px; min-height:44px; padding:4px 2px; border-radius:var(--rayon-s); font-size:12px; line-height:1.2; border:0; white-space:normal; text-align:center; }
+  .pf-tabs button[aria-selected="true"] { background:var(--c-doux); color:var(--c-accent); }
+  .pf-tabs button > .jg-icon {width:15px;height:15px;}
+  .pf-tabs button > .jg-icon svg {width:15px;height:15px;}
+  .pf-tab-full { display:none; }
+  .pf-tab-short { display:block; white-space:normal; overflow-wrap:normal; }
   .v4-onglets { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .v4-onglets button:last-child:nth-child(odd) { grid-column: 1 / -1; }
 }
@@ -195,8 +198,8 @@ form[aria-busy="true"] { opacity: .6; pointer-events: none; }
 /* les rangées d'actions : toutes pareilles */
 .mx-actions-left, .pf-head-actions, .jg-titleactions, .mx-inspector-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 @media (max-width: 900px) {
-  .mx-actions-left, .pf-head-actions { flex-wrap: nowrap; width: 100%; gap: 6px; }
-  :is(.mx-actions-left, .pf-head-actions) > button:is(.jg-button, .jg-primary) { flex: 1 1 auto; gap: 6px; padding: 0 6px; }
+  .mx-actions-left { flex-wrap: wrap; width: 100%; gap: 6px; }
+  .mx-actions-left > button:is(.jg-button, .jg-primary) { flex: 1 1 auto; gap: 6px; padding: 0 6px; }
 }
 
 /* ═════════ 9. Menus ═════════ */
@@ -271,4 +274,15 @@ body.v4-modal-ouverte { overflow: hidden; }
   .jg-table[data-liste="sources"] td[data-vide] { display: none; }
   .jg-table[data-liste="sources"] td:is([data-label="Personnes"],[data-label="Citations"]) { font-size: var(--t-s); color: var(--c-discret); }
   .jg-table[data-liste="sources"] td:is([data-label="Personnes"],[data-label="Citations"])::before { display: none; }
+}
+
+/* Les formulaires modaux restent utilisables au clavier iOS et en paysage. */
+@media(max-width:600px){
+  .jg-modal-back{padding:8px;align-items:flex-end;overscroll-behavior:contain;}
+  .jg-modal{max-height:calc(var(--v4-espace-visible,100dvh) - 16px);width:100%;margin:auto 0 0;}
+  .jg-modal > header,.jg-modal-actions{flex:0 0 auto;padding:8px 10px;}
+  .jg-modal h2{min-width:0;font-size:18px;line-height:1.3;overflow-wrap:anywhere;}
+  .jg-modal-corps{flex:1 1 auto;padding:10px;overflow-y:auto;overscroll-behavior:contain;}
+  .jg-modal-actions{padding-bottom:max(8px,env(safe-area-inset-bottom));}
+  .jg-modal-actions button{height:auto;min-height:44px;max-width:100%;white-space:normal;text-align:center;padding:6px 10px;}
 }

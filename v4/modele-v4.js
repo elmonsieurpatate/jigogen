@@ -203,7 +203,7 @@ export function mediatheque(etat, notes, classement, parRef, ids) {
     const type = !actes.has(dit) && possibles.size === 1 ? [...possibles][0] : dit;
     const classe = liaisons.has(ref) || cites.has(ref) ? `type-${type}` : 'unclassified';
     return [{ id:`o${ref}`, obje:ref, folder:c?.corbeille?'trash':dossier(c?.dossier)||classe, name:premier.name, kind:'file',
-      categorie:type, format:premier.format, people:gens(liaisons.get(ref)), directPeople:gens(directs.get(ref)),
+      categorie:type, dossierOriginal:sous(r,'_DOSSIER'), format:premier.format, people:gens(liaisons.get(ref)), directPeople:gens(directs.get(ref)),
       src:premier.src, lien:premier.lien, pieces, texte:sous(r,'NOTE'), app:adresseDocument(ref) }];
   });
   const textes = notes.filter(n => Number(n.dossier) !== 1).map(n => {

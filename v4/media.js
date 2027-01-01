@@ -13,12 +13,13 @@ window.JigoMedia = (() => {
     syncPeople();
     let scope=null, notes=false, folder=ROOT, search='', personFilter='', dansDossier=false, view=(()=>{try{return localStorage.getItem('v4-media-vue')||(matchMedia('(max-width:600px)').matches?'list':'grid')}catch{return 'grid'}})(), selected=null, modal=null, feedback='', sort='name', url=null;
     const drafts=new Map();const expanded=new Set([ROOT,'branches','research']);
-    const F=id=>data.folders.find(f=>f.id===id);
+    const canonique=id=>V4mediaClassement.canonique?.(id)??id;
+    const F=id=>data.folders.find(f=>f.id===canonique(id));
     const file=id=>data.files.find(f=>f.id===id);
     const root=()=>scope===null?ROOT:personRoot(scope);
     const folderLabel=id=>id===ROOT?'Médiathèque':id===TRASH?'Corbeille':id===ALL?'Tous les documents associés':F(id)?.name||'Dossier';
-    const children=id=>data.folders.filter(f=>f.parent===id).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
-    function path(id){if(id===ROOT||id===TRASH||id===ALL)return [id];const chain=[],seen=new Set();while(id&&!seen.has(id)){seen.add(id);chain.unshift(id);if(id===ROOT)break;id=F(id)?.parent;}return chain;}
+    const children=id=>data.folders.filter(f=>canonique(f.parent)===canonique(id)).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+    function path(id){id=canonique(id);if(id===ROOT||id===TRASH||id===ALL)return [id];const chain=[],seen=new Set();while(id&&!seen.has(id)){seen.add(id);chain.unshift(id);if(id===ROOT)break;id=canonique(F(id)?.parent);}return chain;}
     const inScope=id=>scope===null||path(id).includes(personRoot(scope));
     const inheritedPerson=id=>path(id).map(F).filter(Boolean).find(f=>Number.isInteger(f.person))?.person;
     const linkedPeople=f=>Array.from(new Set([...(f.people||[]), ...(Number.isInteger(inheritedPerson(f.folder))?[inheritedPerson(f.folder)]:[])]));
@@ -34,8 +35,8 @@ window.JigoMedia = (() => {
     const pathLabel=id=>path(id).slice(1).map(folderLabel).join(' / ')||'Médiathèque';
     const hint=(s)=>`<span class="mx-muted">${esc(s)}</span>`;
     const button=V4ui.bouton,iconButton=V4ui.icone;
-    function switchScope(p,n){if(scope===p&&notes===n)return;getDraft();scope=p;notes=n;choisis.clear();menu=null;folder=root();search='';personFilter='';dansDossier=false;selected=null;modal=null;feedback='';expanded.add(root());}
-    function openFolder(id){if(id!==ROOT&&id!==TRASH&&id!==ALL&&!F(id))return;getDraft();choisis.clear();menu=null;folder=id;path(id).forEach(x=>expanded.add(x));selected=null;search='';personFilter='';feedback='';renderApp();}
+    function switchScope(p,n){if(scope===p&&notes===n)return;getDraft();scope=p;notes=n;choisis.clear();menu=null;folder=root();search='';personFilter='';dansDossier=false;selected=null;modal=null;feedback='';expanded.add(root());if(!desktop)arborescenceOuverte=false;}
+    function openFolder(id){id=canonique(id);if(id!==ROOT&&id!==TRASH&&id!==ALL&&!F(id))return;getDraft();choisis.clear();menu=null;folder=id;path(id).forEach(x=>expanded.add(x));selected=null;search='';personFilter='';feedback='';if(!desktop)arborescenceOuverte=false;renderApp();}
     function treeNode(id,level){
       const sub=children(id),opened=expanded.has(id),label=folderLabel(id);
       return `<div class="mx-tree-node" style="--indent:${level}"><div class="mx-tree-row ${folder===id?'active':''}">${sub.length?`<button type="button" class="mx-expand" data-mx-expand="${esc(id)}" aria-label="${opened?'Replier':'Déplier'} ${esc(label)}" aria-expanded="${opened}">${I(opened?'chevron-down':'chevron-right')}</button>`:'<span class="mx-expand-space"></span>'}<button type="button" class="mx-tree-folder" data-mx-folder="${esc(id)}" ${folder===id?'aria-current="location"':''}>${I(opened&&sub.length?'folder-open':'folder')}<span>${esc(label)}</span></button></div>${opened?sub.map(f=>treeNode(f.id,level+1)).join(''):''}</div>`;
@@ -86,14 +87,14 @@ window.JigoMedia = (() => {
       const relation=match?(match.direct?'Associé à la personne recherchée':'Via un proche : '+match.personnes.map(p=>people[p]).filter(Boolean).join(', ')):'';
       return [f.kind==='note'?'Texte enrichi':f.format||'Fichier',byteLabel(f.size),relation].filter(Boolean).join(' · ');
     };
-    let arborescenceOuverte=window.innerWidth>900;
+    let arborescenceOuverte=false;
     let desktop=window.innerWidth>900;
     addEventListener('resize',()=>{const d=window.innerWidth>900;if(d===desktop)return;desktop=d;const t=app.querySelector('.mx-tree');if(t)t.open=d||arborescenceOuverte;});
     app.addEventListener('toggle', e => {
       if(e.target.matches?.('.mx-tree')&&e.target.isConnected&&!desktop)arborescenceOuverte=e.target.open;
     }, true);
     function tree(){
-      const p='Dossiers';
+      const p=folder===root()?'Dossiers':'Dossiers · '+folderLabel(folder);
       return `<aside class="mx-sidebar"><details class="mx-tree" ${desktop||arborescenceOuverte?'open':''}><summary>${I('folder-open')} <b>${esc(p)}</b>${I('chevron-down')}</summary><div class="mx-tree-title"><span>${scope===null?'ARBORESCENCE':'DOSSIERS DE LA PERSONNE'}</span>${V4.ecriture?iconButton('Créer un dossier','folder-plus','data-mx-new-folder'):''}</div><div class="mx-tree-content">${treeNode(root(),0)}${scope!==null?`<button type="button" class="mx-special ${folder===ALL?'active':''}" data-mx-folder="${ALL}">${I('link-2')}<span>Documents associés</span></button>`:''}${scope===null?`<button type="button" class="mx-special ${folder===TRASH?'active':''}" data-mx-folder="${TRASH}">${I('trash-2')}<span>Corbeille</span></button>`:''}</div></details></aside>`;
     }
     function breadcrumb(){
@@ -377,12 +378,13 @@ window.JigoMedia = (() => {
     function avantRelecture(ids){avantIds=ids??[...V4.ids];getDraft();}
     function apresRelecture(ids){const avant=ids??avantIds;avantIds=null;if(avant){const remap=i=>{const n=V4.ids.indexOf(avant[Number(i)]);return n<0?null:n;};if(scope!==null)scope=remap(scope);if(personFilter!==''){const i=remap(personFilter);personFilter=i===null?'':String(i);}}if(selected&&!file(selected))selected=null;choisis.clear();syncPeople();}
     function bloquerRelecture(){if(!modal||occupe)return false;modal.perime=true;const el=app.querySelector('[data-mx-form]');if(!el)return false;el.querySelector('button[type=submit]').disabled=true;const msg=el.querySelector('.pf-erreur')??el.insertBefore(Object.assign(document.createElement('p'),{className:'pf-erreur',role:'alert'}),el.querySelector('footer'));msg.textContent='Les données ont été relues. Fermez puis rouvrez cette fenêtre avant de modifier.';return true;}
-    function ouvrirDirect(id){const f=file(id);if(!f)return;folder=f.folder;selected=id;search='';personFilter='';choisis.clear();path(folder).forEach(x=>expanded.add(x));renderApp();revealFile();}
+    function ouvrirDirect(id){const f=file(id);if(!f)return;folder=canonique(f.folder);selected=id;search='';personFilter='';choisis.clear();path(folder).forEach(x=>expanded.add(x));renderApp();revealFile();}
     return {render,syncPeople,avantRelecture,apresRelecture,bloquerRelecture,ouvrirDirect,effacerBrouillons:()=>drafts.clear(),action:kind=>kind==='upload'?app.querySelector('[data-mx-file-input]')?.click():openModal(kind),
+      fermerDocument(){if(!selected)return false;if(!occupe){getDraft();selected=null;renderApp();}return true;},
       position(p,n){return scope!==p||notes!==n?{folder:null,doc:null}:{folder:folder===root()?null:folder,doc:selected};},
-      aller(p,n,f,doc){getDraft();const avant=[scope,notes,folder];scope=p;notes=n;choisis.clear();menu=null;modal=null;folder=f?.match(/^person-\d+$/)?personRoot(Number(f.slice(7))):f??root();selected=doc;
+      aller(p,n,f,doc){getDraft();const avant=[scope,notes,folder];scope=p;notes=n;choisis.clear();menu=null;modal=null;folder=canonique(f?.match(/^person-\d+$/)?personRoot(Number(f.slice(7))):f??root());selected=doc&&file(doc)?doc:null;
         // fermer un document ne doit pas effacer la recherche qui l'a trouvé
-        if(avant[0]!==scope||avant[1]!==notes||avant[2]!==folder){search='';personFilter='';}path(folder).forEach(x=>expanded.add(x));},
+        if(avant[0]!==scope||avant[1]!==notes||avant[2]!==folder){search='';personFilter='';if(!desktop)arborescenceOuverte=false;}path(folder).forEach(x=>expanded.add(x));},
       reset(){getDraft();selected=null;redaction=null;modal=null;feedback='';},inspect(){return clone(data);}};
   }
   return {create};

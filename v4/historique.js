@@ -2,7 +2,14 @@
    La position est aussi écrite dans l'adresse : recharger ne ramène pas à l'accueil, et un lien se partage.
    Une position : { page, person, tab, folder, doc }. */
 window.V4historique = (position, afficher) => {
-  let suspendu = false, enRetour = false, restauration = false;
+  let suspendu=false,enRetour=false,restauration=false,attente=null;
+  function finirRetour(){enRetour=false;if(attente){clearTimeout(attente);attente=null;}}
+  function retour(v){
+    finirRetour();enRetour=true;history.back();
+    // Un iframe participe à l’historique global de Safari. Ne jamais bloquer la coque
+    // si le navigateur n’a pas avancé dans son historique propre.
+    attente=setTimeout(()=>{if(!enRetour)return;finirRetour();if(v){history.replaceState({v4:v},'',adresse(v));rejouer(v);}else{const ici=position();history.replaceState({v4:{...ici,n:0}},'',adresse(ici));}},350);
+  }
   history.scrollRestoration = 'manual';
   // Une liste de 400 personnes doit retrouver l’endroit quitté, pas son sommet.
   addEventListener('scroll', () => {
@@ -36,24 +43,27 @@ window.V4historique = (position, afficher) => {
     suspendu = false;
   }
 
+  function normaliserEtape(){const ici=position(),etat=history.state||{};if(!etat.v4||!meme(etat.v4,ici)){history.replaceState({...etat,v4:{...(etat.v4||{n:0}),...ici}},'',adresse(ici));}}
+
   addEventListener('popstate', e => {
     const v = lireAdresse() ?? (location.hash ? null : {page:'home',person:null,tab:'profile',folder:null,doc:null});
-    enRetour = false;
-    if (!v || meme(v, position())) return;
+    finirRetour();
+    if(!v)return;
+    if(meme(v,position())){normaliserEtape();return;}
     restauration=true;
-    rejouer(v);
+    rejouer(v);normaliserEtape();
     requestAnimationFrame(()=>{window.scrollTo(0, e.state?.v4?.scrollY||0);restauration=false;});
   });
 
   addEventListener('hashchange', () => {
     const v=lireAdresse();
-    if(v&&!meme(v,position()))rejouer(v);
+    if(v){if(!meme(v,position()))rejouer(v);normaliserEtape();}
   });
   return {
     /** À l'ouverture : la position gardée par le navigateur, ou celle de l'adresse. */
     reprendre() {
       const v = lireAdresse();
-      if (v) rejouer(v);
+      if (v){rejouer(v);normaliserEtape();}
     },
     /** Après chaque affichage : une nouvelle position est une nouvelle étape. */
     noter(scrollAvant=window.scrollY) {
@@ -66,7 +76,7 @@ window.V4historique = (position, afficher) => {
         return;
       }
       // « retour » fait à la main (bouton de l'écran) : on recule au lieu d'empiler
-      if (avant.doc && !ici.doc && meme(avant.depuis, ici)) { enRetour = true; history.back(); return; }
+      if (avant.doc && !ici.doc && meme(avant.depuis, ici)) { retour(avant.depuis); return; }
       const { depuis, origine, ...nu } = avant;
       history.replaceState({...etat,v4:{...avant,scrollY:scrollAvant}},'');
       const v4 = { ...ici, n: avant.n + 1, depuis: nu, scrollY:0 };
@@ -81,7 +91,7 @@ window.V4historique = (position, afficher) => {
     /** Vrai s'il y a une étape d'avant à reprendre. */
     reculer() {
       if (!(history.state?.v4?.n > 0)) return false;
-      history.back();
+      retour(history.state.v4.depuis);
       return true;
     },
   };
