@@ -55,7 +55,7 @@ window.V4mediaClassement=(()=>{
   function destinationPour(f,id,folders,proprietaire=null) {
     const racine='person-'+id;
     const m=info(f.folder);
-    if(m?.[1]===id)return f.folder;
+    if(m?.[1]===id||f.folder==='sources-person-'+id||f.folder===racine&&f.classementExplicite)return f.folder;
     // Un dossier créé par l'utilisateur garde ses fichiers, sans double affichage
     // dans les catégories automatiques de cette même personne.
     if(proprietaire===id&&f.folder!==racine&&folders.some(d=>d.id===f.folder&&!d.smart))return f.folder;
@@ -64,6 +64,14 @@ window.V4mediaClassement=(()=>{
     // Les documents explicitement étiquetés comme pistes et liens Web restent rangés par nature.
     if(historiques[ancien]===cat)return dossier(id,ancien);
     return dossier(id,cat);
+  }
+  /** Le partage est un raccourci vers le document original, jamais une copie. */
+  function destinataires(f,proprietaire,ids){
+    if(f.folder==='trash')return [];
+    const explicite=f.classementExplicite||f.kind==='source'&&Boolean(f.directPeople?.length);
+    const lies=explicite?(f.directPeople??f.people??[]):(f.people??[]);
+    if(!proprietaire&&!explicite&&lies.length<2)return [];
+    return [...new Set(lies)].filter(i=>ids[i]&&ids[i]!==proprietaire);
   }
   function construire(ids,personnes,files,folders) {
     const racines=new Set(ids.map(id=>'person-'+id)), personnesIds=new Set(ids);
@@ -80,7 +88,8 @@ window.V4mediaClassement=(()=>{
     // lorsqu'ils contiennent seulement des sous-dossiers personnalisés.
     for(const f of folders){ajouter(f.id);ajouter(f.parent);}
     for(const f of files)ajouter(f.folder);
-    const parents=new Map([...normaux,...personnesDossiers,...groupes.values()].map(f=>[f.id,f.parent]));
+    const sources=[{id:'sources-catalogue',name:'Sources',parent:'root',virtuel:'sources'},...ids.map((id,i)=>({id:'sources-person-'+id,name:'Sources',parent:'person-'+id,person:i,personId:id,virtuel:'sources'}))];
+    const parents=new Map([...normaux,...personnesDossiers,...groupes.values(),...sources].map(f=>[f.id,f.parent]));
     const owners=new Map(ids.map(id=>['person-'+id,id]));
     function owner(adresse){
       const seen=new Set();
@@ -90,7 +99,10 @@ window.V4mediaClassement=(()=>{
       }
       return null;
     }
+    const destinatairesPresents=new Set();
     for(const f of files)if(f.folder!=='trash'){
+      for(const i of destinataires(f,owner(f.folder),ids))destinatairesPresents.add(i);
+      if(f.kind==='source')continue;
       const p=owner(f.folder),associes=new Set([...(f.people??[]).map(i=>ids[i]),p]);
       for(const id of associes)if(personnesIds.has(id)){
         // Même une ancienne rubrique devenue vide reste consultable.
@@ -98,8 +110,10 @@ window.V4mediaClassement=(()=>{
         ajouter(destinationPour(f,id,normaux,p));
       }
     }
-    const sources=[{id:'sources-catalogue',name:'Sources',parent:'root',virtuel:'sources'},...ids.map((id,i)=>({id:'sources-person-'+id,name:'Sources',parent:'person-'+id,person:i,personId:id,virtuel:'sources'}))];
-    return [...normaux,...personnesDossiers,...groupes.values(),...sources];
+    const partages=[{id:'shared',name:'Partagés',parent:'root',virtuel:'partages'},
+      ...[...destinatairesPresents].map(i=>({id:'shared-recipient-'+ids[i],name:personnes[i],parent:'shared',virtuel:'partage',destinataire:i})),
+      ...ids.map((id,i)=>({id:'shared-person-'+id,name:'Partagés',parent:'person-'+id,virtuel:'partage',destinataire:i}))];
+    return [...normaux,...personnesDossiers,...groupes.values(),...sources,...partages];
   }
   /** Une entrée par source GEDCOM, avec ses citations distinctes.
    * Les citations textuelles inline restent distinctes par leur identifiant réel.
@@ -116,5 +130,5 @@ window.V4mediaClassement=(()=>{
     }));
     return [...map.values()].filter(r=>personne===null||r.citations.some(c=>c.personne===personne));
   }
-  return {type,typePour,categoriePersonne,destinationPour,construire,canonique,noms,sourcesPour};
+  return {type,typePour,categoriePersonne,destinationPour,construire,canonique,noms,sourcesPour,destinataires};
 })();

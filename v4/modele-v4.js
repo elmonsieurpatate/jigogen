@@ -148,7 +148,7 @@ export function mediatheque(etat, notes, classement, parRef, ids) {
   // « p:@I3@ » est le dossier d'une personne : la maquette le numérote
   const dossier = d => {
     const m = /^p:(@[^@]+@)(?::([a-z][a-z0-9_-]*))?$/.exec(d ?? '');
-    return m ? (place.has(m[1]) ? `person-${m[1]}${m[2] ? ':' + m[2] : ''}` : null) : d;
+    return m ? (place.has(m[1]) ? (m[2]==='sources'? `sources-person-${m[1]}`: `person-${m[1]}${m[2] ? ':' + m[2] : ''}`) : null) : d;
   };
   const genres = Object.entries(TYPES);
   const dossiers = [
@@ -204,15 +204,28 @@ export function mediatheque(etat, notes, classement, parRef, ids) {
     const classe = liaisons.has(ref) || cites.has(ref) ? `type-${type}` : 'unclassified';
     return [{ id:`o${ref}`, obje:ref, folder:c?.corbeille?'trash':dossier(c?.dossier)||classe, name:premier.name, kind:'file',
       categorie:type, dossierOriginal:sous(r,'_DOSSIER'), format:premier.format, people:gens(liaisons.get(ref)), directPeople:gens(directs.get(ref)),
-      src:premier.src, lien:premier.lien, pieces, texte:sous(r,'NOTE'), app:adresseDocument(ref) }];
+      src:premier.src, lien:premier.lien, pieces, description:c?.description||'', texte:sous(r,'NOTE'), classementExplicite:Boolean(c?.dossier), app:adresseDocument(ref) }];
+  });
+  // Une référence SOUR est un document unique. Les citations sont des
+  // relations vers elle (et non des fichiers supplémentaires).
+  const citationsSources=new Map();
+  for(const [ref,r] of parRef){
+    if(!['INDI','FAM'].includes(r.tag))continue;
+    const porteurs=r.tag==='INDI'?[ref]:(etat.arbre.familles.get(ref)?.conjoints??[]);
+    for(const c of citations(r))associer(citationsSources,valeur(c),porteurs);
+  }
+  const sources=[...parRef].filter(([,r])=>r.tag==='SOUR').map(([ref,r])=>{
+    const c=classement['s'+ref],associes=[...new Set([...(citationsSources.get(ref)??[]),...(c?.personnes??[])])];
+    return {id:'s'+ref,source:ref,kind:'source',name:sous(r,'TITL')||'Source sans titre',format:'Source',categorie:'source',people:gens(associes),directPeople:gens(c?.personnes),folder:c?.corbeille?'trash':dossier(c?.dossier)||'sources-catalogue',classementExplicite:Boolean(c?.dossier),description:sous(r,'NOTE'),texte:sous(r,'TEXT'),lien:sous(r,'_URL')};
   });
   const textes = notes.filter(n => Number(n.dossier) !== 1).map(n => {
     const c = classement[`n${n.id}`];
-    const commun = { id: `n${n.id}`, note: n.id, dans: n.parent_id, version: n.version, folder: c?.corbeille ? 'trash' : dossierNote(n), name: n.titre, categorie: Number(n.dossier) === 2 ? typeDe(n.titre,'',[n.chemin || n.contenu || '']) : 'memo', people: gens(c?.personnes), updated: n.updated_at };
+    const commun = { id: `n${n.id}`, note: n.id, dans: n.parent_id, version: n.version, folder: c?.corbeille ? 'trash' : dossierNote(n), name: n.titre, categorie: Number(n.dossier) === 2 ? typeDe(n.titre,'',[n.chemin || n.contenu || '']) : Number(n.dossier)===3?'lien':'memo', people: gens(c?.personnes), updated: n.updated_at, description:c?.description||'', texte:c?.texte||'', classementExplicite:Boolean(c?.dossier) };
     return Number(n.dossier) === 2
       ? { ...commun, kind: 'file', chemin: n.contenu, format: n.contenu.split('.').pop().toUpperCase(), src: adresseFichier(n.contenu) }
+      : Number(n.dossier)===3 ? {...commun,kind:'file',format:'Lien',lien:n.contenu}
       : { ...commun, kind: 'note', format: 'Texte', body: depuisIci(n.contenu) };
   });
-  return { dossiers, fichiers: [...medias, ...textes] };
+  return { dossiers, fichiers: [...medias, ...textes, ...sources] };
 }
 

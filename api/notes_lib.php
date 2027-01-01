@@ -33,26 +33,19 @@ function notesTable(): void
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
     // le rangement de la médiathèque de la v4 (voir classement.php)
-    db()->exec('CREATE TABLE IF NOT EXISTS classement (
-        user_id   INT UNSIGNED NOT NULL,
-        cle       VARCHAR(40) NOT NULL,
-        dossier   VARCHAR(60) NULL,
-        corbeille TINYINT(1) NOT NULL DEFAULT 0,
-        personnes TEXT NULL,
-        PRIMARY KEY (user_id, cle),
-        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4');
+    db()->exec(SCHEMA_CLASSEMENT);
 }
 
 /** Le rangement d'affichage de la médiathèque, par fichier ou dossier. */
 function listeClassement(int $userId): array
 {
-    $q = db()->prepare('SELECT cle, dossier, corbeille, personnes FROM classement WHERE user_id = ?');
+    $q = db()->prepare('SELECT cle, dossier, corbeille, personnes, description, texte FROM classement WHERE user_id = ?');
     $q->execute([$userId]);
     $tout = [];
     foreach ($q->fetchAll() as $c) {
         $tout[$c['cle']] = ['dossier' => $c['dossier'], 'corbeille' => (bool) $c['corbeille'],
-            'personnes' => json_decode((string) $c['personnes']) ?? []];
+            'personnes' => json_decode((string) $c['personnes']) ?? [],
+            'description' => $c['description'] ?? '', 'texte' => $c['texte'] ?? ''];
     }
     return $tout;
 }
@@ -61,8 +54,8 @@ function listeClassement(int $userId): array
 function classer(int $userId, array $b): void
 {
     $cle = $b['cle'] ?? '';
-    if (!is_string($cle) || !preg_match('~^(n\d{1,10}|o@[^@\s]{1,30}@)$~', $cle)) {
-        throw new NoteErreur('« cle » : n12 (note ou fichier) ou o@O3@ (média de l’arbre).');
+    if (!is_string($cle) || !preg_match('~^(n\d{1,10}|[os]@[^@\s]{1,30}@)$~', $cle)) {
+        throw new NoteErreur('« cle » : note, fichier, média ou source de l’arbre.');
     }
     $valeurs = [];
     if (array_key_exists('dossier', $b)) {
@@ -81,6 +74,14 @@ function classer(int $userId, array $b): void
             throw new NoteErreur('« personnes » : une liste d’identifiants (@I12@).');
         }
         $valeurs['personnes'] = json_encode(array_values($p));
+    }
+    foreach (['description'=>5000,'texte'=>20000] as $champ=>$max) {
+        if (array_key_exists($champ,$b)) {
+            if (!is_string($b[$champ]) || mb_strlen($b[$champ])>$max) {
+                throw new NoteErreur("« $champ » : texte de $max caractères maximum.");
+            }
+            $valeurs[$champ]=$b[$champ];
+        }
     }
     db()->prepare('INSERT IGNORE INTO classement (user_id, cle) VALUES (?, ?)')->execute([$userId, $cle]);
     foreach ($valeurs as $colonne => $v) {
@@ -182,6 +183,8 @@ function listeNotes(int $userId): array
         unset($n['debut']);
         if ((int) $n['dossier'] === 2) {
             $n['chemin'] = $debut;
+        } elseif ((int) $n['dossier'] === 3) {
+            $n['lien'] = $debut;
         } elseif ((int) $n['dossier'] === 0) {
             $texte = html_entity_decode(strip_tags(str_replace('<', ' <', $debut)), ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $n['extrait'] = mb_substr(trim((string) preg_replace('~\s+~u', ' ', $texte)), 0, 160);
@@ -208,10 +211,14 @@ function dossierCible(int $userId, mixed $id): ?int
     return (int) $d['dossier'] === 1 ? (int) $d['id'] : throw new NoteErreur('« parent » n’est pas un dossier.');
 }
 
-function creerNote(int $userId, mixed $parent, bool $dossier, mixed $titre, string $contenu = '', string $fichier = ''): array
+function creerNote(int $userId, mixed $parent, bool $dossier, mixed $titre, string $contenu = '', string $fichier = '', string $lien = ''): array
 {
     if ($fichier !== '' && !preg_match('~^media/note-[A-Za-z0-9._-]{1,90}$~', $fichier)) {
         throw new NoteErreur('Chemin de fichier refusé.');
+    }
+    if ($lien !== '' && ($fichier !== '' || $dossier || strlen($lien)>4096 ||
+        !filter_var($lien,FILTER_VALIDATE_URL) || !preg_match('~^https?://~i',$lien))) {
+        throw new NoteErreur('Adresse HTTP ou HTTPS valide obligatoire.');
     }
     $q = db()->prepare('SELECT COUNT(*) FROM notes WHERE user_id = ?');
     $q->execute([$userId]);
@@ -219,8 +226,8 @@ function creerNote(int $userId, mixed $parent, bool $dossier, mixed $titre, stri
         throw new NoteErreur('Trop de notes.', 413);
     }
     db()->prepare('INSERT INTO notes (user_id, parent_id, dossier, titre, contenu) VALUES (?, ?, ?, ?, ?)')
-        ->execute([$userId, dossierCible($userId, $parent), $fichier !== '' ? 2 : (int) $dossier, titreNote($titre),
-            $fichier !== '' ? $fichier : ($dossier ? '' : nettoyer($contenu))]);
+        ->execute([$userId, dossierCible($userId, $parent), $lien !== '' ? 3 : ($fichier !== '' ? 2 : (int) $dossier), titreNote($titre),
+            $lien !== '' ? $lien : ($fichier !== '' ? $fichier : ($dossier ? '' : nettoyer($contenu)))]);
     return uneNote($userId, db()->lastInsertId());
 }
 
@@ -306,7 +313,7 @@ function supprimerNote(int $userId, mixed $id): void
  * détacher uniquement les références dépendantes de ses identifiants GEDCOM. */
 function desassocierArbre(int $userId): void
 {
-    $q=db()->prepare('SELECT cle,dossier,corbeille,personnes FROM classement WHERE user_id=? AND (cle LIKE \'o@%\' OR personnes IS NOT NULL)');
+    $q=db()->prepare('SELECT cle,dossier,corbeille,personnes,description,texte FROM classement WHERE user_id=? AND (cle LIKE \'o@%\' OR cle LIKE \'s@%\' OR personnes IS NOT NULL OR dossier LIKE \'p:%\')');
     $q->execute([$userId]);$classements=$q->fetchAll();
     $q=db()->prepare('SELECT id,titre,personne FROM suivi WHERE user_id=? AND personne IS NOT NULL');
     $q->execute([$userId]);$taches=$q->fetchAll();
@@ -318,8 +325,9 @@ function desassocierArbre(int $userId): void
     $texte="Associations de l’ancien arbre conservées à titre de référence. Les identifiants ne désignent pas nécessairement les personnes du nouvel arbre. Vérifiez-les avant de les rattacher.\n\n".$inventaire;
     if(strlen(paragraphes($texte))>MAX_NOTE)throw new NoteErreur('Trop d’associations pour une sauvegarde sûre : exportez les données avant de remplacer.',413);
     creerNote($userId,null,false,'Associations avant remplacement — '.date('Y-m-d H:i:s'),paragraphes($texte));
-    db()->prepare("DELETE FROM classement WHERE user_id=? AND cle LIKE 'o@%'")->execute([$userId]);
+    db()->prepare("DELETE FROM classement WHERE user_id=? AND (cle LIKE 'o@%' OR cle LIKE 's@%')")->execute([$userId]);
     db()->prepare('UPDATE classement SET personnes=NULL WHERE user_id=?')->execute([$userId]);
+    db()->prepare("UPDATE classement SET dossier=NULL WHERE user_id=? AND dossier LIKE 'p:%'")->execute([$userId]);
     db()->prepare('UPDATE suivi SET personne=NULL WHERE user_id=?')->execute([$userId]);
     unset($reglages['moi']);
     db()->prepare('UPDATE users SET settings=? WHERE id=?')->execute([json_encode((object)$reglages,JSON_THROW_ON_ERROR),$userId]);

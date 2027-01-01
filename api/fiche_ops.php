@@ -10,7 +10,7 @@ trait OpsFiche
         'parents.definir' => 'parentsDefinir', 'fratrie.ajouter' => 'fratrieAjouter', 'fratrie.retirer' => 'fratrieRetirer',
         'union.definir' => 'unionDefinir', 'union.retirer' => 'unionRetirer',
         'fiabilite.definir' => 'fiabiliteDefinir', 'source.noter' => 'sourceNoter', 'source.retirer' => 'sourceRetirer',
-        'media.definir' => 'mediaDefinir', 'media.retirer' => 'mediaRetirer', 'dossiers.definir' => 'dossiersDefinir',
+        'source.definir' => 'sourceDefinir', 'media.definir' => 'mediaDefinir', 'media.retirer' => 'mediaRetirer', 'dossiers.definir' => 'dossiersDefinir',
         'fiche.definir' => 'ficheDefinir', 'evenement.definir' => 'evenementDefinir', 'evenement.retirer' => 'evenementRetirer',
         'citation.definir' => 'citationDefinir', 'citation.retirer' => 'citationRetirer', 'lien.definir' => 'lienDefinir', 'media.lier' => 'mediaLier',
     ];
@@ -267,6 +267,22 @@ trait OpsFiche
     // ── Médias ──
 
     /** Titre et commentaire exactement tels que saisis. */
+    /** Édition de la source elle-même, sans toucher à ses citations ni à ses médias. */
+    private function sourceDefinir(array $op): void
+    {
+        $id=$this->id($op,'id','SOUR');
+        $l=$this->g->lignes($id);
+        foreach (['titre'=>'TITL','description'=>'NOTE','texte'=>'TEXT','lien'=>'_URL'] as $champ=>$tag) {
+            if (!array_key_exists($champ,$op)) continue;
+            $valeur=$champ==='lien'?self::lienWeb($op,$champ):self::texte($op,$champ,$champ==='texte'?20000:($champ==='description'?5000:250),in_array($champ,['texte','description'],true));
+            if ($champ==='titre' && $valeur==='') throw new OpErreur('Titre obligatoire.');
+            foreach(array_reverse(Gedcom::blocs($l,1,$tag)) as [$debut,$long])array_splice($l,$debut,$long);
+            if($valeur!=='')$l=[...$l,...Gedcom::enLignes(1,$tag,$valeur)];
+        }
+        $this->g->remplacer($id,$l);
+        $this->resume[]="Source $id — document modifié";
+    }
+
     private function mediaDefinir(array $op): void
     {
         $id = $this->id($op, 'id', 'OBJE');

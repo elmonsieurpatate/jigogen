@@ -34,8 +34,9 @@ preuveEntourage:x=>window.V4api.faire(()=>mock('preuveEntourage',[x],()=>{
 })),
 source:(...a)=>mock('source',a),evenement:(...a)=>mock('evenement',a),lienAjouter:(...a)=>mock('lienAjouter',a),
 creer:(title,dest,opts)=>mock('creer',[title,dest,opts],()=>{if(opts.repertoire){V4.dossiers.push({id:'note-9',note:9,version:1,name:title,parent:dest});return 'note-9'}V4.fichiers.push({id:'n9',note:9,version:1,name:title,kind:'note',folder:dest,format:'Texte',people:opts.qui??[],body:''});return'n9'}),
-renommer:(f,title)=>mock('renommer',[f.id,title],()=>f.name=title),ecrireNote:(f,t,b)=>mock('ecrireNote',[f.id,t,b],()=>{f.name=t;f.body=b}),
-decrire:(f,t)=>mock('decrire',[f.id,t],()=>f.texte=t),ranger:(f,d)=>mock('ranger',[f.id,d],()=>f.folder=d),associer:(f,people)=>mock('associer',[f.id,people],()=>f.people=people),
+ajouterDocument:(dest,qui,doc)=>mock('ajouterDocument',[dest,qui,{...doc,fichier:doc.fichier?.name||null}],()=>{const id='n'+(1000+V4.fichiers.length);V4.fichiers.push({id,note:1000+V4.fichiers.length,version:1,name:doc.titre||doc.fichier?.name,kind:doc.type==='texte'?'note':'file',folder:dest,format:doc.type==='texte'?'Texte':doc.type==='lien'?'Lien':'PNG',people:qui,body:doc.texte,lien:doc.lien,description:doc.description,texte:doc.texte,classementExplicite:true});return id}),
+renommer:(f,title)=>mock('renommer',[f.id,title],()=>f.name=title),ecrireNote:(f,t,b,description='')=>mock('ecrireNote',[f.id,t,b],()=>{f.name=t;f.body=b;f.description=description}),
+decrire:(f,t,description='')=>mock('decrire',[f.id,t],()=>{f.texte=t;f.description=description}),ranger:(f,d)=>mock('ranger',[f.id,d],()=>f.folder=d),associer:(f,people)=>mock('associer',[f.id,people],()=>{f.people=people;f.directPeople=people}),
 jeter:(f,b)=>mock('jeter',[f.id,b],()=>f.folder=b?'trash':'root'),suivi:(x)=>window.V4api.faire(()=>mock('suivi',[x])),entourage:(x)=>window.V4api.faire(()=>mock('entourage',[x],()=>{let f=V4.entourage.find(f=>f.id===x.id);if(x.action==='creer'){f={...x,id:1+V4.entourage.length,version:1,prenom:x.prenom,nom:x.nom,liens:x.lien?[x.lien]:[],archive:false};V4.entourage.push(f);}else if(x.action==='lien.ajouter')f.liens.push(x.lien);else if(x.action==='modifier')Object.assign(f,x);return {element:f};})),importer:(...a)=>mock('importer',a)};
 </script>
 <script src="ui.js"></script>

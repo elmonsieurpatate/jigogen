@@ -340,9 +340,12 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('.jg-modal header [data-acte-fermer]').click();
    assert(await main.locator('[data-source-catalogue="@S88@"]').isVisible());
    await main.locator('.mx-breadcrumb [data-mx-folder="root"]').click();
-   await main.locator('[data-mx-folder="research"]').click();
    assert(await main.locator('[data-mx-file="n2"]').isVisible());
-   assert(await main.locator('[data-mx-file="n988"]').isVisible());
+   await main.locator('[data-mx-folder="research"]').click();
+   assert.equal(await main.locator('[data-mx-file="n2"]').count(),0);
+   assert.equal(await main.locator('[data-mx-file="n988"]').count(),0);
+   await p.goto(new URL(p.url()).href.split('#')[0]+'#p=persons&q=%40I1%40&t=media');
+   await main.locator('[data-mx-folder="person-@I1@:notes"]').click();
    await main.locator('[data-mx-file="n988"]').click();
    assert.match(await p.locator('[data-mx-editor]').innerText(),/Texte personnel intact/);
    await p.locator('[data-mx-close]').click();
@@ -363,14 +366,54 @@ const serveur=http.createServer((q,r)=>{
    await ouvrir.click();await menu.locator('[data-menu-fermer]').click();
    assert(await p.locator('.jg-top [data-menu=nouveau]').isEnabled());
  },{width});
- for(const width of [320,390,1280])await scenario('actions des actes : aucun mot coupé et icônes visibles','media&f=branches',async p=>{
-   const actions=p.locator('.mx-actions-left > button');assert.equal(await actions.count(),4);
-   const mesures=await actions.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect(),t=e.querySelector('span:not(.jg-icon)'),ic=e.querySelector('svg'),s=ic?.getBoundingClientRect();return {libelle:t?.textContent,h:r.height,w:r.width,texte:t?.clientWidth,scroll:t?.scrollWidth,icone:s?.width,visible:s?.height,top:r.top,bottom:r.bottom};}));
-   assert(mesures.every(m=>m.h>=36&&m.h<=60&&m.texte+1>=m.scroll&&m.icone>0&&m.visible>0),JSON.stringify(mesures));
-   assert(await actions.filter({hasText:'Voir les actes'}).isVisible());
-   if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-actions-actes-'+width+'.png')});}
-   await actions.filter({hasText:'Voir les actes'}).click();assert.match(new URL(p.url()).hash,/p=acts/);
-   await p.goBack();await actions.filter({hasText:'Voir les actes'}).waitFor();
+ for(const width of [320,390,1280])await scenario('explorateur : mêmes ajouts dans tous les dossiers et type libre','persons&q=%40I1%40&t=media',async p=>{
+   const main=p.locator('.mx-main');
+   const dossiers=[['person-@I1@:images','image'],['person-@I1@:liens','lien'],['person-@I1@:notes','texte'],['person-@I1@:actes','fichier'],['person-@I1@:pistes','fichier'],['person-@I1@:divers','fichier'],['sources-person-@I1@','source']];
+   for(const [dossier,preset] of dossiers){
+     await main.locator('[data-mx-folder="'+dossier+'"]').click();
+     const actions=p.locator('.mx-actions-left > button');assert.equal(await actions.count(),2);
+     assert.deepEqual(await actions.allTextContents(),['Nouveau dossier','Ajouter']);
+     assert(await actions.evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect();return r.height>=36&&r.height<=60&&r.right<=innerWidth+1&&e.querySelector('svg')?.getBoundingClientRect().width>0;})));
+     await p.locator('.mx-actions-bar [data-mx-new-document]').click();
+     const form=p.locator('[data-mx-form=document]');assert.equal(await form.locator('[name=type]').inputValue(),preset);
+     assert.deepEqual(await form.locator('[name=type] option').evaluateAll(es=>es.map(e=>e.value)),['fichier','image','texte','lien','source']);
+     await form.locator('[name=type]').selectOption(preset==='lien'?'texte':'lien');
+     assert(await form.locator('[name=description]').isVisible());assert(await form.locator('[name=texte]').isVisible());
+     assert.equal(await form.locator('[name=lien]').isVisible(),preset!=='lien');
+     p.once('dialog',d=>d.accept());await form.locator('header [data-mx-cancel]').click();await form.waitFor({state:'detached'});
+     await main.locator('.mx-breadcrumb [data-mx-folder="person-@I1@"]').click();
+   }
+   await main.locator('[data-mx-folder="sources-person-@I1@"]').click();
+   await p.locator('.mx-actions-bar [data-mx-new-document]').click();
+   const form=p.locator('[data-mx-form=document]');await form.locator('[name=type]').selectOption('texte');
+   await form.locator('[name=name]').fill('Texte mis dans Sources');await form.locator('[name=description]').fill('Description');await form.locator('[name=texte]').fill('Contenu');
+   await form.locator('button[type=submit]').click();await form.waitFor({state:'detached'});
+   assert(await p.locator('[data-mx-editor]').isVisible());assert.match(await p.locator('[data-mx-editor]').innerText(),/Contenu/);
+   await p.locator('[data-mx-close]').click();
+   assert(await main.getByText('Texte mis dans Sources',{exact:true}).isVisible());
+   assert.equal(await p.evaluate(()=>V4.fichiers.filter(f=>f.name==='Texte mis dans Sources').length),1);
+   if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-explorateur-'+width+'.png')});}
+ },{width});
+ for(const width of [390,1280])await scenario('partage : un document unique dans le dossier d’origine et chez le destinataire','persons&q=%40I1%40&t=media',async p=>{
+   await p.evaluate(()=>{V4.fichiers.push({id:'n950',note:950,version:1,folder:'person-@I1@:divers',kind:'note',name:'Document partagé TEST',format:'Texte',body:'Texte partagé',people:[0],directPeople:[0],classementExplicite:true});dispatchEvent(new Event('v4-relu'));V4redessiner();});
+   await p.locator('.mx-main [data-mx-folder="person-@I1@:divers"]').click();
+   await p.locator('[data-mx-file="n950"]').click();await p.locator('[data-mx-associate]').click();
+   const form=p.locator('[data-mx-form=associate]');
+   const nom=await p.evaluate(()=>V4.personnes[1].first+' '+V4.personnes[1].last);
+   await form.locator('[data-choix-texte]').fill(nom.trim());await form.locator('[data-choisir="1"]').click();
+   await form.locator('button[type=submit]').click();await form.waitFor({state:'detached'});
+   await p.locator('[data-mx-close]').click();
+   assert(await p.locator('[data-mx-file="n950"]').isVisible());
+   await p.locator('#jigo-mobile-menu').isVisible().then(async mobile=>{if(mobile){await p.locator('#jigo-mobile-menu').click();await p.locator('[data-mobile-page=media]').click();}else await p.locator('.jg-sidebar [data-page=media]').click();});
+   await p.locator('.mx-main [data-mx-folder=shared]').click();
+   await p.locator('.mx-main [data-mx-folder="shared-recipient-@I2@"]').click();
+   assert(await p.locator('[data-mx-file="n950"]').isVisible());
+   await p.locator('[data-mx-file="n950"]').click();assert.match(await p.locator('[data-mx-editor]').innerText(),/Texte partagé/);
+   assert.equal(await p.evaluate(()=>V4.fichiers.filter(f=>f.id==='n950').length),1);
+   assert.equal(await p.evaluate(()=>V4.fichiers.find(f=>f.id==='n950').folder),'person-@I1@:divers');
+   await p.locator('[data-mx-close]').click();
+   await p.evaluate(()=>V4ouvrir(1,'media'));await p.locator('.mx-main [data-mx-folder="shared-person-@I2@"]').click();
+   assert(await p.locator('[data-mx-file="n950"]').isVisible());
  },{width});
  // Reproduit les captures iPhone avec une source très citée et un écran utile réduit.
  for(const width of [320,390,1280])await scenario('lecture et défilement d’une source longue, puis citation sans double fenêtre','persons&q=%40I1%40&t=media',async p=>{
@@ -383,11 +426,11 @@ const serveur=http.createServer((q,r)=>{
      dispatchEvent(new Event('v4-relu'));V4redessiner();
    });
    const main=p.locator('.mx-main');await main.locator('[data-mx-folder="sources-person-@I1@"]').click();
-   assert.match(await main.locator('.mx-source-citations').innerText(),/Fiche personnelle/);
-   assert.match(await main.locator('.mx-source-citations').innerText(),/Union · Information familiale/);
+   assert.equal(await main.locator('.mx-source-row').filter({has:main.locator('[data-source-catalogue="@S88@"]')}).locator('[data-person-source]').count(),0);
    await main.locator('[data-source-catalogue="@S88@"]').click();
    const modal=p.locator('.jg-modal'), corps=modal.locator('.jg-modal-corps');
    assert.equal(await modal.count(),1);
+   assert.match(await modal.innerText(),/Fiche personnelle/);assert.match(await modal.innerText(),/Union · Information familiale/);
    const mesures=await corps.evaluate(e=>({h:e.clientHeight,scroll:e.scrollHeight,cards:[...e.querySelectorAll(':scope > .pf-card')].map(c=>({titre:c.querySelector('h3')?.textContent,h:c.clientHeight,scroll:c.scrollHeight}))}));
    assert(mesures.scroll>mesures.h+200,JSON.stringify(mesures));
    assert(mesures.cards.every(c=>c.h+2>=c.scroll),JSON.stringify(mesures));
@@ -425,7 +468,7 @@ const serveur=http.createServer((q,r)=>{
    await p.evaluate(()=>{V4.catalogueSources=[{id:'@S88@',title:'Source de démonstration'}];dispatchEvent(new Event('v4-relu'));V4redessiner();});
    const main=p.locator('.mx-main');await main.locator('[data-mx-folder="sources-catalogue"]').click();
    assert(await main.locator('[data-source-catalogue="@S88@"]').isVisible());
-   assert.equal(await p.locator('[data-create-action=source],[data-pf-source=new],[data-mx-upload],[data-mx-new-note],[data-mx-new-folder]').count(),0);
+   assert.equal(await p.locator('[data-create-action=source],[data-pf-source=new],[data-mx-upload],[data-mx-new-document],[data-mx-new-folder]').count(),0);
    assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
  },{role:'visitor'});
  await scenario('filtre efface la sélection hors résultat','media',async p=>{await p.locator('[data-mx-cocher="n2"]').click();await p.locator('[data-mx-search]').fill('introuvable par titre');assert.equal(await p.locator('.mx-lot').count(),0);assert.deepEqual(await p.evaluate(()=>auditCalls),[]);});

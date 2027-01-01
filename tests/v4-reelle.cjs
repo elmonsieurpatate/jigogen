@@ -174,7 +174,58 @@ const failures=[];let total=0;
   await check('créer un parent et vérifier le lien réciproque',async()=>{await fiche('family');await click('[data-pf-link=parent]');await save(await form('[data-pf-form]',{first:'Pere'+width,last:nom,sex:'Homme',relNotes:'Preuve '+width}));const s=await ged();assert(s.includes('Pere'+width)&&s.includes('1 CHIL '+id));await fiche('family');await p.getByText('Pere'+width+' '+nom,{exact:true}).waitFor();});
   await check('portrait : vrai fichier et persistance',async()=>{await fiche();await p.locator('[data-pf-photo-input]').setInputFiles({name:'portrait.png',mimeType:'image/png',buffer:image});await p.waitForFunction(()=>!!document.querySelector('.pf-photo-button img'));assert((await api('media.php?liste')).chemins.some(x=>x.endsWith('.png')));});
   await check('médiathèque : créer un dossier',async()=>{await go('media');await click('.mx-actions-bar [data-mx-new-folder]');await save(await form('[data-mx-form]',{name:folder}));const r=await api('notes.php');folderId=r.notes.find(n=>n.titre===folder)?.id;assert(folderId);});
-  await check('note : créer, éditer, persister',async()=>{await go('notes');await click('.mx-actions-bar [data-mx-new-note]');await save(await form('[data-mx-form]',{name:note}));let r=await api('notes.php');noteId=r.notes.find(n=>n.titre===note)?.id;assert(noteId);await go('notes');await click(`[data-mx-file="n${noteId}"]`);await p.locator('[data-mx-editor]').fill('Analyse persistante '+width);await click('[data-mx-save-note]');await p.waitForFunction(async({id,w})=>{const r=await fetch('../api/notes.php?id='+id).then(r=>r.json());return r.note?.contenu?.includes('Analyse persistante '+w);},{id:noteId,w:width});});
+  await check('note : créer, éditer, persister',async()=>{await go('notes');await click('.mx-actions-bar [data-mx-new-document]');await save(await form('[data-mx-form]',{name:note}));let r=await api('notes.php');noteId=r.notes.find(n=>n.titre===note)?.id;assert(noteId);await go('notes');await click(`[data-mx-file="n${noteId}"]`);await p.locator('[data-mx-editor]').fill('Analyse persistante '+width);await click('[data-mx-save-note]');await p.waitForFunction(async({id,w})=>{const r=await fetch('../api/notes.php?id='+id).then(r=>r.json());return r.note?.contenu?.includes('Analyse persistante '+w);},{id:noteId,w:width});});
+  await check('explorateur : ajout libre, fichier dans Notes et texte dans Sources',async()=>{
+    await fiche('media');
+    const dossiers=[['person-'+id+':notes','image'],['person-'+id+':images','lien'],['sources-person-'+id,'texte']];
+    for(const [dossier,type] of dossiers){
+      await click('.mx-main [data-mx-folder="'+dossier+'"]');
+      await click('.mx-actions-bar [data-mx-new-document]');
+      const titre='Ajout '+type+' '+width;
+      const f=await form('[data-mx-form=document]',{type,name:titre,description:'Description '+type,texte:'Texte '+type});
+      if(type==='image')await f.locator('[name=fichier]').setInputFiles({name:'image'+width+'.png',mimeType:'image/png',buffer:image});
+      if(type==='lien')await f.locator('[name=lien]').fill('https://example.invalid/lien');
+      await save(f);await p.locator('.mx-inspector').waitFor();
+      assert.match(await p.locator('.mx-inspector').innerText(),new RegExp(titre));
+      if(type==='texte')assert.match(await p.locator('[data-mx-editor]').innerText(),/Texte texte/);
+      else assert.match(await p.locator('.mx-inspector').innerText(),new RegExp('Texte '+type));
+      assert.equal(await p.evaluate(t=>V4.fichiers.find(x=>x.name===t)?.folder,titre),dossier);
+      assert.equal(await p.evaluate(t=>V4.fichiers.find(x=>x.name===t)?.description,titre),'Description '+type);
+      await click('[data-mx-close]');
+      await click('.mx-breadcrumb [data-mx-folder="person-'+id+'"]');
+      await click('.mx-main [data-mx-folder="'+dossier+'"]');
+      assert(await p.locator('.mx-main').getByText(titre,{exact:true}).isVisible());
+      await click('.mx-breadcrumb [data-mx-folder="person-'+id+'"]');
+    }
+    await click('.mx-main [data-mx-folder="sources-person-'+id+'"]');
+    await click('.mx-actions-bar [data-mx-new-folder]');
+    await save(await form('[data-mx-form]',{name:'Sous dossier sources '+width}));
+    assert.match(await p.locator('.mx-breadcrumb').innerText(),/Sous dossier sources/);
+  });
+  await check('partager un document unique et une source sans copie',async()=>{
+    await fiche('media');await click('.mx-main [data-mx-folder="person-'+id+':divers"]');
+    for(const type of ['source','texte']){
+      const titre='Partage '+type+' '+width;
+      await click('.mx-actions-bar [data-mx-new-document]');
+      const f=await form('[data-mx-form=document]',{type,name:titre,description:'Description '+type,texte:'Texte '+type});
+      await f.locator('[data-choix-texte]').fill('A');
+      const cible=await p.evaluate(ref=>V4.ids.findIndex(x=>x!==ref),id);assert(cible>=0);
+      const autre=await p.evaluate(i=>V4.ids[i],cible);
+      const nomAutre=await p.evaluate(i=>V4.personnes[i].first+' '+V4.personnes[i].last,cible);
+      await f.locator('[data-choix-texte]').fill(nomAutre.trim());await f.locator('[data-choisir="'+cible+'"]').click();
+      await save(f);await p.locator('.mx-inspector').waitFor();
+      const objet=await p.evaluate(t=>V4.fichiers.find(x=>x.name===t),titre);assert(objet);
+      assert.equal(objet.folder,'person-'+id+':divers');assert(objet.people.includes(cible));
+      await click('[data-mx-close]');
+      await go('media&f=shared-recipient-'+encodeURIComponent(autre));
+      assert(await p.locator('[data-mx-file="'+objet.id+'"]').isVisible());
+      await go('persons&q='+encodeURIComponent(autre)+'&t=media&f=shared-person-'+encodeURIComponent(autre));
+      assert(await p.locator('[data-mx-file="'+objet.id+'"]').isVisible());
+      assert.equal(await p.evaluate(t=>V4.fichiers.filter(x=>x.name===t).length,titre),1);
+      await fiche('media');await click('.mx-main [data-mx-folder="person-'+id+':divers"]');
+      assert(await p.locator('[data-mx-file="'+objet.id+'"]').isVisible());
+    }
+  });
   await check('import de document réel',async()=>{await go('media');await p.locator('[data-mx-file-input]').setInputFiles({name:'document'+width+'.png',mimeType:'image/png',buffer:image});await p.waitForFunction(async w=>(await fetch('../api/notes.php').then(r=>r.json())).notes.some(n=>n.titre==='document'+w+'.png'),width).catch(async e=>{throw new Error('Dépôt non enregistré : '+await p.locator('#page').innerText()+' '+e.message);});await go('media');await p.locator('[data-mx-search]').fill('document'+width+'.png');await p.getByText('document'+width+'.png',{exact:true}).first().waitFor();});
   await check('tâche : création, action terminée et relecture',async()=>{await go('tasks');await click('[data-sv-nouveau=tache]');await save(await form('[data-sv-form]',{titre:task,details:'Détail '+width,echeance:'2027-01-05'}));taskId=(await api('suivi.php')).suivi.find(t=>t.titre===task)?.id;assert(taskId);await click(`[data-sv-cocher="${taskId}"]`);await p.waitForFunction(async id=>(await fetch('../api/suivi.php').then(r=>r.json())).suivi.some(t=>t.id==id&&t.statut==='fait'),taskId);await click('[data-sv-faites="1"]');await p.getByText(task,{exact:true}).waitFor();});
   await check('dossier de recherche et piste',async()=>{await go('research');await click('[data-sv-nouveau=dossier]');await save(await form('[data-sv-form]',{titre:track}));const d=(await api('suivi.php')).suivi.find(t=>t.titre===track);assert(d);await click(`[data-sv-depot="${d.id}"] [data-sv-nouveau=piste]`);await save(await form('[data-sv-form]',{titre:'Piste'+width}));assert((await api('suivi.php')).suivi.some(t=>t.titre==='Piste'+width&&t.parent_id==d.id));});
