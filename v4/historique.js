@@ -45,14 +45,28 @@ window.V4historique = (position, afficher) => {
 
   function normaliserEtape(){const ici=position(),etat=history.state||{};if(!etat.v4||!meme(etat.v4,ici)){history.replaceState({...etat,v4:{...(etat.v4||{n:0}),...ici}},'',adresse(ici));}}
 
+  function restaurerDefilement(y){
+    restauration=true;
+    requestAnimationFrame(()=>{
+      window.scrollTo(0,y);
+      // Certains navigateurs restaurent le focus du dialogue après popstate.
+      requestAnimationFrame(()=>{window.scrollTo(0,y);restauration=false;});
+    });
+  }
   addEventListener('popstate', e => {
     const v = lireAdresse() ?? (location.hash ? null : {page:'home',person:null,tab:'profile',folder:null,doc:null});
     finirRetour();
     if(!v)return;
-    if(meme(v,position())){normaliserEtape();return;}
+    // Une fenêtre peut créer une étape sans changer de route. Le retour doit
+    // restaurer aussi le défilement dans ce cas, pas seulement entre écrans.
+    if(meme(v,position())){
+      normaliserEtape();
+      if(Number.isFinite(e.state?.v4?.scrollY))restaurerDefilement(e.state.v4.scrollY);
+      return;
+    }
     restauration=true;
     rejouer(v);normaliserEtape();
-    requestAnimationFrame(()=>{window.scrollTo(0, e.state?.v4?.scrollY||0);restauration=false;});
+    restaurerDefilement(e.state?.v4?.scrollY||0);
   });
 
   addEventListener('hashchange', () => {

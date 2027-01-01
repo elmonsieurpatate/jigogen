@@ -26,7 +26,11 @@ window.V4coque = (() => {
   const principal=page=>['families','relatives','places'].includes(page)?'persons':
     ['acts','sources','media','notes'].includes(page)?'media':
     ['research','tasks'].includes(page)?'research':page;
-  const principales=()=>PRINCIPALES.filter(permise);
+  const sectionsNavigation=()=>[
+    ['Navigation',PRINCIPALES.filter(permise)],
+    ['Gestion',[...UTILITAIRES,ADMINISTRATION].filter(permise)],
+    ['Compte',[COMPTE].filter(permise)],
+  ];
   const existe = id => PAGES.filter(permise).some(p => p[0] === id);
   const titre = id => PAGES.find(p => p[0] === id)[1];
   const marque = () => (V4.marque.titre ? esc(V4.marque.titre) : 'jigo<span class="accent">Tree</span>');
@@ -39,9 +43,9 @@ window.V4coque = (() => {
     return `<aside class="jg-sidebar">
       <div class="jg-brand"><span class="jg-brand-mark">${logo()}</span><span>${marque()}</span></div>
       <button type="button" class="jg-workspace" ${V4.connecte?'data-espaces':'data-menu="compte"'}><span class="jg-familyicon">${esc(V4.initiale)}</span><span class="jg-family-name">${esc(V4.famille)}</span>${I('chevrons-up-down')}</button>
-      ${principales().map(lien).join('')}
+      ${sectionsNavigation().filter(([,pages])=>pages.length).map(([nom,pages])=>`<div class="jg-navlabel">${nom}</div>${pages.map(lien).join('')}`).join('')}
       <div class="jg-sidebar-bottom">
-        <button type="button" class="jg-account" data-menu="compte"><span class="jg-avatar">${esc(V4.compte.slice(0, 2).toUpperCase())}</span><span><b>${esc(V4.compte.split('@')[0])}</b><small>Compte &amp; gestion</small></span></button></div>
+        <button type="button" class="jg-account" data-menu="compte"><span class="jg-avatar">${esc(V4.compte.slice(0, 2).toUpperCase())}</span><span><b>${esc(V4.compte.split('@')[0])}</b><small>${V4.connecte||V4.ecriture?'Options du compte':'Connexion'}</small></span></button></div>
     </aside>`;
   }
 
@@ -82,9 +86,7 @@ window.V4coque = (() => {
       choix('Importer des fichiers', 'upload', 'data-create-media="upload"'),
     ].join('')),
     compte: () => deroulant(`Espace ${V4.famille}`, (V4.connecte||V4.ecriture)
-      ? choix('Mon compte et paramètres','user-round','data-page="account"') +
-        UTILITAIRES.filter(permise).map(([id,nom,image])=>choix(nom,image,`data-page="${id}"`)).join('') +
-        (V4.admin?choix('Administration','settings','data-page="admin"'):'')+choix('Se déconnecter','log-out','data-v4-sortir')
+      ? choix('Mon compte et paramètres','user-round','data-page="account"') +choix('Se déconnecter','log-out','data-v4-sortir')
       : `<a class="jg-link" href="?connexion=1">Se connecter</a>`),
     recherche: saisie => {
       const q=saisie.trim(),{total,html}=V4recherche.rapide(q);
@@ -97,49 +99,74 @@ window.V4coque = (() => {
     },
   };
 
-  /** Le menu du téléphone : les mêmes écrans, dans un volet. Créé une fois. */
+  /** Un seul menu principal sur téléphone, avec le même catalogue qu'au bureau. */
   function menuTelephone(aller) {
-    const lien = ([id, nom, image], groupe) => `<a href="#p=${id}" class="jgm-link" data-mobile-page="${id}" data-group="${groupe}">${I(image)}<span>${nom}</span><span class="jgm-chevron">›</span></a>`;
-    const entete = Object.assign(document.createElement('header'), { id: 'jigo-mobile-header' });
-    entete.innerHTML = `<a class="jgm-brand" href="#p=home" data-mobile-page="home"></a>
-      ${V4.connecte?'<button type="button" class="jgm-arbre" data-espaces aria-label="Changer d’arbre"></button>':''}<details id="jigo-mobile-menu"><summary aria-label="Ouvrir le menu de gestion"><span class="jgm-hamburger" aria-hidden="true"><i></i><i></i><i></i></span></summary>
-        <nav aria-label="Gestion et compte" class="jgm-menu-list"><div class="jgm-group">Gestion</div>${UTILITAIRES.filter(permise).map(p=>lien(p,'Gestion')).join('')}${permise(ADMINISTRATION) ? lien(ADMINISTRATION, 'Gestion') : ''}<div class="jgm-group">Compte</div>${(V4.connecte||V4.ecriture)?lien(COMPTE,'Compte')+`<button type="button" class="jgm-link" data-mobile-sortir>${I('log-out')}<span>Se déconnecter</span></button>`:`<a class="jgm-link" href="?connexion=1">${I('user')}<span>Se connecter</span></a>`}</nav></details>`;
-    entete.addEventListener('click', e => {
-      if(e.target.closest('[data-espaces]')){entete.querySelector('details').open=false;V4espaces.ouvrir();return;}
-      if(e.target.closest('[data-mobile-sortir]')){if(!V4ui.autoriserSortie())return;entete.querySelector('details').open=false;window.V4sortir().catch(e=>alert(e.message));return;}
-      const a = e.target.closest('[data-mobile-page]');
-      if (!a) return;
+    const lien=([id,nom,image],groupe)=>`<a href="#p=${id}" class="jgm-link" data-mobile-page="${id}" data-group="${groupe}">${I(image)}<span>${nom}</span>${I('chevron-right')}</a>`;
+    const entete=Object.assign(document.createElement('header'),{id:'jigo-mobile-header'});
+    entete.innerHTML=`<button type="button" class="jg-iconbtn" id="jigo-mobile-menu" aria-label="Ouvrir le menu principal" aria-controls="jigo-mobile-drawer" aria-expanded="false"><span class="jgm-hamburger" aria-hidden="true"><i></i><i></i><i></i></span></button>
+      <a class="jgm-brand" href="#p=home" data-mobile-page="home"></a>
+      ${V4.connecte?'<button type="button" class="jgm-arbre" data-espaces aria-label="Changer d’arbre"></button>':''}`;
+    const volet=Object.assign(document.createElement('dialog'),{id:'jigo-mobile-drawer',className:'jgm-drawer'});
+    volet.setAttribute('aria-labelledby','jgm-titre-menu');
+    const menu=entete.querySelector('#jigo-mobile-menu');
+    let dernierePage=null;
+    function fermer(){
+      if(volet.open)volet.close();
+      menu.setAttribute('aria-expanded','false');
+    }
+    function ouvrir(){
+      if(volet.open)return;
+      volet.showModal();
+      menu.setAttribute('aria-expanded','true');
+    }
+    function dessinerMenu(courante){
+      const actif=principal(courante);
+      volet.innerHTML=`<header class="jgm-drawer-header"><h2 id="jgm-titre-menu">Menu principal</h2>${icone('Fermer le menu','x','data-fermer')}</header><nav class="jgm-menu-list" aria-label="Menu principal">
+        ${V4.connecte?`<button type="button" class="jgm-link jgm-switch" data-espaces>${I('network')}<span><b>${esc(V4.famille)}</b><small>Changer d’arbre</small></span>${I('chevrons-up-down')}</button>`:''}
+        ${sectionsNavigation().filter(([,pages])=>pages.length).map(([nom,pages])=>`<div class="jgm-group">${nom}</div>${pages.map(p=>lien(p,nom)).join('')}`).join('')}
+        ${V4.connecte||V4.ecriture?`<button type="button" class="jgm-link" data-mobile-sortir>${I('log-out')}<span>Se déconnecter</span></button>`:`<a class="jgm-link" href="?connexion=1">${I('user')}<span>Se connecter</span></a>`}</nav>`;
+      volet.querySelectorAll('[data-mobile-page]').forEach(a=>{if(a.dataset.mobilePage===actif)a.setAttribute('aria-current','page');});
+      V4icones.poser(volet);
+    }
+    function action(e){
+      if(e.target.closest('#jigo-mobile-menu')){ouvrir();return;}
+      if(e.target.closest('[data-fermer]')){fermer();return;}
+      if(e.target===volet){
+        const r=volet.getBoundingClientRect();
+        if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)fermer();
+        return;
+      }
+      if(e.target.closest('[data-espaces]')){fermer();V4espaces.ouvrir();return;}
+      if(e.target.closest('[data-mobile-sortir]')){
+        if(!V4ui.autoriserSortie())return;
+        fermer();window.V4sortir().catch(e=>alert(e.message));return;
+      }
+      const a=e.target.closest('[data-mobile-page]');
+      if(!a)return;
       e.preventDefault();
-      entete.querySelector('details').open = false;
-      aller(a.dataset.mobilePage);
-    });
-    const dock=Object.assign(document.createElement('nav'),{id:'jigo-mobile-dock'});
-    dock.setAttribute('aria-label','Navigation principale');
-    const dest=principales();
-    dock.style.setProperty('--dock-colonnes',String(dest.length));
-    dock.innerHTML=dest.map(([id,label,icon])=>`<button type="button" data-dock-page="${id}">${I(icon)}<span>${label}</span></button>`).join('');
-    dock.addEventListener('click',e=>{
-      const b=e.target.closest('button');
-      if(!b)return;
-      if(b.dataset.dockPage)aller(b.dataset.dockPage);
-    });
-    document.getElementById('jigo').prepend(entete);
-    document.getElementById('jigo').append(dock);
-    V4icones.poser(dock);
-    V4icones.poser(entete);
-    /* à chaque écran : la page en cours, et le logo et le titre du moment (ils se changent dans l'administration) */
-    return courante => {
-        entete.querySelector('.jgm-brand').innerHTML = `<span class="jgm-brandmark">${logo()}</span><span>${marque()}</span>`;
+      if(a.dataset.mobilePage!=='account'&&!V4ui.autoriserSortie())return;
+      fermer();aller(a.dataset.mobilePage);
+    }
+    entete.addEventListener('click',action);
+    volet.addEventListener('click',action);
+    volet.addEventListener('close',()=>menu.setAttribute('aria-expanded',String(volet.open)));
+    volet.addEventListener('cancel',e=>{e.preventDefault();fermer();});
+    // Une rotation ou un agrandissement du navigateur ne doit pas laisser
+    // un dialogue invisible bloquer le bureau.
+    matchMedia('(max-width:900px)').addEventListener('change',e=>{if(!e.matches)fermer();});
+    const jigo=document.getElementById('jigo');
+    jigo.prepend(entete);jigo.append(volet);V4icones.poser(entete);
+    return courante=>{
+      if(dernierePage!==courante)fermer();
+      dernierePage=courante;
+      entete.querySelector('.jgm-brand').innerHTML=`<span class="jgm-brandmark">${logo()}</span><span>${marque()}</span>`;
       if(V4.connecte){
         const selecteur=entete.querySelector('.jgm-arbre');
         selecteur.innerHTML=`${I('network')}<span class="jgm-arbre-nom">${esc(V4.famille)}</span>${I('chevron-down')}`;
         selecteur.setAttribute('aria-label','Changer d’arbre : '+V4.famille);
         V4icones.poser(selecteur);
       }
-      entete.querySelectorAll('.jgm-link').forEach(l => (l.dataset.mobilePage === courante ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current')));
-      const actif=principal(courante);
-      dock.querySelectorAll('[data-dock-page]').forEach(b=>b.dataset.dockPage===actif?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));
-
+      if(!volet.open)dessinerMenu(courante);
     };
   }
 

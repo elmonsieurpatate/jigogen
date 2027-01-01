@@ -34,7 +34,7 @@ const serveur=http.createServer((q,r)=>{
   try{await p.goto(base+(fixture?'audit-fixture.html?role='+role:'')+'#p='+route);await p.locator('.jg-shell').waitFor();await fn(p);assert.deepEqual(errors,[]);count++;console.log(`OK ${nom} ${width} — ${titre}`);}finally{await ctx.close();}
  }
  try {
- await scenario('menu membre et sortie mobile','home',async p=>{await p.locator('#jigo-mobile-menu summary').click();assert.equal(await p.locator('[data-mobile-page=admin]').count(),0);assert(await p.locator('[data-mobile-page=account]').isVisible());assert(await p.locator('[data-mobile-sortir]').isVisible());});
+ await scenario('menu membre et sortie mobile','home',async p=>{await p.locator('#jigo-mobile-menu').click();assert.equal(await p.locator('[data-mobile-page=admin]').count(),0);assert(await p.locator('[data-mobile-page=account]').isVisible());assert(await p.locator('[data-mobile-sortir]').isVisible());});
  await scenario('menu membre bureau','home',async p=>{assert.equal(await p.locator('[data-page=admin]').count(),0);await p.locator('.jg-workspace').click();assert(await p.locator('.jg-menu [data-page=account]').isVisible());},{width:1280});
 
  for(const width of [390,1280])await scenario('dossiers de thèmes, six palettes sombres et persistance','home',async p=>{
@@ -153,8 +153,12 @@ const serveur=http.createServer((q,r)=>{
    await sans.locator('summary').first().click();assert.match(await sans.innerText(),/Jeanne.*serait témoin pour.*Marie/s);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-entourage-frise-'+width+'.png')});}
-   const btn=frise.locator('[data-ent-source="@S9@"]');await btn.scrollIntoViewIfNeeded();
-   const adresse=p.url(),position=await p.evaluate(()=>scrollY);
+   const btn=frise.locator('[data-ent-source="@S9@"]');
+   // scrollIntoViewIfNeeded peut laisser la cible sous l’en-tête sticky.
+   // Positionner le bouton comme un utilisateur avant de mémoriser le scroll.
+   await btn.evaluate(e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+   await p.waitForFunction(()=>{const e=document.querySelector('.ent-frise [data-ent-source="@S9@"]');const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
+   const adresse=p.url(),position=await p.evaluate(()=>scrollY);assert(position>0);
    await btn.click();const dialogue=p.locator('.ent-consultation[open]');assert.match(await dialogue.innerText(),/Recensement témoin/);
    const corps=dialogue.locator('.ent-consultation-corps');
    assert(await corps.evaluate(e=>e.scrollHeight>e.clientHeight+100));await corps.evaluate(e=>e.scrollTop=e.scrollHeight);
@@ -268,7 +272,7 @@ const serveur=http.createServer((q,r)=>{
    assert.equal(await p.locator('.pf-heading h1').innerText(),'Inconnu');assert.equal(await p.evaluate(()=>V4.ids[1]),'@I2@');
    assert.equal(await p.locator('[data-pf-tree]').count(),1);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
  },{width});
- await scenario('connexion visiteur et avatar lecture seule','persons&q=%40I1%40&t=profile',async p=>{assert.equal(await p.locator('[data-pf-photo],[data-pf-edit]').count(),0);await p.locator('#jigo-mobile-menu summary').click();assert(await p.locator('a[href="?connexion=1"]').isVisible());},{role:'visitor'});
+ await scenario('connexion visiteur et avatar lecture seule','persons&q=%40I1%40&t=profile',async p=>{assert.equal(await p.locator('[data-pf-photo],[data-pf-edit]').count(),0);await p.locator('#jigo-mobile-menu').click();assert(await p.locator('a[href="?connexion=1"]').isVisible());},{role:'visitor'});
  await scenario('recherche globale et détail média','home',async p=>{await p.locator('.jg-search').click();await p.locator('[data-global]').fill('introuvable par titre');const hit=p.locator('[data-global-media="o@O2@"]');assert(await hit.isVisible());await hit.click();assert(await p.locator('.mx-inspector').isVisible());assert.match(await p.locator('.mx-inspector h3').innerText(),/Référence avec source/);});
  await scenario('recherche aucun résultat et bouton nommé','home',async p=>{assert.equal(await p.locator('.jg-top [data-menu=nouveau]').getAttribute('aria-label'),'Nouveau');await p.locator('.jg-search').click();await p.locator('[data-global]').fill('zzzzzz');assert.match(await p.locator('.jg-menu-resultats [role=status]').innerText(),/Aucun résultat/);});
  await scenario('brouillon protégé et focus rendu','persons&q=%40I1%40&t=profile',async p=>{const ouvrir=p.locator('.pf-head-actions [data-pf-edit]');await ouvrir.click();const champ=p.locator('[name=occupation]');await champ.fill('Brouillon test');await p.keyboard.press('Control+k');assert.equal(await champ.inputValue(),'Brouillon test');assert.equal(await p.locator('.jg-menu').count(),0);p.once('dialog',d=>d.dismiss());await p.keyboard.press('Escape');assert.equal(await champ.inputValue(),'Brouillon test');p.once('dialog',d=>d.accept());await p.keyboard.press('Escape');await p.locator('.jg-modal').waitFor({state:'detached'});await p.waitForTimeout(100);assert.equal(await ouvrir.evaluate(e=>document.activeElement===e),true);});
@@ -444,18 +448,32 @@ const serveur=http.createServer((q,r)=>{
    assert.match(await p.locator('.pf-suivi').innerText(),/Un seul parent/);assert.match(await p.locator('.pf-preuve-lien').first().innerText(),/citation/);
    await p.goBack();await p.locator('.rg-page').waitFor();assert.equal(await p.locator('[data-recherche=globale]').inputValue(),'Kerguélen');
  });
- await scenario('navigation mobile principale unique et onglets contextuels','home',async p=>{
-   assert.deepEqual(await p.locator('#jigo-mobile-dock [data-dock-page]').evaluateAll(es=>es.map(e=>e.dataset.dockPage)),['home','tree','persons','media','research']);
-   await p.locator('[data-dock-page=media]').click();
+ for(const width of [320,390])await scenario('menu principal complet, fermeture et navigation mobile','home',async p=>{
+   const bouton=p.locator('#jigo-mobile-menu'),volet=p.locator('#jigo-mobile-drawer');
+   assert.equal(await p.locator('#jigo-mobile-dock').count(),0);
+   const ouvrir=async()=>{await bouton.click();await volet.waitFor({state:'visible'});};
+   const fermer=async()=>{await volet.waitFor({state:'hidden'});await p.waitForFunction(()=>!history.state?.couche);};
+   await ouvrir();
+   assert.deepEqual(await volet.locator('[data-mobile-page]').evaluateAll(es=>es.slice(0,5).map(e=>e.dataset.mobilePage)),['home','tree','persons','media','research']);
+   assert(await volet.locator('[data-fermer]').isVisible());
+   assert.equal(await volet.locator('i[data-lucide]').count(),0,'Toutes les icônes du menu sont rendues');
+   await p.waitForFunction(()=>Math.abs(document.getElementById('jigo-mobile-drawer').getBoundingClientRect().left)<1);
+   await p.mouse.click(width-5,200);await fermer();
+   await ouvrir();await volet.locator('[data-fermer]').click();await fermer();
+   assert.equal(await bouton.getAttribute('aria-expanded'),'false');
+   await ouvrir();await p.keyboard.press('Escape');await fermer();
+   await ouvrir();await p.goBack();await fermer();
+   assert(await p.locator('.accueil-metier').isVisible());
+   await ouvrir();await volet.locator('[data-mobile-page=media]').click();await fermer();
    assert.equal(await p.locator('.jg-espace-tabs').count(),0);
    assert(await p.locator('.mx-main [data-mx-folder=sources-catalogue]').isVisible());
    assert(await p.locator('.mx-main [data-mx-folder=research]').isVisible());
-   await p.locator('[data-dock-page=research]').click();
+   await ouvrir();await volet.locator('[data-mobile-page=research]').click();await fermer();
    assert.deepEqual(await p.locator('.jg-espace-tabs button').allTextContents(),['Dossiers & pistes','Tâches']);
-   await p.locator('[data-dock-page=media]').click();
-   await p.locator('.mx-main [data-mx-folder=sources-catalogue]').click();assert.equal(new URLSearchParams(new URL(p.url()).hash.slice(1)).get('f'),'sources-catalogue');
-   await p.locator('[data-dock-page=home]').click();assert(await p.locator('.accueil-metier').isVisible());
- });
+   await p.goBack();await p.locator('.mx-main').waitFor();
+   await ouvrir();await volet.locator('[data-mobile-page=home]').click();await fermer();
+   assert(await p.locator('.accueil-metier').isVisible());
+ },{width});
  await scenario('médiathèque de 431 personnes : navigation sans blocage','media',async p=>{
    await p.evaluate(()=>{
      const exemple=V4.personnes[1];

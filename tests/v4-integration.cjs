@@ -26,11 +26,14 @@ const server=http.createServer((q,r)=>{
   requests.push({url:q.url,method:q.method});
   let d={};
   if(q.method==='POST'){r.writeHead(403,{'Content-Type':'application/json'});r.end(JSON.stringify({message:'Écritures désactivées dans le test'}));return;}
-  const guest=u.searchParams.has('lien'); const large=q.headers['x-jigo-test-role']==='large'; const contenu=large?grandGed:ged;
+  const guest=u.searchParams.has('lien'); const large=q.headers['x-jigo-test-role']==='large';
+  const multi=q.headers['x-jigo-test-role']==='multi',arbre=multi&&u.searchParams.get('arbre')==='3'?3:1;
+  const espaces=[{id:1,nom:'Mon arbre TEST',role:'owner'},{id:3,nom:'Famille BOURGAIN TEST',role:'owner'}];
+  const contenu=large?grandGed:arbre===3?ged.replaceAll('/TEST/','/BOURGAIN/'):ged;
   const empty=q.headers['x-jigo-test-role']==='empty';const verrou=q.headers['x-jigo-test-role']==='locked';
   const api=u.pathname.split('/').pop();
   if(verrou&&api==='me.php'){r.writeHead(401,{'Content-Type':'application/json'});r.end('{}');return;}
-  const data={'me.php':{id:1,email:'test@example.invalid',admin:true},'tree.php':guest?{public:true,gedcom:contenu,centre:'@I1@',marque:{}}:{user:1,gedcom:contenu,version:1,filename:'test.ged',marque:{}},'vues.php':{vues:{}},'settings.php':{reglages:{moi:'@I1@'}},'media.php':{chemins:large?['media/a.jpg',...Array.from({length:235},(_,i)=>'media/acte-fictif-'+(i+2)+'.jpg')]:['media/a.jpg']},'notes.php':{notes:[]},'classement.php':{classement:{}},'suivi.php':{suivi:[]},'lien.php':{lien:'',masquer:true},'backups.php':{sauvegardes:[]},'admin.php':{},'comptes.php':{comptes:[]},'arbres-admin.php':{arbres:[]},'dot-admin.php':{acces:{enabled:1,last_used_at:'2026-12-30 12:00:00'},secrets:null,journal:[{id:1,created_at:'2026-12-30 12:00:00',resume:'Note de recherche fictive enregistrée',annule_at:null}]}};
+  const data={'me.php':{id:1,email:'test@example.invalid',admin:true,...(multi?{espace:espaces.find(e=>e.id===arbre),espaces}: {})},'espaces.php':{membres:[]},'tree.php':guest?{public:true,gedcom:contenu,centre:'@I1@',marque:{}} :{user:arbre,gedcom:contenu,version:1,filename:'test.ged',marque:{}},'vues.php':{vues:{}},'settings.php':{reglages:{moi:'@I1@'}},'media.php':{chemins:large?['media/a.jpg',...Array.from({length:235},(_,i)=>'media/acte-fictif-'+(i+2)+'.jpg')]:['media/a.jpg']},'notes.php':{notes:[]},'classement.php':{classement:{}},'suivi.php':{suivi:[]},'lien.php':{lien:'',masquer:true},'backups.php':{sauvegardes:[]},'admin.php':{},'comptes.php':{comptes:[]},'arbres-admin.php':{arbres:[]},'dot-admin.php':{acces:{enabled:1,last_used_at:'2026-12-30 12:00:00'},secrets:null,journal:[{id:1,created_at:'2026-12-30 12:00:00',resume:'Note de recherche fictive enregistrée',annule_at:null}]}};
   d=data[api]??{};if(api==='tree.php'&&(empty||verrou))d=empty?{user:1,gedcom:null,version:0}:{public:true,gedcom:null};
   r.writeHead(200,{'Content-Type':'application/json'});r.end(JSON.stringify(d));return;
  }
@@ -102,9 +105,35 @@ let browser;
  await mn.locator('[data-retour]').click();await mn.waitForFunction(()=>!new URLSearchParams(location.hash.slice(1)).has('f'));
  await dossier.click();await mn.goBack();await mn.waitForFunction(()=>!new URLSearchParams(location.hash.slice(1)).has('f'));
  assert.equal(await mn.evaluate(()=>document.querySelectorAll('#jigo [inert]').length),0);
- await mn.locator('[data-dock-page=persons]').click();await mn.locator('.pf-people').waitFor();
+ await mn.locator('#jigo-mobile-menu').click();await mn.locator('#jigo-mobile-drawer [data-mobile-page=persons]').click();await mn.locator('.pf-people').waitFor();
+ assert.equal(await mn.locator('#jigo-mobile-drawer[open]').count(),0);
  assert.equal(await mn.evaluate(()=>document.body.classList.contains('v4-modal-ouverte')),false);
  console.log('Navigation mobile réelle : Informations, fiche, retour, dialogue natif, média et récupération OK');await mobile.close();
+ // Parcours impératif signalé par Julien : navigation complète après avoir changé d'arbre, sur iPhone et PC.
+ for(const width of [320,390,1280]){
+  const ctx=await contexte(browser,width);await ctx.setExtraHTTPHeaders({'X-Jigo-Test-Role':'multi'});
+  await ctx.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
+  const p=await ctx.newPage(),errors=[];p.on('pageerror',e=>errors.push(e.stack||e.message));p.setDefaultTimeout(12000);
+  await p.goto(base);await p.locator('.jg-shell').waitFor();
+  const tel=width<900,volet=p.locator('#jigo-mobile-drawer'),menu=p.locator('#jigo-mobile-menu'),liens=['home','tree','persons','media','research','quality','share','import','backup','admin','account'];
+  async function ouvrirMenu(){if(tel){await menu.click();await volet.waitFor({state:'visible'});assert.deepEqual(await volet.locator('[data-mobile-page]').evaluateAll(es=>es.map(e=>e.dataset.mobilePage)),liens);}else assert.deepEqual(await p.locator('.jg-sidebar [data-page]').evaluateAll(es=>es.map(e=>e.dataset.page)),liens);}
+  async function aller(page){await ouvrirMenu();await p.locator(tel?`#jigo-mobile-drawer [data-mobile-page="${page}"]`:`.jg-sidebar [data-page="${page}"]`).click();await volet.waitFor({state:'hidden'});assert.equal(await p.locator('#jigo-mobile-dock').count(),0);}
+  async function changer(id,nom,depuisMenu=true){if(tel&&depuisMenu){await ouvrirMenu();await volet.locator('[data-espaces]').click();await volet.waitFor({state:'hidden'});}else if(tel)await p.locator('#jigo-mobile-header [data-espaces]').click();else await p.locator('.jg-workspace').click();
+    await p.locator('.jg-arbres-dialog[open]').waitFor();await p.locator(`.jg-arbres-dialog [data-arbre="${id}"]`).click();
+    await p.waitForFunction(({id,nom})=>window.V4?.compteId===id&&V4.famille===nom,{id,nom});await p.locator('.jg-shell').waitFor();
+    assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await p.locator('#jigo-mobile-dock').count(),0);
+  }
+  await aller('tree');await p.locator('#v4-arbre:visible').waitFor();
+  if(tel){await ouvrirMenu();await volet.locator('[data-fermer]').click();await volet.waitFor({state:'hidden'});await p.waitForFunction(()=>!history.state?.couche);assert(await p.locator('#v4-arbre:visible').isVisible());}
+  await changer(3,'Famille BOURGAIN TEST');
+  await aller('persons');await p.locator('.pf-people').waitFor();assert.match(await p.locator('.pf-people').innerText(),/BOURGAIN/);
+  await aller('media');await p.locator('.mx-main').waitFor();assert(await p.locator('.mx-main [data-mx-folder=sources-catalogue]').isVisible());
+  await changer(1,'Mon arbre TEST',false);
+  await aller('persons');await p.locator('.pf-people').waitFor();assert.match(await p.locator('.pf-people').innerText(),/TEST/);
+  assert(!await p.locator('.pf-people').innerText().then(s=>s.includes('BOURGAIN')));
+  await aller('tree');await p.locator('#v4-arbre:visible').waitFor();assert.deepEqual(errors,[]);
+  console.log('Navigation et changement de deux arbres réussis – '+width+' px');await ctx.close();
+ }
  if(process.env.JIGO_SCREENSHOTS){const d=await contexte(browser,1280);await d.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());const p=await d.newPage();await p.goto(base+'#p=tree');const f=p.frameLocator('#v4-arbre');await f.locator('.arbre-plan [data-menu]').first().waitFor({state:'attached',timeout:45000});await f.locator('[data-menu="@I1@"]').evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:300,clientY:100})));await f.locator('[value=infos]').click();await f.locator('.menu-informations[open]').waitFor();await p.screenshot({path:process.env.JIGO_SCREENSHOTS+'/informations-desktop.png'});await f.locator('[data-fermer-menu]').click();await d.close();}
  for(const width of [390,1280]){
   const ctx=await contexte(browser,width); await ctx.setExtraHTTPHeaders({'X-Jigo-Test-Role':'large'});
@@ -158,7 +187,7 @@ let browser;
       if(id==='dot'){await frame.getByText('Note de recherche fictive enregistrée').waitFor();assert(await frame.locator('[data-annuler]').isVisible());}console.log('Sous-écran',width,name,id);
      }
     }
-    if(width<900){const cadre=await p.locator('iframe:visible').boundingBox(),dock=await p.locator('#jigo-mobile-dock').boundingBox();assert(cadre.y+cadre.height<=dock.y+2,JSON.stringify({name,cadre,dock}));}
+    if(width<900){const cadre=await p.locator('iframe:visible').boundingBox(),h=await p.evaluate(()=>innerHeight);assert(cadre.y+cadre.height<=h+2,JSON.stringify({name,cadre,h}));}
    }
    if(name==='home'){assert.match(await p.locator('.jg-chart-meta').innerText(),/1580–2017/);assert.equal(await p.locator('.acc-chart-col').count(),22);}
    if(name==='media'&&width===390){const row=p.locator('.mx-folder-row').first();if(await row.count()){assert(await row.locator('[data-label]').first().isHidden());assert((await row.boundingBox()).height<=88);}}

@@ -40,27 +40,31 @@
 #jigo-mobile-header { display: none; }
 .jgm-hamburger { display: grid; gap: 4px; width: 18px; }
 .jgm-hamburger i { height: 2px; border-radius: 2px; background: currentColor; }
-.jgm-menu-list { position: fixed; top: 0; bottom: 0; left: 0; z-index: 101; box-sizing: border-box; width: min(290px, 84vw); overflow-y: auto; overscroll-behavior: contain; padding: calc(10px + env(safe-area-inset-top)) 10px calc(24px + env(safe-area-inset-bottom)); background: var(--c-surface); box-shadow: 8px 0 30px #0004; animation: volet .18s ease-out; }
+.jgm-drawer[open] {display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;margin:0;padding:0;width:min(320px,calc(100vw - 32px));max-width:100%;height:100dvh;max-height:100dvh;border:0;border-right:1px solid var(--c-trait);border-radius:0 12px 12px 0;background:var(--c-surface);color:var(--c-texte);box-shadow:8px 0 30px #0004;overflow:hidden;animation:volet .18s ease-out;}
+.jgm-drawer::backdrop {background:#12162580;}
+body:has(.jgm-drawer[open]) {overflow:hidden;}
+.jgm-drawer-header {flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px;border-bottom:1px solid var(--c-trait);}
+.jgm-drawer-header h2 {font-size:var(--t-xl);font-weight:600;}
+.jgm-drawer-header button {min-height:44px;min-width:44px;}
+.jgm-menu-list {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:7px 10px calc(24px + env(safe-area-inset-bottom));}
+.jgm-switch {border:1px solid var(--c-trait);background:var(--c-fond);margin:2px 0 6px;}
+.jgm-switch span {flex:1;min-width:0;}
+.jgm-switch b,.jgm-switch small {display:block;overflow-wrap:anywhere;}
+.jgm-switch small {color:var(--c-discret);font-size:var(--t-s);}
 .jgm-group { padding: 12px 10px 3px; color: var(--c-discret); font-size: var(--t-s); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
-.jgm-link { width:100%;display:flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; border-radius: var(--rayon-s); font-weight: 500; text-decoration: none; touch-action: manipulation; }
+.jgm-link { width:100%;display:flex; align-items: center; justify-content:flex-start; gap: 10px; min-height: 44px; padding: 8px 10px; border-radius: var(--rayon-s); font-weight: 500; text-decoration: none; touch-action: manipulation; }
 :where(#jigo) .jgm-link { color: var(--c-texte); }
 .jgm-link[aria-current="page"], .jgm-link:active { background: var(--c-doux); color: var(--c-accent); }
-.jgm-chevron { margin-left: auto; color: var(--c-discret); }
+.jgm-link > .jg-icon:last-child {margin-left:auto;color:var(--c-discret);}
 @keyframes volet { from { transform: translateX(-100%); } }
-@media (prefers-reduced-motion: reduce) { .jgm-menu-list { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .jgm-drawer[open] { animation: none; } }
 
 @media (max-width: 900px) {
   /* une seule barre : ☰, retour, titre à gauche ; recherche, thème, nouveau à droite */
   #jigo-mobile-header { position: sticky; top: 0; z-index: 100; display: flex; align-items: center; gap: 8px; box-sizing: border-box; min-height: var(--barre); padding: 0 8px; border-bottom: 1px solid var(--c-trait); background: var(--c-surface); color: var(--c-texte); font-family: var(--police); }
-  #jigo-mobile-menu { order: -1; }
-  #jigo-mobile-menu > summary { list-style: none; }
-  #jigo-mobile-menu > summary::-webkit-details-marker { display: none; }
-  #jigo-mobile-menu > summary .jgm-chevron, #jigo-mobile-menu > summary > span:not(.jgm-hamburger) { display: none; }
-  #jigo-mobile-menu[open] > summary::before { content: ""; position: fixed; inset: 0; z-index: 100; }
   .jg-shell { display: block; min-height: 0; }
   .jg-sidebar, .jg-footer { display: none; }
   .jg-top { position: fixed; top: 0; right: 8px; z-index: 101; padding: 0; border: 0; background: none; }
-  #jigo:has(#jigo-mobile-menu[open]) .jg-top { z-index: 1; }
   .jg-top > [data-retour] { position: fixed; top: 7px; left: 56px; }
   .jg-crumb { display: none; }
   #jigo:has([data-retour]) .jgm-brand { visibility: hidden; flex:0 0 44px; width:44px; min-width:44px; }

@@ -142,7 +142,7 @@
   .mx-search input {min-width:0;width:100%;}
   .mx-tools-right button {min-width:44px;min-height:44px;}
   .mx-document-screen .mx-workspace > .mx-inspector { z-index:105; top:0; padding-top:calc(14px + env(safe-area-inset-top));left:0; width: auto; padding-bottom: calc(20px + env(safe-area-inset-bottom)); border: 0; box-shadow: none; }
-  .mx-lot {bottom:calc(var(--dock-hauteur,64px) + 10px + env(safe-area-inset-bottom));}
+  .mx-lot {bottom:calc(10px + env(safe-area-inset-bottom));}
   .mx-inspector-head {position:sticky;top:0;z-index:2;background:var(--c-surface);padding-bottom:8px;border-bottom:1px solid var(--c-trait);}
   .mx-inspector-head [data-mx-close] { display: inline-flex; }
   .mx-inspector-actions > :is(button,a){max-width:100%;height:auto;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:center;}

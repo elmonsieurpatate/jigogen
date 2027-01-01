@@ -13,6 +13,20 @@ const dire = message => {
   parent.postMessage(message,location.origin);
 };
 const params = new URLSearchParams(location.search);
+let quitte=false;
+window.addEventListener('pagehide',()=>{quitte=true;});
+window.addEventListener('pageshow',()=>{quitte=false;});
+function erreurCadre(erreur){
+  if(quitte||!zone.isConnected)return;
+  // Une navigation peut annuler le chargement du cadre précédent. Si la vue
+  // est toujours ouverte, afficher une récupération explicite plutôt qu'un écran figé.
+  const message=document.createElement('p');message.setAttribute('role','alert');
+  message.textContent='Impossible de charger cet écran. '+(erreur?.message||'Réessayez.');
+  const bouton=document.createElement('button');bouton.type='button';bouton.className='bouton';bouton.textContent='Réessayer';
+  bouton.addEventListener('click',()=>location.reload());
+  zone.replaceChildren(message,bouton);
+}
+
 const fenetres=()=>[...document.querySelectorAll('dialog[open]')];
 let derniereProfondeur=0;
 new MutationObserver(()=>{const n=fenetres().length;if(n!==derniereProfondeur){derniereProfondeur=n;dire({fenetres:n});}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
@@ -42,7 +56,7 @@ async function gestion() {
   onglet ||= onglets[0][0];
   zone.innerHTML = `<nav class="v4-onglets"${onglets.length > 1 ? '' : ' hidden'}>${onglets.map(([id, nom]) => `<button type="button" data-onglet="${id}" aria-selected="${id === onglet}">${nom}</button>`).join('')}</nav><div></div>`;
   const corps = zone.lastElementChild;
-  zone.querySelector('nav').onclick = e => { const b = e.target.closest('[data-onglet]'); if (b) { onglet = b.dataset.onglet; dessiner(); } };
+  zone.querySelector('nav').onclick = e => { const b = e.target.closest('[data-onglet]'); if (b) { onglet = b.dataset.onglet; dessiner().catch(erreurCadre); } };
   corps.rafraichir = null;
   await section(onglet).ecran(corps, {
     quoi: '',
@@ -74,17 +88,21 @@ addEventListener('message', e => {
   if (e.data.theme) {
     const avant = document.documentElement.dataset.theme + (document.documentElement.dataset.palette ?? '');
     window.theme.choisir(e.data.theme);
-    if (avant !== document.documentElement.dataset.theme + (document.documentElement.dataset.palette ?? '') && zone.querySelector('.arbre-3d')) dessiner();
+    if (avant !== document.documentElement.dataset.theme + (document.documentElement.dataset.palette ?? '') && zone.querySelector('.arbre-3d')) dessiner().catch(erreurCadre);
   }
-  if (e.data.localiser) { localiser(e.data.localiser); dessiner(); }
+  if (e.data.localiser) { localiser(e.data.localiser); dessiner().catch(erreurCadre); }
 });
-await charger();
-// Le même sélecteur de personnes est utilisé dans les cadres, sans dépendre de leur parent.
-const personnes=[...((vue === 'gestion' ? etat.arbre : arbreFamilial(etat.arbre))?.personnes.values()??[])];
-window.V4={
-  ids:personnes.map(p=>p.id),
-  personnes:personnes.map(p=>({first:p.prenom,last:p.patronyme,alias:p.nomNaissance||'',events:[{type:'Naissance',date:p.naissance?.date,place:p.naissance?.lieu},{type:'Décès',date:p.deces?.date,place:p.deces?.lieu}]})),
-};
-if (!etat.arbre) { zone.textContent='Arbre indisponible. Rechargez la page.'; }
-else if (params.get('localiser')) localiser(params.get('localiser'));
-if(etat.arbre)await dessiner();
+async function initialiser(){
+  await charger();
+  if(quitte)return;
+  if(!etat.arbre){zone.textContent='Arbre indisponible. Rechargez la page.';return;}
+  // Le même sélecteur de personnes est utilisé dans les cadres, sans dépendre de leur parent.
+  const personnes=[...((vue === 'gestion' ? etat.arbre : arbreFamilial(etat.arbre))?.personnes.values()??[])];
+  window.V4={
+    ids:personnes.map(p=>p.id),
+    personnes:personnes.map(p=>({first:p.prenom,last:p.patronyme,alias:p.nomNaissance||'',events:[{type:'Naissance',date:p.naissance?.date,place:p.naissance?.lieu},{type:'Décès',date:p.deces?.date,place:p.deces?.lieu}]})),
+  };
+  if(params.get('localiser'))localiser(params.get('localiser'));
+  await dessiner();
+}
+await initialiser().catch(erreurCadre);
