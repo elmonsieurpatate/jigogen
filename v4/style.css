@@ -1,10 +1,10 @@
 /* Point d’entrée unique du design V4. Les règles suivent leurs composants, dans un ordre explicite. */
 @import url("styles/socle.css");
-@import url("styles/navigation.css?v=20270101-media-navig1");
+@import url("styles/navigation.css?v=20270101-arbres-ui1");
 @import url("styles/accueil.css");
-@import url("styles/personnes.css?v=20270101-media-navig1");
+@import url("styles/personnes.css?v=20270101-arbres-ui1");
 @import url("styles/recherche.css");
-@import url("styles/mediatheque.css?v=20270101-media-navig1");
+@import url("styles/mediatheque.css?v=20270101-arbres-ui1");
 @import url("styles/visionneuse.css");
 @import url("styles/cadres.css");
 
@@ -14,22 +14,42 @@
 
 @import url("styles/affichage.css");
 
-@import url("styles/entourage.css?v=20270101-media-navig1");
+@import url("styles/entourage.css?v=20270101-arbres-ui1");
 
 /* Le sélecteur d'arbre est distinct du compte et reste accessible sur mobile. */
-.jg-arbres-dialog[open]{position:fixed;inset:0;max-height:calc(100dvh - 24px);z-index:1101}
-.jg-arbres-dialog::backdrop{background:#12162580}
-.jg-arbres-dialog form{display:grid;gap:8px;margin:12px 0}
-.jg-arbres-liste{display:grid;gap:6px}
-.jg-arbre-ligne,.jg-arbre-membre{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--c-trait);border-radius:8px;background:var(--c-surface);color:var(--c-texte);text-align:left;min-width:0}
-.jg-arbre-ligne span,.jg-arbre-membre span{flex:1;min-width:0;overflow-wrap:anywhere}
-.jg-arbre-ligne small,.jg-arbre-membre small{display:block;color:var(--c-discret)}
-.jg-arbre-ligne[aria-current=true]{border-color:var(--c-accent)}
+/* Seulement le dialogue natif « Mes arbres », pas les autres fenêtres. */
+.jg-arbres-dialog[open] {
+  position:fixed;inset:0;margin:auto;width:min(460px,calc(100vw - 24px));
+  max-height:calc(var(--v4-espace-visible,100dvh) - 24px);padding:0;z-index:1101;
+}
+.jg-arbres-dialog::backdrop {background:#12162580;}
+.jg-arbres-dialog .jg-modal-corps {gap:10px;padding:12px;}
+.jg-arbres-dialog .jg-arbres-aide {font-size:var(--t-s);line-height:1.45;color:var(--c-discret);}
+.jg-arbres-dialog form {display:grid;gap:7px;margin:0;}
+.jg-arbres-dialog form > button {justify-self:end;min-height:44px;}
+.jg-arbres-dialog input,.jg-arbres-dialog select {font-size:16px;}
+.jg-arbres-liste {display:grid;gap:6px;min-width:0;}
+.jg-arbre-ligne,.jg-arbre-membre {
+  display:flex;align-items:center;gap:10px;min-width:0;
+  padding:8px 10px;border:1px solid var(--c-trait);border-radius:var(--rayon-s);
+  background:var(--c-surface);color:var(--c-texte);text-align:left;
+}
+.jg-arbre-ligne {justify-content:flex-start;min-height:52px;width:100%;}
+/* I() rend ses icônes dans des span : seuls les libellés grandissent. */
+.jg-arbre-ligne > .jg-icon {flex:0 0 20px;width:20px;height:20px;color:var(--c-discret);}
+.jg-arbre-ligne > span:not(.jg-icon),.jg-arbre-membre > span {flex:1;min-width:0;overflow-wrap:anywhere;}
+.jg-arbre-ligne b {display:block;font-size:var(--t-m);line-height:1.3;}
+.jg-arbre-ligne small,.jg-arbre-membre small {display:block;font-size:var(--t-s);line-height:1.3;color:var(--c-discret);}
+.jg-arbre-ligne[aria-current=true] {border-color:var(--c-accent);background:var(--c-doux);}
+.jg-arbre-ligne[aria-current=true] > .jg-icon:first-child {color:var(--c-accent);}
+.jg-arbres-gestion {border-top:1px solid var(--c-trait);padding-top:4px;}
+.jg-arbres-gestion > summary {cursor:pointer;min-height:44px;padding:10px 0;font-weight:500;list-style:none;display:flex;align-items:center;gap:8px;}
+.jg-arbres-gestion > summary::-webkit-details-marker {display:none;}
+.jg-arbres-gestion > summary .jg-icon {margin-left:auto;color:var(--c-discret);}
+.jg-arbres-gestion[open] > summary .jg-icon {transform:rotate(180deg);}
 .jgm-arbre{display:flex;align-items:center;gap:5px;min-width:0;max-width:min(42%,calc(100vw - 270px));min-height:44px;padding:5px 7px;border:1px solid var(--c-trait);border-radius:8px;background:var(--c-surface);color:var(--c-texte);font:inherit}
 .jgm-arbre-nom{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
 .jgm-arbre .jg-icon{flex:none}
 #jigo-mobile-header:has(.jgm-arbre) .jgm-brand > span:last-child{display:none}
 @media (max-width:359px){.jgm-arbre-nom{display:none}}
-.jg-arbres-dialog[open]{width:min(650px,calc(100vw - 24px));padding:0}
-.jg-arbres-dialog input,.jg-arbres-dialog select{font-size:16px}
 .jgm-arbre svg{flex-shrink:0;width:15px;height:15px}

@@ -1,4 +1,4 @@
-const { lancer, contexte }=require('./navigateur.cjs');
+const { lancer, contexte, nom: navigateur }=require('./navigateur.cjs');
 const assert=require('node:assert/strict');
 const http=require('node:http'),fs=require('node:fs'),path=require('node:path');
 const root=path.resolve(__dirname,'..');
@@ -119,7 +119,13 @@ let browser;
   async function ouvrirMenu(){if(tel){await menu.click();await volet.waitFor({state:'visible'});assert.deepEqual(await volet.locator('[data-mobile-page]').evaluateAll(es=>es.map(e=>e.dataset.mobilePage)),liens);assert.equal(await volet.locator('[data-espaces]').count(),0,'aucun sélecteur redondant dans le menu mobile');assert.equal(await p.locator('#jigo-mobile-header [data-espaces]').count(),1);}else assert.deepEqual(await p.locator('.jg-sidebar [data-page]').evaluateAll(es=>es.map(e=>e.dataset.page)),liens);}
   async function aller(page){await ouvrirMenu();await p.locator(tel?`#jigo-mobile-drawer [data-mobile-page="${page}"]`:`.jg-sidebar [data-page="${page}"]`).click();await volet.waitFor({state:'hidden'});assert.equal(await p.locator('#jigo-mobile-dock').count(),0);}
   async function changer(id,nom,depuisMenu=true){if(tel){if(depuisMenu){await ouvrirMenu();await volet.locator('[data-fermer]').click();await volet.waitFor({state:'hidden'});await p.waitForFunction(()=>!history.state?.couche);}await p.locator('#jigo-mobile-header [data-espaces]').click();}else await p.locator('.jg-workspace').click();
-    await p.locator('.jg-arbres-dialog[open]').waitFor();await p.locator(`.jg-arbres-dialog [data-arbre="${id}"]`).click();
+    const choix=p.locator('.jg-arbres-dialog[open]');await choix.waitFor();
+    const mesure=await choix.evaluate(d=>{const r=d.getBoundingClientRect();return {left:r.left,right:innerWidth-r.right,width:r.width,rows:[...d.querySelectorAll('.jg-arbre-ligne')].map(e=>{const r=e.getBoundingClientRect(),ic=Array.from(e.querySelectorAll(':scope > .jg-icon'),n=>n.getBoundingClientRect().width),label=e.querySelector(':scope > span:not(.jg-icon)').getBoundingClientRect();return {w:r.width,h:r.height,ic,label:label.width};})};});
+    assert(Math.abs(mesure.left-mesure.right)<3&&mesure.left>=10,JSON.stringify(mesure));
+    assert(mesure.rows.every(r=>r.ic.length===2&&r.ic.every(w=>w<=24&&w>=16)&&r.label>=r.w*.63&&r.h>=44),JSON.stringify(mesure));
+    assert(await choix.locator('[data-action=creer] button').isVisible());
+    if(process.env.JIGO_UX_SCREENSHOTS&&depuisMenu){fs.mkdirSync(process.env.JIGO_UX_SCREENSHOTS,{recursive:true});if(width===390)await p.evaluate(()=>document.documentElement.dataset.theme='dark');await p.screenshot({path:path.join(process.env.JIGO_UX_SCREENSHOTS,navigateur+'-selecteur-arbre-'+width+'.png')});}
+    await p.locator(`.jg-arbres-dialog [data-arbre="${id}"]`).click();
     await p.waitForFunction(({id,nom})=>window.V4?.compteId===id&&V4.famille===nom,{id,nom});await p.locator('.jg-shell').waitFor();
     assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await p.locator('#jigo-mobile-dock').count(),0);
   }

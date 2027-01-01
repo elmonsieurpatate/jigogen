@@ -1,6 +1,6 @@
 /* Espaces indépendants : le choix recharge l'onglet, jamais l'autre arbre. */
 window.V4espaces = (() => {
-  const {esc,I}=V4ui;
+  const {esc,I,icone}=V4ui;
   const roles={owner:'Propriétaire',editor:'Modification',reader:'Lecture seule'};
   function aller(id) {
     if(!V4ui.autoriserSortie())return;
@@ -15,11 +15,11 @@ window.V4espaces = (() => {
     const d=document.createElement('dialog');
     d.className='jg-modal large jg-arbres-dialog';
     d.setAttribute('aria-labelledby','jg-arbres-titre');
-    d.innerHTML=`<header><h2 id="jg-arbres-titre">Mes arbres</h2><button class="jg-iconbtn" type="button" data-fermer aria-label="Fermer">×</button></header><div class="jg-modal-corps">
-      <p>Chaque arbre a ses propres personnes, documents, notes et recherches.</p>
+    d.innerHTML=`<header><h2 id="jg-arbres-titre">Mes arbres</h2>${icone('Fermer','x','data-fermer')}</header><div class="jg-modal-corps">
+      <p class="jg-arbres-aide">Chaque arbre a ses propres personnes, documents, notes et recherches.</p>
       <div class="jg-arbres-liste">${V4.espaces.map(e=>`<button type="button" class="jg-arbre-ligne" data-arbre="${e.id}" ${e.id===V4.compteId?'aria-current="true"':''}>${I(e.id===V4.compteId?'check':'network')}<span><b>${esc(e.nom)}</b><small>${roles[e.role]||''}</small></span>${I('chevron-right')}</button>`).join('')}</div>
       <form data-action="creer"><label>Nom du nouvel arbre<input name="nom" maxlength="100" required placeholder="Ex. Famille Bourgain"></label><button class="jg-primary" type="submit">Créer un arbre vide</button></form>
-      ${V4.proprietaire?'<details><summary>Gérer cet arbre</summary><form data-action="renommer"><label>Nouveau nom<input name="nom" required maxlength="100"></label><button class="jg-primary" type="submit">Renommer</button></form><hr><h3>Accès à cet arbre</h3><div data-membres>Chargement…</div><form data-action="inviter"><label>E-mail d’un compte actif<input type="email" name="email" required></label><label>Autorisation<select name="role"><option value="reader">Lecture seule</option><option value="editor">Modification</option></select></label><button class="jg-primary" type="submit">Donner accès</button></form></details>':''}
+      ${V4.proprietaire?'<details class="jg-arbres-gestion"><summary>Gérer cet arbre<span class="jg-icon"><i data-lucide="chevron-down" aria-hidden="true"></i></span></summary><form data-action="renommer"><label>Nouveau nom<input name="nom" required maxlength="100"></label><button class="jg-primary" type="submit">Renommer</button></form><hr><h3>Accès à cet arbre</h3><div data-membres>Chargement…</div><form data-action="inviter"><label>E-mail d’un compte actif<input type="email" name="email" required></label><label>Autorisation<select name="role"><option value="reader">Lecture seule</option><option value="editor">Modification</option></select></label><button class="jg-primary" type="submit">Donner accès</button></form></details>':''}
       <p data-resultat role="status"></p></div>`;
     document.getElementById('jigo').append(d);d.showModal();V4icones.poser(d);
     const resultat=t=>{d.querySelector('[data-resultat]').textContent=t;};
