@@ -4,8 +4,11 @@ window.V4cadres = (() => {
   const base = document.currentScript.src;
   let cherche = '', gardee = null;
   function placer(cadre, zone) {
-    const r = zone.getBoundingClientRect();
-    Object.assign(cadre.style, { top: `${r.top + scrollY}px`, left: `${r.left}px`, width: `${r.width}px`, height: `${Math.max(360, r.height)}px` });
+    const r=zone.getBoundingClientRect(),dock=document.getElementById('jigo-mobile-dock')?.getBoundingClientRect();
+    // Le navigateur et ses polices peuvent changer la hauteur des onglets.
+    // La vraie position du dock est la limite, pas une constante en pixels.
+    const hauteur=dock?.height?Math.max(0,Math.min(r.height,dock.top-r.top)):Math.max(360,r.height);
+    Object.assign(cadre.style,{top:`${r.top+scrollY}px`,left:`${r.left}px`,width:`${r.width}px`,height:`${hauteur}px`});
   }
   function creer(vue) {            // créé une fois : l'arbre garde sa place quand on revient
     const gestion = vue.startsWith('gestion-');

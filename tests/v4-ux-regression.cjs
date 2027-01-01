@@ -318,23 +318,6 @@ const serveur=http.createServer((q,r)=>{
    assert.equal(await p.evaluate(()=>V4.fichiers.filter(f=>f.id==='n999').length),1);
    assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
  },{width});
- for(const width of [390,1280])await scenario('restauration des dossiers historiques et personnalisés','persons&q=%40I1%40&t=media',async p=>{
-   await p.evaluate(()=>{
-     V4.dossiers.push({id:'note-998',name:'Mon dossier conservé',parent:'person-@I1@:pistes-naissance',note:998});
-     V4.fichiers.push({id:'n999',name:'Mon texte conservé',folder:'note-998',kind:'note',format:'Texte',body:'Texte intact',people:[]});
-     dispatchEvent(new Event('v4-relu'));V4redessiner();
-   });
-   const main=p.locator('.mx-main');
-   await main.locator('[data-mx-folder="person-@I1@:pistes"]').click();
-   await main.locator('[data-mx-folder="person-@I1@:pistes-naissance"]').click();
-   assert.equal(await main.locator('[data-mx-file="n999"]').count(),0);
-   await main.locator('[data-mx-folder="note-998"]').click();
-   assert.equal(await main.locator('[data-mx-file="n999"]').count(),1);
-   await main.locator('[data-mx-file="n999"]').click();
-   assert.match(await p.locator('[data-mx-editor]').innerText(),/Texte intact/);
-   assert.equal(await p.evaluate(()=>V4.fichiers.filter(f=>f.id==='n999').length),1);
-   assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
- },{width});
  for(const width of [390,1280])await scenario('Sources et Notes réunies dans Documents sans duplication','media',async p=>{
    await p.evaluate(()=>{
      V4.catalogueSources=[{id:'@S88@',title:'Registre commun TEST',notes:'Note source intacte',transcription:'Transcription source intacte',mediaIds:['@O1@']},{id:'@S89@',title:'Registre non cité TEST'}];
