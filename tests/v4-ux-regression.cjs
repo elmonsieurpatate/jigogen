@@ -153,8 +153,12 @@ const serveur=http.createServer((q,r)=>{
    await sans.locator('summary').first().click();assert.match(await sans.innerText(),/Jeanne.*serait témoin pour.*Marie/s);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-entourage-frise-'+width+'.png')});}
-   const btn=frise.locator('[data-ent-source="@S9@"]');await btn.scrollIntoViewIfNeeded();
-   const adresse=p.url(),position=await p.evaluate(()=>scrollY);
+   const btn=frise.locator('[data-ent-source="@S9@"]');
+   // scrollIntoViewIfNeeded peut laisser la cible sous l’en-tête sticky.
+   // Positionner le bouton comme un utilisateur avant de mémoriser le scroll.
+   await btn.evaluate(e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+   await p.waitForFunction(()=>{const e=document.querySelector('.ent-frise [data-ent-source="@S9@"]');const r=e.getBoundingClientRect();return e.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
+   const adresse=p.url(),position=await p.evaluate(()=>scrollY);assert(position>0);
    await btn.click();const dialogue=p.locator('.ent-consultation[open]');assert.match(await dialogue.innerText(),/Recensement témoin/);
    const corps=dialogue.locator('.ent-consultation-corps');
    assert(await corps.evaluate(e=>e.scrollHeight>e.clientHeight+100));await corps.evaluate(e=>e.scrollTop=e.scrollHeight);
