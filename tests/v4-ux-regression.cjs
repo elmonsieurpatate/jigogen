@@ -417,7 +417,8 @@ const serveur=http.createServer((q,r)=>{
  },{width});
  for(const width of [320,390,1280])await scenario('édition riche dès la création, clavier mobile et persistance','media',async p=>{
    await p.locator('.mx-actions-bar [data-mx-new-document]').click();const form=p.locator('[data-mx-form=document]');
-   assert.equal(await form.evaluate(e=>document.activeElement?.tagName),'BUTTON','la création ne doit pas ouvrir le clavier automatiquement');
+   await p.waitForFunction(()=>document.activeElement?.matches('.mx-editor-screen-head [data-mx-cancel]'));
+   assert(await form.locator('[data-mx-cancel] svg').isVisible(),'le bouton Retour doit afficher son icône');
    await form.locator('[name=type]').selectOption('texte');
    await form.locator('[name=name]').fill('Note avec mise en forme');
    if(width<600)await p.setViewportSize({width,height:330});
