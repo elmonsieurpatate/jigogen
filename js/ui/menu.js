@@ -12,7 +12,7 @@ const entree = e => (e.choix
 /** `pres` : le point touché ; `contenu` : du HTML sous le titre (ses boutons choisissent aussi). */
 export function menu(titre, entrees, { pres, contenu = '' } = {}) {
   const d = Object.assign(document.createElement('dialog'), { className: 'menu' });
-  d.innerHTML = `<strong class="menu-titre${contenu ? ' grand' : ''}">${esc(titre)}</strong>${contenu}${entrees.map(entree).join('')}`;
+  d.innerHTML = `<strong class="menu-titre${contenu ? ' grand' : ''}">${esc(titre)}</strong><button type="button" class="menu-choix" data-fermer-menu aria-label="Fermer le menu">Fermer le menu</button>${contenu}${entrees.map(entree).join('')}`;
   document.body.append(d);
   d.showModal();
   if (pres && innerWidth > 760) {
@@ -25,6 +25,14 @@ export function menu(titre, entrees, { pres, contenu = '' } = {}) {
     d.addEventListener('toggle-groupe', placer);
   }
   return new Promise(rendre => {
+    let termine=false;
+    // WebKit peut différer l'événement close d'une boîte dans un iframe.
+    // Le choix doit être transmis immédiatement, indépendamment de cet événement.
+    function finir(valeur){
+      if(termine)return;termine=true;
+      if(d.open)d.close();
+      d.remove();rendre(valeur||null);
+    }
     d.addEventListener('click', e => {
       const groupe = e.target.closest('.menu-groupe');
       if (groupe) {
@@ -35,9 +43,10 @@ export function menu(titre, entrees, { pres, contenu = '' } = {}) {
         return;
       }
       const b = e.target.closest('button');
-      if (b) d.close(b.value);
-      else if (e.target === d && (e.offsetX < 0 || e.offsetY < 0 || e.offsetX > d.offsetWidth || e.offsetY > d.offsetHeight)) d.close('');
+      if (b) finir(b.hasAttribute('data-fermer-menu')?'':b.value);
+      else if (e.target === d && (e.offsetX < 0 || e.offsetY < 0 || e.offsetX > d.offsetWidth || e.offsetY > d.offsetHeight)) finir('');
     });
-    d.addEventListener('close', () => { d.remove(); rendre(d.returnValue || null); });
+    d.addEventListener('close', () => finir(d.returnValue));
+    d.addEventListener('cancel',e=>{e.preventDefault();finir(null);});
   });
 }

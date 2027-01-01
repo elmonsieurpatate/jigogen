@@ -6,15 +6,24 @@ import { monterParente } from '../js/ecrans/arbre-parente.js';
 import { ecranCarte } from '../js/ecrans/carte.js';
 
 const zone = document.getElementById('ecran'), vue = new URLSearchParams(location.search).get('vue');
-const dire = message => parent.postMessage(message, location.origin);
+const dire = message => {
+  if(message.fiche){
+    try{if(parent.V4ouvrirDepuisCadre?.(window.frameElement,message.fiche,message.tab))return;}catch{/* Parent isolé : message normal. */}
+  }
+  parent.postMessage(message,location.origin);
+};
 const params = new URLSearchParams(location.search);
+const fenetres=()=>[...document.querySelectorAll('dialog[open]')];
+let derniereProfondeur=0;
+new MutationObserver(()=>{const n=fenetres().length;if(n!==derniereProfondeur){derniereProfondeur=n;dire({fenetres:n});}}).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
+function fermerFenetre(){const d=fenetres().at(-1);if(d&&d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();dire({fenetres:fenetres().length});}
 // Le compte et les calculs Sosa de la coque suivent la référence enregistrée.
 addEventListener('genea-reference', () => { if (etat.compte && vue !== 'gestion') dire({ relu: true }); });
 
 async function parente() {
   zone.classList.add('plein');
   zone.innerHTML = '<div class="arbre-toile"><svg class="arbre-dessin" width="100%" height="100%"><g class="arbre-plan"></g></svg><p class="arbre-attente">Préparation…</p></div>';
-  await monterParente(zone, zone.firstElementChild, arbreFamilial(etat.arbre), { changerDeVue: () => {}, redessiner: parente, ouvrir: id => dire({ fiche: id }) });
+  await monterParente(zone, zone.firstElementChild, arbreFamilial(etat.arbre), { changerDeVue: () => {}, redessiner: parente, ouvrir: (id,tab='profile') => dire({ fiche:id,tab }) });
 }
 /** Les écrans de gestion et d'administration de l'application, en onglets. */
 const GESTION = {
@@ -48,7 +57,7 @@ const dessiner = async () => {
   if (vue === 'gestion') return gestion();
   if (vue === 'carte') await ecranCarte(zone);
   else if (vue === 'parente') await parente();
-  else await ecranArbre(zone, { ouvrir: id => dire({ fiche: id }) });
+  else await ecranArbre(zone, { ouvrir: (id,tab='profile') => dire({ fiche:id,tab }) });
 };
 // « Ouvrir sa fiche » change l'adresse : la maquette prend le relais
 addEventListener('hashchange', () => {
@@ -60,6 +69,8 @@ addEventListener('hashchange', () => {
 zone.addEventListener('click', e => { const b = e.target.closest('[data-fiche]'); if (b) { e.preventDefault(); dire({ fiche: b.dataset.fiche }); } });
 addEventListener('message', e => {
   if (e.origin !== location.origin || e.source !== parent || !e.data || typeof e.data !== 'object') return;
+  if(e.data.fermerFenetre){fermerFenetre();return;}
+  if(e.data.masquer){for(const d of fenetres().reverse())if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return;}
   if (e.data.theme) {
     const avant = document.documentElement.dataset.theme + (document.documentElement.dataset.palette ?? '');
     window.theme.choisir(e.data.theme);

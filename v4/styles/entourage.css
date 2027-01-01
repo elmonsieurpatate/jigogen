@@ -76,7 +76,7 @@
 .ent-interlien>.ent-direction{border-bottom:2px dashed var(--c-accent);padding-bottom:5px;width:100%}
 .ent-interlien.ent-famille>.ent-direction{border-bottom-style:solid;border-bottom-color:var(--c-vert)}
 .ent-pieces :is(button,a){font-size:var(--t-s)!important;min-height:32px!important;padding:5px 9px!important;white-space:normal!important;max-width:100%;overflow-wrap:anywhere}
-@media(max-width:600px){.ent-pieces :is(button,a){min-height:40px!important}}
+@media(max-width:600px){.ent-pieces :is(button,a){min-height:44px!important}}
 
 /* Native modal: hauteur du viewport utilisable iOS, corps seul scrollable. */
 .ent-consultation{font:var(--t-m)/1.45 var(--police);padding:0!important;margin:auto;max-height:calc(var(--v4-espace-visible,100dvh) - 24px);width:min(720px,calc(100vw - 24px));max-width:100%;border:1px solid var(--c-trait);border-radius:var(--rayon-s);background:var(--c-fond);color:var(--c-texte);overflow:hidden}
@@ -131,3 +131,7 @@
 .pf-identite-cert{display:inline-flex;gap:4px;align-items:center;color:var(--c-discret);font-size:var(--t-s)}
 
 .ent-fait-preuve{display:grid;gap:6px;min-width:0}.ent-fait-preuve .jg-button{width:fit-content;max-width:100%;height:auto;white-space:normal;overflow-wrap:anywhere}
+
+@media(max-width:600px){
+  .ent-consultation-cadre>footer .jg-primary,.ent-consultation-cadre>footer .jg-button,.ent-consultation-cadre>header .jg-iconbtn{min-height:44px;}
+}

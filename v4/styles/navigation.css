@@ -61,16 +61,16 @@
   .jg-sidebar, .jg-footer { display: none; }
   .jg-top { position: fixed; top: 0; right: 8px; z-index: 101; padding: 0; border: 0; background: none; }
   #jigo:has(#jigo-mobile-menu[open]) .jg-top { z-index: 1; }
-  .jg-top > [data-retour] { position: fixed; top: 7px; left: 60px; }
+  .jg-top > [data-retour] { position: fixed; top: 7px; left: 56px; }
   .jg-crumb { display: none; }
-  #jigo:has([data-retour]) .jgm-brand { visibility: hidden; }
+  #jigo:has([data-retour]) .jgm-brand { visibility: hidden; flex:0 0 44px; width:44px; min-width:44px; }
   /* Le titre complet est affiché dans le contenu, pas comprimé entre cinq boutons. */
   #jigo:has([data-retour]) .jg-crumb { display: none; }
   .jg-crumb > :not(b) { display: none; }
   /* les boutons de la barre : quatre carrés identiques */
   .jg-top :is(.jg-search, .jg-primary) { width: var(--ctl); min-width: var(--ctl); padding: 0; }
   .jg-top button :is(kbd, span:not(.jg-icon)) { display: none; }
-  .jg-content { padding: 14px 12px 24px; }
+  .jg-content { padding: 10px 10px 16px; }
   /* le titre est déjà dans la barre */
   /* Les vrais titres restent visibles dans la page : la barre ne peut pas contenir un nom long. */
   .pf-sort > span { display: none; }

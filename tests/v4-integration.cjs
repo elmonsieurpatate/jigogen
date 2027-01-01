@@ -54,6 +54,42 @@ let browser;
  await ancien.locator('.pf-heading').waitFor();
  assert.equal(new URLSearchParams(new URL(ancien.url()).hash.slice(1)).get('q'),'@I1@');
  await ancien.close();
+ // Recette des retours et dialogues mobiles réels, sans page HTML de maquette.
+ const mobile=await contexte(browser,390);await mobile.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
+ const mn=await mobile.newPage();mn.on('pageerror',e=>console.log('Navigation pageerror',e.message));mn.setDefaultTimeout(12000);await mn.goto(base+'#p=tree');await mn.locator('.jg-shell').waitFor();
+ const cadre=mn.frameLocator('#v4-arbre');await cadre.locator('.arbre-plan [data-menu]').first().waitFor({state:'attached',timeout:45000});
+ for(const action of ['infos','page']){
+   const entre=await mn.evaluate(()=>history.state.v4.n);
+   // Le bouton SVG est parfois très petit avant tout-voir ; la vraie boîte et ses clics sont ensuite testés.
+   await cadre.locator('[data-menu="@I1@"]').evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:100,clientY:100})));
+   await cadre.locator('dialog.menu[open] [value="'+action+'"]').evaluate(b=>{
+     window.__testMenuClick=null;
+     b.addEventListener('click',()=>{window.__testMenuClick=b.value;},{capture:true,once:true});
+   });
+   await cadre.locator('dialog.menu[open] [value="'+action+'"]').click();
+   try{await mn.locator('.pf-heading').waitFor();}catch(e){
+     console.log('Diagnostic menu',action,await mn.evaluate(()=>({hash:location.hash,history:history.state,frame:document.querySelector('#v4-arbre')?.style.visibility})),await cadre.locator('body').evaluate(()=>({click:window.__testMenuClick,bridge:typeof parent.V4ouvrirDepuisCadre,frameElement:window.frameElement?.id,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.className),hash:location.hash})));throw e;
+   }assert.match(await mn.locator('.pf-heading h1').innerText(),/Marie Anne TEST/);
+   assert.equal(await mn.evaluate(()=>history.state.v4.n),entre+1,'Une seule entrée de navigation pour la fiche');
+   await mn.locator('[data-retour]').click();await mn.locator('[data-v4-cadre="arbre"]').waitFor();
+ }
+ // Un dialogue natif sans bouton data-fermer doit se fermer par le Retour navigateur.
+ await mn.evaluate(()=>{const d=document.createElement('dialog');d.id='test-sans-fermer';d.innerHTML='<p>Homonymes</p>';document.body.append(d);d.showModal();});
+ await mn.waitForFunction(()=>history.state?.couche===1);await mn.goBack();await mn.locator('#test-sans-fermer[open]').waitFor({state:'detached'});
+ assert.equal(await mn.evaluate(()=>document.body.classList.contains('v4-modal-ouverte')),false);
+ // Aller directement à un média, puis fermer et vérifier que le menu reste cliquable.
+ await mn.goto(base+'#p=media&d=o%40O1%40');await mn.locator('.mx-inspector').waitFor();await mn.locator('[data-mx-close]').click();await mn.locator('.mx-inspector').waitFor({state:'detached'});
+ await mn.goto(base+'#p=persons&q=%40I1%40&t=media');await mn.locator('.mx-main-toolbar').waitFor();
+ const dossier=mn.locator('.mx-main [data-mx-folder*="person-@I1@:"]').first();
+ await dossier.click();
+ assert(await mn.locator('.mx-main-toolbar').isVisible());assert(await mn.locator('[data-mx-view=list]').isVisible());
+ await mn.locator('[data-mx-view=grid]').click();
+ await mn.locator('[data-retour]').click();await mn.waitForFunction(()=>!new URLSearchParams(location.hash.slice(1)).has('f'));
+ await dossier.click();await mn.goBack();await mn.waitForFunction(()=>!new URLSearchParams(location.hash.slice(1)).has('f'));
+ assert.equal(await mn.evaluate(()=>document.querySelectorAll('#jigo [inert]').length),0);
+ await mn.locator('#jigo-mobile-menu summary').click();await mn.locator('[data-mobile-page=persons]').click();await mn.locator('.pf-people').waitFor();
+ assert.equal(await mn.evaluate(()=>document.body.classList.contains('v4-modal-ouverte')),false);
+ console.log('Navigation mobile réelle : Informations, fiche, retour, dialogue natif, média et récupération OK');await mobile.close();
  for(const width of [390,1280]){
   const ctx=await contexte(browser,width); await ctx.setExtraHTTPHeaders({'X-Jigo-Test-Role':'large'});
   await ctx.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());

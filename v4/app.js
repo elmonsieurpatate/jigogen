@@ -109,7 +109,7 @@
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
-    if (b.hasAttribute('data-retour')) { if (!histoire.reculer()) aller(surFiche() ? 'persons' : 'home'); }
+    if (b.hasAttribute('data-retour')) { if(S.menu){S.menu=null;render();return;}if(V4nav.fermerDerniere()||V4cadres.fermerFenetre()||(surDocuments()&&medias.fermerDocument()))return;if (!histoire.reculer()) aller(surFiche() ? 'persons' : 'home'); }
     else if (d.personTab) { personnes.reset(); medias.reset(); V4entourage.fermer(); S.personTab = d.personTab; render(); }
     else if (b.hasAttribute('data-espaces')) {V4espaces.ouvrir();}
     else if (b.hasAttribute('data-v4-sortir')) {if(V4ui.autoriserSortie())window.V4sortir().catch(e=>alert(e.message));}
