@@ -62,11 +62,15 @@ let browser;
  await cadre.locator('[data-menu="@I1@"]').evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:100,clientY:100})));
  await cadre.locator('dialog.menu[open] [value="infos"]').click();
  const info=cadre.locator('dialog.menu-informations[open]');await info.waitFor();
- assert.match(await info.innerText(),/Informations · Marie Anne TEST/);
- assert.match(await info.innerText(),/Naissance/i);assert.match(await info.innerText(),/1838/);
+ assert.match(await info.locator('.info-hero h2').innerText(),/Marie Anne TEST/);assert.match(await info.locator('.menu-titre').innerText(),/Informations/);assert.equal(await cadre.locator('[value=apercu]').count(),0);
+ assert.match(await info.innerText(),/Naissance/i);assert.match(await info.innerText(),/Parents/);assert.match(await info.innerText(),/Conjoints/);assert.match(await info.innerText(),/Enfants/);assert.match(await info.innerText(),/1838/);
  assert.equal(await mn.evaluate(()=>history.state.v4.n),entreInfos,'Informations restent dans l’arbre');
  assert.equal(await mn.locator('.pf-heading').count(),0);
  const dimension=await info.evaluate(d=>({w:d.clientWidth,sw:d.scrollWidth,h:d.getBoundingClientRect().height,limite:innerHeight}));assert(dimension.sw<=dimension.w+1&&dimension.h<=dimension.limite,JSON.stringify(dimension));
+ if(process.env.JIGO_SCREENSHOTS)await mn.screenshot({path:process.env.JIGO_SCREENSHOTS+'/informations-mobile.png'});
+ await info.locator('[value="@I2@"]').click();await info.locator('.info-hero h2').filter({hasText:'Henri TEST'}).waitFor();
+ assert.match(await info.locator('.info-groupe').nth(1).innerText(),/Renée TEST/);assert.match(await info.locator('.info-groupe').nth(2).innerText(),/Marie Anne TEST/);
+ if(process.env.JIGO_SCREENSHOTS)await mn.screenshot({path:process.env.JIGO_SCREENSHOTS+'/informations-mobile-famille.png'});
  await info.locator('[data-fermer-menu]').click();await info.waitFor({state:'detached'});
  assert(await cadre.locator('.arbre-plan').isVisible());
  for(const action of ['page']){
@@ -101,6 +105,7 @@ let browser;
  await mn.locator('[data-dock-page=persons]').click();await mn.locator('.pf-people').waitFor();
  assert.equal(await mn.evaluate(()=>document.body.classList.contains('v4-modal-ouverte')),false);
  console.log('Navigation mobile réelle : Informations, fiche, retour, dialogue natif, média et récupération OK');await mobile.close();
+ if(process.env.JIGO_SCREENSHOTS){const d=await contexte(browser,1280);await d.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());const p=await d.newPage();await p.goto(base+'#p=tree');const f=p.frameLocator('#v4-arbre');await f.locator('.arbre-plan [data-menu]').first().waitFor({state:'attached',timeout:45000});await f.locator('[data-menu="@I1@"]').evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:300,clientY:100})));await f.locator('[value=infos]').click();await f.locator('.menu-informations[open]').waitFor();await p.screenshot({path:process.env.JIGO_SCREENSHOTS+'/informations-desktop.png'});await f.locator('[data-fermer-menu]').click();await d.close();}
  for(const width of [390,1280]){
   const ctx=await contexte(browser,width); await ctx.setExtraHTTPHeaders({'X-Jigo-Test-Role':'large'});
   await ctx.route('**/*',route=>route.request().url().startsWith(base)?route.continue():route.abort());

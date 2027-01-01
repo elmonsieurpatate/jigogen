@@ -12,13 +12,8 @@ const entree = e => (e.choix
 /** `pres` : le point touché ; `contenu` : du HTML sous le titre (ses boutons choisissent aussi). */
 export function menu(titre, entrees, { pres, contenu = '', classe = '' } = {}) {
   const d = Object.assign(document.createElement('dialog'), { className: ['menu',classe].filter(Boolean).join(' ') });
-  d.innerHTML = `<strong class="menu-titre${contenu ? ' grand' : ''}">${esc(titre)}</strong><button type="button" class="menu-choix" data-fermer-menu aria-label="Fermer le menu">Fermer le menu</button>${contenu}${entrees.map(entree).join('')}`;
-  if(classe) {
-    const titreEl=d.querySelector('.menu-titre'), fermer=d.querySelector('[data-fermer-menu]');
-    const enTete=document.createElement('header');enTete.className='menu-en-tete';
-    titreEl.id='menu-information-titre';d.setAttribute('aria-labelledby',titreEl.id);
-    d.prepend(enTete);enTete.append(titreEl,fermer);fermer.textContent='Fermer';fermer.setAttribute('aria-label','Fermer les informations');
-  }
+  d.innerHTML = `<header class="menu-en-tete"><strong id="menu-titre" class="menu-titre">${esc(titre)}</strong><button type="button" class="menu-fermer" data-fermer-menu aria-label="${classe?'Fermer les informations':'Fermer le menu'}">${icone('fermer')}</button></header>${contenu}${entrees.map(entree).join('')}`;
+  d.setAttribute('aria-labelledby','menu-titre');
   document.body.append(d);
   d.showModal();
   if (pres && innerWidth > 760) {
