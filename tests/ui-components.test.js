@@ -18,7 +18,7 @@ function sources(folder) {
   assert.match(UI.button('title="texte class=x" class="jg-button"','Ok'), /title="texte class=x" class="ui-button jg-button"/);
   const props={};UI.geometry.cadre({style:{setProperty:(name,val)=>{props[name]=val;}}},3,4,100,200);
   assert.deepEqual(props,{'--ui-x':'3px','--ui-y':'4px','--ui-width':'100px','--ui-height':'200px'});
-  const files=[...sources(path.join(root,'v4')),...sources(path.join(root,'js')),path.join(root,'dot.js')];
+  const files=[...sources(path.join(root,'v4')),...sources(path.join(root,'js')),...['dot.js','dot.html','index.html','installer.html','legacy.html'].map(f=>path.join(root,f))];
   for(const file of files){
     const src=fs.readFileSync(file,'utf8');
     assert.doesNotMatch(src, /\bstyle\s*=\s*["'`]|<style\b|\.style\s*\.|\.style\s*=/, `CSS en ligne dans ${path.relative(root,file)}`);

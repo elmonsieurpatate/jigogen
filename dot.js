@@ -1,7 +1,75 @@
 // Page de l'assistant : la même API (api/dot.php) que l'accès direct.
 (() => {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+  const { esc } = JigoUI;
+  $('assistant').innerHTML = `
+  ${JigoUI.card('section', 'class="carte carte-corps" id="porte" hidden', `
+    ${JigoUI.form('id="connexion"', `
+      ${JigoUI.field(`Identifiant`, JigoUI.input(`name="identifiant" required autocomplete="username" autocapitalize="none"`), 'class="champ"')}
+      ${JigoUI.field(`Mot de passe`, JigoUI.input(`name="mot_de_passe" type="password" required autocomplete="current-password"`), 'class="champ"')}
+      <p class="erreur" role="alert"></p>
+      ${JigoUI.button('type="submit" class="bouton"', `Se connecter`)}
+    `)}
+  `)}
+
+  <div id="atelier" hidden>
+    ${JigoUI.card('section', 'class="carte carte-corps"', `
+      <h2>1. Chercher</h2>
+      <p id="etat"></p>
+      ${JigoUI.form('id="recherche"', `
+        ${JigoUI.field(`Nom, prénom, lieu ou année`, JigoUI.input(`name="q" autocomplete="off"`), 'class="champ"')}
+        ${JigoUI.button('type="submit" class="bouton doux"', `Chercher`)}
+      `)}
+      <div class="resultats" id="resultats"></div>
+      <pre id="fiche" hidden></pre>
+      <p><a href="api/dot.php?action=export" download>Télécharger tout l'arbre (.ged)</a></p>
+    `)}
+
+    ${JigoUI.card('section', 'class="carte carte-corps"', `
+      <h2>2. Mettre à jour les fiches</h2>
+      <p>Une liste d'opérations JSON (format : README_DOT.md). Vérifier n'enregistre rien.</p>
+      ${JigoUI.form('id="maj"', `
+        ${JigoUI.field(`Opérations`, JigoUI.textarea(`name="operations" rows="12" spellcheck="false" placeholder='[{"op":"personne.modifier","id":"@I1@","champs":{"profession":"Sabotier"}}]'`, ''), 'class="champ"')}
+        ${JigoUI.button('type="submit" class="bouton doux" value="verifier"', `Vérifier`)}
+        ${JigoUI.button('type="submit" class="bouton" value="appliquer"', `Appliquer`)}
+      `)}
+      <pre id="maj-resultat" role="status" hidden></pre>
+    `)}
+
+    ${JigoUI.card('section', 'class="carte carte-corps"', `
+      <h2>3. Envoyer un scan, une photo ou un PDF</h2>
+      ${JigoUI.form('id="depot"', `
+        ${JigoUI.field(`Identifiant de la fiche (@I…@, @F…@), de l'acte (@S…@) ou d'une note (note:12)`, JigoUI.input(`name="cible" required autocomplete="off"`), 'class="champ"')}
+        ${JigoUI.field(`Titre`, JigoUI.input(`name="titre" maxlength="250"`), 'class="champ"')}
+        ${JigoUI.field(`Description ou transcription`, JigoUI.textarea(`name="description" rows="3"`, ''), 'class="champ"')}
+        ${JigoUI.field(`Fichier (10 Mo au plus)`, JigoUI.input(`name="file" type="file" accept="image/*,application/pdf" required`), 'class="champ"')}
+        ${JigoUI.button('type="submit" class="bouton"', `Envoyer`)}
+      `)}
+      <pre id="depot-resultat" role="status" hidden></pre>
+    `)}
+
+    ${JigoUI.card('section', 'class="carte carte-corps"', `
+      <h2>4. Notes de recherche</h2>
+      <pre id="notes-liste"></pre>
+      ${JigoUI.form('id="note"', `
+        ${JigoUI.field(`Note ou dossier`, JigoUI.select(`name="id"`, ''), 'class="champ"')}
+        ${JigoUI.field(`Ranger dans (à la création)`, JigoUI.select(`name="parent"`, ''), 'class="champ"')}
+        ${JigoUI.field(`Titre`, JigoUI.input(`name="titre" maxlength="200"`), 'class="champ"')}
+        ${JigoUI.field(`Texte`, JigoUI.textarea(`name="texte" rows="8"`, ''), 'class="champ"')}
+        ${JigoUI.button('type="submit" class="bouton" value="creer"', `Créer la note`)}
+        ${JigoUI.button('type="submit" class="bouton doux" value="dossier"', `Créer un dossier`)}
+        ${JigoUI.button('type="submit" class="bouton doux" value="ajouter"', `Ajouter le texte à la note choisie`)}
+      `)}
+      <pre id="note-resultat" role="status" hidden></pre>
+    `)}
+
+    ${JigoUI.card('section', 'class="carte carte-corps"', `
+      <h2>5. Historique</h2>
+      <ul class="journal" id="journal"></ul>
+      ${JigoUI.button('type="button" class="bouton doux" id="sortir"', `Se déconnecter`)}
+    `)}
+  </div>
+`;
   const API = 'api/dot.php';
 
   async function lire(params) {
