@@ -122,7 +122,7 @@ export function commandesPersonnes(arbre) {
 
   async function lienAjouter(i, { relation, autre, neuf, certainty, date, place, notes }) {
     const moi = idDe(i), lui = autre === null ? 'neuve' : idDe(autre);
-    const creation = autre === null ? [{ op: 'personne.creer', ref: 'neuve', categorie:saisie.categorie==='entourage'?'entourage':'famille', champs: { prenom: neuf.first, nom: neuf.last, sexe: SEXE[neuf.sex] ?? '' } }] : [];
+    const creation = autre === null ? [{ op: 'personne.creer', ref: 'neuve', champs: { prenom: neuf.first, nom: neuf.last, sexe: SEXE[neuf.sex] ?? '' } }] : [];
     const personne = autre === null ? { champs: creation[0].champs } : null;
     const ops = [...creation];
     const detail = { certitude: certainty, note: notes };
