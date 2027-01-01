@@ -14,7 +14,9 @@ window.V4historique = (position, afficher) => {
   // Une liste de 400 personnes doit retrouver l’endroit quitté, pas son sommet.
   addEventListener('scroll', () => {
     const etat=history.state, v=etat?.v4;
-    if(suspendu||enRetour||restauration||!v||!meme(v,position()))return;
+    // Le focus natif d’un dialogue peut déplacer le document derrière lui.
+    // Ce déplacement temporaire ne doit pas écraser la position mémorisée.
+    if(suspendu||enRetour||restauration||document.querySelector('dialog[open]')||!v||!meme(v,position()))return;
     if(v.scrollY!==window.scrollY)history.replaceState({...etat,v4:{...v,scrollY:window.scrollY}},'');
   },{passive:true});
   const meme = (a, b) => a && b && ['page', 'person', 'tab', 'folder', 'doc'].every(k => a[k] === b[k]);

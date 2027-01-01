@@ -13,9 +13,9 @@
     fermerDerniere(){const d=couches().at(-1);if(!d)return false;fermer(d);return true;},
     // Le scroll peut ne pas avoir encore émis son événement (Safari).
     // Mémoriser la position avant que showModal déplace le focus.
-    memoriserDefilement(){
+    memoriserDefilement(y=window.scrollY){
       const etat=history.state;
-      if(etat?.v4)history.replaceState({...etat,v4:{...etat.v4,scrollY:window.scrollY}},'');
+      if(etat?.v4)history.replaceState({...etat,v4:{...etat.v4,scrollY:y}},'');
     }
   };
   new MutationObserver(()=>{

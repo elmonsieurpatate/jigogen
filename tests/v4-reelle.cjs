@@ -59,17 +59,18 @@ const failures=[];let total=0;
   await check('date invalide non écrite et brouillon conservé',async()=>{await fiche('timeline');await click('[data-pf-event=new]');let f=await form('[data-pf-form]',{date:'2026-02-31',place:'Brouillon'+width});const v=(await api('tree.php')).version;await f.locator('button[type=submit]').click();await f.locator('.pf-erreur').waitFor();assert.equal(await f.locator('[name=place]').inputValue(),'Brouillon'+width);assert.equal((await api('tree.php')).version,v);});
   await check('événement : ajout et relecture',async()=>{await fiche('timeline');await click('[data-pf-event=new]');await save(await form('[data-pf-form]',{type:'Résidence',date:'1861',place:'Kervon'+width,details:'Recensement'+width}));assert((await ged()).includes('Kervon'+width));await fiche('timeline');await p.getByText('Kervon'+width,{exact:true}).waitFor();});
   await check('créer citation avec lien et transcription',async()=>{await fiche('sources');await click('[data-pf-source=new]');await save(await form('[data-pf-form]',{title:source,url:'https://example.invalid/acte',reference:'Vue '+width,transcriptionCitation:'Transcription '+width}));const s=await ged();assert(s.includes(source)&&s.includes('Vue '+width)&&s.includes('Transcription '+width));sourceId=s.match(new RegExp('0 (@S[^@]+@) SOUR\\n1 TITL '+source))?.[1];await fiche('sources');await p.getByText(source,{exact:true}).first().waitFor();});
-  await check('entourage hors arbre : source, persistance et GEDCOM inchangé',async()=>{
+  await check('entourage hors arbre : fiche individuelle, source et filiation inchangée',async()=>{
     assert(id);const avant=await api('tree.php');await fiche('entourage');await click('[data-ent-ajouter]');
     const f=await form('[data-ent-form]',{prenom:'Proche'+width,nom:'RechercheTest',type:'voisin',date:'1866'});
     await f.locator('details').last().locator('summary').click();
     const ref=await p.evaluate(t=>V4.catalogueSources.find(s=>s.title===t)?.id,source);assert(ref);
     await f.locator('[name=source]').selectOption(ref);await f.locator('[name=certitude]').selectOption('atteste');
-    await f.locator('button[type=submit]').click();await p.getByRole('dialog',{name:'Proche'+width+' RechercheTest'}).waitFor();
+    await f.locator('button[type=submit]').click();await p.locator('.pf-heading').getByText('Proche'+width+' RechercheTest',{exact:true}).waitFor();assert(await p.locator('.pf-categorie-ent').isVisible());
     const r=(await api('entourage.php')).entourage.find(a=>a.prenom==='Proche'+width);
     assert(r);assert.equal(r.liens[0].personne,id);assert.equal(r.liens[0].source,ref);
-    assert.deepEqual(await api('tree.php'),avant);
-    await fiche('entourage');await p.locator('.ent-rows').getByText('Proche'+width+' RechercheTest',{exact:true}).waitFor();
+    const apres=await api('tree.php'),personneRef=r.integration.personne;assert(personneRef);const records=g=>g.split(/(?=^0 )/m).filter(l=>/^0 @[^@]+@ (?:INDI|FAM)\b/.test(l)&&!l.includes('1 _JIGO_ENTOURAGE Y'));assert.deepEqual(records(apres.gedcom),records(avant.gedcom));
+    assert((await api('classement.php')).classement['s'+ref].personnes.includes(personneRef));
+    await fiche('entourage');await p.locator('.ent-relations-directes').getByText('Proche'+width+' RechercheTest',{exact:true}).first().waitFor();
     await click('.ent-ensemble > summary');await click('.ent-frise > summary');
     assert.match(await p.locator('.ent-frise').innerText(),/1866.*Proche.*est voisin\(e\) de/s);
     assert(await p.locator('.ent-frise [data-ent-source="'+ref+'"]').isVisible());
@@ -78,7 +79,7 @@ const failures=[];let total=0;
   });
 
   await check('entourage autonome : nouvelle source, scan, brouillon, liens, modification et archivage',async()=>{
-    const familial=g=>g.split(/(?=^0 )/m).filter(r=>/^0 @[^@]+@ (?:INDI|FAM)\b/.test(r));
+    const familial=g=>g.split(/(?=^0 )/m).filter(r=>/^0 @[^@]+@ (?:INDI|FAM)\b/.test(r)&&!r.includes('1 _JIGO_ENTOURAGE Y'));
     const avant=familial(await ged()),titre='SourceEntourage'+width;
     const ancien=(await api('entourage.php')).entourage.find(a=>a.prenom==='Proche'+width);assert(ancien);
     await fiche('entourage');await click('[data-ent-ajouter]');
@@ -103,7 +104,7 @@ const failures=[];let total=0;
     assert.deepEqual(await p.evaluate(r=>V4.catalogueSources.find(s=>s.id===r).mediaIds,ref),[premierScan,obje]);
     assert.deepEqual(familial(await ged()),avant);assert((await ged()).includes('1 OBJE '+obje));assert((await ged()).includes('1 TITL '+titre));
     assert((await api('media.php?liste')).chemins.some(x=>x.endsWith('.png')));
-    await save(f);await p.getByRole('dialog',{name:'Tiers'+width+' Autonome'}).waitFor();
+    await save(f);await p.locator('.pf-heading').getByText('Tiers'+width+' Autonome',{exact:true}).waitFor();await click('[role=tab][data-person-tab=entourage]');await click('.ent-rows [data-ent-ouvrir]');
     let ficheTiers=(await api('entourage.php')).entourage.find(x=>x.prenom==='Tiers'+width);assert(ficheTiers);assert.equal(ficheTiers.liens[0].source,ref);assert.equal(ficheTiers.liens[0].media,obje);
     await click('[data-ent-modifier]');f=await form('[data-ent-form]',{metier:'Sabotier',situation:'celibataire',domiciles:'Lieu documenté',notes:'Note de recherche'});await save(f);
     await p.locator('.ent-profil').waitFor();assert.match(await p.locator('.ent-profil').innerText(),/Sabotier.*Célibataire/s);
@@ -119,58 +120,36 @@ const failures=[];let total=0;
     const nomFrise=p.locator('.ent-frise [data-ent-ouvrir="'+ficheTiers.id+'"]').first();await nomFrise.scrollIntoViewIfNeeded();const avantFiche=await p.evaluate(()=>scrollY);await nomFrise.click();
     await p.getByRole('dialog',{name:'Tiers'+width+' Autonome'}).waitFor();
     await click('.jg-modal header [data-ent-fermer]');await p.locator('.jg-modal').waitFor({state:'detached'});await p.waitForFunction(y=>Math.abs(scrollY-y)<3,avantFiche);assert.notEqual(await p.locator('.ent-frise').getAttribute('open'),null);
-    await p.locator('.ent-row[data-ent-ouvrir="'+ficheTiers.id+'"]').click();await click('.jg-modal details:has([data-ent-archiver]) > summary');await click('[data-ent-archiver]');
+    await p.locator('.ent-relations-directes [data-ent-ouvrir="'+ficheTiers.id+'"]').first().click();await click('.jg-modal details:has([data-ent-archiver]) > summary');await click('[data-ent-archiver]');
     await p.locator('.jg-modal').getByText(/Archivée/).waitFor();assert((await api('entourage.php')).entourage.find(x=>x.id===ficheTiers.id).archive);
     await click('.jg-modal details:has([data-ent-archiver]) > summary');await click('[data-ent-archiver]');await p.waitForFunction(()=>!document.querySelector('.jg-modal .ent-hint')?.textContent.includes('Archivée'));
     assert(!(await api('entourage.php')).entourage.find(x=>x.id===ficheTiers.id).archive);
     assert.deepEqual(familial(await ged()),avant);
   });
 
-  await check('personnes unifiées : menu +, dates, source et promotion explicite',async()=>{
+  await check('personnes unifiées : même fiche, catégories réversibles, liens réciproques et pièces',async()=>{
     const titre='ProfilMenu'+width,avant=await api('tree.php');
     await go('persons');await click('[data-menu=nouveau]');await click('[data-create-entourage]');
-    let f=await form('[data-ent-form]',{prenom:titre,nom:'Autonome',certitudeIdentite:'probable',sexe:'F',naissance:'31/02/1838',lieuNaissance:'Scaër fictif',certitudeNaissance:'probable',sourceNaissance:sourceId,metier:'Journalière',situation:'celibataire',notes:'Note de recherche unique '+width});
-    await f.locator('button[type=submit]').click();await f.locator('[data-ent-erreur]').waitFor();assert.equal(await f.locator('[name=naissance]').inputValue(),'31/02/1838');
-    assert.equal((await api('tree.php')).version,avant.version);
-    await f.locator('[name=naissance]').fill('6 janvier 1838');
-    await click('[data-ent-creer-preuve="sourceNaissance"]',f);
-    const preuveFait=p.locator('[data-ent-preuve-form]');await preuveFait.waitFor();await preuveFait.locator('[name=source]').selectOption('');
-    await preuveFait.locator('[name=titre]').fill('SourceFait'+width);await preuveFait.locator('[name=cote]').fill('Vue 6');
-    await preuveFait.locator('[name=scan]').setInputFiles({name:'preuve-naissance.png',mimeType:'image/png',buffer:image});
-    await save(preuveFait);const faitSource=await f.locator('[name=sourceNaissance]').inputValue();assert(/^@S.+@$/.test(faitSource));assert.notEqual(faitSource,sourceId);
-    assert.equal(await f.locator('[name=naissance]').inputValue(),'6 janvier 1838');assert.equal(await f.locator('[name=source]').inputValue(),'');
-    const apresPreuve=await api('tree.php');
-    const indifam=g=>g.split(/(?=^0 )/m).filter(l=>/^0 @[^@]+@ (?:INDI|FAM)\b/.test(l));assert.deepEqual(indifam(apresPreuve.gedcom),indifam(avant.gedcom));
-    await save(f);await p.getByRole('dialog',{name:titre+' Autonome'}).waitFor();
-    let r=(await api('entourage.php')).entourage.find(a=>a.prenom===titre);assert(r);assert.equal(r.liens.length,0);assert.equal(r.certitudeIdentite,'probable');assert.equal(r.certitudeNaissance,'probable');assert.equal(r.sourceNaissance,faitSource);
-    assert.deepEqual(await api('tree.php'),apresPreuve);
-    await click('.jg-modal header [data-ent-fermer]');await p.locator('[data-pf-categorie]').selectOption('entourage');const ligne=p.locator('.pf-table tr[data-pf-entourage]').filter({hasText:titre});assert(await ligne.isVisible());
-    await click('[data-ent-ouvrir="'+r.id+'"]',ligne);await click('.jg-modal details:has([data-ent-integrer]) > summary');await click('[data-ent-integrer]');
-    await save(p.locator('[data-ent-form]'));await p.getByRole('dialog',{name:titre+' Autonome'}).waitFor();
-    r=(await api('entourage.php')).entourage.find(a=>a.id===r.id);const integre=r.integration.personne;assert(integre);
-    const apres=await ged(),familles=g=>g.split(/(?=^0 )/m).filter(l=>/^0 @[^@]+@ FAM\b/.test(l));assert.deepEqual(familles(apres),familles(avant.gedcom));assert(apres.includes('0 '+integre+' INDI'));assert(apres.includes('2 DATE 6 JAN 1838'));assert(apres.includes('2 SOUR '+faitSource));assert(apres.includes('2 _FIABILITE Probable'));
-    await click('.jg-modal header [data-ent-fermer]');await p.locator('[data-pf-categorie]').selectOption('all');await p.locator('[data-search][data-recherche=personnes]').fill(titre);assert.equal(await p.locator('.pf-table tbody tr').count(),1);assert.equal(await p.locator('.pf-table tr[data-pf-entourage]').count(),0);
-    await click('.pf-table tbody [data-person]');await p.locator('.pf-heading').getByText(titre+' Autonome',{exact:true}).waitFor();await click('.pf-head-status [data-person-tab=entourage]');
-    const dossier=p.locator('.ent-row[data-ent-ouvrir="'+r.id+'"]');assert(await dossier.isVisible());await dossier.click();assert.match(await p.locator('.jg-modal .ent-profil').innerText(),/Note de recherche unique/);assert(await p.locator('.jg-modal .ent-profil [data-ent-source="'+faitSource+'"]').isVisible());
-    await click('.jg-modal header [data-ent-fermer]');await go('search');await p.locator('[data-recherche=globale]').fill(titre);assert.equal(await p.locator('.rg-page [data-ent-ouvrir="'+r.id+'"]').count(),0);assert.equal(await p.locator('.rg-page [data-person]').count(),1);
-    // Même fiche, source, scan et dossier de recherche dans les deux catégories.
-    const avantCat=await api('tree.php');
-    await go('persons&q='+encodeURIComponent(integre));await click('.pf-head-actions [data-pf-categorie-action]');
-    await p.locator('.pf-head-status .pf-categorie-ent').waitFor();
-    const hors=await api('tree.php');assert.equal(hors.gedcom.split(/(?=^0 )/m).map(l=>l.startsWith('0 '+integre+' INDI')?l.replace('1 _JIGO_ENTOURAGE Y\n',''):l).join(''),avantCat.gedcom);
-    const record=g=>g.split(/(?=^0 )/m).find(l=>l.startsWith('0 '+integre+' INDI'));
-    assert.equal(record(hors.gedcom).replace('1 _JIGO_ENTOURAGE Y\n',''),record(avantCat.gedcom));
-    assert.equal(await p.locator('[data-pf-tree]').count(),0);assert.equal(await p.locator('[data-person-tab=family]').count(),0);
-    assert.equal(await p.evaluate(({id,ancien})=>V4.ids.includes(id)&&V4.personnes.find(q=>q.id===id).entourage&&V4.stats.personnes===ancien-1,{id:integre,ancien:avantCat.gedcom.split(/(?=^0 )/m).filter(l=>/^0 @[^@]+@ INDI\b/.test(l)&&!l.includes('1 _JIGO_ENTOURAGE Y')).length}),true);
-    await click('.pf-head-status [data-person-tab=entourage]');await click('.ent-row[data-ent-ouvrir="'+r.id+'"]');assert.match(await p.locator('.jg-modal .ent-profil').innerText(),/Note de recherche unique/);assert(await p.locator('.jg-modal [data-ent-source="'+faitSource+'"]').first().isVisible());await click('.jg-modal header [data-ent-fermer]');
-    await go('tree');const arbre=p.frameLocator('iframe:visible');await arbre.locator('.arbre-plan [data-noeud]').first().waitFor({state:'attached',timeout:45000});assert.equal(await arbre.locator('[data-noeud="'+integre+'"]').count(),0);
-    await go('search');await p.locator('[data-recherche=globale]').fill(titre);assert.equal(await p.locator('.rg-page [data-person]').count(),1);assert.equal(await p.locator('.rg-page [data-ent-ouvrir="'+r.id+'"]').count(),0);
-    await go('persons');await p.locator('[data-pf-categorie]').selectOption('entourage');await p.locator('[data-search][data-recherche=personnes]').fill(titre);const ligneCat=p.locator('.pf-table tbody tr');assert.equal(await ligneCat.count(),1);assert.match(await ligneCat.innerText(),/Entourage/);
-    await click('[data-pf-categorie-action]',ligneCat);await p.locator('.pf-head-status .pf-categorie:not(.pf-categorie-ent)').waitFor();
-    assert.equal(await ged(),avantCat.gedcom);assert.equal((await api('entourage.php')).entourage.find(a=>a.id===r.id).integration.personne,integre);
-    await go('tree');const revenu=p.frameLocator('iframe:visible');await revenu.locator('.arbre-plan [data-noeud]').first().waitFor({state:'attached',timeout:45000});assert.equal(await revenu.locator('[data-noeud="'+integre+'"]').count(),1);
-
+    let f=await form('[data-pf-form]',{first:titre,last:'Autonome',sex:'Femme',birthDate:'1838-02-31',birthPlace:'Scaër fictif',certainty:'Probable',occupation:'Journalière',bio:'Note de recherche unique '+width});
+    assert.equal(await f.locator('[name=categorie]').inputValue(),'entourage');await f.locator('button[type=submit]').click();await f.locator('.pf-erreur').waitFor();assert.equal((await api('tree.php')).version,avant.version);
+    await f.locator('[name=birthDate]').fill('1838-01-06');await save(f);await p.locator('.pf-heading').getByText(titre+' Autonome',{exact:true}).waitFor();assert(await p.locator('.pf-categorie-ent').isVisible());
+    const integre=await p.evaluate(t=>V4.ids[V4.personnes.findIndex(q=>q.first===t)],titre);assert(integre);
+    const fam=g=>g.split(/(?=^0 )/m).filter(l=>/^0 @[^@]+@ FAM\b/.test(l));assert.deepEqual(fam(await ged()),fam(avant.gedcom));
+    await click('[role=tab][data-person-tab=media]');assert(await p.locator('.mx-actions-bar [data-mx-new-document]').isVisible());
+    await click('[role=tab][data-person-tab=entourage]');assert.match(await p.locator('.ent-panel').innerText(),/Aucune personne liée/);
+    await click('[data-ent-lier-personne]');f=await form('[data-ent-form]',{type:'voisin',certitude:'atteste',date:'1861'});
+    const autres=await p.evaluate(ref=>V4.ids.filter(x=>x!==ref).slice(0,2),integre);assert.equal(autres.length,2);
+    for(const autre of autres){const rang=await p.evaluate(r=>V4.ids.indexOf(r),autre),nom=await p.evaluate(i=>V4.personnes[i].first+' '+V4.personnes[i].last,rang);await f.locator('[data-choix-texte]').fill(nom.trim());await click('[data-choisir="'+rang+'"]',f);}
+    await f.locator('details > summary').click();await f.locator('[name=source]').selectOption(sourceId);const avantLien=await api('tree.php'); await save(f);
+    await p.locator('.ent-relations-directes').waitFor();assert.equal(await p.locator('.ent-relations-directes article').count(),2);assert.deepEqual(await api('tree.php'),avantLien);
+    for(const autre of autres){await go('persons&q='+encodeURIComponent(autre)+'&t=entourage');assert.match(await p.locator('.ent-relations-directes').innerText(),new RegExp(titre));}
+    await go('persons&q='+encodeURIComponent(integre)+'&t=media');await click('[data-mx-contenu=tous]');assert(await p.locator('[data-mx-file="s'+sourceId+'"]').isVisible());
+    const dossier=(await api('entourage.php')).entourage.find(a=>a.integration?.personne===integre);assert(dossier);assert.equal(dossier.liens.length,2);
+    await go('persons&q='+encodeURIComponent(integre));await click('.pf-head-actions [data-pf-categorie-action]');await p.locator('.pf-head-status .pf-categorie:not(.pf-categorie-ent)').waitFor();
+    assert.deepEqual(fam(await ged()),fam(avant.gedcom));assert.equal((await api('entourage.php')).entourage.find(x=>x.id===dossier.id).liens.length,2);
+    await click('.pf-head-actions [data-pf-categorie-action]');await p.locator('.pf-categorie-ent').waitFor();await go('tree');const arbre=p.frameLocator('iframe:visible');await arbre.locator('.arbre-plan [data-noeud]').first().waitFor({state:'attached',timeout:45000});assert.equal(await arbre.locator('[data-noeud="'+integre+'"]').count(),0);
   });
+
   await check('créer un parent et vérifier le lien réciproque',async()=>{await fiche('family');await click('[data-pf-link=parent]');await save(await form('[data-pf-form]',{first:'Pere'+width,last:nom,sex:'Homme',relNotes:'Preuve '+width}));const s=await ged();assert(s.includes('Pere'+width)&&s.includes('1 CHIL '+id));await fiche('family');await p.getByText('Pere'+width+' '+nom,{exact:true}).waitFor();});
   await check('portrait : vrai fichier et persistance',async()=>{await fiche();await p.locator('[data-pf-photo-input]').setInputFiles({name:'portrait.png',mimeType:'image/png',buffer:image});await p.waitForFunction(()=>!!document.querySelector('.pf-photo-button img'));assert((await api('media.php?liste')).chemins.some(x=>x.endsWith('.png')));});
   await check('médiathèque : créer un dossier',async()=>{await go('media');await click('.mx-actions-bar [data-mx-new-folder]');await save(await form('[data-mx-form]',{name:folder}));const r=await api('notes.php');folderId=r.notes.find(n=>n.titre===folder)?.id;assert(folderId);});

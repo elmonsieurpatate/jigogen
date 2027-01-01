@@ -78,6 +78,9 @@ ok(!str_contains($g->g->texte(),'1 DEAT Y'),'non ne déclare pas un décès');
 // Catégorie réversible : aucun transfert ni perte d'identifiant ou de contenu.
 $catGed="0 HEAD\n0 @I1@ INDI\n1 NAME Reference /Fictive/\n0 @I2@ INDI\n1 NAME Tiers /Fictif/\n1 BIRT\n2 DATE 1838\n2 SOUR @S1@\n1 NOTE Note privée\n1 OCCU Domestique\n1 OBJE @O1@\n0 @S1@ SOUR\n1 TITL Registre fictif\n0 @O1@ OBJE\n1 FILE media/test.jpg\n0 TRLR\n";
 $cat=new Operations(new Gedcom($catGed),true,'@I1@');
+$videCat=new Operations(new Gedcom("0 HEAD\n0 TRLR\n"),true);
+$refCat=$videCat->appliquer([['op'=>'personne.creer','ref'=>'premiere','categorie'=>'entourage','champs'=>['prenom'=>'Voisin','nom'=>'TEST']]])['premiere'];
+ok($videCat->g->estEntourage($refCat)&&$videCat->g->referenceFamiliale('')===null,'la première personne peut être hors arbre sans créer de référence fictive');
 $basculer=['op'=>'personne.categorie','id'=>'@I2@','categorie'=>'entourage'];
 $cat->appliquer([$basculer]);
 ok($cat->g->estEntourage('@I2@')&&str_replace("1 _JIGO_ENTOURAGE Y\n",'',$cat->g->texte())===$catGed,'classer conserve strictement toutes les lignes et références du même INDI');

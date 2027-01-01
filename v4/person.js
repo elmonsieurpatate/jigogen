@@ -155,7 +155,7 @@ window.JigoPersons = (() => {
       const rows=candidats.filter(r=>r.score>0&&r.score===meilleur);
       rows.sort((a,b)=>sort==='date'?cle(getEvent(a.p,'Naissance')?.date).localeCompare(cle(getEvent(b.p,'Naissance')?.date)):a.p.last.localeCompare(b.p.last,'fr')||a.p.first.localeCompare(b.p.first,'fr'));
       const filtre=V4.ecriture?`<label class="pf-sort"><span>Afficher</span><select data-pf-categorie aria-label="Catégorie de personnes">${[['all','Toutes'],['famille','Famille (arbre)'],['entourage','Entourage (hors arbre)']].map(([k,v])=>`<option value="${k}" ${k===categorie?'selected':''}>${v}</option>`).join('')}</select></label>`:'';
-      const actions=V4.ecriture?'<div class="pf-ajouts">'+editButton('Ajouter à l’arbre','user-plus','data-pf-new',true)+editButton('Ajouter à l’entourage','users-round','data-ent-ajouter')+'</div>':'';
+      const actions=V4.ecriture?'<div class="pf-ajouts">'+editButton('Ajouter à l’arbre','user-plus','data-pf-new',true)+editButton('Ajouter à l’entourage','users-round','data-pf-new="entourage"')+'</div>':'';
       return '<div class="pf-list-heading"><div><h1>Personnes</h1><p>'+state.people.filter(p=>!p.entourage).length+' dans l’arbre'+(V4.ecriture?' · '+(proches.length+state.people.filter(p=>p.entourage).length)+' hors arbre':'')+'</p></div>'+actions+'</div><section class="pf-card pf-people"><div class="pf-list-toolbar"><label class="mx-search">'+I('search')+'<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-search data-recherche="personnes" placeholder="Nom, prénom, lieu…" aria-label="Rechercher une personne" value="'+esc(query)+'"></label>'+filtre+'<label class="pf-sort"><span>Trier par</span><select data-pf-sort aria-label="Trier les personnes"><option value="name" '+(sort==='name'?'selected':'')+'>Nom</option><option value="date" '+(sort==='date'?'selected':'')+'>Naissance</option></select></label></div><div data-resultats><div class="pf-table-scroll"><table class="pf-table"><thead><tr><th>Nom et prénom</th><th>Naissance</th><th>Décès</th><th>Liens</th><th>Identité</th><th></th></tr></thead><tbody>'+rows.map(r=>r.f?ligneEntourage(r):lignePersonne(r)).join('')+'</tbody></table>'+(rows.length?'':'<div class="pf-empty">Aucune personne trouvée.</div>')+'</div><div class="pf-list-count">'+rows.length+' résultat'+(rows.length===1?'':'s')+'</div></div></section>';
     }
     const input=(name,label,value='',placeholder='',required=false)=>'<label>'+esc(label)+'<input name="'+esc(name)+'" value="'+esc(value||'')+'" placeholder="'+esc(placeholder)+'" '+(required?'required':'')+'></label>';
@@ -166,9 +166,10 @@ window.JigoPersons = (() => {
       let p=P(getCurrent()),title='',fields='',del='';
       const kind=modal.kind;
       if(kind==='edit'||kind==='new'){
-        if(kind==='new')p=empty();
+        if(kind==='new')p={...empty(),entourage:modal.categorie==='entourage'};
         title=kind==='new'?'Nouvelle personne':'Modifier la fiche';
         fields=input('first','Prénom(s)',p.first)+input('last','Nom principal / d’usage',p.last)+input('birthName','Nom de naissance (si différent)',p.birthName)+input('alias','Variantes orthographiques / alias',p.alias)+select('sex','Sexe',['Non renseigné','Homme','Femme','Autre'],p.sex)+select('life','Statut de vie',['Non renseigné','Vivant(e)','Décédé(e)'],p.life)+select('certainty','Fiabilité',certs,p.certainty)+input('occupation','Profession',p.occupation)+input('residence','Domicile',p.residence)+(p.entourage?'':input('generation','Génération',p.generation,'Ex. +2')+input('sosa','Numéro Sosa',p.sosa))+area('bio','Résumé biographique',p.bio);
+        if(kind==='new')fields=select('categorie','Appartenance',[['famille','Arbre familial'],['entourage','Entourage (hors arbre)']],modal.categorie||'famille')+fields;
         for(const [type,prefix] of [['Naissance','birth'],['Décès','death']]){const e=getEvent(p,type);fields+='<div class="pf-form-section pf-span">'+type+'</div>'+input(prefix+'Date','Date',e?.date,'AAAA-MM-JJ, année ou date estimée')+input(prefix+'Place','Lieu',e?.place,'Commune, département, pays');}
       }
       if(kind==='event'){
@@ -229,7 +230,7 @@ window.JigoPersons = (() => {
         return;
       }
       if(d.pfEdit!==undefined){open('edit');return}
-      if(d.pfNew!==undefined){open('new');return}
+      if(d.pfNew!==undefined){open('new',{categorie:d.pfNew==='entourage'?'entourage':'famille'});return}
       if(d.pfEvent!==undefined){open('event',{id:d.pfEvent,type:d.type});return}
       if(d.pfSource!==undefined){open('source',{id:d.pfSource});return}
       if(d.pfLink!==undefined&&!P(getCurrent())?.entourage){open('link',{type:d.pfLink});return}
@@ -280,7 +281,7 @@ window.JigoPersons = (() => {
       if(e.target.hasAttribute('data-pf-photo-input')){const f=e.target.files?.[0],id=getCurrent();if(!f||!P(id))return;feedback='Envoi de la photo…';redraw();enregistrer(()=>V4api.photo(id,f),{message:'Photo ajoutée.'});}
     });
     function reset(){modal=null;feedback='';}
-    return {render,list,form,reset,people:state.people,get:P,names,full,relationList,add:()=>open('new'),action:kind=>kind==='union'?open('link',{type:'partner'}):open(kind,{id:'new'}),source:id=>open('source',{id}),refresh:updateNames,bloquerRelecture};
+    return {render,list,form,reset,people:state.people,get:P,names,full,relationList,add:(categorie='famille')=>open('new',{categorie}),action:kind=>kind==='union'?open('link',{type:'partner'}):open(kind,{id:'new'}),source:id=>open('source',{id}),refresh:updateNames,bloquerRelecture};
   }
   return {create};
 })();

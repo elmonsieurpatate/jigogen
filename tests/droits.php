@@ -333,6 +333,25 @@ $legacyId=(int)$pdo->lastInsertId();
 [$s,$legacy]=$admin('entourage.php',['action'=>'modifier','id'=>$legacyId,'version'=>1,'naissance'=>'avant la foire','notes'=>'Libellé conservé']);
 verifie($s===200&&$legacy['element']['naissance']==='avant la foire','date historique libre inchangée conservée');
 verifie($admin('entourage.php',['action'=>'modifier','id'=>$legacyId,'version'=>2,'naissance'=>'n’importe quoi'])[0]===422,'nouvelle date arbitraire refusée');
+// Une seule fiche individuelle pour les anciens profils et les nouvelles relations.
+$avantLot=$admin('tree.php')[1];
+[$s,$profilLot]=$admin('entourage.php',['action'=>'creer','prenom'=>'Voisin','nom'=>'FICTIF','notes'=>'Recherche du voisin']);
+$lot=[['id'=>$legacyId,'version'=>2],['id'=>$profilLot['element']['id'],'version'=>$profilLot['element']['version']]];
+$demandeLot=['action'=>'materialiser.tous','profils'=>$lot,'versionArbre'=>$avantLot['version']];
+verifie($admin('entourage.php',['versionArbre'=>$avantLot['version']+1]+$demandeLot)[0]===409,'lot protégé contre une version d’arbre périmée');
+[$s,$migre]=$admin('entourage.php',$demandeLot);$apresLot=$admin('tree.php')[1];
+$idsLot=array_column(array_column($migre['element']['profils']??[],'integration'),'personne');
+verifie($s===200&&count($idsLot)===2&&$apresLot['version']===$avantLot['version']+1&&substr_count($apresLot['gedcom'],'1 _JIGO_ENTOURAGE Y')===substr_count($avantLot['gedcom'],'1 _JIGO_ENTOURAGE Y')+2,'conversion atomique de deux profils hors arbre, une seule nouvelle version');
+$famRecords=fn($g)=>array_values(array_filter(preg_split('/(?=^0 )/m',$g),fn($r)=>preg_match('/^0 @[^@]+@ FAM\b/',$r)));
+verifie($famRecords($apresLot['gedcom'])===$famRecords($avantLot['gedcom'])&&$migre['element']['profils'][0]['naissance']==='avant la foire'&&$migre['element']['profils'][1]['notes']==='Recherche du voisin','aucune filiation ou date inventée, anciennes observations conservées');
+verifie($admin('entourage.php',['versionArbre'=>$apresLot['version']]+$demandeLot)[0]===409&&$admin('tree.php')[1]===$apresLot,'migration répétée refusée sans doublon');
+$liensDemande=['action'=>'lier.personnes','sujet'=>$idsLot[0],'personnes'=>['@I1@',$idsLot[1]],'lien'=>['type'=>'voisin','certitude'=>'probable','date'=>'1861'],'versionArbre'=>$apresLot['version']];
+[$s,$liensCrees]=$admin('entourage.php',$liensDemande);verifie($s===200&&array_column($liensCrees['element']['liens'],'personne')===['@I1@',$idsLot[1]]&&$admin('tree.php')[1]===$apresLot,'une personne hors arbre liée à deux fiches, GEDCOM inchangé');
+verifie($admin('entourage.php',['personnes'=>['@I1@',$idsLot[0]]]+$liensDemande)[0]===422&&count($admin('entourage.php',$liensDemande)[1]['element']['liens'])===2,'auto-lien refusé et répétition sans doublon');
+verifie($admin('entourage.php',['personnes'=>['@I1@','@I999999@']]+$liensDemande)[0]===422,'lot de liens avec identifiant absent refusé');
+[$s,$creeCan]=$admin('entourage.php',['action'=>'creer','materialiser'=>true,'prenom'=>'Canonique','nom'=>'FICTIVE','versionArbre'=>$apresLot['version'],'lien'=>['personne'=>'@I1@','type'=>'temoin','certitude'=>'atteste']]);
+$can=$creeCan['element']['integration']['personne']??null;$apresCan=$admin('tree.php')[1];
+verifie($s===200&&$can&&str_contains($apresCan['gedcom'],"0 $can INDI")&&substr_count($apresCan['gedcom'],'1 _JIGO_ENTOURAGE Y')===substr_count($apresLot['gedcom'],'1 _JIGO_ENTOURAGE Y')+1&&$famRecords($apresCan['gedcom'])===$famRecords($apresLot['gedcom']),'nouvelle personne de recherche créée directement hors arbre avec son lien');
 // Multi-arbres : aucune écriture dans la portée historique, droits inter-comptes.
 $primaire=$admin('tree.php')[1];
 [$s,$creation]=$admin('espaces.php',['action'=>'creer','nom'=>'Arbre test indépendant']);

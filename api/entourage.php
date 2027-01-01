@@ -6,7 +6,7 @@ require __DIR__ . '/entourage_lib.php';
 $uid=(int)requireEspace()['id'];
 session_write_close();
 if($_SERVER['REQUEST_METHOD']==='POST')verrouCompte($uid);
-entourageTable();suiviTable();
+entourageTable();suiviTable();notesTable();
 try{
     if($_SERVER['REQUEST_METHOD']==='GET')respond(200,['entourage'=>listeEntourage($uid)]);
     if($_SERVER['REQUEST_METHOD']!=='POST')respond(405,['error'=>'method']);
