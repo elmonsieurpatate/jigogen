@@ -110,6 +110,7 @@ window.JigoMedia = (() => {
         if(partage?.virtuel==='partages')return false;
         if(partage?.virtuel==='partage'&&!destinataires(f).includes(partage.destinataire))return false;
         if(sources&&f.kind==='source'){const r=sources.get(f.source);return Boolean(r)&&(filter===null||correspondance(f,filter)||r.citations.some(c=>c.personne===filter))&&(!q||sourceContient(r,q));}
+        if(sources&&f.folder!==folder)return false;
         if(hasSearch&&dansDossier&&folder!==ALL&&!dans(f,folder)&&!(folder==='research'&&path(f.folder).includes(folder)))return false;
         if(scope!==null&&!linkedPeople(f).includes(scope)&&!inScope(f.folder))return false;
         if(filter!==null&&!correspondance(f,filter))return false;
@@ -200,12 +201,15 @@ window.JigoMedia = (() => {
     }
     function folderTile(f){return `<div class="mx-carte dossier" ${f.note?glisser(f.id):''} data-mx-cible="${esc(f.id)}"><button type="button" class="mx-grid-tile mx-folder-tile" data-mx-folder="${esc(f.id)}"><span class="v4-image dossier">${I('folder')}</span><span class="mx-tile-name">${esc(f.name)}</span><span class="mx-tile-meta">${compte(f)}</span></button>${points(f,true)}</div>`;}
     function fileTile(f){return `<div class="mx-carte ${selected===f.id?'active':''} ${choisis.has(f.id)?'choisie':''}" ${glisser(f.id)}><button type="button" class="mx-grid-tile" ${ouvrirFichier(f)}>${miniature(f)}<span class="mx-tile-name">${esc(f.name)}</span><span class="mx-tile-meta">${esc(fileMeta(f))}${search||personFilter!==''?' · '+esc(pathLabel(f.folder)):''}</span>${vuePartage()?resumePartage(f,true):autres(f).length?`<span class="mx-tile-people">${scope===null?'':'Avec '}${esc(autres(f).join(', '))}</span>`:''}</button>${coche(f)}${points(f)}</div>`;}
-    function sourcesListe(){
+    function referencesSansDocument(){
       const d=F(folder),p=d?.person??(personFilter===''?null:Number(personFilter)),q=normalize(search);
-      const rows=sourceRows(folder).filter(r=>!file('s'+r.id))
+      return sourceRows(folder).filter(r=>!file('s'+r.id))
         .filter(r=>p===null||r.citations.some(c=>c.personne===p)||file('s'+r.id)?.people?.includes(p)||F(folder)?.person===p)
         .filter(r=>!q||sourceContient(r,q))
         .sort((a,b)=>sort==='date'?String(b.source.date||'').localeCompare(String(a.source.date||'')):String(a.source.title||'').localeCompare(String(b.source.title||''),'fr'));
+    }
+    function sourcesListe(){
+      const p=F(folder)?.person??(personFilter===''?null:Number(personFilter)),rows=referencesSansDocument();
       return `${rows.length?`<div class="mx-list-heading"><strong>Références sans document distinct</strong><span>${rows.length} document${rows.length===1?'':'s'}</span></div>`:''}${rows.length?'<div class="mx-sources-list">'+rows.map(r=>{
         const citations=r.citations.filter(c=>p===null||c.personne===p),c=citations[0],attrs=r.catalogue?`data-source-catalogue="${esc(r.id)}"`:c?`data-person-source="${c.personne}" data-source="${esc(c.source.id)}"`:'';
         const nombre=new Set(citations.map(c=>c.personne)).size,total=citations.length;
@@ -365,7 +369,7 @@ window.JigoMedia = (() => {
       const sourcePerson=F(folder)?.person;
       const ajoutSource=sourceVue&&V4.ecriture&&Number.isInteger(sourcePerson)?button('Lier une source à la fiche','link-2',scope===sourcePerson?'data-pf-source="new"':`data-person-source="${sourcePerson}" data-source="new"`):'';
       const summary=search||personFilter!==''||typeFilter?`Résultats — ${dansDossier?folderLabel(folder):recherche()?'tous les dossiers de recherche':scope===null?'toute la médiathèque':'documents de la personne'}`:'Contenu';
-      const refsSansDocument=sourceVue&&(!typeFilter||typeFilter==='source')?sourceRows(folder).filter(r=>!file('s'+r.id)&&(!search||sourceContient(r,search))).length:0;
+      const refsSansDocument=sourceVue&&(!typeFilter||typeFilter==='source')?referencesSansDocument().length:0;
       const totalDocs=fs.length+refsSansDocument;
       const fichiersEtDossiers=(ds.length||totalDocs||!sourceVue)?`<div class="mx-list-heading"><strong>${esc(summary)}</strong><span>${ds.length?ds.length+' dossier(s) · ':''}${totalDocs} document${totalDocs===1?'':'s'}</span></div>${ds.length||fs.length?list(fs,ds):refsSansDocument?'':`<div class="mx-empty">${I('folder-open')}<b>${search||personFilter!==''||typeFilter?'Aucun résultat':'Ce dossier est vide'}</b><span>${peutRecevoir(folder)?'Ajoutez un dossier ou un document.':folder===TRASH?'Les éléments mis à la corbeille apparaîtront ici.':'Partagez un document depuis son dossier.'}</span></div>`}`:'';
       const contenuDossier=(['partages','partage'].includes(F(folder)?.virtuel)?'<p class="mx-muted mx-partage-info">Les documents partagés restent à leur emplacement d’origine.</p>':'')+fichiersEtDossiers+(sourceVue?`${ajoutSource?`<div class="mx-catalogue-actions">${ajoutSource}</div>`:''}${!typeFilter||typeFilter==='source'?sourcesListe():''}`:'');

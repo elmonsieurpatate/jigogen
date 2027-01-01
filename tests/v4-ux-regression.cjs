@@ -742,7 +742,7 @@ const serveur=http.createServer((q,r)=>{
    await p.evaluate(()=>{
      V4.catalogueSources=[{id:'@S940@',title:'Registre commun',type:'Naissance',notes:'Description source'},{id:'@S941@',title:'Registre Henri',type:'Décès'}];
      V4.personnes[0].sources.push({id:'c940',ref:'@S940@',title:'Registre commun',reference:'Vue ciblée 177'});
-     V4.personnes[1].sources.push({id:'c941',ref:'@S941@',title:'Registre Henri',reference:'Vue distincte 200'});
+     V4.personnes[1].sources.push({id:'c941',ref:'@S941@',title:'Registre Henri',reference:'Vue distincte 200'},{id:'inline941',title:'Référence sans fichier',ref:'inline:941',reference:'Page 201'});
      V4.fichiers.push({id:'s@S940@',source:'@S940@',kind:'source',name:'Registre commun',format:'Source',folder:'sources-catalogue',people:[0]},
        {id:'s@S941@',source:'@S941@',kind:'source',name:'Registre Henri',format:'Source',folder:'sources-catalogue',people:[1]});
      V4redessiner();
@@ -755,6 +755,16 @@ const serveur=http.createServer((q,r)=>{
    await main.locator('[data-mx-search]').fill('Vue distincte 200');assert.equal(await main.locator('[data-mx-file^="s@S94"]').count(),0);
    await main.locator('[data-mx-search]').fill('');await main.locator('[data-mx-file="s@S940@"]').click();await p.locator('.mx-inspector [data-source-catalogue="@S940@"]').click();
    assert.match(await p.locator('.jg-modal').innerText(),/Vue ciblée 177/);
+   await p.locator('.jg-modal header [data-acte-fermer]').click();await p.waitForFunction(()=>!history.state?.couche);await p.locator('[data-mx-close]').click();
+   await p.goto(new URL(p.url()).href.split('#')[0]+'#p=media&f=sources-catalogue');
+   await p.waitForFunction(()=>history.state?.v4?.folder==='sources-catalogue');
+   const filtres=main.locator('[data-mx-filtres]');if(await filtres.getAttribute('aria-expanded')==='false')await filtres.click();
+   const totalAvant=await main.locator('.mx-file-row,.mx-source-row,.mx-grid-tile[data-source-catalogue]').count();assert.match(await main.locator('.mx-list-heading').first().innerText(),new RegExp(totalAvant+' documents?'));
+   await main.locator('.mx-person-filter [data-choix-texte]').fill('Marie Anne');await main.locator('.mx-person-filter [data-choisir="0"]').click();
+   const totalApres=await main.locator('.mx-file-row,.mx-source-row,.mx-grid-tile[data-source-catalogue]').count();assert(totalApres<totalAvant);assert.match(await main.locator('.mx-list-heading').first().innerText(),new RegExp(totalApres+' documents?'));
+   assert.equal(await main.locator('[data-source-catalogue="@S940@"]').count(),1);assert.equal(await main.locator('[data-source-catalogue="@S941@"]').count(),0);
+   assert.equal(await main.getByText('Référence sans fichier',{exact:true}).count(),0);
+
  },{width});
  await scenario('médiathèque de 431 personnes : navigation sans blocage','media',async p=>{
    await p.evaluate(()=>{
