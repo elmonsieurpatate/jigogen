@@ -19,3 +19,7 @@ Les règles obligatoires sont à la racine dans `AGENTS.md`. Aucun changement fo
 `npm run verifier` : build, lint, tests PHP et MariaDB jetable et, en CI, recette navigateur avec de vraies écritures puis relecture de l'arbre, création/édition de personnes et sauvegarde. La CI exécute les quatre suites avant mise en production.
 
 Les avertissements ESLint de complexité, longueur et taille de fonctions sont documentés et ne sont pas transformés en faux succès : ils restent visibles et constituent un chantier de refactorisation métier à traiter sans changer de comportement.
+
+## Comparaison avec db7105b
+
+Le commit `db7105b6c3379b96085889bc02896fdc069fa768` réalise un assainissement de l'ancienne branche `master`. Sa base commune est `9c8ad93`, antérieure de 172 commits à la production au début de ce chantier. Il serait dangereux de remplacer la branche de production par ce commit : il ne couvre pas les écrans V4, les nouveaux explorateurs et la gestion multi-arbres. Les principes utiles (composants centralisés, géométrie séparée, build et recette réelle) sont conservés dans le présent chantier, appliqués à la version actuelle. La recette V4 existante couvre déjà les créations, modifications, sauvegardes et accès séparés sur mobile et ordinateur.
