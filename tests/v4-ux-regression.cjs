@@ -457,7 +457,7 @@ const serveur=http.createServer((q,r)=>{
    assert.match(new URL(p.url()).hash,/p=acts/);
    assert(await p.locator('.jg-sidebar [data-page=media]').getAttribute('aria-current')==='page');
    await p.goBack();await main.locator('[data-page=acts]').waitFor();
-   await main.locator('[data-mx-parent]').click();
+   await p.locator('.mx-breadcrumb [data-mx-parent]').click();
    await main.locator('[data-mx-folder=sources-catalogue]').click();
    assert.match(await p.locator('.mx-breadcrumb').innerText(),/Sources/);
  },{width});
