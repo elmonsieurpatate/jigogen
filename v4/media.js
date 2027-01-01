@@ -294,12 +294,14 @@ window.JigoMedia = (() => {
       if(modal.kind==='move-many'&&choisis.size){title=`Déplacer ${pluriel(choisis.size)}`;action='move-many';fields=`<label>Destination<select name="destination" required>${folderOptions()}</select></label>`;}
       if(modal.kind==='associate'&&f){title='Partager le document';action='associate';const proprietaire=inheritedPerson(f.folder);fields=`<p class="mx-muted">Le document reste dans ${esc(pathLabel(f.folder))}. Les personnes choisies le retrouvent dans Partagés.</p>`+V4choix.plusieurs((f.directPeople??linkedPeople(f)).filter(p=>people[p]&&p!==proprietaire),'people')+(f.directPeople&&linkedPeople(f).some(p=>!f.directPeople.includes(p))?'<p class="mx-muted">Les personnes liées par une source, une union ou le classement sont conservées indépendamment de ces liens directs.</p>':'');}
       if(modal.kind==='folder-actions'&&target){title=target.name;action='folder-actions';fields=`<label>Nom du dossier<input name="name" required maxlength="120" value="${esc(target.name)}"></label><label>Emplacement<select name="destination">${folderOptions(target.id).replace(`value="${esc(target.parent)}"`,`value="${esc(target.parent)}" selected`)}</select></label>${target.note?`<button type="button" class="mx-delete-folder" data-mx-delete-folder="${esc(target.id)}">${I('trash-2')} Supprimer le dossier vide</button>`:''}`;}
+      if(action==='document')return `<form class="mx-editor-form" data-mx-form="document" aria-label="Ajouter un document"><header class="mx-editor-screen-head">${iconButton('Retour aux documents','arrow-left','data-mx-cancel')}<h2>Ajouter un document</h2>${button('Enregistrer','check','type="submit"',true)}</header><div class="mx-editor-screen-fields">${fields}</div><footer></footer></form>`;
       return V4ui.fenetre({titre:title,fermer:'data-mx-cancel',formulaire:`data-mx-form="${action}"`,corps:fields,actions:button('Annuler','x','data-mx-cancel')+button('Enregistrer','check','type="submit"',true)});
     }
     function render(person=null,onlyNotes=false){
       switchScope(person,onlyNotes);indexer();
       if(url){URL.revokeObjectURL(url);url=null;}
       if(![ROOT,TRASH,ALL].includes(folder)&&!F(folder))folder=root();
+      if(modal?.kind==='document'||modal?.kind==='note')return `<div class="mx-document-screen mx-editor-screen">${dialog()}</div>`;
       const fs=searchResults(),ds=visibleFolders(),sourceVue=isSources(folder),canCreate=V4.ecriture&&peutRecevoir(folder);
       const heading=scope===null?`<div class="mx-heading"><h2>${notes?'Notes':'Documents'}</h2></div>`:'';
       const sourcePerson=F(folder)?.person;
@@ -321,7 +323,7 @@ window.JigoMedia = (() => {
       if(erreur&&form?.isConnected){
         form.removeAttribute('aria-busy');
         let zone=form.querySelector('.pf-erreur');
-        if(!zone){zone=document.createElement('p');zone.className='pf-erreur';zone.setAttribute('role','alert');form.querySelector('footer').before(zone);}
+        if(!zone){zone=document.createElement('p');zone.className='pf-erreur';zone.setAttribute('role','alert');if(form.matches('[data-mx-form=document]'))form.querySelector('header').after(zone);else form.querySelector('footer').before(zone);}
         zone.textContent=erreur;return;
       }
       if(erreur)feedback=erreur;else{feedback=avertissement||message;modal=null;if(!avertissement)fait?.(resultat);}
@@ -400,7 +402,11 @@ window.JigoMedia = (() => {
     app.addEventListener('drop',e=>{const c=cibleDe(e);if(!c)return;e.preventDefault();c.n.classList.remove('mx-survol');
       if(traine){deposerDans(traine,c.id);traine=null;}else if(c.id!==TRASH&&c.id!==ALL)upload(e.dataTransfer.files,c.id);});
     app.addEventListener('click',e=>{if(menu!==null&&app.querySelector('.mx-pop')&&!e.target.closest('button')){menu=null;renderApp();}});
-    function openModal(kind,id){getDraft();modal={kind,id};feedback='';renderApp();}
+    function openModal(kind,id){getDraft();const edition=kind==='document'||kind==='note';
+      if(edition)V4nav.memoriserDefilement();
+      modal={kind,id};feedback='';renderApp();
+      if(edition)requestAnimationFrame(()=>{window.scrollTo(0,0);app.querySelector('.mx-editor-screen header [data-mx-cancel]')?.focus({preventScroll:true});});
+    }
     app.addEventListener('paste',e=>{if(!e.target.closest('[data-mx-rich]'))return;e.preventDefault();const html=e.clipboardData?.getData('text/html');if(html)document.execCommand('insertHTML',false,cleanHTML(html));else document.execCommand('insertText',false,e.clipboardData?.getData('text/plain')||'');getDraft();});
     app.addEventListener('click',e=>{const i=e.target.closest('img[data-mx-voir]');if(i&&i.closest('.mx-document-screen'))voir(i.dataset.mxVoir);});
     app.addEventListener('pointerdown',e=>{if(e.target.closest('[data-mx-format]'))e.preventDefault();});

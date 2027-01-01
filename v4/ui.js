@@ -54,19 +54,20 @@
     if(!i&&focus?.inspecteur){const ancien=retours.inspecteur;retours.inspecteur=null;setTimeout(()=>retrouver(ancien),0);return;}
     if(focus)setTimeout(()=>{if(document.activeElement===document.body)retrouver(focus);},0);
   }
+  const editionCourante=()=>document.querySelector('.mx-editor-screen [data-mx-form=document]');
   function modalCourante(){return document.querySelector('.jg-modal[aria-modal="true"]');}
   function inspecteurCourant(){return document.querySelector('.mx-inspector[aria-modal="true"]');}
   function coucheCourante(){return document.querySelector('dialog[open]')?null:modalCourante()||inspecteurCourant();}
   const signature=f=>JSON.stringify([...[...new FormData(f)].filter(([k])=>k!=='q').map(([k,v])=>[k,v instanceof File?[v.name,v.size,v.name?v.lastModified:0]:String(v)]),...Array.from(f.querySelectorAll('[data-mx-rich]'),e=>e.innerHTML)]);
   const sale=f=>Boolean(f?.matches('form')&&formulaires.has(f)&&formulaires.get(f)!==signature(f));
-  function confirmerFermeture(m=modalCourante()) {
+  function confirmerFermeture(m=modalCourante()||editionCourante()) {
     if(m?.matches('form[aria-busy=true]'))return false;
     return !(m?.matches('form')&&sale(m))||confirm('Les modifications de ce formulaire ne sont pas enregistrées. Les abandonner ?');
   }
   function adapterFenetre(){
     const inspecteur=document.querySelector('.mx-inspector');
     if(inspecteur){const modal=matchMedia('(max-width:1100px)').matches;inspecteur.toggleAttribute('aria-modal',modal);if(modal){inspecteur.setAttribute('role','dialog');inspecteur.setAttribute('aria-modal','true');}else inspecteur.removeAttribute('role');}
-    const f=modalCourante(),m=coucheCourante();
+    const f=modalCourante()||editionCourante(),m=coucheCourante();
     document.body.classList.toggle('v4-modal-ouverte',Boolean(m||document.querySelector('dialog[open]')));
     if(f?.matches('form')&&!formulaires.has(f))formulaires.set(f,signature(f));
     // Chaque frère de la couche, à tous les niveaux de sa branche DOM, devient inerte.
@@ -81,17 +82,18 @@
   addEventListener('resize',adapterFenetre);
   // Fonctionne pour tous les formulaires, et également lors d'un retour clavier/du navigateur.
   document.addEventListener('click',e=>{
-    const b=e.target.closest('.jg-modal [data-pf-cancel],.jg-modal [data-mx-cancel],.jg-modal [data-sv-fermer],.jg-modal [data-ent-fermer]');
+    const b=e.target.closest('.jg-modal [data-pf-cancel],.jg-modal [data-mx-cancel],.jg-modal [data-sv-fermer],.jg-modal [data-ent-fermer],.mx-editor-screen [data-mx-cancel]');
     if(b&&!confirmerFermeture()){e.preventDefault();e.stopImmediatePropagation();}
   },true);
-  const modificationsEnAttente=()=>sale(modalCourante())||verificateurs.some(f=>f());
+  const modificationsEnAttente=()=>sale(modalCourante()||editionCourante())||verificateurs.some(f=>f());
   const autoriserSortie=()=>!modificationsEnAttente()||confirm('Des brouillons ne sont pas enregistrés. Continuer au risque de les perdre ?');
   addEventListener('beforeunload',e=>{
     if(sessionFinie)return;
     if(modificationsEnAttente()){e.preventDefault();e.returnValue='';}
   });
   document.addEventListener('keydown',e=>{
-    const m=coucheCourante();if(!m||e.defaultPrevented)return;
+    const m=coucheCourante();if(e.defaultPrevented)return;
+    if(!m){if(e.key==='Escape'&&editionCourante()&&!e.target.closest?.('[data-choix-texte]')?.getAttribute('aria-expanded')?.includes('true')){e.preventDefault();editionCourante().querySelector('[data-mx-cancel]')?.click();}return;}
     if(e.key==='Escape'){
       if(e.target.closest?.('[data-choix-texte]')?.getAttribute('aria-expanded')==='true')return;
       e.preventDefault();e.stopPropagation();m.querySelector('header button,[data-mx-close]')?.click();return;

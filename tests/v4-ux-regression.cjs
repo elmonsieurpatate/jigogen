@@ -420,11 +420,11 @@ const serveur=http.createServer((q,r)=>{
    assert.equal(await form.evaluate(e=>document.activeElement?.tagName),'BUTTON','la création ne doit pas ouvrir le clavier automatiquement');
    await form.locator('[name=type]').selectOption('texte');
    await form.locator('[name=name]').fill('Note avec mise en forme');
-   if(width<600){await p.setViewportSize({width,height:330});await p.waitForFunction(()=>document.querySelector('[data-mx-form=document]').getBoundingClientRect().height<335);}
-   const corps=form.locator('.jg-modal-corps'),editor=form.locator('[data-mx-create-editor]');
-   const dim=await form.evaluate(e=>{const r=e.getBoundingClientRect(),c=e.querySelector('.jg-modal-corps');return {y:r.y,h:r.height,v:visualViewport?.height||innerHeight,corps:c.clientHeight,scroll:c.scrollHeight}});
-   assert(dim.h<=dim.v+2&&dim.corps>100&&(! (width<600)||dim.scroll>dim.corps),JSON.stringify(dim));
-   if(width<600)assert(dim.h>=dim.v-2,JSON.stringify(dim));
+   if(width<600)await p.setViewportSize({width,height:330});
+   const editor=form.locator('[data-mx-create-editor]');
+   assert.equal(await p.locator('.jg-modal-back').count(),0,'page autonome et non fenêtre superposée');
+   const dim=await form.evaluate(e=>({h:e.getBoundingClientRect().height,v:visualViewport?.height||innerHeight,document:document.documentElement.scrollHeight,scroll:getComputedStyle(document.body).overflowY}));
+   if(width<600)assert(dim.h>dim.v&&dim.document>dim.v&&dim.scroll!=='hidden',JSON.stringify(dim));
    await editor.fill('Gras Italique lien');
    const select=async mot=>editor.evaluate((e,mot)=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const i=n.nodeValue.indexOf(mot);if(i>=0){const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+mot.length);const s=getSelection();s.removeAllRanges();s.addRange(r);return;}}throw Error('Mot introuvable : '+mot);},mot);
    await select('Gras');await form.locator('[data-mx-format=bold]').click();
@@ -444,6 +444,9 @@ const serveur=http.createServer((q,r)=>{
    const payload=await p.evaluate(()=>auditCalls.find(c=>c.name==='ajouterDocument').args[2]);
    assert.match(payload.texteHtml,/<(?:i|em)>Italique/i);assert.match(payload.texte,/https:\/\/example.invalid\/preuve/);
    await p.locator('[data-mx-close]').click();
+   await p.locator('.mx-actions-bar [data-mx-new-document]').click();await p.locator('[data-mx-create-editor]').fill('Brouillon à préserver');
+   p.once('dialog',d=>d.dismiss());await p.goBack();await p.locator('[data-mx-create-editor]').waitFor();assert.match(await p.locator('[data-mx-create-editor]').innerText(),/Brouillon à préserver/);
+   p.once('dialog',d=>d.accept());await p.goBack();await p.locator('.mx-editor-screen').waitFor({state:'detached'});
  },{width});
  // Reproduit les captures iPhone avec une source très citée et un écran utile réduit.
  for(const width of [320,390,1280])await scenario('lecture et défilement d’une source longue, puis citation sans double fenêtre','persons&q=%40I1%40&t=media',async p=>{

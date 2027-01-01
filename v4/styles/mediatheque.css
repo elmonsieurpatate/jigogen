@@ -215,11 +215,24 @@
 .mx-rich-editor:empty::before {content:attr(data-placeholder);color:var(--c-discret);pointer-events:none;}
 .mx-rich-editor a,.mx-lecture a {color:var(--c-accent);text-decoration:underline;}
 .mx-rich-editor :is(ul,ol),.mx-lecture :is(ul,ol) {padding-left:22px;}
+/* L'ajout d'un document est une page de rédaction : pas de boîte
+   flottante ni de plafond de hauteur pendant l'ouverture du clavier. */
+#jigo:has(.mx-editor-screen) :is(.jg-sidebar,.jg-top,#jigo-mobile-header,.jg-footer,.jg-espace-tabs) {display:none;}
+#jigo:has(.mx-editor-screen) .jg-shell {display:block;}
+#jigo:has(.mx-editor-screen) .jg-content {padding:0;}
+.mx-editor-screen {max-width:760px;margin:0 auto;background:var(--c-surface);min-height:100dvh;}
+.mx-editor-screen-head {position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:8px;padding:8px 12px;border-bottom:1px solid var(--c-trait);background:var(--c-surface);}
+.mx-editor-screen-head h2 {flex:1;min-width:0;font-size:var(--t-xl);line-height:1.2;overflow-wrap:anywhere;}
+.mx-editor-screen-fields {display:flex;flex-direction:column;gap:14px;padding:14px;min-width:0;}
+.mx-editor-screen-fields label {display:flex;flex-direction:column;gap:5px;min-width:0;color:var(--c-discret);}
+.mx-editor-screen-fields label[hidden] {display:none;}
+.mx-editor-screen .pf-erreur {margin:8px 14px;}
+.mx-editor-form [aria-busy=true] {pointer-events:none;}
 @media(max-width:600px){
-  .jg-modal-back:has(> .jg-modal[data-mx-form=document]) {top:var(--v4-viewport-top,0px);bottom:auto;height:min(var(--v4-espace-visible,100dvh),100dvh);max-height:min(var(--v4-espace-visible,100dvh),100dvh);padding:0;}
-  .jg-modal[data-mx-form=document] {width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0;}
-  .jg-modal[data-mx-form=document] .jg-modal-corps {touch-action:auto;}
-  .jg-modal[data-mx-form=document] .mx-editor-toolbar {position:sticky;top:0;z-index:2;}
+  .mx-editor-screen-head h2 {font-size:17px;}
+  .mx-editor-screen-head .jg-primary {gap:4px;padding:0 7px;min-height:44px;}
+  .mx-editor-screen-fields {padding:10px;}
+  .mx-editor-screen-fields .mx-editor-toolbar {position:sticky;top:61px;z-index:2;}
   .mx-rich-block .mx-editor-toolbar {padding:3px;gap:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;}
   .mx-rich-block .mx-format {flex:0 0 44px;width:44px;height:44px;}
   .mx-rich-block .mx-rich-editor {min-height:145px;padding:10px;font-size:16px;}
