@@ -1,3 +1,7 @@
+/* Thème global JigoGen : palette, composants, formulaires, navigation. */
+@import url("../../css/themes.css");
+@import url("controls.css");
+
 /* ═════════ 1. Jetons ═════════ */
 :root, :root[data-theme] {
   --c-fond: light-dark(#f8f8fc, #171824); --c-surface: light-dark(#fff, #212331); --c-nav: light-dark(#fcfbff, #1c1e2c);
@@ -32,43 +36,12 @@ body { margin: 0; min-width: 0; background: var(--c-fond); }
 :where(#jigo) :where(h1, h2, h3, p, ol, ul, dl, dd) { margin: 0; }
 :where(#jigo) button { appearance: none; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
 :where(#jigo) a { color: var(--c-accent); }
-:where(#jigo, #ecran) :is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
+:where(#jigo, #ecran, .ent-consultation) :is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid var(--c-accent); outline-offset: 1px; }
 [hidden] { display: none !important; }
 
 /* ═════════ 3. Icônes ═════════ */
 .jg-icon { display: inline-flex; align-items: center; justify-content: center; flex: none; width: 18px; height: 18px; }
 .jg-icon svg { width: 18px; height: 18px; stroke-width: 1.7; }
-
-/* ═════════ 4. Boutons ═════════ */
-.jg-button, .jg-primary, .jg-iconbtn, .jg-search, .bouton, .puce, .rond, .mx-view-switch button, .v4-onglets button {
-  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--ctl); min-height: var(--ctl); padding: 0 14px;
-  border: 1px solid var(--c-trait); border-radius: var(--rayon); background: var(--c-surface); color: var(--c-texte); box-shadow: none; filter: none;
-  font: 500 var(--t-m)/1.2 var(--police); white-space: nowrap; text-decoration: none; cursor: pointer;
-}
-.jg-iconbtn, .rond, .mx-view-switch button { width: var(--ctl); min-width: var(--ctl); padding: 0; flex: none; }
-.jg-primary, .bouton:not(.doux) { background: var(--c-accent); border-color: var(--c-accent); color: var(--c-sur-accent); }
-.jg-button.danger, .bouton.danger { color: var(--c-rose); }
-.puce[aria-pressed="true"], .mx-view-switch button[aria-pressed="true"], .v4-onglets button[aria-selected="true"], .sv-actif { background: var(--c-doux); border-color: transparent; color: var(--c-accent); font-weight: 600; }
-:is(.jg-button, .jg-primary, .bouton):disabled { opacity: .45; cursor: not-allowed; }
-/* un lien d'action : « Tout voir », « Parcourir » */
-.jg-link, .mx-drop button { display: inline-flex; align-items: center; gap: 4px; min-height: var(--ctl); padding: 0 4px; color: var(--c-accent); font-weight: 500; white-space: nowrap; }
-/* un nom de personne se touche, partout */
-.v4-nom, .v4-lien-personne { color: var(--c-accent); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
-.v4-nom { padding: 6px 2px; font-weight: 600; }
-
-/* ═════════ 5. Champs ═════════ */
-:is(#jigo, #ecran) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea), .jg-input, .mx-search, .mx-person-filter {
-  box-sizing: border-box; height: var(--ctl); min-height: var(--ctl); min-width: 0; max-width: 100%; padding: 0 12px;
-  border: 1px solid var(--c-trait); border-radius: var(--rayon); background-color: var(--c-surface); color: var(--c-texte); font: 400 var(--saisie)/1.2 var(--police);
-}
-:is(#jigo, #ecran) textarea:not([type]) { height: auto; min-height: 96px; padding: 10px 12px; line-height: 1.5; resize: vertical; }
-:is(#jigo) .mx-editor-label textarea:not([type]) { width: 100%; min-height: 45dvh; color: var(--c-texte); font-size: var(--t-l); }
-/* un champ avec son icône : le cadre est autour, le champ dedans n'en a pas */
-.jg-input, .mx-search, .mx-person-filter { position: relative; display: flex; align-items: center; gap: 8px; }
-:is(#jigo, #ecran) :is(.jg-input, .mx-search, .mx-person-filter) input:not([type="hidden"]) { flex: 1; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; outline: 0; background: none; }
-:is(.jg-input, .mx-search, .mx-person-filter):focus-within { border-color: var(--c-accent); }
-.pf-erreur { padding: 8px 0; color: var(--c-rose); font-size: var(--t-s); }
-form[aria-busy="true"] { opacity: .6; pointer-events: none; }
 
 /* choisir une personne en tapant son nom */
 .v4-choix { position: relative; display: flex; align-items: center; flex: 1; min-width: 0; }
@@ -91,7 +64,6 @@ form[aria-busy="true"] { opacity: .6; pointer-events: none; }
 .v4-plusieurs .v4-choix-vider { display: none; }
 
 /* ═════════ 6. Blocs ═════════ */
-.jg-panel, .pf-card, .jg-metric, .pf-vital, .v4-piece { min-width: 0; border: 1px solid var(--c-trait); border-radius: var(--rayon); background: var(--c-surface); }
 .jg-panel, .pf-card { overflow: hidden; }
 .jg-panel:has(.sv-actions) { overflow: visible; }
 .jg-panel-title, .pf-card-title, .mx-list-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--c-trait); font-weight: 600; }
@@ -258,7 +230,17 @@ body.v4-modal-ouverte { overflow: hidden; }
 .jg-modal-corps .v4-acte-contenu button { height: auto; min-height: var(--ctl); white-space: normal; overflow-wrap: anywhere; }
 .jg-modal-actions { justify-content: flex-end; border-top: 1px solid var(--c-trait); }
 .jg-modal-actions .danger { margin-right: auto; }
-.jg-modal :is(label, .sv-champ) { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: var(--c-discret); font-weight: 500; }
+/* Même présentation des champs dans une fenêtre, une page ou une fiche. */
+.jg-modal :is(.ui-label, .sv-champ),
+:where(.mx-editor-screen-fields, .ent-creation-preuve, .v4-porte-form) .ui-label {
+  display:flex; flex-direction:column; gap:5px; min-width:0;
+  color:var(--c-discret); font-weight:500; overflow-wrap:anywhere;
+}
+:where(.mx-editor-screen-fields, .ent-creation-preuve, .v4-porte-form) .ui-label .ui-field:not([type="checkbox"],[type="radio"],[type="hidden"]) {width:100%; min-width:0;}
+:where(.ui-button) {box-sizing:border-box; font:inherit; cursor:pointer;}
+:where(.ui-form) {min-width:0;}
+.ui-field[type=file]:not([hidden]) {max-width:100%;min-width:0;color:var(--c-discret);font:inherit;}
+.ui-field[type=file]::file-selector-button {min-height:var(--ctl);border:1px solid var(--c-trait);border-radius:var(--rayon);background:var(--c-surface);color:var(--c-texte);padding:0 12px;font:inherit;cursor:pointer;}
 :is(#jigo) .jg-modal :is(input:not([type="checkbox"], [type="radio"], [type="hidden"]), select, textarea) { width: 100%; }
 .pf-form-body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px 16px; }
 .pf-span { grid-column: 1 / -1; }
@@ -292,3 +274,18 @@ body.v4-modal-ouverte { overflow: hidden; }
   .jg-modal-actions{padding-bottom:max(8px,env(safe-area-inset-bottom));}
   .jg-modal-actions button{height:auto;min-height:44px;max-width:100%;white-space:normal;text-align:center;padding:6px 10px;}
 }
+
+/* Niveaux d’un explorateur : données entières et règles statiques, pas de style en ligne. */
+.mx-tree-node[data-depth="0"]{--indent:0;}
+.mx-tree-node[data-depth="1"]{--indent:1;}
+.mx-tree-node[data-depth="2"]{--indent:2;}
+.mx-tree-node[data-depth="3"]{--indent:3;}
+.mx-tree-node[data-depth="4"]{--indent:4;}
+.mx-tree-node[data-depth="5"]{--indent:5;}
+.mx-tree-node[data-depth="6"]{--indent:6;}
+.mx-tree-node[data-depth="7"]{--indent:7;}
+.mx-tree-node[data-depth="8"]{--indent:8;}
+.mx-tree-node[data-depth="9"]{--indent:9;}
+.mx-tree-node[data-depth="10"]{--indent:10;}
+.mx-tree-node[data-depth="11"]{--indent:11;}
+.mx-tree-node[data-depth="12"]{--indent:12;}

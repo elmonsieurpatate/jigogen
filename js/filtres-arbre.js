@@ -1,3 +1,4 @@
+import { UI } from '../components/ui/index.js';
 import { arbreFamilial } from './modele.js';
 /** Périmètre et présentation de l’arbre. Partagé par le graphe et les paramètres. */
 import { affichage, PREREGLAGES, prereglage, prereglageActif, regler, reinitialiser, TOUTES } from './affichage.js';
@@ -41,7 +42,7 @@ function famille() {
   const actif = lire().length ? '' : prereglageActif();
   const modes = `<div class="affichage-vues" role="group" aria-label="Vue de la famille">${PREREGLAGES.map(([v]) => {
     const [nom, detail] = VUES[v];
-    return `<button type="button" class="affichage-vue" data-prereglage="${v}" aria-pressed="${v === actif}"><strong>${nom}</strong><small>${detail}</small></button>`;
+    return UI.button(`type="button" class="affichage-vue" data-prereglage="${v}" aria-pressed="${v === actif}"`, `<strong>${nom}</strong><small>${detail}</small>`);
   }).join('')}</div>${actif ? '' : '<p class="affichage-personnalisee">Réglages personnalisés</p>'}`;
   return groupe('Qui afficher ?', modes)
     + groupe('Nombre de générations', profondeur('profondeurAscendante', 'Ancêtres', 'Vers les parents', maximum('profondeurAscendante'))
@@ -84,8 +85,8 @@ export function compte() {
 function html(onglet) {
   const { vus, total } = compte(), moi = arbreFamilial(etat.arbre).personnes.get(centre());
   return `<div class="affichage-resume"><div class="affichage-reference">${icone('cible')}<div><small>Personne de référence</small><strong>${esc(moi?.nom || 'Non définie')}</strong></div></div>
-    <div class="affichage-mesure" aria-live="polite"><span><strong>${vus}</strong> / ${total} personnes visibles</span><span class="affichage-jauge" aria-hidden="true"><i style="--proportion:${total ? 100 * vus / total : 0}%"></i></span></div></div>
-    <nav class="affichage-onglets" aria-label="Réglages de l’affichage">${ONGLETS.map(([id, titre, picto]) => `<button type="button" data-affichage-onglet="${id}" aria-pressed="${onglet === id}">${icone(picto)}<span>${titre}</span></button>`).join('')}</nav>
+    <div class="affichage-mesure" aria-live="polite"><span><strong>${vus}</strong> / ${total} personnes visibles</span><span class="affichage-jauge" aria-hidden="true"><svg viewBox="0 0 100 5" preserveAspectRatio="none"><rect width="${total ? 100 * vus / total : 0}" height="5"/></svg></span></div></div>
+    <nav class="affichage-onglets" aria-label="Réglages de l’affichage">${ONGLETS.map(([id, titre, picto]) => UI.button(`type="button" data-affichage-onglet="${id}" aria-pressed="${onglet === id}"`, `${icone(picto)}<span>${titre}</span>`)).join('')}</nav>
     <div class="affichage-contenu">${{ famille, proches, apparence }[onglet]()}</div>`;
 }
 

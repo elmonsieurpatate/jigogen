@@ -1,8 +1,4 @@
-/**
- * Une note mise en forme. On l'écrit comme dans un traitement de texte ; elle est
- * gardée en texte simple (**gras**, *italique*, ~~barré~~, « ## », « - », « 1. »,
- * [nom](adresse)), lisible telle quelle dans le GEDCOM. Aucun HTML n'y est stocké.
- */
+import { UI } from '../../components/ui/index.js';
 import { esc } from './html.js';
 
 const ADRESSE = /^(https?:\/\/|mailto:)\S+$/i;
@@ -61,9 +57,8 @@ const OUTILS = [['bold', '<b>G</b>', 'Gras'], ['italic', '<i>I</i>', 'Italique']
   ['insertUnorderedList', '•', 'Liste à puces'], ['insertOrderedList', '1.', 'Liste numérotée'], ['createLink', '🔗', 'Lien'], ['removeFormat', '⌫', 'Effacer la mise en forme']];
 
 /** La barre d'outils et la zone d'écriture ; à brancher avec `brancherEditeur`. */
-export const editeur = (texte, libelle) => `<div class="editeur"><div class="barre-texte" role="toolbar">${
-  OUTILS.map(([c, signe, nom]) => `<button type="button" class="rond" data-commande="${c}" title="${nom}" aria-label="${nom}">${signe}</button>`).join('')}</div>
-  <div class="note-texte carte carte-corps" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(libelle)}">${rendre(texte)}</div>
+export const editeur = (texte, libelle) => `<div class="editeur"><div class="barre-texte" role="toolbar">${OUTILS.map(([c, signe, nom]) => UI.button(`type="button" class="rond" data-commande="${c}" title="${nom}" aria-label="${nom}"`, String(signe))).join('')}</div>
+  ${UI.card("div", `class="note-texte carte carte-corps" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${esc(libelle)}"`, String(rendre(texte)))}
   <div class="liens-note"></div></div>`;
 
 /** « www.exemple.fr » devient une adresse complète ; ce qui n'en est pas une, ''. */

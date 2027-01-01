@@ -4,7 +4,8 @@ set -e
 cd "$(dirname "$0")/.."
 
 for f in api/*.php tests/*.php; do php -l "$f" >/dev/null; done
-npx eslint js v4 theme.js dot.js
+npm run build
+npx eslint js v4 components/ui theme.js dot.js
 npm test --silent
 php tests/dot.php
 php tests/v4-regression.php

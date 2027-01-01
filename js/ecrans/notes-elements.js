@@ -1,4 +1,4 @@
-/** Les éléments d'un dossier, en grille ou en liste, et l'arborescence à côté. */
+import { UI } from '../../components/ui/index.js';
 import { DOSSIER, FICHIER, chemin, enfants, genre } from '../notes.js';
 import { adresseFichier } from '../serveur.js';
 import { esc, icone, rond } from '../ui/composants.js';
@@ -22,8 +22,8 @@ function visuel(n, grille) {
 }
 
 export const element = (notes, n, { grille, cherche }) => `<div class="element" draggable="true" data-item="${n.id}"${n.dossier === DOSSIER ? ` data-depot="${n.id}"` : ''}>
-  <button type="button" class="element-ouvrir" data-voir="${n.id}"><span class="element-visuel">${visuel(n, grille)}</span>
-    <span class="element-texte"><strong>${esc(n.titre)}</strong><small>${esc(detail(notes, n, cherche))}</small></span></button>
+  ${UI.button(`type="button" class="element-ouvrir" data-voir="${n.id}"`, `<span class="element-visuel">${visuel(n, grille)}</span>
+    <span class="element-texte"><strong>${esc(n.titre)}</strong><small>${esc(detail(notes, n, cherche))}</small></span>`)}
   ${rond('actions', `Actions pour ${n.titre}`, `data-actions="${n.id}"`)}</div>`;
 
 export function fil(notes, id) {

@@ -34,6 +34,34 @@ const serveur=http.createServer((q,r)=>{
   try{await p.goto(base+(fixture?'audit-fixture.html?role='+role:'')+'#p='+route);await p.locator('.jg-shell').waitFor();await fn(p);assert.deepEqual(errors,[]);count++;console.log(`OK ${nom} ${width} — ${titre}`);}finally{await ctx.close();}
  }
  try {
+ const ecartsComposants=[];
+ for(const width of [320,390,1280])try{await scenario('composants communs : fiche, accueil et documents','persons',async p=>{
+   await p.getByRole('button',{name:'Ajouter à l’arbre',exact:true}).click();
+   const fiche=p.locator('[data-pf-form]');
+   assert(await fiche.evaluate(f=>f.classList.contains('ui-form')));
+   const premier=fiche.locator('[name=first]'), nom=fiche.locator('[name=last]');
+   const style=el=>el.evaluate(n=>{const s=getComputedStyle(n);return [s.borderRadius,s.borderColor,s.fontFamily,s.fontSize,s.minHeight];});
+   assert.deepEqual(await style(premier),await style(nom));
+   const soumettre=fiche.locator('button[type=submit]');
+   assert(await soumettre.evaluate(n=>n.classList.contains('ui-button')));
+   const actionStyle=await style(soumettre), fieldStyle=await style(premier);
+   if(process.env.JIGO_UX_SCREENSHOTS){fs.mkdirSync(process.env.JIGO_UX_SCREENSHOTS,{recursive:true});await p.screenshot({path:path.join(process.env.JIGO_UX_SCREENSHOTS,`${nom}-composants-fiche-${width}.png`)});}
+   await fiche.locator('[data-pf-cancel]').first().click();
+   await p.locator('[data-pf-form]').waitFor({state:'detached'});
+   await p.waitForFunction(()=>!history.state?.couche);
+   await p.goto(new URL(p.url()).href.split('#')[0]+'#p=media');
+   await p.locator('[data-mx-new-document]').first().click();
+   const doc=p.locator('[data-mx-form=document]');
+   assert(await doc.evaluate(f=>f.classList.contains('ui-form')));
+   const titre=doc.locator('[name=name]');
+   assert.deepEqual(await style(titre),fieldStyle);
+   const actionDoc=doc.locator('button[type=submit]');
+   assert(await actionDoc.evaluate(n=>n.classList.contains('ui-button')));
+   assert.equal((await style(actionDoc))[0],actionStyle[0]);
+   assert.equal(await p.locator('#jigo [style]').count(),0);
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(process.env.JIGO_UX_SCREENSHOTS)await p.screenshot({path:path.join(process.env.JIGO_UX_SCREENSHOTS,`${nom}-composants-document-${width}.png`)});
+ },{width});}catch(e){ecartsComposants.push(`${width} px : ${e.message}`);console.error('Composants',width,e);}
  await scenario('menu membre et sortie mobile','home',async p=>{await p.locator('#jigo-mobile-menu').click();assert.equal(await p.locator('[data-mobile-page=admin]').count(),0);assert(await p.locator('[data-mobile-page=account]').isVisible());assert(await p.locator('[data-mobile-sortir]').isVisible());});
  await scenario('menu membre bureau','home',async p=>{assert.equal(await p.locator('[data-page=admin]').count(),0);await p.locator('.jg-workspace').click();assert(await p.locator('.jg-menu [data-page=account]').isVisible());},{width:1280});
 
@@ -793,6 +821,7 @@ const serveur=http.createServer((q,r)=>{
    await main.locator('[data-mx-search]').fill('');await main.locator('[data-mx-file="s@S940@"]').click();await p.locator('.mx-inspector [data-source-catalogue="@S940@"]').click();
    assert.match(await p.locator('.jg-modal').innerText(),/Vue ciblée 177/);
    await p.locator('.jg-modal header [data-acte-fermer]').click();await p.waitForFunction(()=>!history.state?.couche);await p.locator('[data-mx-close]').click();
+   await p.waitForFunction(()=>!history.state?.couche&&!document.querySelector('.mx-inspector'));
    await p.goto(new URL(p.url()).href.split('#')[0]+'#p=media&f=sources-catalogue');
    await p.waitForFunction(()=>history.state?.v4?.folder==='sources-catalogue');
    const filtres=main.locator('[data-mx-filtres]');if(await filtres.getAttribute('aria-expanded')==='false')await filtres.click();
@@ -871,6 +900,7 @@ const serveur=http.createServer((q,r)=>{
    const q=p.locator('[data-recherche=liste]');assert(await q.isVisible());assert((await p.locator('.jg-toolbar').boundingBox()).height<=125);
    await q.fill('aucune-correspondance');assert.match(await p.locator('[data-resultats]').innerText(),/Aucun résultat/);
  });
+ assert.deepEqual(ecartsComposants,[],'Tous les parcours des composants communs doivent réussir');
  console.log(`${count} régressions UX corrigées (${nom})`);
  }finally{await browser.close();serveur.close();}
 })().catch(e=>{console.error(e);serveur.close();process.exitCode=1;});

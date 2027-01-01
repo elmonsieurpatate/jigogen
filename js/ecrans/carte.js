@@ -1,3 +1,4 @@
+import { UI } from '../../components/ui/index.js';
 import { arbreFamilial } from '../modele.js';
 /** La carte des lieux : Leaflet, fonds OpenStreetMap, un rond par lieu. */
 import { etat } from '../donnees.js';
@@ -18,12 +19,12 @@ const tableau = lignes => `<table class="table"><thead><tr><th>Lieu</th><th>Nais
 const ligneLieu = (l, i) => `<tr data-lieu="${i}" tabindex="0"><td>${esc(l.lieu)}</td><td>${l.naissances || 0}</td><td>${l.unions || 0}</td><td>${l.deces || 0}</td></tr>`;
 
 const bulle = l => `<div class="bulle"><strong>${esc(l.lieu)}</strong>${l.gens.map(g =>
-  `<button type="button" data-fiche="${esc(g.id)}">${QUOI[g.quoi]} ${g.an || ''} · ${esc(g.nom)}</button>`).join('')}</div>`;
+  UI.button(`type="button" data-fiche="${esc(g.id)}"`, `${QUOI[g.quoi]} ${g.an || ''} · ${esc(g.nom)}`)).join('')}</div>`;
 
 export async function ecranCarte(zone) {
   const lieux = lieuxDe(arbreFamilial(etat.arbre));
   if (!lieux.length) { zone.innerHTML = vide('Aucun lieu enregistré.'); return; }
-  zone.innerHTML = `<div class="tete"><div><h1>Carte des lieux</h1><p>Naissances, unions et décès</p></div></div><div class="carte-page"><div class="carte-vue"><div class="plan"></div><p class="plan-etat">Chargement de la carte…</p></div><div class="carte-liste"></div></div>`;
+  zone.innerHTML = `<div class="tete"><div><h1>Carte des lieux</h1><p>Naissances, unions et décès</p></div></div>${`<div class="carte-page">${`<div class="carte-vue"><div class="plan"></div><p class="plan-etat">Chargement de la carte…</p></div>`}${`<div class="carte-liste"></div>`}</div>`}`;
   const colonne = zone.querySelector('.carte-liste');
   const lister = numero => {
     const page = paginer(lieux, numero);
@@ -73,6 +74,5 @@ export async function ecranCarte(zone) {
   [...ronds].sort((a, b) => parNom.get(b[0]).total - parNom.get(a[0]).total).forEach(([, r]) => r.bringToFront());
   cadrer();
   const perdus = lieux.length - ronds.size;
-  message.textContent = `${ronds.size} lieux sur la carte${perdus ? ` · ${perdus} introuvable${perdus > 1 ? 's' : ''}` : ''}${
-    panne ? ' · le service des communes répond mal, rouvrez la page plus tard' : ''}`;
+  message.textContent = `${ronds.size} lieux sur la carte${perdus ? ` · ${perdus} introuvable${perdus > 1 ? 's' : ''}` : ''}${panne ? ' · le service des communes répond mal, rouvrez la page plus tard' : ''}`;
 }

@@ -4,3 +4,6 @@ node_modules/
 # jamais de données familiales dans le dépôt
 *.ged
 *.gdz
+
+# Assemblage local reproductible
+.build/

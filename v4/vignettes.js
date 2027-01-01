@@ -1,5 +1,3 @@
-/** PDF.js n'est chargé qu'à la demande. La visionneuse conserve une seule page
- * rasterisée et libère son worker dès que le document est quitté. */
 window.V4pdf = (() => {
   const base = new URL('../vendor/pdfjs/', document.currentScript.src).href;
   let moteur, lecteur = null;
@@ -68,11 +66,11 @@ window.V4pdf = (() => {
 
   function interfacePDF(zone, total) {
     zone.innerHTML=`<nav class="pdf-outils" aria-label="Navigation du PDF">
-      <button type="button" data-pdf-page="-1" aria-label="Page précédente">‹</button>
-      <label>Page <input type="number" min="1" max="${total}" value="1" inputmode="numeric" aria-label="Numéro de page"> / ${total}</label>
-      <button type="button" data-pdf-page="1" aria-label="Page suivante">›</button>
-      <button type="button" data-pdf-zoom="-1" aria-label="Réduire le PDF">−</button>
-      <button type="button" data-pdf-zoom="1" aria-label="Agrandir le PDF">+</button>
+      ${JigoUI.button("type=\"button\" data-pdf-page=\"-1\" aria-label=\"Page précédente\"", "‹")}
+      ${JigoUI.label("", `Page ${JigoUI.input(`type="number" min="1" max="${total}" value="1" inputmode="numeric" aria-label="Numéro de page"`)} / ${total}`)}
+      ${JigoUI.button("type=\"button\" data-pdf-page=\"1\" aria-label=\"Page suivante\"", "›")}
+      ${JigoUI.button("type=\"button\" data-pdf-zoom=\"-1\" aria-label=\"Réduire le PDF\"", "−")}
+      ${JigoUI.button("type=\"button\" data-pdf-zoom=\"1\" aria-label=\"Agrandir le PDF\"", "+")}
     </nav><p class="pdf-etat" role="status" aria-live="polite"></p><div class="pdf-feuille"></div>`;
     return {nav:zone.firstElementChild,etat:zone.querySelector('.pdf-etat'),feuille:zone.querySelector('.pdf-feuille')};
   }
@@ -108,7 +106,7 @@ window.V4pdf = (() => {
             const largeur=Math.max(300,Math.min(2400,zone.clientWidth*Math.min(devicePixelRatio,2)*l.zoom));
             const toile=await rasteriser(doc,l.numero,largeur,()=>actif()&&l.revision===version);
             if(toile&&actif()&&l.revision===version){
-              toile.style.width=`${l.zoom*100}%`;
+              toile.dataset.zoom=String(Math.round(l.zoom*2));
               toile.setAttribute('role','img');toile.setAttribute('aria-label',`Page ${l.numero} sur ${doc.numPages}`);
               feuille.replaceChildren(toile);etat.textContent=`Page ${l.numero} sur ${doc.numPages}`;
             }

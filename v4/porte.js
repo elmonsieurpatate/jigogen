@@ -1,10 +1,10 @@
-/** Entrée V4 : les mêmes API que l'application, sans quitter l'interface. */
+import { UI } from '../components/ui/index.js';
 import { etat } from '../js/donnees.js';
 import { envoyer, lienPartage } from '../js/serveur.js';
 import { importer } from '../js/ecrans/fichiers.js';
 
-const champ = (nom,label,type,attrs='') => `<label>${label}<input name="${nom}" type="${type}" required ${attrs}></label>`;
-const form = (action, titre, champs, bouton) => `<form data-entree="${action}" class="jg-panel v4-porte-form"><h2>${titre}</h2>${champs}<button type="submit" class="jg-primary">${bouton}</button></form>`;
+const champ = (nom,label,type,attrs='') => UI.field(label,UI.input(`name="${nom}" type="${type}" required ${attrs}`));
+const form = (action, titre, champs, bouton) => UI.form(`data-entree="${action}" class="jg-panel v4-porte-form"`, `<h2>${titre}</h2>${champs}${UI.action(bouton,'','type="submit"',true)}`);
 const email = champ('email','Adresse e-mail','email','autocomplete="email"');
 const mdp = (nouveau=false) => champ('password','Mot de passe','password',nouveau?'autocomplete="new-password" minlength="10"':'autocomplete="current-password"');
 export function ouvrirPorte(zone) {
@@ -12,7 +12,7 @@ export function ouvrirPorte(zone) {
   const choix=etat.compte?.espaces?.filter(e=>e.id!==etat.compteId).map(e=>`<a class="jg-primary" href="?arbre=${e.id}">${echapper(e.nom)}</a>`).join('')??'';
   const contenu = lienPartage ? form('acces','Un arbre partagé avec vous',champ('mot','Mot de passe du lien','password'),'Voir l’arbre')
     : etat.compte ? `<p>Bienvenue ! Votre compte est actif. Commencez par un arbre vide ou importez votre GEDCOM.</p>
-      ${choix}<button class="jg-primary" type="button" data-premier>Créer un arbre</button><label class="v4-porte-form">Importer votre arbre (.ged ou .zip)<input type="file" accept=".ged,.zip,.gdz" data-importer></label>`
+      ${choix}${UI.button("class=\"jg-primary\" type=\"button\" data-premier", "Créer un arbre")}${UI.label("class=\"v4-porte-form\"", `Importer votre arbre (.ged ou .zip)${UI.input("type=\"file\" accept=\".ged,.zip,.gdz\" data-importer")}`)}`
     : form('login','Mon compte',email+mdp(),'Se connecter')
       + form('acces','Voir l’arbre familial',champ('mot','Mot d’accès','password'),'Consulter')
       + `<details><summary>Créer un compte</summary><p>Une demande est envoyée à l’administrateur avant activation.</p>${form('register','Demander un compte',email+mdp(true),'Envoyer ma demande')}</details>`;

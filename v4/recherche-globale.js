@@ -1,5 +1,3 @@
-/** Une recherche unique pour l'accueil, la recherche rapide et la page complète.
- * Les résultats conservent leurs identifiants métier et leurs raisons de correspondre. */
 window.V4recherche = (() => {
   const {esc,I}=V4ui;
   const groupes = [
@@ -48,7 +46,7 @@ window.V4recherche = (() => {
     return groupes.filter(([id])=>!['notes','entourage'].includes(id)||V4.ecriture).map(([id,label,icon])=>({id,label,icon,items:cache[id].filter(r=>V4contient(r.texte,q)).map(r=>({...r,raison:r.preuves.find(([,t])=>t&&V4contient(t,q))?.[0]??'Titre ou informations'}))}));
   }
   function ligne(r,icon,raison=false) {
-    return `<button type="button" class="rg-resultat" ${r.attributs}>${I(icon)}<span class="jg-menu-copy">${esc(r.titre)}${r.detail?`<small>${esc(r.detail)}</small>`:''}${raison?`<small class="rg-raison">Correspondance : ${esc(r.raison)}</small>`:''}</span>${I('chevron-right')}</button>`;
+    return JigoUI.button(`type="button" class="rg-resultat" ${r.attributs}`, `${I(icon)}<span class="jg-menu-copy">${esc(r.titre)}${r.detail?`<small>${esc(r.detail)}</small>`:''}${raison?`<small class="rg-raison">Correspondance : ${esc(r.raison)}</small>`:''}</span>${I('chevron-right')}`);
   }
   const total = resultats => resultats.reduce((n,g)=>n+g.items.length,0);
   function rapide(q) {
@@ -58,12 +56,12 @@ window.V4recherche = (() => {
   function page(q,categorie='all',limite=12) {
     const trouve=trouver(q),n=total(trouve);
     const filtres=[{id:'all',label:'Tout',items:{length:n}},...trouve];
-    const choix=filtres.map(g=>`<button type="button" class="rg-filtre" aria-pressed="${categorie===g.id}" data-recherche-type="${g.id}">${g.label.split(' et ')[0]} <span>${g.items.length}</span></button>`).join('');
-    const sections=trouve.filter(g=>g.items.length&&(categorie==='all'||categorie===g.id)).map(g=>`<section class="jg-panel rg-section"><h2 class="jg-panel-title">${I(g.icon)} ${g.label} <span>${g.items.length}</span></h2>${g.items.slice(0,limite).map(r=>ligne(r,g.icon,true)).join('')}${g.items.length>limite?`<button type="button" class="rg-plus" data-recherche-plus="${g.id}">Voir plus de résultats (${g.items.length-limite}) ${I('chevron-down')}</button>`:''}</section>`).join('');
+    const choix=filtres.map(g=>JigoUI.button(`type="button" class="rg-filtre" aria-pressed="${categorie===g.id}" data-recherche-type="${g.id}"`, `${g.label.split(' et ')[0]} <span>${g.items.length}</span>`)).join('');
+    const sections=trouve.filter(g=>g.items.length&&(categorie==='all'||categorie===g.id)).map(g=>JigoUI.card("section", "class=\"jg-panel rg-section\"", `<h2 class="jg-panel-title">${I(g.icon)} ${g.label} <span>${g.items.length}</span></h2>${g.items.slice(0,limite).map(r=>ligne(r,g.icon,true)).join('')}${g.items.length>limite?JigoUI.button(`type="button" class="rg-plus" data-recherche-plus="${g.id}"`, `Voir plus de résultats (${g.items.length-limite}) ${I('chevron-down')}`):''}`)).join('');
     return `<section class="rg-page"><header><h1>Rechercher dans mon arbre</h1><p>Personnes, variantes de noms, dates, lieux, actes et transcriptions.</p></header>
-      <label class="rg-champ jg-input">${I('search')}<input type="search" data-recherche="globale" aria-label="Rechercher dans mon arbre" placeholder="Nom, lieu, année, cote…" value="${esc(q)}" autocomplete="off" enterkeyhint="search"></label>
+      ${JigoUI.label("class=\"rg-champ jg-input\"", `${I('search')}${JigoUI.input(`type="search" data-recherche="globale" aria-label="Rechercher dans mon arbre" placeholder="Nom, lieu, année, cote…" value="${esc(q)}" autocomplete="off" enterkeyhint="search"`)}`)}
       <div data-resultats><nav class="rg-filtres" aria-label="Type de résultat">${choix}</nav><p role="status" class="rg-bilan">${q.trim()?`${n} résultat${n!==1?'s':''} dans l’arbre`:'Saisissez quelques mots pour commencer.'}</p>
-      ${sections||`<div class="jg-panel rg-vide">${I('search')}<b>${q.trim()?'Aucun résultat dans cette catégorie':'Tout votre arbre à portée de recherche'}</b><p>${q.trim()?'Essayez une autre variante du patronyme, une date ou une commune.':'Exemple : un nom et une année, ou le texte d’un acte.'}</p></div>`}</div></section>`;
+      ${sections||JigoUI.card("div", "class=\"jg-panel rg-vide\"", `${I('search')}<b>${q.trim()?'Aucun résultat dans cette catégorie':'Tout votre arbre à portée de recherche'}</b><p>${q.trim()?'Essayez une autre variante du patronyme, une date ou une commune.':'Exemple : un nom et une année, ou le texte d’un acte.'}</p>`)}</div></section>`;
   }
   return {rapide,page,trouver};
 })();

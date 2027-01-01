@@ -1,3 +1,4 @@
+import { UI } from '../../components/ui/index.js';
 import { arbreFamilial } from '../modele.js';
 /** L'arbre entier : positions calculées en tâche de fond, zoom tactile de d3. */
 import { affichage, toutMontrer } from '../affichage.js';
@@ -51,11 +52,10 @@ function toileHtml(total, masques) {
   return `<div class="arbre-toile"><div class="arbre-annees" aria-hidden="true"></div>
     <svg class="arbre-dessin" width="100%" height="100%"><g class="arbre-plan"></g></svg>
     <p class="arbre-attente">Préparation de l’arbre…</p>
-    <span class="arbre-compte">${total - masques} personnes${masques ? ` · ${masques} masquées <button type="button" data-tout>Tout afficher</button>` : ''}</span>
+    <span class="arbre-compte">${total - masques} personnes${masques ? ` · ${masques} masquées ${UI.button("type=\"button\" data-tout", "Tout afficher")}` : ''}</span>
     <div class="arbre-entete">${choix('data-vue', vuesReglees(etat.vues).filter(v => v.actif).map(v => [v.id, esc(v.nom)]), mode, 'arbre-vues')}${boutonReference()}</div>
     ${mode === '3d' ? bouton('Noms', { genre: 'doux', attrs: 'data-noms' }) : ''}
-    <div class="arbre-outils">${rond('curseurs', 'Affichage', 'data-options')}${PLATES.includes(mode) ? rond('telecharger', 'Exporter en PDF ou SVG', 'data-exporter') : ''}${rond('cible', 'Revenir au centre', 'data-moi')}${rond('voir', 'Tout voir', 'data-voir')}${
-      rond('ajouter', 'Zoomer', 'data-zoom="1.3"')}${rond('moins', 'Dézoomer', 'data-zoom="0.77"')}</div></div>`;
+    <div class="arbre-outils">${rond('curseurs', 'Affichage', 'data-options')}${PLATES.includes(mode) ? rond('telecharger', 'Exporter en PDF ou SVG', 'data-exporter') : ''}${rond('cible', 'Revenir au centre', 'data-moi')}${rond('voir', 'Tout voir', 'data-voir')}${rond('ajouter', 'Zoomer', 'data-zoom="1.3"')}${rond('moins', 'Dézoomer', 'data-zoom="0.77"')}</div></div>`;
 }
 
 export async function ecranArbre(zone, { ouvrir }) {

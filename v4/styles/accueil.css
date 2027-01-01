@@ -42,14 +42,13 @@
 .jg-chart-meta { display:flex; justify-content:space-between; align-items:baseline; gap:8px; flex-wrap:wrap; color:var(--c-discret); font-size:var(--t-s); margin-bottom:10px; }
 .jg-chart-meta b { color:var(--c-texte); white-space:nowrap; }
 .acc-chart { min-width:0; padding-inline:6px; }
-.acc-chart-bars { display:grid; grid-template-columns:repeat(var(--bins),minmax(0,1fr)); gap:clamp(1px,.35vw,4px); height:105px; border-bottom:1px solid var(--c-trait);
+.acc-chart-bars { display:flex; gap:clamp(1px,.35vw,4px); height:105px; border-bottom:1px solid var(--c-trait);
   background:repeating-linear-gradient(to top,transparent 0,transparent calc(25% - 1px),var(--c-trait) calc(25% - 1px),var(--c-trait) 25%); }
-.acc-chart-col { display:flex; align-items:flex-end; justify-content:center; min-width:0; }
-.acc-chart-bar { width:75%; max-width:22px; height:var(--hauteur); border-radius:3px 3px 0 0; background:var(--c-accent); opacity:.78; }
-.acc-chart-axe { position:relative; height:25px; padding-top:5px; font-size:var(--t-s); color:var(--c-discret); }
-.acc-chart-axe span { position:absolute; left:var(--position); transform:translateX(-50%); white-space:nowrap; line-height:1.25; font-variant-numeric:tabular-nums; }
-.acc-chart-axe .debut { transform:none; }
-.acc-chart-axe .fin { transform:translateX(-100%); }
+.acc-chart-col { flex:1 1 0; display:flex; align-items:flex-end; justify-content:center; min-width:0; }
+.acc-chart-bar { width:75%; max-width:22px; height:100%; fill:var(--c-accent); opacity:.78; }
+.acc-chart-axe { display:flex; justify-content:space-between; height:25px; padding-top:5px; font-size:var(--t-s); color:var(--c-discret); }
+.acc-chart-axe span { white-space:nowrap; line-height:1.25; font-variant-numeric:tabular-nums; }
+.acc-chart-axe:has(span:only-child){justify-content:center;}
 .acc-chart-detail { color:var(--c-discret); font-size:var(--t-s); }
 .acc-chart-detail summary { cursor:pointer; padding:8px 0; min-height:36px; }
 .acc-chart-detail dl { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:6px 12px; }

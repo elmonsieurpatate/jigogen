@@ -1,3 +1,4 @@
+import { UI } from '../components/ui/index.js';
 /** L'application : chargement, menu, écrans et tiroir (fiche ou document). */
 import { menu as choisirDans } from './ui/menu.js';
 import { brancherRecherche } from './barre-recherche.js';
@@ -12,6 +13,11 @@ import { ecranEntree } from './ecrans/entree.js';
 import { adresseFiche, monterFiche } from './ecrans/fiche.js';
 import { titreDe } from './marque.js';
 import { brancherMenu, dessinerMenu, section as trouver } from './menu.js';
+
+const barre = document.querySelector('.barre');
+barre.insertAdjacentHTML('afterbegin', rond('menu', 'Menu', 'id="burger" aria-expanded="false" aria-controls="menu"'));
+barre.insertAdjacentHTML('beforeend', rond('theme', 'Thème', 'id="theme"') +
+  bouton(`${icone('ajouter')}<span>Ajouter</span>`, { href: '#personnes/nouveau', attrs: 'id="ajouter" aria-label="Ajouter une personne" hidden' }));
 
 const zone = document.getElementById('ecran'), tiroir = document.getElementById('tiroir');
 const menu = document.getElementById('menu'), burger = document.getElementById('burger');
@@ -88,9 +94,6 @@ function montrer(forcer = false) {
   montrerTiroir(page ? '' : quoi, surUneFiche() ? enPage(fiche) : entree);
 }
 
-// les pictogrammes de la barre viennent de la même liste que les autres
-for (const [id, nom] of [['burger', 'menu'], ['theme', 'theme']]) document.getElementById(id).innerHTML = icone(nom);
-ajouter.innerHTML = `${icone('ajouter')}<span>Ajouter</span>`;
 /** Montrer quelqu'un sur l'arbre, d'où qu'on vienne. */
 function situer(id) {
   localiser(id);
@@ -133,13 +136,13 @@ function brancher() {
     depart = e.clientY;
     tete.setPointerCapture(e.pointerId);
   });
-  tiroir.addEventListener('pointermove', e => { if (depart !== null) tiroir.style.translate = `0 ${Math.max(0, e.clientY - depart)}px`; });
+  tiroir.addEventListener('pointermove', e => { if (depart !== null) UI.geometry.deplacement(tiroir,Math.max(0,e.clientY-depart)); });
   for (const fin of ['pointerup', 'pointercancel']) {
     tiroir.addEventListener(fin, e => {
       if (depart === null) return;
       if (e.clientY - depart > 90) fermer();
       depart = null;
-      tiroir.style.translate = '';
+      UI.geometry.deplacement(tiroir,0);
     });
   }
   addEventListener('hashchange', () => montrer());

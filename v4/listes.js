@@ -1,4 +1,3 @@
-/* Les listes : familles, sources, qualité des données, et les actes (en galerie ou en tableau). */
 window.V4listes = (() => {
   const { esc, I, bouton, icone } = V4ui;
     const PAGES = {
@@ -23,14 +22,14 @@ window.V4listes = (() => {
   function intitule(ligne, rang, page) {
     const [texte, , , , , lien] = ligne;
     const contenu = `${I(PAGES[page].image)}<span class="doc-title-text">${esc(texte)}</span>`;
-    if(lien?.startsWith('famille:'))return `<button type="button" class="doc-title" data-famille="${esc(lien.slice(8))}">${contenu}</button>`;
-    if(lien?.startsWith('source:'))return `<button type="button" class="doc-title" data-source-catalogue="${esc(lien.slice(7))}">${contenu}</button>`;
+    if(lien?.startsWith('famille:'))return JigoUI.button(`type="button" class="doc-title" data-famille="${esc(lien.slice(8))}"`, String(contenu));
+    if(lien?.startsWith('source:'))return JigoUI.button(`type="button" class="doc-title" data-source-catalogue="${esc(lien.slice(7))}"`, String(contenu));
     if (lien?.startsWith('fiche-source:')) {
       const [,i,id] = lien.split(':');
-      return `<button type="button" class="doc-title" data-person-source="${esc(i)}" data-source="${esc(decodeURIComponent(id))}">${contenu}</button>`;
+      return JigoUI.button(`type="button" class="doc-title" data-person-source="${esc(i)}" data-source="${esc(decodeURIComponent(id))}"`, String(contenu));
     }
-    if (lien?.startsWith('fiche:')) return `<button type="button" class="doc-title" data-person="${lien.slice(6)}">${contenu}</button>`;
-    if (page === 'acts') return `<button type="button" class="doc-title" data-acte="${rang}">${contenu}</button>`;
+    if (lien?.startsWith('fiche:')) return JigoUI.button(`type="button" class="doc-title" data-person="${lien.slice(6)}"`, String(contenu));
+    if (page === 'acts') return JigoUI.button(`type="button" class="doc-title" data-acte="${rang}"`, String(contenu));
     return lien ? `<a class="doc-title" href="${esc(lien)}">${contenu}</a>` : `<span class="doc-title">${contenu}</span>`;
   }
 
@@ -50,7 +49,7 @@ window.V4listes = (() => {
     const pieces = acte[6], image = pieces.find(v => !v.pdf);
     const pdf = !image && pieces.length ? `data-pdf="${esc(pieces[0].src)}"` : '';
     const contenu = image ? `<img src="${esc(image.src)}" alt="" loading="lazy">` : I(pieces.length ? 'file-pdf' : 'book-open');
-    return `<button type="button" class="v4-piece" data-acte="${rang}"><span class="v4-image" ${pdf}>${contenu}</span><b>${esc(acte[0])}</b><small>${esc(acte[1])} · ${esc(acte[2])}</small></button>`;
+    return JigoUI.button(`type="button" class="v4-piece" data-acte="${rang}"`, `<span class="v4-image" ${pdf}>${contenu}</span><b>${esc(acte[0])}</b><small>${esc(acte[1])} · ${esc(acte[2])}</small>`);
   }
 
   function page(nom) {
@@ -58,21 +57,21 @@ window.V4listes = (() => {
     const actes = nom === 'acts', galerie = actes && affichage === 'galerie';
     montrees = lignes().filter(r => V4contient([ ...r.slice(0,5),r[7]?.transcription,...(r[7]?.personnes??[]).map(p=>p.nom),...(r[7]?.pages??[]) ].filter(Boolean).join(' '), saisie) && (!actes || type === 'Tous' || r[2] === type));
     if (triee) montrees.sort((a, b) => a[0].localeCompare(b[0], 'fr'));
-    const outils = `<div class="jg-toolbar-group"><label class="jg-input">${I('search')}<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-recherche="liste" aria-label="Rechercher" placeholder="Rechercher…" value="${esc(saisie)}"></label>${actes ? `<label class="jg-type-acte"><span>Type</span><select data-type-acte aria-label="Filtrer par type d’acte">${typesActes().map(t=>`<option value="${esc(t)}" ${t===type?'selected':''}>${esc(t==='Tous'?'Tous les types':t)}</option>`).join('')}</select></label>` : ''}</div>
+    const outils = `<div class="jg-toolbar-group">${JigoUI.label("class=\"jg-input\"", `${I('search')}${JigoUI.input(`type="search" name="q" autocomplete="off" enterkeyhint="search" data-recherche="liste" aria-label="Rechercher" placeholder="Rechercher…" value="${esc(saisie)}"`)}`)}${actes ? JigoUI.label("class=\"jg-type-acte\"", `<span>Type</span>${JigoUI.select("data-type-acte aria-label=\"Filtrer par type d’acte\"", String(typesActes().map(t=>`<option value="${esc(t)}" ${t===type?'selected':''}>${esc(t==='Tous'?'Tous les types':t)}</option>`).join('')))}`) : ''}</div>
       <div class="jg-toolbar-group">${icone('Trier par intitulé', 'arrow-down-up', `data-trier aria-pressed="${triee}"`)}</div>`;
     const bascule = actes ? bouton(galerie ? 'Liste' : 'Galerie', galerie ? 'list' : 'image', `data-actes="${galerie ? 'liste' : 'galerie'}"`) : '';
     return `${V4coque.entete(V4coque.titre(nom), legende, bascule)}
-      <div class="jg-panel"><div class="jg-toolbar">${outils}</div><div data-resultats>
+      ${JigoUI.card("div", "class=\"jg-panel\"", `<div class="jg-toolbar">${outils}</div><div data-resultats>
         ${galerie ? `<div class="v4-galerie">${montrees.map(vignette).join('')}</div>` : tableau(nom)}
         ${montrees.length ? '' : '<div class="jg-empty">Aucun résultat.</div>'}
-        <div class="jg-table-count">${montrees.length} élément(s)</div></div></div>`;
+        <div class="jg-table-count">${montrees.length} élément(s)</div></div>`)}`;
   }
 
   /* Un acte : ses pièces en grand (et, à la suite, celles des actes voisins) ; sans pièce, l'ancienne fiche. */
   function ouvrirActe(rang) {
     acteOuvert=montrees[rang]??null;
   }
-  const section=(titre,contenu)=>`<section class="pf-card"><header class="pf-card-title"><h3>${titre}</h3></header><div class="v4-acte-contenu">${contenu}</div></section>`;
+  const section=(titre,contenu)=>JigoUI.card("section", "class=\"pf-card\"", `<header class="pf-card-title"><h3>${titre}</h3></header><div class="v4-acte-contenu">${contenu}</div>`);
   const fermeture=()=>bouton('Fermer','x','data-acte-fermer');
   const fermerFenetre=()=>{acteOuvert=null;familleOuverte=null;sourceOuverte=null;};
   const personnes=liste=>liste.map(p=>{const i=V4.ids.indexOf(p.id);return i>=0?bouton(p.nom,'user',`data-person="${i}"`):`<p>${esc(p.nom)}</p>`;}).join('');

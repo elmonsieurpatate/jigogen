@@ -1,4 +1,4 @@
-/** L'onglet « Documents » d'une fiche : un explorateur, puis ce que citent les sources. */
+import { UI } from '../../components/ui/index.js';
 import { etat, modifier } from '../donnees.js';
 import { changerDossier, contenu, creerDossier, dossiersDe, genreDe, nomDe, parentDe, piecesSous, ranger, sous, titreDe } from '../medias.js';
 import { paginer } from '../pages.js';
@@ -18,8 +18,8 @@ const ici = { personne: '', dossier: '', piece: '', numero: 1, ecrire: false };
 const NEUVE = { id: '', fichier: 'memo:', titre: '', note: '' };   // une note pas encore enregistrée
 const saisir = (question, defaut = '') => prompt(question, defaut)?.replace(/[/\r\n]+/g, ' ').trim().slice(0, 60);
 
-const tuile = (attrs, visuel, titre, detail) => `<div class="element" draggable="true" ${attrs}><button type="button" class="element-ouvrir"><span class="element-visuel">${visuel}</span>
-  <span class="element-texte"><strong>${esc(titre)}</strong><small>${esc(detail)}</small></span></button>${rond('actions', `Actions pour ${titre}`, 'data-actions')}</div>`;
+const tuile = (attrs, visuel, titre, detail) => `<div class="element" draggable="true" ${attrs}>${UI.button("type=\"button\" class=\"element-ouvrir\"", `<span class="element-visuel">${visuel}</span>
+  <span class="element-texte"><strong>${esc(titre)}</strong><small>${esc(detail)}</small></span>`)}${rond('actions', `Actions pour ${titre}`, 'data-actions')}</div>`;
 
 function vignette(piece) {
   if (genreDe(piece) === 'Image') return `<img src="${esc(adresseFichier(piece.fichier))}" alt="" loading="lazy" draggable="false">`;
@@ -33,10 +33,9 @@ function explorateur(p, grille) {
     ? tuile(`data-dossier="${esc(x)}" data-depot="${esc(x)}"`, ILLUSTRATIONS.dossier, nomDe(x), `${contenu(p, x).dossiers.length + contenu(p, x).pieces.length} élément(s)`)
     : tuile(`data-piece="${esc(x.id)}"`, vignette(x), titreDe(x), genreDe(x)));
   const etapes = ['', ...ici.dossier.split('/').filter(Boolean).map((_, i, t) => t.slice(0, i + 1).join('/'))];
-  return `<nav class="fil">${etapes.map(d => `<button type="button" class="lien" data-aller="${esc(d)}" data-depot="${esc(d)}">${esc(d ? nomDe(d) : 'Médias')}</button>`).join(icone('suite'))}</nav>
-    <div class="barre-notes">${choix('data-vue', [['grille', 'Grille'], ['liste', 'Liste']], grille ? 'grille' : 'liste')}${
-      etat.compte ? bouton(`${icone('ajouter')}<span>Nouveau</span>`, { attrs: 'data-nouveau' }) : ''}</div>
-    <input type="file" accept="image/*,application/pdf" multiple hidden data-pieces>
+  return `<nav class="fil">${etapes.map(d => UI.button(`type="button" class="lien" data-aller="${esc(d)}" data-depot="${esc(d)}"`, String(esc(d ? nomDe(d) : 'Médias')))).join(icone('suite'))}</nav>
+    <div class="barre-notes">${choix('data-vue', [['grille', 'Grille'], ['liste', 'Liste']], grille ? 'grille' : 'liste')}${etat.compte ? bouton(`${icone('ajouter')}<span>Nouveau</span>`, { attrs: 'data-nouveau' }) : ''}</div>
+    ${UI.input("type=\"file\" accept=\"image/*,application/pdf\" multiple hidden data-pieces")}
     <div class="elements">${page.tranche.length ? `<div class="${grille ? 'en-grille' : 'en-liste'}">${page.tranche.map(element).join('')}</div>${barrePages(page)}`
       : vide(`${ILLUSTRATIONS.dossier}<strong>Aucun média</strong>`)}</div>`;
 }

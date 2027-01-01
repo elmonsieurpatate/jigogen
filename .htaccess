@@ -16,8 +16,8 @@ DirectoryIndex index.html
 
     # Ce qui est dans le dépôt mais ne doit pas être servi.
     RewriteRule (^|/)\. - [F]
-    RewriteRule ^(db|tests|node_modules|docs)(/|$) - [F]
-    RewriteRule ^(README(_DOT)?\.md|INSTALL\.md|package(-lock)?\.json|eslint\.config\.mjs|vendor/LICENCES\.md)$ - [F]
+    RewriteRule ^(db|tests|node_modules|docs|scripts)(/|$) - [F]
+    RewriteRule ^(README(_DOT)?\.md|AGENTS\.md|INSTALL\.md|package(-lock)?\.json|eslint\.config\.mjs|vendor/LICENCES\.md)$ - [F]
 
     # HTTPS obligatoire : mots de passe et cookie de session.
     RewriteCond %{HTTPS} !=on

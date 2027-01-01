@@ -1,18 +1,16 @@
-/** Administration › Vues de l'arbre : les proposer ou non, et les nommer. */
+import { UI } from '../../components/ui/index.js';
 import { etat } from '../donnees.js';
 import { envoyer } from '../serveur.js';
 import { aide, bouton, carte, champ, interrupteur, tete } from '../ui/composants.js';
 import { dire } from '../ui/message.js';
 import { vuesReglees } from '../vues.js';
 
-const rang = v => `<div class="reglage-rang">${champ(`nom-${v.id}`, `Vue « ${v.origine} »`, v.nom, 'maxlength="20" autocomplete="off"')}${
-  interrupteur(v.id, v.actif, `Proposer la vue ${v.origine}`)}</div>`;
+const rang = v => `<div class="reglage-rang">${champ(`nom-${v.id}`, `Vue « ${v.origine} »`, v.nom, 'maxlength="20" autocomplete="off"')}${interrupteur(v.id, v.actif, `Proposer la vue ${v.origine}`)}</div>`;
 
 export function ecranVues(zone) {
   const dessiner = () => {
     zone.innerHTML = `${tete('Vues de l’arbre', 'Les onglets au-dessus de l’arbre, pour tout le monde.')}
-      ${carte(`<form>${vuesReglees(etat.vues).map(rang).join('')}<div class="carte-corps">${bouton('Enregistrer', { attrs: 'type="submit"' })}${
-      aide('Un nom vide reprend le nom d’origine. Il faut garder au moins une vue.')}</div></form>`)}`;
+      ${carte(UI.form("", `${vuesReglees(etat.vues).map(rang).join('')}${`<div class="carte-corps">${bouton('Enregistrer', { attrs: 'type="submit"' })}${aide('Un nom vide reprend le nom d’origine. Il faut garder au moins une vue.')}</div>`}`))}`;
   };
   zone.onchange = null;
   zone.onsubmit = async e => {

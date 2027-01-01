@@ -1,5 +1,3 @@
-/* Partout où un nom de personne est écrit, on peut le toucher pour ouvrir sa fiche.
-   Les accents ne comptent pas, et « premier prénom + nom » suffit s'il ne désigne qu'une personne. */
 window.V4liens = (() => {
   // on ne touche ni à la saisie, ni à ce qui ouvre déjà autre chose (dossier, fichier, ligne de personne)
   const SAUF = 'a,button,[role="button"],[role="link"],input,textarea,select,option,[contenteditable="true"],script,style,svg,nav,.jg-sidebar,#jigo-mobile-header,.jg-menu,[data-person],[data-person-back],[data-sv-personne],.v4-lien-personne,.pf-person-cell,.pf-heading,.mx-sidebar,.mx-folder-tile,.mx-tile-name,.mx-file-name,.mx-crumb,.mx-main-toolbar,.v4-choix,.v4-pastilles,.jg-modal,form';
@@ -85,9 +83,7 @@ window.V4liens = (() => {
     boite.className = 'v4-homonymes';
     const annee = p => /\d{4}/.exec(p.events.find(e => e.type === 'Naissance')?.date ?? '')?.[0] ?? '?';
     for (const i of rangs) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = `${V4.personnes[i].first} ${V4.personnes[i].last} (né·e en ${annee(V4.personnes[i])})`;
+      const b = JigoUI.buttonNode(`${V4.personnes[i].first} ${V4.personnes[i].last} (né·e en ${annee(V4.personnes[i])})`);
       b.onclick = () => { boite.close(); ouvrir(i); };
       boite.append(b);
     }

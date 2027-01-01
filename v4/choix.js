@@ -1,5 +1,3 @@
-/* Choisir une personne en tapant son nom : quelques lettres, puis une proposition.
-   Le champ caché porte la valeur ; « change » est émis quand elle change. */
 window.V4choix = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const simple = v => String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -17,14 +15,14 @@ window.V4choix = (() => {
     const i = choisie === '' || choisie === null ? -1 : identifiant ? V4.ids.indexOf(choisie) : Number(choisie);
     const p = window.V4?.personnes[i], listeId='v4-choix-'+(++numero);
     return `<span class="v4-choix" data-choix="${identifiant ? 'id' : 'rang'}">
-      <input type="search" data-choix-texte value="${p ? esc(nom(p)) : ''}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" name="q" enterkeyhint="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="${listeId}" aria-expanded="false" ${desactive ? 'disabled' : ''}>
-      <button type="button" class="v4-choix-vider" aria-label="Effacer la personne" ${p && !desactive ? '' : 'hidden'}>×</button>
-      <input type="hidden" ${attrs} value="${p ? esc(choisie) : ''}">
+      ${JigoUI.input(`type="search" data-choix-texte value="${p ? esc(nom(p)) : ''}" placeholder="${esc(placeholder)}" aria-label="${esc(placeholder)}" name="q" enterkeyhint="search" autocomplete="off" role="combobox" aria-autocomplete="list" aria-controls="${listeId}" aria-expanded="false" ${desactive ? 'disabled' : ''}`)}
+      ${JigoUI.button(`type="button" class="v4-choix-vider" aria-label="Effacer la personne" ${p && !desactive ? '' : 'hidden'}`, "×")}
+      ${JigoUI.input(`type="hidden" ${attrs} value="${p ? esc(choisie) : ''}"`)}
       <span class="v4-choix-liste" id="${listeId}" role="listbox" hidden></span><span class="mx-sr-only" data-choix-annonce role="status" aria-live="polite"></span></span>`;
   }
 
   /** Plusieurs personnes : des pastilles que l'on retire, et le même champ pour en ajouter. */
-  const pastille = (i, champNom) => `<span class="v4-pastille">${esc(nom(V4.personnes[i]))}<button type="button" data-retirer aria-label="Retirer">×</button><input type="hidden" name="${champNom}" value="${i}"></span>`;
+  const pastille = (i, champNom) => `<span class="v4-pastille">${esc(nom(V4.personnes[i]))}${JigoUI.button("type=\"button\" data-retirer aria-label=\"Retirer\"", "×")}${JigoUI.input(`type="hidden" name="${champNom}" value="${i}"`)}</span>`;
   const plusieurs = (rangs, champNom) => `<div class="v4-plusieurs" data-nom="${champNom}"><div class="v4-pastilles">${rangs.map(i => pastille(i, champNom)).join('')}</div>${champ({ attrs: 'data-ajouter', placeholder: 'Ajouter une personne…' })}</div>`;
 
   /** Un <select> de personnes déjà en place devient le même champ de recherche. */
@@ -58,7 +56,7 @@ window.V4choix = (() => {
       : V4.personnes.map((p, i) => ({ valeur: String(boite.dataset.choix === 'id' ? V4.ids[i] : i), libelle: nom(p), detail: [dates(p),p.events.find(e=>e.type==='Naissance')?.place,p.birthName,p.alias,p.variants].filter(Boolean).join(' · '), foin: `${nom(p)} ${p.birthName??''} ${p.alias ?? ''} ${p.variants??''} ${dates(p)} ${p.events.find(e=>e.type==='Naissance')?.place??''}` }))
         .sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'));
     const trouvees = gens.filter(g => V4contient(g.foin, texte.value));
-    liste.innerHTML = trouvees.slice(0, MONTREES).map((g,i) => `<button type="button" role="option" tabindex="-1" aria-selected="false" id="${liste.id}-${i}" data-choisir="${esc(g.valeur)}" data-nom="${esc(g.libelle)}"><b>${esc(g.libelle)}</b><small>${esc(g.detail)}</small></button>`).join('')
+    liste.innerHTML = trouvees.slice(0, MONTREES).map((g,i) => JigoUI.button(`type="button" role="option" tabindex="-1" aria-selected="false" id="${liste.id}-${i}" data-choisir="${esc(g.valeur)}" data-nom="${esc(g.libelle)}"`, `<b>${esc(g.libelle)}</b><small>${esc(g.detail)}</small>`)).join('')
       + (trouvees.length > MONTREES ? `<em>${trouvees.length - MONTREES} autres : précisez le nom.</em>` : '')
       + (trouvees.length ? '' : '<em>Personne de ce nom.</em>');
     liste.hidden = false;
