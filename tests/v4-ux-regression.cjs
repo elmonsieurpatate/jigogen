@@ -391,6 +391,23 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('.jg-espace-tabs [data-page=sources]').click();assert(await p.locator('.jg-espace-tabs [data-page=sources]').isVisible());
    await p.locator('[data-dock-page=home]').click();assert(await p.locator('.accueil-metier').isVisible());
  });
+ await scenario('médiathèque de 431 personnes : navigation sans blocage','media',async p=>{
+   await p.evaluate(()=>{
+     const exemple=V4.personnes[1];
+     for(let i=3;i<431;i++){V4.ids.push('@I'+(i+1)+'@');V4.personnes.push({...exemple,first:'Personne '+i,last:'FICTIVE'});}
+     for(let i=0;i<900;i++)V4.fichiers.push({id:'charge'+i,folder:'root',name:'Document '+i,kind:'file',format:'JPG',categorie:'naissance',people:[i%431]});
+     dispatchEvent(new Event('v4-relu'));V4redessiner();
+   });
+   const debut=Date.now();
+   await p.locator('.mx-main [data-mx-folder=people]').click();
+   assert.equal(await p.locator('.mx-main [data-mx-folder^="person-"]').count(),431);
+   await p.locator('.mx-main [data-mx-folder="person-@I431@"]').click();
+   assert.equal(await p.locator('.mx-main [data-mx-folder^="person-@I431@:"]').count(),6);
+   await p.locator('.mx-main [data-mx-folder="person-@I431@:actes"]').click();
+   assert.equal(await p.locator('.mx-main [data-mx-file^=charge]').count(),2);
+   assert(Date.now()-debut<8000,'navigation bibliothèque trop lente');
+   await p.goBack();await p.locator('.mx-main [data-mx-folder="person-@I431@:actes"]').waitFor();
+ });
  await scenario('dossiers mobiles compacts et contrôles accessibles','media',async p=>{
    const row=p.locator('.mx-folder-row').first();assert(await row.count());assert(await row.locator('[data-label]').first().isHidden());assert((await row.boundingBox()).height<=88);
    await row.locator('[data-mx-folder]').click();assert.match(await p.locator('.mx-breadcrumb').innerText(),/Documents/);

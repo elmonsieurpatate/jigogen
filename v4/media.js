@@ -6,30 +6,51 @@ window.JigoMedia = (() => {
   function create({app,renderApp,filtrer,people,I,esc}){
     const data={folders:V4.dossiers,files:V4.fichiers};
     const personRoot=p=>`person-${V4.ids[p]??p}`;
+    const canonique=id=>V4mediaClassement.canonique?.(id)??id;
+    const dossierIndex=new Map(),enfantsIndex=new Map();
+    let personnesFichier=new WeakMap(),compteurs=new Map();
+    function indexer(){
+      dossierIndex.clear();enfantsIndex.clear();personnesFichier=new WeakMap();compteurs.clear();
+      for(const d of data.folders){
+        dossierIndex.set(d.id,d);
+        const parent=canonique(d.parent);
+        if(!enfantsIndex.has(parent))enfantsIndex.set(parent,[]);
+        enfantsIndex.get(parent).push(d);
+      }
+      for(const liste of enfantsIndex.values())liste.sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+    }
     function syncPeople(){
       const dossiers=V4mediaClassement.construire(V4.ids,people,data.files,data.folders);
-      data.folders.splice(0,data.folders.length,...dossiers);
+      data.folders.splice(0,data.folders.length,...dossiers);indexer();
     }
     syncPeople();
     let scope=null, notes=false, folder=ROOT, search='', personFilter='', dansDossier=false, view=(()=>{try{return localStorage.getItem('v4-media-vue')||(matchMedia('(max-width:600px)').matches?'list':'grid')}catch{return 'grid'}})(), selected=null, modal=null, feedback='', sort='name', url=null;
     const drafts=new Map();const expanded=new Set([ROOT,'branches','research']);
-    const canonique=id=>V4mediaClassement.canonique?.(id)??id;
-    const F=id=>data.folders.find(f=>f.id===canonique(id));
+    const F=id=>dossierIndex.get(canonique(id));
     const file=id=>data.files.find(f=>f.id===id);
     const root=()=>scope===null?ROOT:personRoot(scope);
     const folderLabel=id=>id===ROOT?'Médiathèque':id===TRASH?'Corbeille':id===ALL?'Tous les documents associés':F(id)?.name||'Dossier';
-    const children=id=>data.folders.filter(f=>canonique(f.parent)===canonique(id)).sort((a,b)=>a.name.localeCompare(b.name,'fr'));
+    const children=id=>enfantsIndex.get(canonique(id))??[];
     function path(id){id=canonique(id);if(id===ROOT||id===TRASH||id===ALL)return [id];const chain=[],seen=new Set();while(id&&!seen.has(id)){seen.add(id);chain.unshift(id);if(id===ROOT)break;id=canonique(F(id)?.parent);}return chain;}
     const inScope=id=>scope===null||path(id).includes(personRoot(scope));
     const inheritedPerson=id=>path(id).map(F).filter(Boolean).find(f=>Number.isInteger(f.person))?.person;
-    const linkedPeople=f=>Array.from(new Set([...(f.people||[]), ...(Number.isInteger(inheritedPerson(f.folder))?[inheritedPerson(f.folder)]:[])]));
+    function linkedPeople(f){
+      if(personnesFichier.has(f))return personnesFichier.get(f);
+      const p=inheritedPerson(f.folder),liste=Array.from(new Set([...(f.people||[]),...(Number.isInteger(p)?[p]:[])]));
+      personnesFichier.set(f,liste);return liste;
+    }
     const personNames=f=>linkedPeople(f).map(p=>people[p]).filter(Boolean);
     const citees=f=>{if(f.kind!=='note'||!window.V4liens)return '';const dejà=linkedPeople(f),rangs=[...new Set(V4liens.trouver(f.name+' . '+plain(f.body)).flatMap(t=>t.qui))].filter(p=>!dejà.includes(p)&&people[p]);return rangs.length?`<span><b>Aussi cités</b> ${rangs.map(p=>`<button type="button" class="v4-nom" data-person="${p}">${esc(people[p])}</button>`).join(' ')}</span>`:'';};
     const citesEnClair=f=>{if(f.kind!=='note'||!window.V4liens)return '';const noms=[...new Set(V4liens.trouver(f.name+' . '+plain(f.body)).flatMap(t=>t.qui))].filter(p=>people[p]).slice(0,4).map(p=>people[p]);return noms.length?`<span class="mx-person-names">${esc(noms.join(', '))}</span>`:'';};
     const liensPersonnes=f=>linkedPeople(f).filter(p=>people[p]).map(p=>`<button type="button" class="v4-nom" data-person="${p}">${esc(people[p])}</button>`).join(' ');
     const smartContient=(f,d)=>linkedPeople(f).includes(d.person)&&V4mediaClassement.typePour(f,d.personId,data.folders)===d.type;
     const dans=(f,id)=>{const d=F(id);return d?.smart?smartContient(f,d):Number.isInteger(d?.person)?linkedPeople(f).includes(d.person):id.startsWith('type-')?(f.folder===id||V4mediaClassement.type(f)===id.slice(5)):path(f.folder).includes(id);};
-    const count=id=>data.files.filter(f=>f.folder!=='trash'&&(!notes||f.kind==='note')&&(F(id)?.smart||id.startsWith('type-')?dans(f,id):Number.isInteger(F(id)?.person)?linkedPeople(f).includes(F(id).person):f.folder===id)).length;
+    function count(id){
+      if(compteurs.has(id))return compteurs.get(id);
+      const d=F(id);
+      const n=data.files.filter(f=>f.folder!=='trash'&&(!notes||f.kind==='note')&&(d?.smart||id.startsWith('type-')?dans(f,id):Number.isInteger(d?.person)?linkedPeople(f).includes(d.person):f.folder===id)).length;
+      compteurs.set(id,n);return n;
+    }
     const countLabel=id=>count(id)+' fichier'+(count(id)===1?'':'s');
     const revealFile=()=>requestAnimationFrame(()=>{const n=app.querySelector('.mx-inspector');if(!n)return;if(matchMedia('(max-width:1100px)').matches)n.querySelector('[data-mx-close]')?.focus({preventScroll:true});else n.scrollIntoView({block:'nearest',behavior:'smooth'});});
     const pathLabel=id=>path(id).slice(1).map(folderLabel).join(' / ')||'Médiathèque';
@@ -224,7 +245,7 @@ window.JigoMedia = (() => {
       return V4ui.fenetre({titre:title,fermer:'data-mx-cancel',formulaire:`data-mx-form="${action}"`,corps:fields,actions:button('Annuler','x','data-mx-cancel')+button('Enregistrer','check','type="submit"',true)});
     }
     function render(person=null,onlyNotes=false){
-      switchScope(person,onlyNotes);
+      switchScope(person,onlyNotes);indexer();
       if(url){URL.revokeObjectURL(url);url=null;}
       if(![ROOT,TRASH,ALL].includes(folder)&&!F(folder))folder=root();
       const fs=searchResults(),ds=visibleFolders(),canCreate=V4.ecriture&&folder!==TRASH;
