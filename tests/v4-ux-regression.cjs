@@ -354,7 +354,7 @@ const serveur=http.createServer((q,r)=>{
    assert.equal(await p.locator('.jg-modal [data-person-source]').count(),2);
    await p.locator('.jg-modal header [data-acte-fermer]').click();
    assert(await main.locator('[data-source-catalogue="@S88@"]').isVisible());
-   await main.locator('.mx-breadcrumb [data-mx-folder="root"]').click();
+   await p.locator('.mx-breadcrumb [data-mx-folder="root"]').click();
    assert(await main.locator('[data-mx-file="n2"]').isVisible());
    assert.equal(await main.locator('[data-mx-folder="research"]').count(),0);
    await p.goto(new URL(p.url()).href.split('#')[0]+'#p=notes');
@@ -383,6 +383,33 @@ const serveur=http.createServer((q,r)=>{
    await ouvrir.click();await menu.locator('[data-menu-fermer]').click();
    assert(await p.locator('.jg-top [data-menu=nouveau]').isEnabled());
  },{width});
+ for(const width of [320,390,1280])await scenario('Médias : navigation lisible, parent et arborescence sans doublon','persons&q=%40I1%40&t=media',async p=>{
+   const nav=p.locator('.mx-navigation'),main=p.locator('.mx-main');
+   await p.evaluate(()=>{V4.dossiers.push({id:'note-991',note:991,parent:'person-@I1@:divers',name:'Sous dossier de recherche',version:1});V4redessiner();});
+   assert.equal(await p.locator('[role=tab][data-person-tab=media]').getAttribute('aria-label'),'Médias');
+   assert(await p.locator('.ent-medias').isVisible());assert.equal(await nav.count(),1);
+   await main.locator('[data-mx-folder="person-@I1@:divers"]').click();
+   assert.equal(await p.locator('.ent-medias').count(),0);
+   assert.match(await nav.innerText(),/Divers/);
+   assert(await nav.locator('[data-mx-parent]').isVisible());
+   assert(await nav.locator('[data-mx-parent] svg').count());
+   assert.equal(await p.locator('.mx-main [data-mx-new-document]').count(),1);
+   await main.locator('[data-mx-folder=note-991]').click();assert.match(await nav.innerText(),/Divers.*Sous dossier de recherche/s);
+   await nav.locator('[data-mx-parent]').click();assert.match(await nav.locator('[aria-current=location]').innerText(),/Divers/);
+   if(width<900){
+      assert(!await p.locator('.mx-sidebar').isVisible());
+      await nav.locator('[data-mx-tree-toggle]').click();assert(await p.locator('.mx-sidebar').isVisible());
+      assert.equal(await nav.locator('[data-mx-tree-toggle]').getAttribute('aria-expanded'),'true');
+      await p.locator('.mx-sidebar [data-mx-folder="person-@I1@:images"]').click();
+      assert(!await p.locator('.mx-sidebar').isVisible());assert.match(await nav.innerText(),/Images/);
+   }else assert(await p.locator('.mx-sidebar').isVisible());
+   if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});if(width===390)await p.evaluate(()=>document.documentElement.dataset.theme='dark');await p.screenshot({path:path.join(d,nom+'-media-navigation-'+width+'.png')});}
+   await nav.locator('[data-mx-parent]').click();await main.locator('[data-mx-folder="person-@I1@:divers"]').waitFor();assert(await nav.locator('[data-mx-parent]').count()===0);
+   await p.goBack();await nav.locator('[data-mx-parent]').waitFor();
+   await main.locator('[data-mx-contenu=tous]').click();assert.match(await nav.innerText(),/Tous les fichiers/);
+   await main.locator('[data-mx-contenu=dossier]').click();assert(await nav.locator('[data-mx-parent]').isVisible());
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ },{width});
  for(const width of [320,390,1280])await scenario('explorateur : mêmes ajouts dans tous les dossiers et type libre','persons&q=%40I1%40&t=media',async p=>{
    const main=p.locator('.mx-main');
    const dossiers=[['person-@I1@:images','image'],['person-@I1@:liens','lien'],['person-@I1@:notes','texte'],['person-@I1@:actes','fichier'],['person-@I1@:pistes','fichier'],['person-@I1@:divers','fichier'],['sources-person-@I1@','source']];
@@ -398,7 +425,7 @@ const serveur=http.createServer((q,r)=>{
      assert(await form.locator('[name=description]').isVisible());assert(await form.locator('[name=texte]').isVisible());
      assert.equal(await form.locator('[name=lien]').isVisible(),preset!=='lien');
      p.once('dialog',d=>d.accept());await form.locator('header [data-mx-cancel]').click();await form.waitFor({state:'detached'});
-     await main.locator('.mx-breadcrumb [data-mx-folder="person-@I1@"]').click();
+     await p.locator('.mx-breadcrumb [data-mx-folder="person-@I1@"]').click();
    }
    await main.locator('[data-mx-folder="sources-person-@I1@"]').click();
    await p.locator('.mx-actions-bar [data-mx-new-document]').click();
@@ -732,7 +759,7 @@ const serveur=http.createServer((q,r)=>{
  for(const width of [320,390,1280])await scenario('créer enquête, source indépendante, archiver sans perdre les documents','notes',async p=>{
    const main=p.locator('.mx-main');
    await p.locator('[data-sv-documents]').click();const enquete=p.locator('[data-sv-form]');await enquete.locator('[name=titre]').fill('Nouvelle enquête fonctionnelle');await enquete.locator('button[type=submit]').click();await enquete.waitFor({state:'detached'});
-   await main.locator('.mx-breadcrumb').getByText('Nouvelle enquête fonctionnelle',{exact:true}).waitFor();assert.match(new URL(p.url()).hash,/p=notes.*f=enquete-/);
+   await p.locator('.mx-breadcrumb').getByText('Nouvelle enquête fonctionnelle',{exact:true}).waitFor();assert.match(new URL(p.url()).hash,/p=notes.*f=enquete-/);
    const id=await p.evaluate(()=>V4.suivi.find(d=>d.titre==='Nouvelle enquête fonctionnelle').id);
    await p.locator('[data-mx-new-document]').click();const form=p.locator('[data-mx-form=document]');await form.locator('[name=type]').selectOption('source');await form.locator('[name=name]').fill('Registre indépendant');
    await form.locator('[name=lien]').fill('https://example.invalid/registre');await form.locator('[name=texte]').fill('Transcription d’enquête');assert.equal(await form.locator('.mx-editor-sharing').count(),0);

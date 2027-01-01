@@ -75,7 +75,7 @@ window.V4entourage=(()=>{
   function medias(id){
     const liens=relationsPour(id),preuves=liens.filter(({l})=>l.source||l.media);
     const nombre=new Set(liens.map(r=>r.autre||'recherche-'+r.proche?.id)).size;
-    return `<section class="jg-panel ent-medias"><button type="button" class="ent-row" data-person-tab="entourage">${I('folder')}<span><b>Entourage / Proches</b><small>${nombre} personne(s) · ${preuves.length} lien(s) documenté(s)</small></span>${I('chevron-right')}</button></section>`;
+    return `<section class="ent-medias"><button type="button" class="ent-row" data-person-tab="entourage">${I('folder')}<span><b>Entourage / Proches</b><small>${nombre} personne${nombre===1?'':'s'} · ${preuves.length} lien${preuves.length===1?'':'s'} documenté${preuves.length===1?'':'s'}</small></span>${I('chevron-right')}</button></section>`;
   }
 
   const pArbre=id=>V4.personnes[V4.ids.indexOf(id)];

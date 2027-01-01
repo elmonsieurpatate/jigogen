@@ -77,7 +77,7 @@
     if (S.page === 'persons') {
       if(S.personId!==null&&S.person===null)return `<div class="jg-empty" role="status">Cette fiche n’existe plus dans l’arbre. <button type="button" data-page="persons">Retour aux personnes</button></div>`;
       if (S.person === null) return (S.creation?'<div class="pf-feedback" role="status">Choisissez une personne pour '+({union:'ajouter une union',source:'ajouter une source et sa citation',event:'ajouter un événement et sa source'}[S.creation])+'. <button type="button" data-cancel-creation>Annuler</button></div>':'')+personnes.list(S.saisie.personnes);
-      return personnes.render(S.person, S.personTab) + (S.personTab==='media'&&V4.ecriture?V4entourage.medias(V4.ids[S.person]):'') + (DOCUMENTS.includes(S.personTab) ? medias.render(S.person, S.personTab === 'notes') : '');
+      return personnes.render(S.person, S.personTab) + (DOCUMENTS.includes(S.personTab) ? medias.render(S.person, S.personTab === 'notes') : '');
     }
     if (V4coque.GESTION.includes(S.page)) return `<div data-v4-cadre="gestion-${S.page}"></div>`;
     if (S.page in CADRES) return `<div data-v4-cadre="${CADRES[S.page]}"></div>`;
