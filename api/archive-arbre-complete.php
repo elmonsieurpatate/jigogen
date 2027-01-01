@@ -10,7 +10,12 @@ if(!$post){
     verrouCompte($espace['id']);$espace=espacePour($user,false,true);$zip=tempnam(privateDir(),'portable-export-');
     register_shutdown_function(fn()=>@unlink($zip));
     try{exporterArbreComplet($zip,$espace);}catch(ArchiveArbreErreur $e){respond(422,['error'=>'bad_archive','message'=>$e->getMessage()]);}
-    header('Content-Type: application/zip');header('Content-Disposition: attachment; filename="jigogen-arbre_'.date('Y-m-d_H-i').'.zip"');header('Content-Length: '.filesize($zip));header('Cache-Control: no-store');readfile($zip);exit;
+    $nom=preg_replace('~[\x00-\x1f\x7f/\\\\:*?"<>|]+~u','-',trim($espace['nom']))?:'arbre';
+    $date=date('Y-m-d_H-i');$utf=mb_substr($nom,0,80).'_'.$date.'.zip';
+    $ascii=preg_replace('~[^A-Za-z0-9._-]+~','-',iconv('UTF-8','ASCII//TRANSLIT//IGNORE',$nom)?:'arbre');
+    $ascii=substr(trim($ascii,'-.'),0,80)?:'arbre';
+    header('Content-Type: application/zip');header('Content-Disposition: attachment; filename="jigogen-'.$ascii.'_'.$date.'.zip"; filename*=UTF-8\'\''.rawurlencode('jigogen-'.$utf));
+    header('Content-Length: '.filesize($zip));header('Cache-Control: no-store');readfile($zip);exit;
 }
 // Transfert par morceaux, lié à la session et au compte, jamais au nouvel arbre.
 function transfertPortable(int $uid,mixed $id,mixed $total): array

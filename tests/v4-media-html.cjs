@@ -5,7 +5,7 @@ const {lancer,contexte}=require('./navigateur.cjs');
 const code=fs.readFileSync(path.join(__dirname,'../v4/media-util.js'));
 const server=http.createServer((req,res)=>{
  if(req.url.startsWith('/genea/v4/media-util.js')){res.writeHead(200,{'Content-Type':'text/javascript'});res.end(code);return;}
- res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><script>window.V4={compteId:4};</script><script src="v4/media-util.js"></script>');
+ res.writeHead(200,{'Content-Type':'text/html'});res.end('<!doctype html><script>window.V4=location.search.includes("lien=")?{compteId:0,utilisateurId:0}:{compteId:12,utilisateurId:4};</script><script src="v4/media-util.js"></script>');
 });
 (async()=>{
  let browser;
@@ -23,6 +23,7 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(r.canon,['api/media.php?p=media%2Fnote-a.jpg','api/media.php?p=media%2Fnote-a.jpg','api/media.php?p=media%2Fnote-c.jpg']);
   assert(!/onerror|javascript:|<script|<svg|evil\.invalid|arbre=99/.test(r.rendu));assert(!/arbre=|compte=/.test(r.stock));assert(!/arbre=|compte=/.test(r.texte));
   await p.goto(origine+'/genea/?arbre=99');const autre=await p.evaluate(stock=>V4mediaUtil.cleanHTML(stock),r.stock);assert.match(autre,/arbre=99/);assert.doesNotMatch(autre,/arbre=12/);
+  await p.goto(origine+'/genea/?lien=factice');const partage=await p.evaluate(stock=>V4mediaUtil.cleanHTML(stock),r.stock);assert.match(partage,/lien=factice/);assert.doesNotMatch(partage,/arbre=|compte=/);
   console.log('V4 : images et liens riches conservés, contexte multi-arbre et filtrage XSS OK');await ctx.close();
  }finally{await browser?.close();server.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

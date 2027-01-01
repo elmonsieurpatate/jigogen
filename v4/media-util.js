@@ -11,9 +11,9 @@ window.V4mediaUtil=(()=>{
       if(!raw||typeof raw!=='string')return null;
       const adresse=new URL(raw,/^\.\.\/api\//.test(raw)?new URL('v4/',racine):racine);
       if(adresse.origin!==media.origin||adresse.pathname!==media.pathname||adresse.username||adresse.password||adresse.hash)return null;
-      const p=adresse.searchParams.get('p'),contexte=new URLSearchParams(location.search),attendu=String(window.V4?.compteId||'');
+      const p=adresse.searchParams.get('p'),contexte=new URLSearchParams(location.search),attendu=String(window.V4?.utilisateurId||'');
       if(!/^media\/[A-Za-z0-9._-]{1,100}$/.test(p||'')||/^media\/\.\.?$/.test(p)||adresse.searchParams.getAll('p').length!==1)return null;
-      const actifs={arbre:contexte.get('lien')?null:contexte.get('arbre'),lien:contexte.get('lien'),compte:attendu||null};
+      const actifs={arbre:contexte.get('lien')?null:contexte.get('arbre'),lien:contexte.get('lien'),compte:contexte.get('lien')?null:attendu||null};
       for(const [cle,valeur] of adresse.searchParams){if(cle==='p')continue;if(!Object.hasOwn(actifs,cle)||actifs[cle]!==valeur||adresse.searchParams.getAll(cle).length!==1)return null;}
       return {p,actifs};
     }catch{return null;}

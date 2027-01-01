@@ -108,6 +108,37 @@ function portableRef(Gedcom $g,mixed $ref,string $tag): void
 {
     archiveExiger($ref===null||$ref===''||is_string($ref)&&$g->existe($ref,$tag),'Référence GEDCOM absente : '.(is_string($ref)?$ref:''));
 }
+/** Les pièces intégrées dans du HTML gardent une adresse logique indépendante du site/arbre.
+ * Les liens d'archives externes ne sont jamais téléchargés ni réécrits. */
+function portableHTML(string $html,array $chemins): string
+{
+    if(trim($html)==='')return '';
+    $doc=new DOMDocument();libxml_use_internal_errors(true);
+    $doc->loadHTML('<?xml encoding="utf-8"?><html><body>'.$html.'</body></html>',LIBXML_NONET);libxml_clear_errors();
+    $body=$doc->getElementsByTagName('body')->item(0);if(!$body)return '';
+    foreach(['img'=>'src','a'=>'href'] as $tag=>$attribut)foreach($body->getElementsByTagName($tag) as $el){
+        $adresse=trim($el->getAttribute($attribut));$u=parse_url($adresse);
+        if(!$u||!preg_match('~(?:^|/)api/media\.php$~D',$u['path']??''))continue;
+        parse_str($u['query']??'',$params);$p=$params['p']??null;
+        if(!is_string($p)||!preg_match('~^media/[A-Za-z0-9._-]{1,100}$~D',$p)||array_diff(array_keys($params),['p','compte','arbre']))continue;
+        // Adresse locale canonique/relative : elle doit appartenir à la copie. Pour une
+        // ancienne adresse absolue (autre domaine), la présence du chemin dans le ZIP
+        // établit que c'est une pièce portable et non un lien externe indépendant.
+        if(!isset($chemins[$p])){if(!isset($u['host']))throw new ArchiveArbreErreur('Pièce intégrée absente : '.$p);continue;}
+        $el->setAttribute($attribut,'api/media.php?p='.rawurlencode($p));
+    }
+    $sortie='';foreach($body->childNodes as $n)$sortie.=$doc->saveHTML($n);
+    return nettoyer($sortie);
+}
+/** Une enquête supprimée peut encore contenir des médias. Réserver un vrai ID
+ * au nom de la copie, jamais réutiliser un identifiant d'un autre espace. */
+function portableEnquete(mixed $v,int $scope,array $suivi,array $genres,array &$archives): int
+{
+    $id=portableId($v);
+    if(!empty($genres[$id]))return portableMap($id,$suivi);
+    if(!isset($archives[$id]))$archives[$id]=portableInsert('suivi',['user_id'=>$scope,'genre'=>'dossier','titre'=>'Dossier archivé nº '.$id,'details'=>'Dossier de recherche historique absent de l’archive ; emplacement des documents conservé.','statut'=>'ignore','corbeille'=>0]);
+    return $archives[$id];
+}
 function portableMeta(ZipArchive $z): array
 {
     $stat=$z->statName('arbre.ged');archiveExiger($stat['size']<=MAX_GEDCOM,'GEDCOM trop volumineux.');$ged=(string)$z->getFromName('arbre.ged');examinerGedcom($ged);
@@ -131,7 +162,7 @@ function importerArbreComplet(string $path,int $uid,mixed $nom,?string $receipt=
         $fichiers=[];$chemins=[];$taille=0;$finfo=new finfo(FILEINFO_MIME_TYPE);
         foreach(portableRows($z,'media') as $r){
             $id=portableId($r['id']);$ancien=$r['stored_name'];$p=$r['path'];$size=$r['size'];$mime=$r['mime'];
-            archiveExiger(is_string($ancien)&&preg_match(NOM_MEDIA,'media/'.$ancien)===1&&is_string($p)&&preg_match('~^media/[A-Za-z0-9._-]{1,100}$~D',$p)&&isset(TYPES[$mime]),'Média invalide.');
+            archiveExiger(is_string($ancien)&&preg_match(NOM_MEDIA,'media/'.$ancien)===1&&is_string($p)&&preg_match('~^media/[A-Za-z0-9._-]{1,100}$~D',$p)&&is_string($mime)&&isset(TYPES[$mime]),'Média invalide.');
             archiveExiger(!isset($chemins[$p])&&!isset($fichiers[$ancien]),'Média dupliqué.');
             $stat=$z->statName('media/'.$ancien);archiveExiger($stat!==false&&is_numeric($size)&&(int)$size===$stat['size']&&(int)$size>0&&(int)$size<=MAX_FICHIER,'Média absent ou taille incorrecte.');
             $taille+=(int)$size;archiveExiger($taille<=MAX_PAR_ARBRE,'Quota de fichiers dépassé.');
@@ -159,7 +190,7 @@ function importerArbreComplet(string $path,int $uid,mixed $nom,?string $receipt=
                     if($table==='notes'){
                         $genre=(string)$r['dossier'];archiveExiger(in_array($genre,['0','1','2','3'],true)&&is_string($r['contenu'])&&is_string($r['titre']),'Note invalide.');
                         $genres[$table][$id]=$genre==='1';
-                        if($genre==='0'){$r['contenu']=nettoyer($r['contenu']);if($r['avant']!==null)$r['avant']=nettoyer($r['avant']);}
+                        if($genre==='0'){$r['contenu']=portableHTML($r['contenu'],$chemins);if($r['avant']!==null)$r['avant']=portableHTML($r['avant'],$chemins);}
                         if($genre==='2')archiveExiger(isset($chemins[$r['contenu']]),'Pièce de note absente.');
                         if($genre==='3')archiveExiger(preg_match('~^https?://~i',$r['contenu'])===1,'Adresse de document invalide.');
                     }else{
@@ -174,13 +205,14 @@ function importerArbreComplet(string $path,int $uid,mixed $nom,?string $receipt=
             portableParent($parents[$table]);$q=db()->prepare("UPDATE $table SET parent_id=?,updated_at=updated_at WHERE user_id=? AND id=?");
             foreach($parents[$table] as $id=>$p)if($p!==null){archiveExiger(!empty($genres[$table][$p]),'Parent n’est pas un dossier.');$q->execute([portableMap($p,$maps[$table]),$scope,$maps[$table][$id]]);}
         }
+        $archives=[];
         $q=db()->prepare('UPDATE entourage SET fiche=? WHERE user_id=? AND id=?');
         foreach(portableRows($z,'entourage') as $r){
             $f=json_decode($r['fiche'],true,16,JSON_THROW_ON_ERROR);unset($f['id'],$f['version']);
             foreach(['sourceNaissance','sourceDeces'] as $k)portableRef($g,$f[$k]??null,'SOUR');portableRef($g,$f['integration']['personne']??null,'INDI');
             foreach($f['liens'] as &$l){archiveExiger(is_array($l),'Lien d’entourage invalide.');foreach(['personne'=>'INDI','source'=>'SOUR','media'=>'OBJE'] as $k=>$tag)portableRef($g,$l[$k]??null,$tag);
                 if(isset($l['proche']))$l['proche']=portableMap($l['proche'],$maps['entourage']);
-                if(isset($l['dossier'])){archiveExiger(!empty($genres['suivi'][portableId($l['dossier'])]),'Dossier de recherche inconnu.');$l['dossier']=portableMap($l['dossier'],$maps['suivi']);}
+                if(isset($l['dossier']))$l['dossier']=portableEnquete($l['dossier'],$scope,$maps['suivi'],$genres['suivi'],$archives);
             }unset($l);$q->execute([json_encode($f,JSON_UNESCAPED_UNICODE|JSON_THROW_ON_ERROR),$scope,$maps['entourage'][portableId($r['id'])]]);
         }
         $bilan['classements']=0;
@@ -188,10 +220,12 @@ function importerArbreComplet(string $path,int $uid,mixed $nom,?string $receipt=
             $c=$r['cle'];archiveExiger(is_string($c)&&preg_match('~^(n\d{1,10}|[os]@[^@\s]{1,30}@)$~D',$c)===1,'Clé de classement invalide.');
             if($c[0]==='n')$r['cle']='n'.portableMap(substr($c,1),$maps['notes']);else portableRef($g,substr($c,1),$c[0]==='o'?'OBJE':'SOUR');
             if(is_string($r['dossier'])&&preg_match('~^note-(\d+)$~D',$r['dossier'],$x)){archiveExiger(!empty($genres['notes'][portableId($x[1])]),'Dossier de classement inconnu.');$r['dossier']='note-'.portableMap($x[1],$maps['notes']);}
+            if(is_string($r['dossier'])&&preg_match('~^enquete-(\d+)$~D',$r['dossier'],$x))$r['dossier']='enquete-'.portableEnquete($x[1],$scope,$maps['suivi'],$genres['suivi'],$archives);
             if(is_string($r['dossier'])&&preg_match('~^p:(@[^@]+@)(?::.*)?$~D',$r['dossier'],$x))portableRef($g,$x[1],'INDI');
             if($r['personnes']!==null){$refs=json_decode($r['personnes'],true,8,JSON_THROW_ON_ERROR);archiveExiger(is_array($refs)&&array_is_list($refs)&&count($refs)<=200,'Personnes de classement invalides.');foreach($refs as $ref)portableRef($g,$ref,'INDI');}
-            if($r['texte_html']!==null)$r['texte_html']=nettoyer($r['texte_html']);$r['user_id']=$scope;portableInsert('classement',$r);$bilan['classements']++;
+            if($r['texte_html']!==null)$r['texte_html']=portableHTML($r['texte_html'],$chemins);$r['user_id']=$scope;portableInsert('classement',$r);$bilan['classements']++;
         }
+        $bilan['enquetes_archivees']=count($archives);
         foreach(portableRows($z,'tree_versions') as $r){unset($r['id']);archiveExiger(is_string($r['gedcom'])&&strlen($r['gedcom'])<=MAX_GEDCOM,'Version GEDCOM invalide.');$r['tree_id']=$tree;portableInsert('tree_versions',$r);}
         if(!is_dir(mediaDir()))archiveExiger(mkdir(mediaDir(),0700,true)||is_dir(mediaDir()),'Stockage inaccessible.');
         foreach($fichiers as $ancien=>$r){

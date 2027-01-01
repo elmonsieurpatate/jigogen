@@ -393,7 +393,7 @@ verifie(deposer($port,'media.php'.$srcQuery,['path'=>'media/acte.png'],$image,$e
 $admin('settings.php'.$srcQuery,['reglages'=>['moi'=>'@I1@','visibilite'=>'public']]);
 $insNote=$pdo->prepare('INSERT INTO notes(user_id,parent_id,dossier,titre,contenu,avant,version,updated_at) VALUES (?,?,?,?,?,?,?,?)');
 $insNote->execute([$sourceScope,null,1,'Dossier portable','',null,2,'2026-01-01 10:00:00']);$dossierOrig=(int)$pdo->lastInsertId();
-$htmlPortable='<p>Observation <img src="api/media.php?p=media%2Fnote-image.png" alt="Scan"> <a href="https://example.invalid/preuve">Preuve</a></p>';
+$htmlPortable='<p>Observation <img src="https://ancien.example.invalid/app/api/media.php?p=media%2Fnote-image.png&amp;arbre=999&amp;compte=999" alt="Scan"> <a href="https://example.invalid/preuve">Preuve</a></p>';
 $insNote->execute([$sourceScope,$dossierOrig,0,'Note portable',$htmlPortable,'<p>Ancienne observation</p>',4,'2026-01-02 10:00:00']);$noteOrig=(int)$pdo->lastInsertId();
 $insNote->execute([$sourceScope,$dossierOrig,2,'Pièce portable','media/note-image.png',null,1,'2026-01-03 10:00:00']);$pieceOrig=(int)$pdo->lastInsertId();
 $insNote->execute([$sourceScope,$dossierOrig,3,'Lien portable','https://example.invalid/document',null,1,'2026-01-04 10:00:00']);
@@ -402,6 +402,12 @@ $pdo->prepare('INSERT INTO classement(user_id,cle,dossier,personnes) VALUES (?,?
 $suiviPortable=$pdo->prepare('INSERT INTO suivi(user_id,genre,parent_id,titre,details,statut,personne,echeance) VALUES (?,?,?,?,?,?,?,?)');
 $suiviPortable->execute([$sourceScope,'dossier',null,'Recherche portable','Détails','en_cours','@I1@',null]);$suiviOrig=(int)$pdo->lastInsertId();
 $suiviPortable->execute([$sourceScope,'piste',$suiviOrig,'Piste portable','Observation','a_faire','@I1@','2027-01-02']);
+$suiviPortable->execute([$sourceScope,'dossier',null,'Enquête ancienne','Historique','ignore',null,null]);$enqueteAncienne=(int)$pdo->lastInsertId();
+$classPortable=$pdo->prepare('INSERT INTO classement(user_id,cle,dossier,personnes,texte_html) VALUES (?,?,?,?,?) ON DUPLICATE KEY UPDATE dossier=VALUES(dossier),texte_html=VALUES(texte_html)');
+$classPortable->execute([$sourceScope,'o@O1@','enquete-'.$suiviOrig,'["@I1@"]','<a href="/app/api/media.php?p=media%2Facte.png&amp;arbre=999">Original</a>']);
+$classPortable->execute([$sourceScope,'n'.$pieceOrig,'enquete-'.$enqueteAncienne,'["@I1@"]',null]);
+$classPortable->execute([$sourceScope,'s@S1@','enquete-999998','["@I1@"]',null]);
+
 $ficheEnt=$pdo->prepare('INSERT INTO entourage(user_id,fiche,version) VALUES (?,?,?)');
 $ficheEnt->execute([$sourceScope,json_encode(['prenom'=>'Proche test','nom'=>'Fictif','liens'=>[],'archive'=>false]),2]);$procheOrig=(int)$pdo->lastInsertId();
 $ficheEnt->execute([$sourceScope,json_encode(['prenom'=>'Témoin','nom'=>'Fictif','liens'=>[['proche'=>$procheOrig,'dossier'=>$suiviOrig,'source'=>'@S1@','media'=>'@O1@','personne'=>null,'type'=>'temoin','certitude'=>'probable']],'archive'=>false]),3]);
@@ -432,6 +438,12 @@ verifie($copieNote['id']!==$noteOrig&&$copieDossier['id']!==$dossierOrig&&$copie
 $classeCopie=$admin('classement.php'.$copieQuery)[1]['classement']['n'.$copieNote['id']];verifie($classeCopie['dossier']==='note-'.$copieDossier['id']&&$classeCopie['description']==='Description originale'&&$classeCopie['texte_html']==='<b>Gras</b>','classement, description et texte formaté conservés');
 $suiviCopie=array_column($admin('suivi.php'.$copieQuery)[1]['suivi'],null,'titre');$entCopie=array_column($admin('entourage.php'.$copieQuery)[1]['entourage'],null,'prenom');
 verifie($suiviCopie['Recherche portable']['id']!==$suiviOrig&&$suiviCopie['Piste portable']['parent_id']===$suiviCopie['Recherche portable']['id']&&$entCopie['Témoin']['liens'][0]['proche']===$entCopie['Proche test']['id']&&$entCopie['Témoin']['liens'][0]['dossier']===$suiviCopie['Recherche portable']['id'],'pistes, dossiers et liens d’entourage remappés');
+$classementsCopie=$admin('classement.php'.$copieQuery)[1]['classement'];$pieceCopie=$notesParTitre['Pièce portable']['id'];
+$enqueteCopie=(int)substr($classementsCopie['s@S1@']['dossier'],8);
+verifie($classementsCopie['o@O1@']['dossier']==='enquete-'.$suiviCopie['Recherche portable']['id']&&str_contains($classementsCopie['o@O1@']['texte_html'],'api/media.php?p=media%2Facte.png')&&!str_contains($classementsCopie['o@O1@']['texte_html'],'arbre=999'),'enquête remappée et lien local débarrassé de l’ancien arbre');
+verifie($classementsCopie['n'.$pieceCopie]['dossier']==='enquete-'.$suiviCopie['Enquête ancienne']['id']&&$suiviCopie['Enquête ancienne']['id']!==$enqueteAncienne&&$suiviCopie['Enquête ancienne']['statut']==='ignore','enquête archivée remappée');
+verifie($enqueteCopie!==999998&&(int)$pdo->query("SELECT COUNT(*) FROM suivi WHERE id=$enqueteCopie AND user_id=$copieScope AND genre='dossier' AND statut='ignore'")->fetchColumn()===1,'enquête supprimée garde un emplacement unique dans la copie');
+
 verifie($http('media.php'.$copieQuery.'&p=media/acte.png',$entetes)[1]===$image&&$http('media.php'.$copieQuery.'&p=media/note-image.png',$entetes)[1]===$image,'les deux originaux réimportés octet pour octet');
 verifie($admin('tree.php'.$copieQuery)[1]['gedcom']===$gedPortable&&$admin('settings.php'.$copieQuery)[1]['reglages']===['moi'=>'@I1@','visibilite'=>'prive']&&$ancien('tree.php'.$copieQuery)[0]===403,'GEDCOM à l’identique, centre conservé, copie privée sans membre');
 verifie($admin('tree.php'.$srcQuery)[1]['gedcom']===$gedPortable&&$admin('notes.php'.$srcQuery.'&tout=1')[1]['notes'][0]['id']!==null,'arbre source intact');

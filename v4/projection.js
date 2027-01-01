@@ -40,7 +40,7 @@ export function projeterV4(etat,notes,classement,suivi,centreId) {
 
   return {
     personnes: fichesIndividuelles, ids, centreId, familles:fichesFamilles, catalogueSources, liens: liensFamiliaux(etat,parRef, index), ...mediatheque(etat,notes, classement, parRef, ids), famille, initiale: famille.split(' ').pop()[0],
-    compteId:etat.compteId, compte: etat.compte?.email ?? 'Visiteur', ecriture: Boolean(etat.compte && etat.compte.espace?.role !== 'reader'), connecte: Boolean(etat.compte), proprietaire: Boolean(etat.compte && (!etat.compte.espace || etat.compte.espace.role==='owner')), espace:etat.compte?.espace??null, espaces:etat.compte?.espaces??[], admin: Boolean(etat.compte?.admin), app: APP,
+    compteId:etat.compteId, utilisateurId:etat.compte?.id??0, compte: etat.compte?.email ?? 'Visiteur', ecriture: Boolean(etat.compte && etat.compte.espace?.role !== 'reader'), connecte: Boolean(etat.compte), proprietaire: Boolean(etat.compte && (!etat.compte.espace || etat.compte.espace.role==='owner')), espace:etat.compte?.espace??null, espaces:etat.compte?.espaces??[], admin: Boolean(etat.compte?.admin), app: APP,
     marque: { logo: etat.marque.logo || LOGO, titre: etat.marque.titre || '', nom: etat.marque.titre || TITRE },
     stats: { personnes: b.personnes, generations: b.generations, sources: b.citations, verifier: b.aVerifier, debut: b.premiere ?? '?', fin: b.derniere ?? '?' },
     barres: b.periodes.map(x => x[1]), debut: b.periodes[0]?.[0] ?? 0,
