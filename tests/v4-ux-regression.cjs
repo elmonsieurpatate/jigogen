@@ -86,18 +86,20 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('[data-ent-form] details').last().locator('summary').click();
    await p.locator('[data-ent-form] [name=media]').selectOption('@O1@');
    await p.locator('[data-ent-form] button[type=submit]').click();
-   await p.getByRole('dialog',{name:'Jeanne TEST HORS ARBRE'}).waitFor();
-   assert.match(await p.locator('.ent-observation').innerText(),/Jeanne.*serait voisin\(e\) de.*Marie.*1866/s);
+   await p.locator('.pf-heading').getByText('Jeanne TEST HORS ARBRE',{exact:true}).waitFor();
+   assert.equal(await p.evaluate(()=>V4.ids.length),initial+1);assert(await p.locator('.pf-categorie-ent').isVisible());
+   await p.locator('[role=tab][data-person-tab=entourage]').click();await p.locator('.ent-rows [data-ent-ouvrir]').click();
+   assert.match(await p.locator('.jg-modal .ent-observation').innerText(),/Jeanne.*serait voisin\(e\) de.*Marie.*1866/s);
    assert.match(await p.locator('.jg-modal .ent-observation [data-ent-media]').getAttribute('aria-label'),/Acte numéro 98/);
-   assert.equal(await p.evaluate(()=>V4.ids.length),initial);
+   assert.equal(await p.evaluate(()=>V4.ids.length),initial+1);
    await p.locator('.jg-modal header [data-ent-fermer]').click();
-   await p.locator('[role=tab][data-person-tab=media]').click();
+   await p.evaluate(()=>V4ouvrir(0,'media'));
    assert.match(await p.locator('.ent-medias').innerText(),/1 personne/);
    await p.locator('.ent-medias [data-person-tab=entourage]').click();
-   assert.match(await p.locator('.ent-rows').innerText(),/Jeanne TEST HORS ARBRE/);
+   assert.match(await p.locator('.ent-relations-directes').innerText(),/Jeanne TEST HORS ARBRE/);
    await p.locator('.ent-ensemble > summary').click();await p.locator('.ent-carte > summary').click();assert.match(await p.locator('.ent-centre').innerText(),/Marie/);assert.match(await p.locator('.ent-ensemble .ent-branche').innerText(),/Jeanne.*serait voisin\(e\) de.*Marie/s);
    await p.locator('.ent-ensemble > summary').click();
-   await p.locator('.ent-rows [data-ent-ouvrir]').click();
+   await p.locator('.ent-relations-directes [data-ent-ouvrir]').first().click();
    await p.locator('[data-ent-modifier]').click();
    await p.locator('[data-ent-form] [name=metier]').fill('Cultivatrice');
    await p.locator('[data-ent-form] [name=situation]').selectOption('veuf');
@@ -107,7 +109,7 @@ const serveur=http.createServer((q,r)=>{
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-entourage-'+width+'.png')});}
    await p.locator('.jg-modal header [data-ent-fermer]').click();
    await p.locator('[data-menu=recherche]').click();await p.locator('[data-global]').fill('TEST HORS ARBRE');
-   assert(await p.locator('.jg-menu [data-ent-ouvrir]').isVisible());
+   assert(await p.locator('.jg-menu [data-person]').isVisible());
  },{width});
 
  for(const width of [390,1280])await scenario('chronologie commune : famille, entourage, dates et preuves','persons&q=%40I1%40&t=entourage',async p=>{
@@ -201,11 +203,12 @@ const serveur=http.createServer((q,r)=>{
    assert.doesNotMatch(await frise.innerText(),/Jean TEST serait l’enfant d’Anne TEST/s);
    assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
    await p.locator('.ent-carte > summary').click();assert.doesNotMatch(await p.locator('.ent-carte').innerText(),/Jean TEST serait l’enfant d’Anne TEST/s);await p.locator('.ent-frise-interne > summary').click();assert.match(await p.locator('.ent-frise-interne').innerText(),/Jean TEST serait l’enfant d’Anne TEST/s);
-   const scan=fusion.locator('[data-ent-media]');await scan.scrollIntoViewIfNeeded();const avant=p.url(),y=await p.evaluate(()=>scrollY);
+   const scan=fusion.locator('[data-ent-media]');await scan.evaluate(e=>e.scrollIntoView({block:'center'}));await p.waitForFunction(()=>!history.state?.couche&&history.state?.v4?.scrollY===scrollY);const avant=p.url(),y=await p.evaluate(()=>scrollY);
+   assert((await scan.boundingBox()).y>=60,'le bouton doit être réellement cliquable, sous l’en-tête fixe');
    await scan.click();const doc=p.locator('.ent-consultation[open]');await doc.waitFor();assert.match(await doc.innerText(),/Acte numéro 98/);
    await doc.locator('header [data-ent-preuve-fermer]').click();await doc.waitFor({state:'detached'});
    await p.waitForFunction(pos=>Math.abs(scrollY-pos)<3,y);assert.equal(p.url(),avant);assert.notEqual(await frise.getAttribute('open'),null);
-   const nomLie=fusion.locator('[data-ent-ouvrir="1"]').first();await nomLie.scrollIntoViewIfNeeded();const yFiche=await p.evaluate(()=>scrollY);await nomLie.click();
+   const nomLie=fusion.locator('[data-ent-ouvrir="1"]').first();await nomLie.evaluate(e=>e.scrollIntoView({block:'center'}));await p.waitForFunction(()=>!history.state?.couche&&history.state?.v4?.scrollY===scrollY);const yFiche=await p.evaluate(()=>scrollY);await nomLie.click();
    await p.getByRole('dialog',{name:'Anne TEST'}).waitFor();
    assert.match(await p.locator('.jg-modal .ent-observation').innerText(),/Anne TEST est la sœur de Marie/s);
    assert.match(await p.locator('.jg-modal [data-ent-media]').first().getAttribute('aria-label'),/Voir le scan/);
@@ -233,33 +236,28 @@ const serveur=http.createServer((q,r)=>{
    assert.match(await f.locator('[data-ent-direction]').innerText(),/Jeanne TEST AUTONOME serait domestique chez Marie/);
    await f.locator('[data-ent-creer-preuve="source"]').click();dlg=p.locator('.ent-creation-preuve[open]');assert.equal(await dlg.locator('[name=source]').inputValue(),'@S99@');assert(await dlg.locator('[name=titre]').isDisabled());
    await dlg.locator('header [data-ent-preuve-annuler]').click();await dlg.waitFor({state:'detached'});assert.equal(await f.locator('[name=source]').inputValue(),'@S99@');
-   await f.locator('button[type=submit]').click();await p.getByRole('dialog',{name:'Jeanne TEST AUTONOME'}).waitFor();
+   await f.locator('button[type=submit]').click();await p.locator('.pf-heading').getByText('Jeanne TEST AUTONOME',{exact:true}).waitFor();await p.locator('[role=tab][data-person-tab=entourage]').click();await p.locator('.ent-rows [data-ent-ouvrir]').click();
    assert.match(await p.locator('.jg-modal .ent-observation').innerText(),/domestique chez Marie/);
    assert.equal(await p.locator('.jg-modal .ent-observation [data-ent-source="@S99@"]').count(),1);
    assert.equal(await p.locator('.jg-modal .ent-observation [data-ent-media="o@O99@"]').count(),1);
  },{width});
 
- for(const width of [320,390,1280])await scenario('menu Ajouter, catégorie entourage et fiche détaillée sans lien','home',async p=>{
+ for(const width of [320,390,1280])await scenario('menu Ajouter : même fiche hors arbre et relations réciproques multiples','home',async p=>{
    await p.locator('[data-menu=nouveau]').filter({visible:true}).first().click();
    assert(await p.locator('[data-create-person]').isVisible());await p.locator('[data-create-entourage]').click();
-   const f=p.locator('[data-ent-form]');await f.waitFor();assert.match(await f.innerText(),/Nouvelle personne d’entourage/);
-   await f.locator('[name=prenom]').fill('Autonome');await f.locator('[name=nom]').fill('TEST CATÉGORIE');
-   await f.locator('[name=certitudeIdentite]').selectOption('probable');
-   await f.locator('[name=sexe]').selectOption('F');await f.locator('[name=naissance]').fill('vers 1838');
-   await f.locator('[name=lieuNaissance]').fill('Scaër fictif');await f.locator('[name=certitudeNaissance]').selectOption('probable');
-   await f.locator('[name=metier]').fill('Journalière');await f.locator('[name=notes]').fill('Note autonome');
-   assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-   await f.locator('button[type=submit]').click();await p.getByRole('dialog',{name:'Autonome TEST CATÉGORIE'}).waitFor();
-   assert.match(await p.locator('.ent-profil').innerText(),/Naissance.*Probable.*1838.*Scaër fictif/s);
-   assert.match(await p.locator('.ent-profil').innerText(),/Journalière.*Note autonome/s);
-   assert.match(await p.locator('.jg-modal .ent-hint').first().innerText(),/Entourage.*Identité : Probable/s);
-   assert.equal(await p.evaluate(()=>V4.entourage.find(f=>f.prenom==='Autonome').liens.length),0);
-   await p.locator('.jg-modal header [data-ent-fermer]').click();
-   await p.locator('[data-pf-categorie]').selectOption('entourage');
-   assert.equal(await p.locator('.pf-table tbody tr').count(),1);assert.match(await p.locator('.pf-table tbody').innerText(),/Autonome.*Entourage/s);assert.equal(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),true);
-   await p.locator('[data-pf-categorie]').selectOption('famille');assert.equal(await p.locator('[data-pf-entourage]').count(),0);
-   await p.locator('[data-pf-categorie]').selectOption('all');await p.locator('[data-search][data-recherche=personnes]').fill('Autonome');assert.equal(await p.locator('.pf-table tbody tr').count(),1);
-   await p.locator('[data-menu=recherche]').filter({visible:true}).first().click();await p.locator('[data-global]').fill('Autonome');assert(await p.locator('.jg-menu [data-ent-ouvrir]').isVisible());
+   const f=p.locator('[data-pf-form]');await f.waitFor();assert.equal(await f.locator('[name=categorie]').inputValue(),'entourage');
+   await f.locator('[name=first]').fill('Autonome');await f.locator('[name=last]').fill('TEST CATÉGORIE');await f.locator('[name=occupation]').fill('Journalière');
+   await f.locator('button[type=submit]').click();await p.locator('.pf-heading').getByText('Autonome TEST CATÉGORIE',{exact:true}).waitFor();assert(await p.locator('.pf-categorie-ent').isVisible());
+   assert(await p.locator('[role=tab][data-person-tab=media]').isVisible());await p.locator('[role=tab][data-person-tab=entourage]').click();
+   assert.match(await p.locator('.ent-panel').innerText(),/Aucune personne liée/);
+   await p.locator('[data-ent-lier-personne]').click();const lie=p.locator('[data-ent-form]');
+   await lie.locator('[data-choix-texte]').fill('Inconnu');await lie.locator('[data-choisir="1"]').click();
+   await lie.locator('[data-choix-texte]').fill('Marie Anne');await lie.locator('[data-choisir="0"]').click();
+   await lie.locator('[name=type]').selectOption('voisin');await lie.locator('[name=date]').fill('1861');await lie.locator('button[type=submit]').click();await lie.waitFor({state:'detached'});
+   assert.equal(await p.locator('.ent-relations-directes article').count(),2);
+   const id=await p.evaluate(()=>V4.ids[V4.personnes.findIndex(q=>q.first==='Autonome')]);
+   for(const i of [0,1]){await p.evaluate(i=>V4ouvrir(i,'entourage'),i);assert.equal(await p.locator('.ent-relations-directes article').count(),1);assert.match(await p.locator('.ent-relations-directes').innerText(),/Autonome TEST CATÉGORIE/);}
+   await p.evaluate(id=>V4ouvrir(V4.ids.indexOf(id),'entourage'),id);p.once('dialog',d=>d.accept());await p.locator('.ent-relations-directes [data-ent-retirer-ref]').first().click();await p.waitForFunction(()=>document.querySelectorAll('.ent-relations-directes article').length===1);
  },{width});
  for(const width of [320,390,1280])await scenario('catégorie réversible : fiche et liste, mêmes identifiants','persons&q=%40I2%40&t=profile',async p=>{
    p.on('dialog',d=>d.accept());

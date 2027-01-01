@@ -58,7 +58,7 @@ export function commandesPersonnes(arbre) {
     }
     if (change('bio')) extras.resume = saisie.bio;
     const id = avant ? idDe(i) : 'neuve';
-    const ops = avant ? [] : [{ op: 'personne.creer', ref: 'neuve', champs: { prenom: champs.prenom ?? '', nom: champs.nom ?? '', sexe: champs.sexe ?? '' } }];
+    const ops = avant ? [] : [{ op: 'personne.creer', ref: 'neuve', categorie:saisie.categorie==='entourage'?'entourage':'famille', champs: { prenom: champs.prenom ?? '', nom: champs.nom ?? '', sexe: champs.sexe ?? '' } }];
     if (Object.keys(champs).length || Object.keys(extras).length) ops.push({ op: 'fiche.definir', id, champs, ...extras });
     if (extras.certitude !== undefined && QUAY[extras.certitude] !== undefined) ops.push({ op: 'fiabilite.definir', id, niveau: QUAY[extras.certitude] });
     const ids = await arbre(ops);

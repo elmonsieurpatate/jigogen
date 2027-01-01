@@ -384,6 +384,9 @@ final class Operations
         }
         $id = $this->g->creer('INDI', 'I');
         $this->ecrire($id, $champs, [], true);
+        $categorie=$op['categorie']??'famille';
+        if(!in_array($categorie,['famille','entourage'],true))throw new OpErreur('Choisissez Famille ou Entourage.');
+        if($categorie==='entourage'){if(!$this->proprietaire)throw new OpErreur('La catégorie est réservée au propriétaire de l’arbre.');$l=$this->g->lignes($id);$l[]='1 _JIGO_ENTOURAGE Y';$this->g->remplacer($id,$l);}
         $this->nouveau($op, $id);
         $this->resume[] = 'Personne ajoutée : ' . $this->nomComplet($id);
     }
