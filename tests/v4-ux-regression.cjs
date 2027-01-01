@@ -415,6 +415,36 @@ const serveur=http.createServer((q,r)=>{
    await p.evaluate(()=>V4ouvrir(1,'media'));await p.locator('.mx-main [data-mx-folder="shared-person-@I2@"]').click();
    assert(await p.locator('[data-mx-file="n950"]').isVisible());
  },{width});
+ for(const width of [320,390,1280])await scenario('édition riche dès la création, clavier mobile et persistance','media',async p=>{
+   await p.locator('.mx-actions-bar [data-mx-new-document]').click();const form=p.locator('[data-mx-form=document]');
+   assert.equal(await form.evaluate(e=>document.activeElement?.tagName),'BUTTON','la création ne doit pas ouvrir le clavier automatiquement');
+   await form.locator('[name=type]').selectOption('texte');
+   await form.locator('[name=name]').fill('Note avec mise en forme');
+   if(width<600){await p.setViewportSize({width,height:330});await p.waitForFunction(()=>document.querySelector('[data-mx-form=document]').getBoundingClientRect().height<335);}
+   const corps=form.locator('.jg-modal-corps'),editor=form.locator('[data-mx-create-editor]');
+   const dim=await form.evaluate(e=>{const r=e.getBoundingClientRect(),c=e.querySelector('.jg-modal-corps');return {y:r.y,h:r.height,v:visualViewport?.height||innerHeight,corps:c.clientHeight,scroll:c.scrollHeight}});
+   assert(dim.h<=dim.v+2&&dim.corps>100&&(! (width<600)||dim.scroll>dim.corps),JSON.stringify(dim));
+   if(width<600)assert(dim.h>=dim.v-2,JSON.stringify(dim));
+   await editor.fill('Gras Italique lien');
+   const select=async mot=>editor.evaluate((e,mot)=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const i=n.nodeValue.indexOf(mot);if(i>=0){const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+mot.length);const s=getSelection();s.removeAllRanges();s.addRange(r);return;}}throw Error('Mot introuvable : '+mot);},mot);
+   await select('Gras');await form.locator('[data-mx-format=bold]').click();
+   await select('Italique');await form.locator('[data-mx-format=italic]').click();
+   await select('lien');p.once('dialog',d=>d.accept('https://example.invalid/preuve'));await form.locator('[data-mx-format=createLink]').click();
+   assert.match(await editor.innerHTML(),/<(?:b|strong)[^>]*>Gras<\/(?:b|strong)>/i);
+   assert.match(await editor.innerHTML(),/<(?:i|em)[^>]*>Italique<\/(?:i|em)>/i);
+   assert.equal(await editor.locator('a').getAttribute('href'),'https://example.invalid/preuve');
+   if(width<600){
+     const visible=await editor.locator('a').evaluate(e=>{const r=e.getBoundingClientRect(),t=e.closest('.mx-rich-block').querySelector('.mx-editor-toolbar').getBoundingClientRect();return r.top>=t.bottom-1&&r.bottom<=innerHeight+1;});
+     assert(visible,'le texte en cours ne doit pas passer sous la barre de mise en forme');
+   }
+   if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-editeur-clavier-'+width+'.png')});}
+   await form.locator('button[type=submit]').click();await form.waitFor({state:'detached'});
+   const relu=p.locator('[data-mx-editor]');await relu.waitFor();assert.match(await relu.innerHTML(),/<(?:b|strong)[^>]*>Gras<\/(?:b|strong)>/i);
+   assert.equal(await relu.locator('a').getAttribute('href'),'https://example.invalid/preuve');
+   const payload=await p.evaluate(()=>auditCalls.find(c=>c.name==='ajouterDocument').args[2]);
+   assert.match(payload.texteHtml,/<(?:i|em)>Italique/i);assert.match(payload.texte,/https:\/\/example.invalid\/preuve/);
+   await p.locator('[data-mx-close]').click();
+ },{width});
  // Reproduit les captures iPhone avec une source très citée et un écran utile réduit.
  for(const width of [320,390,1280])await scenario('lecture et défilement d’une source longue, puis citation sans double fenêtre','persons&q=%40I1%40&t=media',async p=>{
    await p.setViewportSize({width,height:width<600?620:800});

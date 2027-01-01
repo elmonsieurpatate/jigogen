@@ -198,19 +198,25 @@ window.JigoMedia = (() => {
       if(premier<0)return;
       V4galerie.ouvrir(pieces,premier,p=>{getDraft();selected=p.id;renderApp();revealFile();});
     }
+    const htmlTexte=f=>cleanHTML(f.texteHtml??(f.texte?`<p>${lisible(f.texte).replace(/\r?\n/g,'<br>')}</p>`:''));
+    const baseTexte=f=>JSON.stringify([htmlTexte(f),f.description||'']);
+    const outilsRiches=[['bold','B','Gras'],['italic','I','Italique'],['underline','U','Souligné'],['createLink','Lien','Insérer un lien'],['formatBlock','H','Titre'],['insertUnorderedList','•','Liste à puces'],['insertOrderedList','1.','Liste numérotée'],['removeFormat','Tx','Effacer la mise en forme']];
+    function editeurRiche(html,attributs,label='Texte / notes'){
+      const outils=V4.ecriture?`<div class="mx-editor-toolbar" role="toolbar" aria-label="Mise en forme">${outilsRiches.map(([cmd,txt,nom])=>`<button type="button" class="mx-format ${cmd}" data-mx-format="${cmd}" title="${esc(nom)}" aria-label="${esc(nom)}">${cmd==='createLink'?I('link-2'):txt}</button>`).join('')}</div>`:'';
+      return `<div class="mx-rich-block"><span class="mx-rich-label">${esc(label)}</span>${outils}<div class="mx-rich-editor" data-mx-rich contenteditable="${V4.ecriture?'true':'false'}" ${attributs} aria-readonly="${!V4.ecriture}" role="textbox" aria-label="${esc(label)}" aria-multiline="true" data-placeholder="Écrivez ici…">${cleanHTML(html)}</div></div>`;
+    }
     function getDraft(){
       if(!V4.ecriture||!selected||app.querySelector('.mx-inspector')?.dataset.mxDocId!==selected)return;const f=file(selected);if(!f)return;
       const zone=app.querySelector('[data-mx-texte]'),editor=app.querySelector('[data-mx-editor]'),name=app.querySelector('[data-mx-note-name]');
       const ancien=drafts.get(selected),desc=app.querySelector('[data-mx-description]');
-      if(zone){const texte=zone.value,description=desc?.value??f.description??'',base=ancien?.base??JSON.stringify([f.texte||'',f.description||'']);if(JSON.stringify([texte,description])!==base)drafts.set(selected,{texte,description,base});else drafts.delete(selected);}
+      if(zone){const texteHtml=cleanHTML(zone.innerHTML),description=desc?.value??f.description??'',base=ancien?.base??baseTexte(f);if(JSON.stringify([texteHtml,description])!==base)drafts.set(selected,{texteHtml,description,base});else drafts.delete(selected);}
       if(editor&&name){const body=cleanHTML(editor.innerHTML),description=desc?.value??f.description??'',base=ancien?.base??JSON.stringify([f.name,cleanHTML(f.body||''),f.description||'']);if(JSON.stringify([name.value,body,description])!==base)drafts.set(selected,{name:name.value,body,description,base});else drafts.delete(selected);}
       const status=app.querySelector('[data-mx-brouillon]');if(status)status.textContent=drafts.has(selected)?'Brouillon non enregistré':'Aucune modification en attente';
     }
     V4ui.enregistrerVerificateur(()=>{getDraft();return drafts.size>0;});
     function noteEditor(f){
       const draft=drafts.get(f.id)||{name:f.name,body:f.body||'',description:f.description||''};
-      const tools=[['bold','B','Gras'],['italic','I','Italique'],['underline','U','Souligné'],['formatBlock','H','Titre'],['insertUnorderedList','•','Liste à puces'],['insertOrderedList','1.','Liste numérotée'],['createLink','Lien','Insérer un lien'],['removeFormat','Tx','Effacer la mise en forme']];
-      return `<div class="mx-editor-area"><label class="mx-editor-label">Nom du texte<input data-mx-note-name ${V4.ecriture?'':'readonly'} value="${esc(draft.name)}" placeholder="Titre du texte"></label><label class="mx-editor-label">Description<input data-mx-description maxlength="5000" ${V4.ecriture?'':'readonly'} value="${esc(draft.description||'')}"></label><div class="mx-editor-toolbar" role="toolbar" aria-label="Mise en forme">${tools.map(([cmd,txt,label])=>`<button type="button" class="mx-format ${cmd==='bold'?'bold':cmd==='italic'?'italic':cmd==='underline'?'underline':''}" data-mx-format="${cmd}" title="${esc(label)}" aria-label="${esc(label)}">${cmd==='createLink'?I('link-2'):txt}</button>`).join('')}</div><div class="mx-rich-editor" contenteditable="${V4.ecriture?'true':'false'}" data-mx-editor aria-readonly="${!V4.ecriture}"  role="textbox" aria-label="Contenu du texte" aria-multiline="true">${cleanHTML(draft.body)}</div><div class="mx-editor-footer"><span class="mx-muted" role="status" data-mx-brouillon>${drafts.has(f.id)?'Brouillon non enregistré':'Aucune modification en attente'}</span>${button('Enregistrer','check','data-mx-save-note',true)}</div></div>`;
+      return `<div class="mx-editor-area"><label class="mx-editor-label">Nom du texte<input data-mx-note-name ${V4.ecriture?'':'readonly'} value="${esc(draft.name)}" placeholder="Titre du texte"></label><label class="mx-editor-label">Description<input data-mx-description maxlength="5000" ${V4.ecriture?'':'readonly'} value="${esc(draft.description||'')}"></label>${editeurRiche(draft.body,'data-mx-editor','Contenu du texte')}<div class="mx-editor-footer"><span class="mx-muted" role="status" data-mx-brouillon>${drafts.has(f.id)?'Brouillon non enregistré':'Aucune modification en attente'}</span>${button('Enregistrer','check','data-mx-save-note',true)}</div></div>`;
     }
     /* Un document ouvert : d'abord ce qu'il contient (à lire, à modifier), ensuite ce qu'on en fait. */
     let redaction=null;                       // le document dont on modifie le texte
@@ -226,10 +232,10 @@ window.JigoMedia = (() => {
     }).join('');
     function texteDe(f){
       if(!aUnTexte(f))return '';
-      const brouillon=drafts.get(f.id)?.texte??f.texte??'',description=drafts.get(f.id)?.description??f.description??'';
-      if(redaction===f.id)return `<div class="mx-editor-area"><label class="mx-editor-label">Description<input data-mx-description maxlength="5000" value="${esc(description)}"></label><label class="mx-editor-label">${nomDuTexte(f)}<textarea data-mx-texte rows="14" maxlength="20000">${esc(brouillon)}</textarea></label><div class="mx-editor-footer"><span role="status" class="mx-muted" data-mx-brouillon>${drafts.has(f.id)?'Brouillon non enregistré':'Aucune modification en attente'}</span>${button('Annuler','x','data-mx-abandonner')}${button('Enregistrer','check','data-mx-garder-texte',true)}</div></div>`;
+      const brouillon=drafts.get(f.id)?.texteHtml??htmlTexte(f),description=drafts.get(f.id)?.description??f.description??'';
+      if(redaction===f.id)return `<div class="mx-editor-area"><label class="mx-editor-label">Description<input data-mx-description maxlength="5000" value="${esc(description)}"></label>${editeurRiche(brouillon,'data-mx-texte',nomDuTexte(f))}<div class="mx-editor-footer"><span role="status" class="mx-muted" data-mx-brouillon>${drafts.has(f.id)?'Brouillon non enregistré':'Aucune modification en attente'}</span>${button('Annuler','x','data-mx-abandonner')}${button('Enregistrer','check','data-mx-garder-texte',true)}</div></div>`;
       const modifier=V4.ecriture&&folder!==TRASH?button('Modifier description et texte','pencil','data-mx-rediger',!f.texte&&genre(f)==='texte'):'';
-      return `${f.description?`<p class="mx-lecture"><b>Description</b><br>${lisible(f.description)}</p>`:''}${f.texte?`<div class="mx-lecture">${lisible(f.texte)}</div>`:''}${modifier?`<div class="mx-inspector-actions">${modifier}</div>`:''}`;
+      return `${f.description?`<p class="mx-lecture"><b>Description</b><br>${lisible(f.description)}</p>`:''}${f.texteHtml!==null&&f.texteHtml!==undefined?`<div class="mx-lecture">${cleanHTML(f.texteHtml)}</div>`:f.texte?`<div class="mx-lecture">${lisible(f.texte)}</div>`:''}${modifier?`<div class="mx-inspector-actions">${modifier}</div>`:''}`;
     }
     const pieceDisponible=p=>p.src&&!p.manquant;
     function contenu(f){
@@ -260,9 +266,9 @@ window.JigoMedia = (() => {
     }
     function garderTexte(){
       const f=file(selected);if(!f)return;getDraft();
-      const draft=drafts.get(f.id);if(draft&&draft.base!==JSON.stringify([f.texte||'',f.description||''])){feedback='Ce document a changé depuis votre brouillon. Copiez votre texte avant de le rouvrir.';renderApp();return;}
-      const texte=(draft?.texte??f.texte??'').trim();
-      ecrire(()=>V4api.decrire(f,texte,draft?.description??f.description??''),'Texte enregistré.',()=>{drafts.delete(f.id);redaction=null;});
+      const draft=drafts.get(f.id);if(draft&&draft.base!==baseTexte(f)){feedback='Ce document a changé depuis votre brouillon. Copiez votre texte avant de le rouvrir.';renderApp();return;}
+      const texteHtml=draft?.texteHtml??htmlTexte(f),texte=texteHtml===htmlTexte(f)?f.texte||'':V4mediaUtil.texteBrut(texteHtml);
+      ecrire(()=>V4api.decrire(f,texte,draft?.description??f.description??'',texteHtml),'Texte enregistré.',()=>{drafts.delete(f.id);redaction=null;});
     }
     function folderOptions(exclude=null){return [ROOT,...data.folders.map(f=>f.id)].filter(id=>peutRecevoir(id)&&id!==exclude&&(!exclude||!path(id).includes(exclude))).map(id=>`<option value="${esc(id)}">${esc(pathLabel(id))}</option>`).join('');}
     function typeSuggere(){const d=F(folder);return isSources(folder)?'source':folder==='research'||d?.type==='notes'||d?.type==='memo'?'texte':d?.type==='images'||d?.type==='photo'?'image':d?.type==='liens'||d?.type==='lien'?'lien':'fichier';}
@@ -281,7 +287,7 @@ window.JigoMedia = (() => {
       if(modal.kind==='document'||modal.kind==='note'){
         title='Ajouter un document';action='document';const type=modal.kind==='note'?'texte':typeSuggere();
         const fichier=type==='fichier'||type==='image',lien=type==='lien'||type==='source';
-        fields=`<p class="mx-muted">Dans ${esc(folderLabel(destination()))}</p><label>Type<select name="type">${[['fichier','Fichier'],['image','Image / photo'],['texte','Texte'],['lien','Lien web'],['source','Source généalogique']].map(([id,t])=>`<option value="${id}" ${id===type?'selected':''}>${t}</option>`).join('')}</select></label><label>Titre<input name="name" maxlength="180" ${fichier?'':'required'} placeholder="Titre du document"></label><label ${fichier?'':'hidden'}>Fichier<input type="file" name="fichier" ${fichier?'required':'disabled'} accept="${type==='image'?'.jpg,.jpeg,.png,.webp,.gif':'.jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.md'}"></label><label ${lien?'':'hidden'}>Adresse du lien<input type="url" name="lien" ${type==='lien'?'required':lien?'':'disabled'} placeholder="https://…"></label><label>Description<textarea name="description" maxlength="5000" rows="2" placeholder="Description (facultative)"></textarea></label><label>Texte / notes<textarea name="texte" maxlength="20000" rows="5" placeholder="Texte, transcription, commentaire…"></textarea></label><div><b>Partager avec (facultatif)</b>${V4choix.plusieurs([],'people')}</div>`;
+        fields=`<p class="mx-muted">Dans ${esc(folderLabel(destination()))}</p><label>Type<select name="type">${[['fichier','Fichier'],['image','Image / photo'],['texte','Texte'],['lien','Lien web'],['source','Source généalogique']].map(([id,t])=>`<option value="${id}" ${id===type?'selected':''}>${t}</option>`).join('')}</select></label><label>Titre<input name="name" autocomplete="off" maxlength="180" ${fichier?'':'required'} placeholder="Titre du document"></label><label ${fichier?'':'hidden'}>Fichier<input type="file" name="fichier" ${fichier?'required':'disabled'} accept="${type==='image'?'.jpg,.jpeg,.png,.webp,.gif':'.jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.md'}"></label><label ${lien?'':'hidden'}>Adresse du lien<input type="url" name="lien" ${type==='lien'?'required':lien?'':'disabled'} placeholder="https://…"></label><label>Description<textarea name="description" maxlength="5000" rows="2" placeholder="Description (facultative)"></textarea></label>${editeurRiche('','name="texte" data-mx-create-editor')}<div><b>Partager avec (facultatif)</b>${V4choix.plusieurs([],'people')}</div>`;
       }
       if(modal.kind==='rename-file'&&f){title='Renommer le fichier';action='rename-file';fields=`<label>Nom<input name="name" required maxlength="180" value="${esc(f.name)}" autofocus></label>`;}
       if(modal.kind==='move-file'&&f){title='Déplacer le fichier';action='move-file';fields=`<label>Destination<select name="destination" required>${folderOptions()}</select></label>`;}
@@ -328,11 +334,19 @@ window.JigoMedia = (() => {
     }
     function saveNote(){const f=file(selected);if(!f)return;getDraft();const draft=drafts.get(selected);if(!draft){feedback='Aucune modification en attente.';renderApp();return;}if(draft.base!==JSON.stringify([f.name,cleanHTML(f.body||''),f.description||''])){feedback='Ce texte a changé depuis votre brouillon. Copiez votre texte avant de le rouvrir.';renderApp();return;}if(!draft.name.trim()){feedback='Donnez un titre au texte.';renderApp();return;}
       ecrire(()=>V4api.ecrireNote(f,draft.name.trim(),cleanHTML(draft.body),draft.description||''),'Texte enregistré.',()=>drafts.delete(f.id));}
-    function format(cmd){
-      const el=app.querySelector('[data-mx-editor]');if(!el)return;
-      const sel=window.getSelection();let range=sel&&sel.rangeCount&&el.contains(sel.anchorNode)?sel.getRangeAt(0).cloneRange():null;
-      if(cmd==='createLink'){const link=window.prompt('Adresse du lien (https://…)');if(!link)return;const safe=safeLink(link);if(!safe){feedback='Adresse de lien non valide.';renderApp();return;}el.focus();if(range){sel.removeAllRanges();sel.addRange(range);}document.execCommand('createLink',false,safe);}
-      else{el.focus();if(range){sel.removeAllRanges();sel.addRange(range);}document.execCommand(cmd,false,cmd==='formatBlock'?'H3':null);}
+    function format(cmd,boutonFormat){
+      const el=boutonFormat.closest('.mx-rich-block')?.querySelector('[data-mx-rich]');if(!el)return;
+      const sel=window.getSelection(),range=sel&&sel.rangeCount&&el.contains(sel.anchorNode)?sel.getRangeAt(0).cloneRange():document.createRange();
+      if(!el.contains(range.startContainer)){range.selectNodeContents(el);range.collapse(false);}
+      let lien=null;
+      if(cmd==='createLink'){
+        const brut=window.prompt('Adresse du lien (https://…)');if(!brut)return;
+        lien=safeLink(brut);if(!lien){alert('Adresse de lien non valide.');return;}
+      }
+      el.focus({preventScroll:true});sel.removeAllRanges();sel.addRange(range);
+      document.execCommand('styleWithCSS',false,false);
+      if(cmd==='createLink'&&range.collapsed)document.execCommand('insertHTML',false,`<a href="${esc(lien)}">${esc(lien)}</a>`);
+      else document.execCommand(cmd,false,cmd==='formatBlock'?'H3':lien);
       getDraft();
     }
     function telechargerBlob(blob,nom){const href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download=nom.replace(/[\\/\u0000-\u001f]/g,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),3000);}
@@ -387,7 +401,7 @@ window.JigoMedia = (() => {
       if(traine){deposerDans(traine,c.id);traine=null;}else if(c.id!==TRASH&&c.id!==ALL)upload(e.dataTransfer.files,c.id);});
     app.addEventListener('click',e=>{if(menu!==null&&app.querySelector('.mx-pop')&&!e.target.closest('button')){menu=null;renderApp();}});
     function openModal(kind,id){getDraft();modal={kind,id};feedback='';renderApp();}
-    app.addEventListener('paste',e=>{if(!e.target.closest('[data-mx-editor]'))return;e.preventDefault();const html=e.clipboardData?.getData('text/html');if(html)document.execCommand('insertHTML',false,cleanHTML(html));else document.execCommand('insertText',false,e.clipboardData?.getData('text/plain')||'');getDraft();});
+    app.addEventListener('paste',e=>{if(!e.target.closest('[data-mx-rich]'))return;e.preventDefault();const html=e.clipboardData?.getData('text/html');if(html)document.execCommand('insertHTML',false,cleanHTML(html));else document.execCommand('insertText',false,e.clipboardData?.getData('text/plain')||'');getDraft();});
     app.addEventListener('click',e=>{const i=e.target.closest('img[data-mx-voir]');if(i&&i.closest('.mx-document-screen'))voir(i.dataset.mxVoir);});
     app.addEventListener('pointerdown',e=>{if(e.target.closest('[data-mx-format]'))e.preventDefault();});
     app.addEventListener('click',e=>{
@@ -419,7 +433,7 @@ window.JigoMedia = (() => {
       if(d.mxRediger!==undefined){redaction=selected;renderApp();app.querySelector('[data-mx-texte]')?.focus();return;}
       if(d.mxAbandonner!==undefined){getDraft();if(drafts.has(selected)&&!confirm('Abandonner le brouillon non enregistré ?'))return;drafts.delete(selected);redaction=null;renderApp();return;}
       if(d.mxGarderTexte!==undefined){garderTexte();return;}
-      if(d.mxFormat){format(d.mxFormat);return;}
+      if(d.mxFormat){format(d.mxFormat,b);return;}
       if(d.mxRenameFile!==undefined){openModal('rename-file');return;}
       if(d.mxMoveFile!==undefined){openModal('move-file');return;}
       if(d.mxAssociate!==undefined){openModal('associate');return;}
@@ -437,7 +451,7 @@ window.JigoMedia = (() => {
       if(kind==='folder'&&name)ecrire(()=>V4api.creer(name,target,{repertoire:true}),'Dossier créé.',id=>{expanded.add(target);expanded.add(id);folder=id;selected=null;});
       if(kind==='document'){
         if(!peutRecevoir(folder))return;
-        const type=String(fd.get('type')),doc={type,titre:name,description:String(fd.get('description')||''),texte:String(fd.get('texte')||''),lien:String(fd.get('lien')||''),fichier:fd.get('fichier')};
+        const type=String(fd.get('type')),texteHtml=cleanHTML(form.querySelector('[data-mx-create-editor]')?.innerHTML||''),doc={type,titre:name,description:String(fd.get('description')||''),texte:V4mediaUtil.texteBrut(texteHtml),texteHtml,lien:String(fd.get('lien')||''),fichier:fd.get('fichier')};
         if(!['fichier','image','texte','lien','source'].includes(type))return;
         ecrire(()=>V4api.ajouterDocument(target,[...new Set([...autoPeople(target),...fd.getAll('people').map(Number).filter(x=>people[x])])],doc),'Document ajouté.',id=>{folder=target;selected=id;revealFile();});
       }

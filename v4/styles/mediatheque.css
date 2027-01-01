@@ -208,3 +208,20 @@
 .jg-modal[data-mx-form=document] label[hidden] {display:none;}
 .mx-source-actions {position:relative;flex:none;padding:6px;}
 .mx-partage-info {padding:10px 12px;}
+
+/* Un même éditeur riche dans le formulaire et les documents existants. */
+.mx-rich-block { min-width:0; border:1px solid var(--c-trait);border-radius:var(--rayon); background:var(--c-surface); }
+.mx-rich-label {display:block;padding:8px 10px;color:var(--c-discret);font-weight:500;}
+.mx-rich-editor:empty::before {content:attr(data-placeholder);color:var(--c-discret);pointer-events:none;}
+.mx-rich-editor a,.mx-lecture a {color:var(--c-accent);text-decoration:underline;}
+.mx-rich-editor :is(ul,ol),.mx-lecture :is(ul,ol) {padding-left:22px;}
+@media(max-width:600px){
+  .jg-modal-back:has(> .jg-modal[data-mx-form=document]) {top:var(--v4-viewport-top,0px);bottom:auto;height:min(var(--v4-espace-visible,100dvh),100dvh);max-height:min(var(--v4-espace-visible,100dvh),100dvh);padding:0;}
+  .jg-modal[data-mx-form=document] {width:100%;height:100%;max-height:100%;margin:0;border:0;border-radius:0;}
+  .jg-modal[data-mx-form=document] .jg-modal-corps {touch-action:auto;}
+  .jg-modal[data-mx-form=document] .mx-editor-toolbar {position:sticky;top:0;z-index:2;}
+  .mx-rich-block .mx-editor-toolbar {padding:3px;gap:0;flex-wrap:nowrap;overflow-x:auto;overscroll-behavior-x:contain;touch-action:pan-x;scrollbar-width:thin;}
+  .mx-rich-block .mx-format {flex:0 0 44px;width:44px;height:44px;}
+  .mx-rich-block .mx-rich-editor {min-height:145px;padding:10px;font-size:16px;}
+  .mx-document-screen .mx-workspace > .mx-inspector {top:var(--v4-viewport-top,0px);bottom:auto;height:min(var(--v4-espace-visible,100dvh),100dvh);}
+}

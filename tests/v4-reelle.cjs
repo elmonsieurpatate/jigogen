@@ -202,6 +202,28 @@ const failures=[];let total=0;
     await save(await form('[data-mx-form]',{name:'Sous dossier sources '+width}));
     assert.match(await p.locator('.mx-breadcrumb').innerText(),/Sous dossier sources/);
   });
+  await check('mise en forme à la création : HTML enregistré et relu',async()=>{
+    await fiche('media');await click('.mx-main [data-mx-folder="person-'+id+':divers"]');
+    for(const type of ['texte','image']){
+      await click('.mx-actions-bar [data-mx-new-document]');
+      const titre='Riche '+type+' '+width;
+      const f=await form('[data-mx-form=document]',{type,name:titre,description:'Description'});
+      if(type==='image')await f.locator('[name=fichier]').setInputFiles({name:'riche'+width+'.png',mimeType:'image/png',buffer:image});
+      const editor=f.locator('[data-mx-create-editor]');await editor.fill('Gras Italique lien');
+      const select=mot=>editor.evaluate((e,mot)=>{const w=document.createTreeWalker(e,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const i=n.nodeValue.indexOf(mot);if(i>=0){const r=document.createRange();r.setStart(n,i);r.setEnd(n,i+mot.length);const s=getSelection();s.removeAllRanges();s.addRange(r);return;}}},mot);
+      await select('Gras');await f.locator('[data-mx-format=bold]').click();await select('Italique');await f.locator('[data-mx-format=italic]').click();
+      // Insérer une ancre réelle via le navigateur ; l'UI du lien est testée dans la suite UX.
+      await editor.evaluate(e=>{const a=document.createElement('a');a.href='https://example.invalid/riche';a.textContent='Lien';e.append(a);});
+      await save(f);await p.locator('.mx-inspector').waitFor();
+      const objet=await p.evaluate(t=>V4.fichiers.find(x=>x.name===t),titre);assert(objet);
+      const html=type==='texte'?(await api('notes.php?id='+objet.note)).note.contenu:(await api('classement.php')).classement[objet.id].texte_html;
+      assert.match(html,/<(?:b|strong)[^>]*>Gras<\/(?:b|strong)>/i);assert.match(html,/<(?:i|em)[^>]*>Italique<\/(?:i|em)>/i);assert.match(html,/href="https:\/\/example.invalid\/riche"/);
+      await click('[data-mx-close]');await fiche('media');await click('.mx-main [data-mx-folder="person-'+id+':divers"]');await click('[data-mx-file="'+objet.id+'"]');
+      const zone=type==='texte'?p.locator('[data-mx-editor]'):p.locator('.mx-lecture').filter({has:p.locator('a[href="https://example.invalid/riche"]')});
+      assert(await zone.locator('a[href="https://example.invalid/riche"]').isVisible());
+      await click('[data-mx-close]');
+    }
+  });
   await check('partager un document unique et une source sans copie',async()=>{
     await fiche('media');await click('.mx-main [data-mx-folder="person-'+id+':divers"]');
     for(const type of ['source','texte']){

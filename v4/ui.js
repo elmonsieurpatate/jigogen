@@ -57,7 +57,7 @@
   function modalCourante(){return document.querySelector('.jg-modal[aria-modal="true"]');}
   function inspecteurCourant(){return document.querySelector('.mx-inspector[aria-modal="true"]');}
   function coucheCourante(){return document.querySelector('dialog[open]')?null:modalCourante()||inspecteurCourant();}
-  const signature=f=>JSON.stringify([...new FormData(f)].filter(([k])=>k!=='q').map(([k,v])=>[k,String(v)]));
+  const signature=f=>JSON.stringify([...[...new FormData(f)].filter(([k])=>k!=='q').map(([k,v])=>[k,v instanceof File?[v.name,v.size,v.name?v.lastModified:0]:String(v)]),...Array.from(f.querySelectorAll('[data-mx-rich]'),e=>e.innerHTML)]);
   const sale=f=>Boolean(f?.matches('form')&&formulaires.has(f)&&formulaires.get(f)!==signature(f));
   function confirmerFermeture(m=modalCourante()) {
     if(m?.matches('form[aria-busy=true]'))return false;
@@ -75,7 +75,7 @@
     if(m)for(let n=m;n?.parentElement&&n!==document.body;n=n.parentElement)for(const frere of n.parentElement.children)if(frere!==n&&!frere.matches('script,style,link'))suivants.add(frere);
     for(const n of inertes)if(!suivants.has(n)){n.inert=false;inertes.delete(n);}
     for(const n of suivants)if(!inertes.has(n)){n.inert=true;inertes.add(n);}
-    if(m&&!m.contains(document.activeElement))m.querySelector('[data-mx-close],input:not([type=hidden]),textarea,header button')?.focus({preventScroll:true});
+    if(m&&!m.contains(document.activeElement))m.querySelector(m.matches('[data-mx-form=document]')?'header button':'[data-mx-close],input:not([type=hidden]),textarea,header button')?.focus({preventScroll:true});
   }
   new MutationObserver(adapterFenetre).observe(document.body,{childList:true,subtree:true,attributes:true,attributeFilter:['open']});
   addEventListener('resize',adapterFenetre);
@@ -103,8 +103,10 @@
     if(e.shiftKey&&(document.activeElement===premier||!m.contains(document.activeElement))){e.preventDefault();dernier.focus();}
     else if(!e.shiftKey&&(document.activeElement===dernier||!m.contains(document.activeElement))){e.preventDefault();premier.focus();}
   });
-  const ajuster=()=>document.documentElement.style.setProperty('--v4-espace-visible',`${globalThis.visualViewport?.height??innerHeight}px`);
-  globalThis.visualViewport?.addEventListener('resize',ajuster);ajuster();
+  const ajuster=()=>{const v=globalThis.visualViewport,r=document.documentElement.style;r.setProperty('--v4-espace-visible',`${v?.height??innerHeight}px`);r.setProperty('--v4-viewport-top',`${v?.offsetTop??0}px`);};
+  globalThis.visualViewport?.addEventListener('resize',ajuster);
+  globalThis.visualViewport?.addEventListener('scroll',ajuster);
+  addEventListener('resize',ajuster);ajuster();
 
   window.V4ui = { esc, I, bouton, icone, fenetre, libelleCitation, capturerFocus, restaurerFocus, confirmerFermeture, autoriserSortie, formulaireSale:sale, enregistrerVerificateur:f=>verificateurs.push(f), finSession:()=>{sessionFinie=true;} };
 })();

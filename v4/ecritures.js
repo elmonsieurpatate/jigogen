@@ -81,9 +81,9 @@ export function ecritures(relire) {
     const parent = numeroDe(dossier);
     await notes({action:'ranger',id:objet.note,parent,classement:parent||dossier==='research'?null:retenu(dossier)});
   }
-  async function creer(titre,dossier,{repertoire=false,qui=[],contenu='',fichier='',lien='',description='',texte=''}={}) {
+  async function creer(titre,dossier,{repertoire=false,qui=[],contenu='',fichier='',lien='',description='',texte='',texteHtml=null}={}) {
     const parent=numeroDe(dossier);
-    const {note}=await notes({action:'creer',titre,dossier:repertoire,parent,contenu,fichier,lien,description,texte,
+    const {note}=await notes({action:'creer',titre,dossier:repertoire,parent,contenu,fichier,lien,description,texte,...(texteHtml===null?{}:{texte_html:texteHtml}),
       classement:parent||dossier==='research'?null:retenu(dossier),personnes:personnes(qui)});
     return `${repertoire?'note-':'n'}${note.id}`;
   }
@@ -91,10 +91,11 @@ export function ecritures(relire) {
     ? arbre([{ op: 'media.definir', id: objet.obje, titre, note: objet.texte ?? '' }])
     : notes({ action: 'enregistrer', id: objet.note, version: objet.version, titre }));
   /** Le texte d'un média de l'arbre : un mémo, une transcription, une description. */
-  const decrire = async (objet, texte, description=objet.description||'') => {
-    if(objet.source)return arbre([{op:'source.definir',id:objet.source,description,texte}]);
-    if(objet.obje){if(texte!==(objet.texte||''))await arbre([{op:'media.definir',id:objet.obje,titre:objet.name,note:texte}]);await classer(objet.id,{description});}
-    else await classer(objet.id,{texte,description});
+  const decrire = async (objet, texte, description=objet.description||'', texteHtml=null) => {
+    const riche=texteHtml===null?{}:{texte_html:texteHtml};
+    if(objet.source){if(description!==(objet.description||'')||texte!==(objet.texte||''))await arbre([{op:'source.definir',id:objet.source,description,texte}]);await classer(objet.id,riche);}
+    else if(objet.obje){if(texte!==(objet.texte||''))await arbre([{op:'media.definir',id:objet.obje,titre:objet.name,note:texte}]);await classer(objet.id,{description,...riche});}
+    else await classer(objet.id,{texte,description,...riche});
   };
   /** Retire la personne de l'arbre, après une sauvegarde pour pouvoir revenir en arrière. */
   async function supprimerPersonne(i) {
@@ -147,35 +148,36 @@ export function ecritures(relire) {
 
 
   /** Un ajout à un dossier, quel que soit son nom. */
-  async function ajouterDocument(dossier,qui,{type,titre,description='',texte='',lien='',fichier=null}){
+  async function ajouterDocument(dossier,qui,{type,titre,description='',texte='',texteHtml=null,lien='',fichier=null}){
     const cible=dossier.startsWith('person-')?'person-'+retenu(dossier).slice(2):dossier;
     const ids=personnes(qui),nom=String(titre||fichier?.name||'').trim();
     if(!nom)throw new Error('Indiquez un titre.');
-    if(nom.length>180||description.length>5000||texte.length>20000)throw new Error('Le titre ou le texte est trop long.');
+    if(nom.length>180||description.length>5000||texte.length>20000||(texteHtml!==null&&new TextEncoder().encode(texteHtml).length>200000))throw new Error('Le titre ou le texte est trop long.');
     const html=t=>'<p>'+t.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c])).replace(/\r?\n/g,'<br>')+'</p>';
+    const riche=texteHtml===null?{}:{texte_html:texteHtml};
     if(type==='source'){
       const operations=[{op:'source.creer',ref:'sourceNeuve',titre:nom},
         {op:'source.definir',id:'sourceNeuve',titre:nom,description,texte,lien}];
       const ref=(await arbre(operations)).sourceNeuve;
-      await classer('s'+ref,{dossier:retenu(cible),personnes:ids});return 's'+ref;
+      await classer('s'+ref,{dossier:retenu(cible),personnes:ids,...riche});return 's'+ref;
     }
-    if(type==='texte')return creer(nom,cible,{qui:ids,contenu:html(texte),description});
+    if(type==='texte')return creer(nom,cible,{qui:ids,contenu:texteHtml??html(texte),description});
     if(type==='lien'){
       try{const u=new URL(lien);if(!['http:','https:'].includes(u.protocol)||lien.length>4096)throw Error();}catch{throw new Error('Adresse HTTP ou HTTPS valide obligatoire.');}
-      if(!ids.length)return creer(nom,cible,{lien,description,texte});
+      if(!ids.length)return creer(nom,cible,{lien,description,texte,texteHtml});
       const [premier,...autres]=ids,ops=[{op:'lien.ajouter',ref:'mediaNeuf',cible:premier,url:lien,titre:nom}];
       if(texte)ops.push({op:'media.definir',id:'mediaNeuf',titre:nom,note:texte});
       if(autres.length)ops.push({op:'media.lier',id:'mediaNeuf',personnes:ids});
-      const media=(await arbre(ops)).mediaNeuf;await classer('o'+media,{dossier:retenu(cible),description});return 'o'+media;
+      const media=(await arbre(ops)).mediaNeuf;await classer('o'+media,{dossier:retenu(cible),description,...riche});return 'o'+media;
     }
     if(!fichier||!/\.(?:jpeg|jpg|png|webp|gif|pdf|txt|md)$/i.test(fichier.name)||fichier.size<=0||fichier.size>10*1024*1024)throw new Error('Choisissez une image, un PDF ou un texte de 10 Mo maximum.');
     if(type==='image'&&!/\.(?:jpg|jpeg|png|webp|gif)$/i.test(fichier.name))throw new Error('Choisissez une image ou changez le type.');
-    if(/\.(txt|md)$/i.test(fichier.name))return creer(nom,cible,{qui:ids,contenu:html(await fichier.text())+html(texte),description});
-    if(!ids.length){const chemin=await televerser(fichier,'note-');return creer(nom,cible,{fichier:chemin,description,texte});}
+    if(/\.(txt|md)$/i.test(fichier.name))return creer(nom,cible,{qui:ids,contenu:html(await fichier.text())+(texteHtml??html(texte)),description});
+    if(!ids.length){const chemin=await televerser(fichier,'note-');return creer(nom,cible,{fichier:chemin,description,texte,texteHtml});}
     const chemin=await televerser(fichier),[premier,...autres]=ids,ops=[{op:'media.ajouter',ref:'mediaNeuf',cible:premier,chemin,titre:nom}];
     if(texte)ops.push({op:'media.definir',id:'mediaNeuf',titre:nom,note:texte});
     if(autres.length)ops.push({op:'media.lier',id:'mediaNeuf',personnes:ids});
-    const media=(await arbre(ops)).mediaNeuf;await classer('o'+media,{dossier:retenu(cible),description});return 'o'+media;
+    const media=(await arbre(ops)).mediaNeuf;await classer('o'+media,{dossier:retenu(cible),description,...riche});return 'o'+media;
   }
 
   /** Crée une preuve hors filiation. Les SOUR/OBJE sont au catalogue,

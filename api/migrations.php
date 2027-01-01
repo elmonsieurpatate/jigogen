@@ -12,6 +12,7 @@ const SCHEMA_CLASSEMENT = 'CREATE TABLE IF NOT EXISTS classement (
         personnes TEXT NULL,
         description TEXT NULL,
         texte MEDIUMTEXT NULL,
+        texte_html MEDIUMTEXT NULL,
         PRIMARY KEY (user_id, cle),
         FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
@@ -73,6 +74,7 @@ const MIGRATIONS = [
         'ALTER TABLE classement ADD COLUMN description TEXT NULL',
         'ALTER TABLE classement ADD COLUMN texte MEDIUMTEXT NULL',
     ],
+    8 => ['ALTER TABLE classement ADD COLUMN texte_html MEDIUMTEXT NULL'],
 ];
 
 function versionBase(PDO $pdo): int
