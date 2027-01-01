@@ -65,7 +65,9 @@ async function relire() {
   }
 }
 
-const charge = src => new Promise((ok, ko) => document.body.append(Object.assign(document.createElement('script'), { src: new URL(src, import.meta.url).href, async: false, onload: ok, onerror: ko })));
+// Les modules classiques chargés par l’entrée partagent sa révision.
+const revision = new URL(import.meta.url).searchParams.get('v');
+const charge = src => new Promise((ok, ko) => {const url=new URL(src,import.meta.url);if(revision)url.searchParams.set('v',revision);document.body.append(Object.assign(document.createElement('script'),{src:url.href,async:false,onload:ok,onerror:ko}));});
 const dire = html => { document.getElementById('page').innerHTML = `<div class="v4-porte">${html}</div>`; };
 
 const migration = migrerAdresse(location.href, new URL('../', import.meta.url));

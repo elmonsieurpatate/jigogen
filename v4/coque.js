@@ -15,20 +15,9 @@ window.V4coque = (() => {
   const PAGES = [...GROUPES.flatMap(g => g[1]), ADMINISTRATION,COMPTE];
 
   const permise = ([id]) => id==='admin'?V4.admin:id==='account'?V4.connecte||V4.ecriture:['share','import','backup'].includes(id)?V4.proprietaire??V4.ecriture:V4.ecriture || ((V4.connecte||V4.ecriture)&&['research','tasks','notes'].includes(id)) || ![...GESTION,'research','tasks','notes'].includes(id);
-  const PRINCIPALES = [
-    ['home','Accueil','layout-dashboard'],
-    ['tree','Arbre','network'],
-    ['persons','Personnes','users-round'],
-    ['media','Documents','folder'],
-    ['research','Recherches','folder-search'],
-  ];
-  const UTILITAIRES=GROUPES.find(g=>g[0]==='Gestion')[1];
-  const principal=page=>['families','relatives','places'].includes(page)?'persons':
-    ['acts','sources','media','notes'].includes(page)?'media':
-    ['research','tasks'].includes(page)?'research':page;
+  // Une seule définition des entrées, utilisée sur ordinateur comme sur mobile.
   const sectionsNavigation=()=>[
-    ['Navigation',PRINCIPALES.filter(permise)],
-    ['Gestion',[...UTILITAIRES,ADMINISTRATION].filter(permise)],
+    ...GROUPES.map(([nom,pages])=>[nom||'Navigation',(nom==='Gestion'?[...pages,ADMINISTRATION]:pages).filter(permise)]),
     ['Compte',[COMPTE].filter(permise)],
   ];
   const existe = id => PAGES.filter(permise).some(p => p[0] === id);
@@ -38,7 +27,7 @@ window.V4coque = (() => {
   const logo = () => V4.marque.logo ? `<img src="${esc(V4.marque.logo)}" alt="">` : esc(V4.initiale||'J');
 
   function barreLaterale(courante) {
-    const actif=principal(courante);
+    const actif=courante;
     const lien = ([id, nom, image]) => `<button type="button" class="jg-navlink${id === actif ? ' active' : ''}" data-page="${id}" aria-current="${id === actif ? 'page' : 'false'}">${I(image)}<span>${nom}</span></button>`;
     return `<aside class="jg-sidebar">
       <div class="jg-brand"><span class="jg-brand-mark">${logo()}</span><span>${marque()}</span></div>
@@ -50,7 +39,7 @@ window.V4coque = (() => {
   }
 
   function barreDuHaut(courante,menu) {
-    const groupe=PRINCIPALES.find(p=>p[0]===principal(courante))?.[1];
+    const groupe=GROUPES.find(([,pages])=>pages.some(p=>p[0]===courante))?.[0];
     return `<header class="jg-top">${courante === 'home' ? '' : icone('Retour', 'chevron-left', 'data-retour')}
       <div class="jg-crumb">${groupe&&groupe!==titre(courante) ? `<span>${groupe}</span>${I('chevron-right')}` : ''}<b>${titre(courante)}</b></div>
       <div class="jg-right">
@@ -120,7 +109,7 @@ window.V4coque = (() => {
       menu.setAttribute('aria-expanded','true');
     }
     function dessinerMenu(courante){
-      const actif=principal(courante);
+      const actif=courante;
       volet.innerHTML=`<header class="jgm-drawer-header"><h2 id="jgm-titre-menu">Menu principal</h2>${icone('Fermer le menu','x','data-fermer')}</header><nav class="jgm-menu-list" aria-label="Menu principal">
         ${V4.connecte?`<button type="button" class="jgm-link jgm-switch" data-espaces>${I('network')}<span><b>${esc(V4.famille)}</b><small>Changer d’arbre</small></span>${I('chevrons-up-down')}</button>`:''}
         ${sectionsNavigation().filter(([,pages])=>pages.length).map(([nom,pages])=>`<div class="jgm-group">${nom}</div>${pages.map(p=>lien(p,nom)).join('')}`).join('')}
