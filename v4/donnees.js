@@ -67,7 +67,21 @@ async function relire() {
 
 // Les modules classiques chargés par l’entrée partagent sa révision.
 const revision = new URL(import.meta.url).searchParams.get('v');
-const charge = src => new Promise((ok, ko) => {const url=new URL(src,import.meta.url);if(revision)url.searchParams.set('v',revision);document.body.append(Object.assign(document.createElement('script'),{src:url.href,async:false,onload:ok,onerror:ko}));});
+const modules = ['ui.js', 'icones.js', 'espaces.js', 'coque.js', 'recherche-globale.js', 'historique.js', 'cadres.js', 'vignettes.js', 'choix.js', 'nav.js', 'liens.js', 'galerie.js', 'accueil.js', 'listes.js', 'entourage.js', 'suivi.js', 'media-util.js', 'media-classement.js', 'media.js', 'person.js', 'app.js'].map(src => {
+  const url = new URL(src, import.meta.url);
+  if (revision) url.searchParams.set('v', revision);
+  return url.href;
+});
+// Les téléchargements se chevauchent ; l'exécution conserve l'ordre des modules
+// classiques et s'arrête au premier échec, comme avant.
+function prechargerModules() {
+  for (const href of modules) {
+    document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', as: 'script', href }));
+  }
+}
+const charge = src => new Promise((ok, ko) => {
+  document.body.append(Object.assign(document.createElement('script'), { src, async: false, onload: ok, onerror: ko }));
+});
 const dire = html => { document.getElementById('page').innerHTML = `<div class="v4-porte">${html}</div>`; };
 
 const migration = migrerAdresse(location.href, new URL('../', import.meta.url));
@@ -77,6 +91,7 @@ else try {
   await charger();
   if (!etat.arbre || (!etat.compte && new URLSearchParams(location.search).has('connexion'))) ouvrirPorte(document.getElementById('page'));
   else {
+    prechargerModules();
     window.V4 = await preparer();
     if(etat.compte && new URLSearchParams(location.search).has('connexion')) history.replaceState(null,'',location.pathname+(new URLSearchParams(location.search).has('arbre')?'?arbre='+encodeURIComponent(new URLSearchParams(location.search).get('arbre')):'')+location.hash);
     window.V4api = ecritures(relire);
@@ -85,7 +100,7 @@ else try {
     window.V4sortir = async () => { await envoyer('logout.php'); purgerContexte(); if(window.V4sessionTerminee)window.V4sessionTerminee();else location.replace(location.pathname); };
     marquer();
     document.documentElement.classList.toggle('v4-lecture', !window.V4.ecriture);
-    for (const src of ['ui.js', 'icones.js', 'espaces.js', 'coque.js', 'recherche-globale.js', 'historique.js', 'cadres.js', 'vignettes.js', 'choix.js', 'nav.js', 'liens.js', 'galerie.js', 'accueil.js', 'listes.js', 'entourage.js', 'suivi.js', 'media-util.js', 'media-classement.js', 'media.js', 'person.js', 'app.js']) await charge(src);
+    for (const src of modules) await charge(src);
   }
 } catch (e) {
   console.error(e);
