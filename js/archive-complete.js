@@ -11,7 +11,11 @@ export async function importerArchiveComplete(fichier, nom = '', progression = (
   const upload = Array.from(crypto.getRandomValues(new Uint8Array(16)), x => x.toString(16).padStart(2, '0')).join('');
   for (let i = 0; i * MORCEAU < fichier.size; i++) {
     progression(Math.floor(100 * i * MORCEAU / fichier.size));
-    await envoyerMorceau(i, fichier.slice(i * MORCEAU, (i + 1) * MORCEAU), upload, fichier.size, ENDPOINT);
+    const morceau=fichier.slice(i * MORCEAU, (i + 1) * MORCEAU);
+    let accuse;
+    try{accuse=await envoyerMorceau(i,morceau,upload,fichier.size,ENDPOINT);}
+    catch(e){if(!(e instanceof TypeError))throw e;accuse=await envoyerMorceau(i,morceau,upload,fichier.size,ENDPOINT);}
+    if(accuse.suivant!==i+1)throw new Error('Transfert incomplet. Recommencez l’envoi de l’archive.');
   }
   progression(100);
   const demande = { upload, total: fichier.size, name: nom.trim() };
