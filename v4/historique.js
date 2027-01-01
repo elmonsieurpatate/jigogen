@@ -82,6 +82,9 @@ window.V4historique = (position, afficher) => {
       const v4 = { ...ici, n: avant.n + 1, depuis: nu, scrollY:0 };
       if (etat.couche) history.replaceState({ v4 }, '', adresse(ici));
       else history.pushState({ v4 }, '', adresse(ici));
+      // Une navigation interne ouvre une nouvelle vue. Le vieux scroll reste
+      // dans l'étape précédente ; les commandes du nouveau dossier redeviennent visibles.
+      if (!ici.doc && (avant.folder !== ici.folder || avant.tab !== ici.tab)) window.scrollTo(0, 0);
     },
     /** Une saisie ou un filtre modifie l'étape courante, pas la pile de retour. */
     actualiser() {

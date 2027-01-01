@@ -113,7 +113,7 @@
 }
 @media (max-width: 1100px) { .mx-workspace > .mx-inspector { position: fixed; top: 0; right: 0; bottom: 0; z-index: 60; width: min(400px, 100%); overflow: auto; border-left: 1px solid var(--c-trait); box-shadow: var(--ombre); } }
 @media (max-width: 900px) {
-  .mx-workspace { display: flex; flex-direction: column; min-height: 0; }
+  .mx-workspace { display: flex; flex-direction: column; min-height: 0; overflow: visible; }
   .mx-sidebar { padding: 0 8px; border-right: 0; border-bottom: 1px solid var(--c-trait); }
   .mx-tree > summary { display: flex; align-items: center; gap: 8px; min-height: var(--ctl); list-style: none; font-weight: 500; }
   .mx-tree > summary::-webkit-details-marker { display: none; }
@@ -122,7 +122,7 @@
   .mx-tree > summary b { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .mx-tree > summary .jg-icon {flex:none;}
   .mx-actions-bar {margin-bottom:6px;}
-  .mx-actions-bar .mx-actions-left {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;}
+  .mx-actions-bar .mx-actions-left {display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;}
   .mx-actions-bar .mx-actions-left > button {min-width:0;max-width:100%;height:auto;min-height:44px;white-space:normal;gap:4px;padding:4px;text-align:center;}
   .mx-tree-row {padding-left:calc(2px + min(var(--indent),5) * 8px);}
   .mx-tree-folder {overflow-wrap:anywhere;white-space:normal;}
@@ -165,6 +165,7 @@
 
 /* En mobilité un dossier n'est pas une fiche document : pas de champs vides. */
 @media(max-width:650px) {
+  .mx-table-scroll { overflow: visible; }
   .mx-table tr.mx-folder-row { grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:8px; padding-block:8px; }
   .mx-table .mx-folder-row td:first-child { grid-column:auto; }
   .mx-table .mx-folder-row td[data-label] { display:none; }

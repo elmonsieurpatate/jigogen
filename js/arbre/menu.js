@@ -2,7 +2,7 @@ import { arbreFamilial } from '../modele.js';
 /** Toucher une carte : le menu de la personne, et son aperçu. */
 import { dateCourte } from '../dates.js';
 import { centre, etat, partirDe } from '../donnees.js';
-import { adresseFiche, viser } from '../ecrans/fiche.js';
+import { adresseFiche, informations, viser } from '../ecrans/fiche.js';
 import { proches } from '../modele.js';
 import { esc } from '../ui/composants.js';
 import { menu } from '../ui/menu.js';
@@ -26,6 +26,18 @@ async function apercu(id, pres) {
   const autre = await menu(p.nom, [], { pres, contenu: `<dl class="faits">${rang('Naissance', esc(date(p.naissance)))}${rang('Décès', esc(date(p.deces)))}${
     rang('Parents', parents)}${rang('Mariage', mariages)}${rang('Enfants', enfants)}</dl>` });
   if (autre) apercu(autre, pres);
+}
+
+/** Informations détaillées, sans quitter l'arbre. Les liens restent dans la fenêtre. */
+async function infos(id, pres, agir) {
+  const p = etat.arbre.personnes.get(id);
+  if (!p) return;
+  const proche = q => `<button type="button" class="puce" value="${esc(q.id)}">${esc(q.nom)}</button>`;
+  const choix = await menu(`Informations · ${p.nom}`, [{ valeur: 'ouvrir-fiche', texte: 'Ouvrir sa fiche' }], {
+    pres, classe: 'menu-informations', contenu: informations(etat.arbre, p, proche),
+  });
+  if (choix === 'ouvrir-fiche') return agir.fiche(id, 'profile');
+  if (choix && etat.arbre.personnes.has(choix)) return infos(choix, pres, agir);
 }
 
 /** Les façons de masquer qui ont un sens pour cette personne, avec leur effet. */
@@ -64,7 +76,7 @@ export async function menuCarte(id, pres, agir) {
   if (choisi.startsWith('liens:')) { const mode = choisi.slice('liens:'.length); return mode ? agir.lier(id, mode) : agir.lier(); }
   if (choisi === 'page') { if(window.parent!==window)return agir.fiche(id,'profile'); location.hash = adresseFiche(id); return; }
   if (choisi === 'apercu') return apercu(id, pres);
-  if (choisi === 'infos') { if(window.parent!==window)return agir.fiche(id,'profile'); viser('infos'); return agir.fiche(id); }   // le tiroir, sur son premier onglet
+  if (choisi === 'infos') { if(window.parent!==window)return infos(id,pres,agir); viser('infos'); return agir.fiche(id); }   // le tiroir, sur son premier onglet
   if (choisi === 'partir') {
     try { await partirDe(id); dire(`Personne de référence : ${p.nom}`); return (agir.reference ?? agir.redessiner)(id); }
     catch (e) { dire(e.message); return; }

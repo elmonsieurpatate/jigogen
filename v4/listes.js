@@ -85,7 +85,12 @@ window.V4listes = (() => {
   }
   function detailSource(){
     const s=(V4.catalogueSources??[]).find(x=>x.id===sourceOuverte);
-    const html=s?[section('Source du catalogue',[s.type,s.date,s.repository].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')+(s.url&&/^https?:\/\//i.test(s.url)?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Source originale</a>`:'')),section('Notes',`<p class="v4-transcription">${esc(s.notes||'Aucune note renseignée.')}</p>`),section('Transcription',`<p class="v4-transcription">${esc(s.transcription||'Aucune transcription renseignée.')}</p>`)].join(''):'La source n’est plus disponible.';
+    const citations=s?V4.personnes.flatMap((p,i)=>(p.sources??[]).filter(c=>(c.ref??c.id)===s.id).map(c=>({i,c,p}))):[];
+    const medias=s?(s.mediaIds??[]).map(id=>V4.fichiers.find(f=>f.obje===id)).filter(Boolean):[];
+    const html=s?[section('Source du catalogue',[s.type,s.date,s.repository].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')+(s.url&&/^https?:\/\//i.test(s.url)?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Source originale</a>`:'')),section('Notes',`<p class="v4-transcription">${esc(s.notes||'Aucune note renseignée.')}</p>`),section('Transcription',`<p class="v4-transcription">${esc(s.transcription||'Aucune transcription renseignée.')}</p>`),
+      section('Citations',citations.map(({i,c,p})=>bouton([p.first,p.last,c.reference].filter(Boolean).join(' · ')||'Citation','book-open',`data-person-source="${i}" data-source="${esc(c.id)}"`)).join('')||'<p>Aucune citation associée.</p>'),
+      section('Médias de la source',medias.map(f=>bouton(f.name,'file-text',`data-global-media="${esc(f.id)}"`)).join('')||'<p>Aucun média associé.</p>')].join(''):'La source n’est plus disponible.';
+
     return V4ui.fenetre({titre:s?.title||'Source indisponible',large:true,fermer:'data-acte-fermer',corps:html,actions:fermeture()});
   }
   function fenetre() {

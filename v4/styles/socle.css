@@ -184,7 +184,7 @@ form[aria-busy="true"] { opacity: .6; pointer-events: none; }
 @media (max-width: 900px) {
   /* Sept onglets ne tiennent pas sur un téléphone : deux rangées lisibles,
      cibles d'au moins 44 px, sans défilement horizontal ni libellé tronqué. */
-  .pf-tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:4px; padding:4px; border:1px solid var(--c-trait); border-radius:var(--rayon); background:var(--c-surface); margin-bottom:12px; }
+  .pf-tabs { display:grid; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); gap:4px; padding:4px; border:1px solid var(--c-trait); border-radius:var(--rayon); background:var(--c-surface); margin-bottom:12px; }
   .pf-tabs button { display:flex; flex-direction:column; min-width:0; justify-content:center; gap:3px; min-height:44px; padding:4px 2px; border-radius:var(--rayon-s); font-size:12px; line-height:1.2; border:0; white-space:normal; text-align:center; }
   .pf-tabs button[aria-selected="true"] { background:var(--c-doux); color:var(--c-accent); }
   .pf-tabs button > .jg-icon {width:15px;height:15px;}

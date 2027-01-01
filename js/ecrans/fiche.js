@@ -15,14 +15,14 @@ import { formulaire } from './edition.js';
 const ou = e => [e.date && dateEnClair(e.date), e.lieu].filter(Boolean).join(', ');
 const proprietaire = () => Boolean(etat.compte);
 
-function informations(arbre, p) {
+export function informations(arbre, p, lien) {
   const ans = age(p), generation = generationsDe(arbreFamilial(arbre), centre()).get(p.id);
   const dit = (nom, valeur) => (valeur || valeur === 0 ? `<dt>${nom}</dt><dd>${esc(valeur)}</dd>` : '');
   // l'essentiel d'abord, toujours affiché, même inconnu
   const rang = (nom, html) => `<dt>${nom}</dt><dd>${html || '—'}</dd>`;
   const evenement = e => (e ? esc(ou(e) || 'date inconnue') : '');
   const qui = id => arbre.personnes.get(id);
-  const nom = q => `<a class="puce" href="#" data-fiche="${esc(q.id)}">${esc(q.nom)}</a>`;
+  const nom = lien ?? (q => `<a class="puce" href="#" data-fiche="${esc(q.id)}">${esc(q.nom)}</a>`);
   const couples = p.enCouple.map(r => arbre.familles.get(r)).filter(Boolean);
   const unions = couples.map(f => [qui(f.conjoints.find(c => c !== p.id)), f]).filter(([q]) => q);
   const conjoints = unions.map(([q, f]) => rang({ M: 'Mari', F: 'Femme' }[q.sexe] ?? 'Conjoint',

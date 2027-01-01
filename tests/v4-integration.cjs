@@ -58,7 +58,18 @@ let browser;
  const mobile=await contexte(browser,390);await mobile.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
  const mn=await mobile.newPage();mn.on('pageerror',e=>console.log('Navigation pageerror',e.message));mn.setDefaultTimeout(12000);await mn.goto(base+'#p=tree');await mn.locator('.jg-shell').waitFor();
  const cadre=mn.frameLocator('#v4-arbre');await cadre.locator('.arbre-plan [data-menu]').first().waitFor({state:'attached',timeout:45000});
- for(const action of ['infos','page']){
+ const entreInfos=await mn.evaluate(()=>history.state.v4.n);
+ await cadre.locator('[data-menu="@I1@"]').evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:100,clientY:100})));
+ await cadre.locator('dialog.menu[open] [value="infos"]').click();
+ const info=cadre.locator('dialog.menu-informations[open]');await info.waitFor();
+ assert.match(await info.innerText(),/Informations · Marie Anne TEST/);
+ assert.match(await info.innerText(),/Naissance/i);assert.match(await info.innerText(),/1838/);
+ assert.equal(await mn.evaluate(()=>history.state.v4.n),entreInfos,'Informations restent dans l’arbre');
+ assert.equal(await mn.locator('.pf-heading').count(),0);
+ const dimension=await info.evaluate(d=>({w:d.clientWidth,sw:d.scrollWidth,h:d.getBoundingClientRect().height,limite:innerHeight}));assert(dimension.sw<=dimension.w+1&&dimension.h<=dimension.limite,JSON.stringify(dimension));
+ await info.locator('[data-fermer-menu]').click();await info.waitFor({state:'detached'});
+ assert(await cadre.locator('.arbre-plan').isVisible());
+ for(const action of ['page']){
    const entre=await mn.evaluate(()=>history.state.v4.n);
    // Le bouton SVG est parfois très petit avant tout-voir ; la vraie boîte et ses clics sont ensuite testés.
    await cadre.locator('[data-menu="@I1@"]').evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:100,clientY:100})));
@@ -87,7 +98,7 @@ let browser;
  await mn.locator('[data-retour]').click();await mn.waitForFunction(()=>!new URLSearchParams(location.hash.slice(1)).has('f'));
  await dossier.click();await mn.goBack();await mn.waitForFunction(()=>!new URLSearchParams(location.hash.slice(1)).has('f'));
  assert.equal(await mn.evaluate(()=>document.querySelectorAll('#jigo [inert]').length),0);
- await mn.locator('#jigo-mobile-menu summary').click();await mn.locator('[data-mobile-page=persons]').click();await mn.locator('.pf-people').waitFor();
+ await mn.locator('[data-dock-page=persons]').click();await mn.locator('.pf-people').waitFor();
  assert.equal(await mn.evaluate(()=>document.body.classList.contains('v4-modal-ouverte')),false);
  console.log('Navigation mobile réelle : Informations, fiche, retour, dialogue natif, média et récupération OK');await mobile.close();
  for(const width of [390,1280]){

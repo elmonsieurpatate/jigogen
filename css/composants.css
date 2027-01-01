@@ -228,3 +228,12 @@
   .perimetre .reglage-rang:has(.champ){grid-template-columns:minmax(0,1fr)}
   .perimetre .reglage-rang .champ{width:100%}
 }
+
+/* La fenêtre Informations reste autonome : le titre et la fermeture suivent le défilement. */
+.menu-informations{width:min(440px,calc(100vw - 20px));max-width:calc(100vw - 20px);max-height:calc(100dvh - 28px);overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;}
+.menu-informations .menu-en-tete{position:sticky;top:0;z-index:1;display:flex;align-items:flex-start;justify-content:space-between;gap:8px;background:var(--surface);border-bottom:1px solid var(--line);}
+.menu-informations .menu-en-tete .menu-choix{width:auto;min-height:44px;flex-shrink:0;}
+.menu-informations .faits{grid-template-columns:minmax(0,100px) minmax(0,1fr);padding-top:12px;}
+.menu-informations .faits .puce{max-width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere;text-align:left;}
+.menu-informations>.menu-choix{min-height:44px;border:1px solid var(--line);}
+@media(max-width:760px){.menu-informations{width:100%;max-width:none;max-height:90dvh;}.menu-informations .faits{grid-template-columns:minmax(0,85px) minmax(0,1fr);gap:10px;}.menu-informations .menu-titre{padding:10px 4px;}}

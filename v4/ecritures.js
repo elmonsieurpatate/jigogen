@@ -69,7 +69,7 @@ export function ecritures(relire) {
   /** Un dossier de la maquette, tel qu'on le retient. */
   const retenu = dossier => {
     if(!dossier.startsWith('person-'))return dossier;
-    const valeur=dossier.slice(7),m=/^(@[^@]+@)(?::([a-z]+))?$/.exec(valeur),id=m?.[1]??idDe(Number(valeur));
+    const valeur=dossier.slice(7),m=/^(@[^@]+@)(?::([a-z][a-z0-9_-]*))?$/.exec(valeur),id=m?.[1]??idDe(Number(valeur));
     if(!id||!window.V4.ids.includes(id))throw new Error('Dossier de personne introuvable. Rechargez la page.');
     return 'p:'+id+(m?.[2]?':'+m[2]:'');
   };
@@ -130,7 +130,7 @@ export function ecritures(relire) {
         const ops=[{ op:'media.ajouter',ref:'mediaNeuf',cible:premier,chemin,titre:fichier.name }];
         if(autres.length)ops.push({op:'media.lier',id:'mediaNeuf',personnes:[premier,...autres]});
         const media=(await arbre(ops)).mediaNeuf;
-        if (media && (!dossierCible.startsWith('person-') || /^person-@[^@]+@:[a-z]+$/.test(dossierCible))) await classer(`o${media}`, { dossier: retenu(dossierCible) });
+        if (media && (!dossierCible.startsWith('person-') || /^person-@[^@]+@:[a-z][a-z0-9_-]*$/.test(dossierCible))) await classer(`o${media}`, { dossier: retenu(dossierCible) });
       } else {
         const chemin = await televerser(fichier, 'note-');
         await creer(fichier.name,dossierCible,{fichier:chemin});
