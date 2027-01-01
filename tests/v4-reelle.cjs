@@ -61,7 +61,7 @@ const failures=[];let total=0;
     assert.deepEqual(await api('tree.php'),primaire);
     await go('home');
   });
-  await check('créer une personne, persistance GEDCOM',async()=>{await go('persons');await click('[data-pf-new]');await save(await form('[data-pf-form]',{first:prenom,last:nom,sex:'Femme',birthDate:'1838-01-06',birthPlace:'Scaër'}));const s=await ged();id=s.match(new RegExp('0 (@I[^@]+@) INDI\\n1 NAME '+prenom+' /'+nom+'/'))?.[1];assert(id);await fiche();await p.locator('.pf-heading').getByText(prenom+' '+nom).waitFor();});
+  await check('créer une personne, persistance GEDCOM',async()=>{await go('persons');await click('[data-pf-new=""]');await save(await form('[data-pf-form]',{first:prenom,last:nom,sex:'Femme',birthDate:'1838-01-06',birthPlace:'Scaër'}));const s=await ged();id=s.match(new RegExp('0 (@I[^@]+@) INDI\\n1 NAME '+prenom+' /'+nom+'/'))?.[1];assert(id);await fiche();await p.locator('.pf-heading').getByText(prenom+' '+nom).waitFor();});
   await check('modifier une personne sans doublon et relire le même dossier',async()=>{
     assert(id);
     const avant=await api('tree.php');

@@ -35,7 +35,7 @@ const serveur=http.createServer((q,r)=>{
  }
  try {
  for(const width of [320,390,1280])await scenario('composants communs : fiche, accueil et documents','persons',async p=>{
-   await p.locator('[data-pf-new]').click();
+   await p.getByRole('button',{name:'Ajouter à l’arbre',exact:true}).click();
    const fiche=p.locator('[data-pf-form]');
    assert(await fiche.evaluate(f=>f.classList.contains('ui-form')));
    const premier=fiche.locator('[name=first]'), nom=fiche.locator('[name=last]');
