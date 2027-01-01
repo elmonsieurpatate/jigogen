@@ -394,6 +394,31 @@ const serveur=http.createServer((q,r)=>{
    assert.equal(await p.evaluate(()=>V4.fichiers.filter(f=>f.name==='Texte mis dans Sources').length),1);
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-explorateur-'+width+'.png')});}
  },{width});
+ // Régression du nom complet : les deux mots doivent identifier la personne,
+ // pas une autre fiche dont les notes mentionnent ces prénoms.
+ for(const width of [320,390,1280])await scenario('personnes : recherche Louis Joseph, identité exacte et variantes','persons',async p=>{
+   await p.evaluate(()=>{const base=V4.personnes[0],mk=(first,last,other={})=>({...base,first,last,alias:'',birthName:'',variants:[],occupation:'',residence:'',events:[],sources:[],...other});
+     V4.personnes.push(mk('Louis Joseph','Z TEST',{alias:'L. J. Gôapper',events:[{type:'Naissance',date:'1866',place:'Scaër'}]}),mk('Louis','A TEST',{residence:'Chez Joseph'}),mk('Louise Joséphine','B TEST'),mk('Marie','C TEST',{bio:'Louis Joseph'}));
+     V4.ids.push('@I901@','@I902@','@I903@','@I904@');V4.entourage.push({id:900,prenom:'Marie Louise',nom:'D TEST',nomNaissance:'',alias:'',notes:'Louis Joseph',metier:'',liens:[],archive:false});dispatchEvent(new Event('v4-relu'));V4redessiner();});
+   const search=p.locator('[data-recherche=personnes]'),rows=p.locator('.pf-table tbody tr');
+   for(const q of ['Louis Joseph','Joseph Louis','Lóuis Jose','Goapper','Louis 1866','Louis Scaer']){await search.fill(q);assert.equal(await rows.count(),1,q);assert.match(await rows.innerText(),/Louis Joseph Z TEST/,q);}
+   await search.fill('Lou');assert((await rows.count())>=2);await search.fill('introuvable');assert.equal(await rows.count(),0);
+   await search.fill('Louis Joseph');await p.locator('[data-pf-categorie]').selectOption('entourage');assert.equal(await rows.count(),0,'une mention dans les notes ne suffit pas');
+   await p.locator('[data-pf-categorie]').selectOption('all');await search.fill('Louis Joseph');assert.equal(await rows.count(),1);await rows.locator('.pf-person-cell').click();assert.match(await p.locator('.pf-heading').innerText(),/Louis Joseph Z TEST/);
+ },{width});
+ for(const width of [320,390,1280])await scenario('documents : vue tous les fichiers, origine et destinataires du partage','persons&q=%40I1%40&t=media',async p=>{
+   await p.evaluate(()=>{V4.fichiers.push({id:'n951',note:951,version:1,folder:'person-@I1@:divers',kind:'note',name:'Document du propriétaire TEST',format:'Texte',body:'Texte partagé',people:[0,1,2],directPeople:[0,1,2],classementExplicite:true},{id:'s@S901@',source:'@S901@',folder:'sources-catalogue',kind:'source',name:'Source commune TEST',format:'Source',people:[0,1,2]},{id:'n952',note:952,version:1,folder:'person-@I2@:divers',kind:'note',name:'Document privé autre personne',format:'Texte',body:'Autre',people:[1],directPeople:[1],classementExplicite:true},{id:'n953',note:953,version:1,folder:'trash',kind:'note',name:'Document supprimé',format:'Texte',body:'Corbeille',people:[0]});dispatchEvent(new Event('v4-relu'));V4redessiner();});
+   await p.locator('.mx-main [data-mx-folder="person-@I1@:divers"]').click();
+   await p.locator('[data-mx-contenu=tous]').click();assert.equal(await p.locator('[data-mx-file="n951"]').count(),1);assert.equal(await p.locator('[data-mx-file="n952"],[data-mx-file="n953"]').count(),0);assert(await p.locator('[data-mx-file="s@S901@"]').isVisible());
+   await p.locator('[data-mx-contenu=dossier]').click();assert.match(await p.locator('.mx-breadcrumb').innerText(),/Divers/);assert.equal(await p.locator('[data-mx-file="n951"]').count(),1);
+   await p.evaluate(()=>V4ouvrir(1,'media'));await p.locator('.mx-main [data-mx-folder="shared-person-@I2@"]').click();await p.locator('[data-mx-view=list]').click();
+   const ligne=p.locator('.mx-file-row').filter({has:p.locator('[data-mx-file="n951"]')});assert.match(await ligne.innerText(),/Origine :.*Marie Anne.*Divers/s);assert.match(await ligne.innerText(),/Partagé avec : Inconnu/);
+   const commune=p.locator('.mx-file-row').filter({has:p.locator('[data-mx-file="s@S901@"]')});assert.match(await commune.innerText(),/Origine : Médiathèque \/ Sources/);assert.match(await commune.innerText(),/Associé à : Inconnu/);
+   await ligne.locator('[data-mx-file]').click();const detail=p.locator('.mx-partage-details');assert.match(await detail.locator('summary').innerText(),/Partagé avec \(2\)/);await detail.locator('summary').click();assert.equal(await detail.locator('[data-person]').count(),2);await p.locator('[data-mx-close]').click();
+   await p.locator('[data-mx-view=grid]').click();assert.match(await p.locator('[data-mx-file="n951"]').innerText(),/Origine.*Partagé avec/s);
+   if(width<900){await p.locator('#jigo-mobile-menu').click();await p.locator('[data-mobile-page=media]').click();}else await p.locator('.jg-sidebar [data-page=media]').click();
+   await p.locator('[data-mx-contenu=tous]').click();assert.equal(await p.locator('[data-mx-file="n951"]').count(),1);assert.equal(await p.locator('[data-mx-file="n952"]').count(),1);assert.equal(await p.locator('[data-mx-file="n953"]').count(),0);assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ },{width});
  for(const width of [390,1280])await scenario('partage : un document unique dans le dossier d’origine et chez le destinataire','persons&q=%40I1%40&t=media',async p=>{
    await p.evaluate(()=>{V4.fichiers.push({id:'n950',note:950,version:1,folder:'person-@I1@:divers',kind:'note',name:'Document partagé TEST',format:'Texte',body:'Texte partagé',people:[0],directPeople:[0],classementExplicite:true});dispatchEvent(new Event('v4-relu'));V4redessiner();});
    await p.locator('.mx-main [data-mx-folder="person-@I1@:divers"]').click();

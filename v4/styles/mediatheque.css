@@ -246,3 +246,10 @@
   .mx-rich-block .mx-rich-editor {min-height:145px;padding:10px;font-size:16px;}
   .mx-document-screen .mx-workspace > .mx-inspector {top:var(--v4-viewport-top,0px);bottom:auto;height:min(var(--v4-espace-visible,100dvh),100dvh);}
 }
+
+/* Deux vues sur les mêmes documents, mêmes boutons que le reste de l'application. */
+.mx-scope-switch {display:flex;flex-wrap:wrap;gap:6px;padding:8px 12px;border-bottom:1px solid var(--c-trait);}
+.mx-scope-switch .puce {flex:0 1 auto;min-width:0;padding:0 10px;}
+.mx-partage-details {width:100%;min-width:0;}
+.mx-partage-details summary {cursor:pointer;font-weight:500;min-height:44px;display:list-item;padding:12px 0;}
+.mx-partage-details > div {overflow-wrap:anywhere;}

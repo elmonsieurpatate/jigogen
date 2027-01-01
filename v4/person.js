@@ -129,15 +129,34 @@ window.JigoPersons = (() => {
         <td data-label="Famille">${f.liens.length} lien(s) de recherche</td>
         <td data-label="Identité">${status(cert)}</td><td>${iconButton('Ouvrir '+n,'chevron-right','data-ent-ouvrir="'+f.id+'"')}</td></tr>`;
     }
+    /** La liste des personnes recherche d'abord l'identité, pas les noms cités
+     * dans les notes d'une autre personne. Les préfixes aident pendant la saisie. */
+    const motsIdentite=valeurs=>valeurs.flat(Infinity).filter(v=>v!==null&&v!==undefined).join(' ').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/œ/g,'oe').match(/[a-z0-9]+/g)||[];
+    function pertinenceIdentite(identite,contexte,requete){
+      if(!requete.length)return 1;
+      const mots=motsIdentite(identite);
+      if(requete.every(q=>mots.includes(q)))return 10000;
+      if(requete.every(q=>mots.some(m=>m.startsWith(q))))return 100+requete.filter(q=>mots.includes(q)).length;
+      const complets=[...mots,...motsIdentite(contexte)];
+      return requete.every(q=>complets.some(m=>m.startsWith(q)))?1:0;
+    }
     function list(query=''){
       const proches=V4.ecriture?(V4.entourage??[]).filter(f=>!f.archive&&!f.integration?.personne):[];
-      const familles=state.people.map((p,id)=>({p,id,recherche:(V4.ecriture?(V4.entourage??[]).filter(f=>!f.archive&&f.integration?.personne===V4.ids[id]):[]).map(f=>[f.prenom,f.nom,f.notes,f.domiciles,f.alias,f.metier].join(' ')).join(' ')}));
-      const rows=familles.filter(({p,recherche})=>(categorie==='all'||categorie===(p.entourage?'entourage':'famille'))&&V4contient([full(p),p.birthName,p.alias,p.variants,p.occupation,p.residence,recherche,...p.events.map(e=>e.date+' '+e.place)].join(' '),query))
-        .concat(categorie==='famille'?[]:proches.filter(f=>V4contient([f.prenom,f.nom,f.nomNaissance,f.alias,f.metier,f.naissance,f.deces,f.lieuNaissance,f.lieuDeces,f.domiciles,f.notes].join(' '),query)).map(f=>({f,p:{first:f.prenom,last:f.nom,sex:({M:'Homme',F:'Femme'})[f.sexe],events:[{type:'Naissance',date:f.naissance}]}})));
+      const requete=motsIdentite([query]);
+      const familles=state.people.map((p,id)=>{
+        const suivi=V4.ecriture?(V4.entourage??[]).filter(f=>!f.archive&&f.integration?.personne===V4.ids[id]):[];
+        return {p,id,score:pertinenceIdentite([p.first,p.last,p.birthName,p.alias,p.variants,suivi.map(f=>[f.prenom,f.nom,f.nomNaissance,f.alias])],[p.occupation,p.residence,p.events.map(e=>[e.date,e.place]),suivi.map(f=>[f.domiciles,f.metier])],requete)};
+      });
+      const candidats=familles.filter(({p})=>categorie==='all'||categorie===(p.entourage?'entourage':'famille'))
+        .concat(categorie==='famille'?[]:proches.map(f=>({f,p:{first:f.prenom,last:f.nom,sex:({M:'Homme',F:'Femme'})[f.sexe],events:[{type:'Naissance',date:f.naissance}]},score:pertinenceIdentite([f.prenom,f.nom,f.nomNaissance,f.alias],[f.metier,f.naissance,f.deces,f.lieuNaissance,f.lieuDeces,f.domiciles],requete)})));
+      // Une correspondance exacte ne doit pas être noyée parmi les homonymes
+      // partiels et les champs secondaires. Les recherches sans nom exact les gardent.
+      const meilleur=candidats.reduce((maximum,r)=>Math.max(maximum,r.score),0);
+      const rows=candidats.filter(r=>r.score>0&&r.score===meilleur);
       rows.sort((a,b)=>sort==='date'?cle(getEvent(a.p,'Naissance')?.date).localeCompare(cle(getEvent(b.p,'Naissance')?.date)):a.p.last.localeCompare(b.p.last,'fr')||a.p.first.localeCompare(b.p.first,'fr'));
       const filtre=V4.ecriture?`<label class="pf-sort"><span>Afficher</span><select data-pf-categorie aria-label="Catégorie de personnes">${[['all','Toutes'],['famille','Famille (arbre)'],['entourage','Entourage (hors arbre)']].map(([k,v])=>`<option value="${k}" ${k===categorie?'selected':''}>${v}</option>`).join('')}</select></label>`:'';
       const actions=V4.ecriture?'<div class="pf-ajouts">'+editButton('Ajouter à l’arbre','user-plus','data-pf-new',true)+editButton('Ajouter à l’entourage','users-round','data-ent-ajouter')+'</div>':'';
-      return '<div class="pf-list-heading"><div><h1>Personnes</h1><p>'+state.people.filter(p=>!p.entourage).length+' dans l’arbre'+(V4.ecriture?' · '+(proches.length+state.people.filter(p=>p.entourage).length)+' hors arbre':'')+'</p></div>'+actions+'</div><section class="pf-card pf-people"><div class="pf-list-toolbar"><label class="mx-search">'+I('search')+'<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-search data-recherche="personnes" placeholder="Rechercher…" aria-label="Rechercher" value="'+esc(query)+'"></label>'+filtre+'<label class="pf-sort"><span>Trier par</span><select data-pf-sort aria-label="Trier les personnes"><option value="name" '+(sort==='name'?'selected':'')+'>Nom</option><option value="date" '+(sort==='date'?'selected':'')+'>Naissance</option></select></label></div><div data-resultats><div class="pf-table-scroll"><table class="pf-table"><thead><tr><th>Nom et prénom</th><th>Naissance</th><th>Décès</th><th>Liens</th><th>Identité</th><th></th></tr></thead><tbody>'+rows.map(r=>r.f?ligneEntourage(r):lignePersonne(r)).join('')+'</tbody></table>'+(rows.length?'':'<div class="pf-empty">Aucune personne trouvée.</div>')+'</div><div class="pf-list-count">'+rows.length+' résultat'+(rows.length===1?'':'s')+'</div></div></section>';
+      return '<div class="pf-list-heading"><div><h1>Personnes</h1><p>'+state.people.filter(p=>!p.entourage).length+' dans l’arbre'+(V4.ecriture?' · '+(proches.length+state.people.filter(p=>p.entourage).length)+' hors arbre':'')+'</p></div>'+actions+'</div><section class="pf-card pf-people"><div class="pf-list-toolbar"><label class="mx-search">'+I('search')+'<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-search data-recherche="personnes" placeholder="Nom, prénom, lieu…" aria-label="Rechercher une personne" value="'+esc(query)+'"></label>'+filtre+'<label class="pf-sort"><span>Trier par</span><select data-pf-sort aria-label="Trier les personnes"><option value="name" '+(sort==='name'?'selected':'')+'>Nom</option><option value="date" '+(sort==='date'?'selected':'')+'>Naissance</option></select></label></div><div data-resultats><div class="pf-table-scroll"><table class="pf-table"><thead><tr><th>Nom et prénom</th><th>Naissance</th><th>Décès</th><th>Liens</th><th>Identité</th><th></th></tr></thead><tbody>'+rows.map(r=>r.f?ligneEntourage(r):lignePersonne(r)).join('')+'</tbody></table>'+(rows.length?'':'<div class="pf-empty">Aucune personne trouvée.</div>')+'</div><div class="pf-list-count">'+rows.length+' résultat'+(rows.length===1?'':'s')+'</div></div></section>';
     }
     const input=(name,label,value='',placeholder='',required=false)=>'<label>'+esc(label)+'<input name="'+esc(name)+'" value="'+esc(value||'')+'" placeholder="'+esc(placeholder)+'" '+(required?'required':'')+'></label>';
     const select=(name,label,opts,value)=>'<label>'+esc(label)+'<select name="'+name+'">'+opts.map(o=>{const [k,v]=Array.isArray(o)?o:[o,o];return '<option value="'+esc(k)+'" '+(String(k)===String(value)?'selected':'')+'>'+esc(v)+'</option>';}).join('')+'</select></label>';
