@@ -1,31 +1,30 @@
 import { arbreFamilial } from '../modele.js';
-/** Toucher une carte : le menu de la personne, et son aperçu. */
-import { dateCourte } from '../dates.js';
+/** Toucher une carte : le menu de la personne et ses informations. */
 import { centre, etat, partirDe } from '../donnees.js';
 import { adresseFiche, viser } from '../ecrans/fiche.js';
-import { proches } from '../modele.js';
+import { proches, dateEnClair } from '../modele.js';
+import { avatar, vie } from '../ui/personne.js';
+import { icone } from '../ui/icones.js';
 import { esc } from '../ui/composants.js';
 import { menu } from '../ui/menu.js';
 import { dire } from '../ui/message.js';
 import { ACTIONS, ajouter, cachees, lire, parente, retirer, toutAfficher } from './masques.js';
 
 const pluriel = n => `${n} personne${n > 1 ? 's' : ''}`;
-const INDIVIDU = [{ valeur: 'apercu', texte: 'Aperçu' }, { valeur: 'infos', texte: 'Informations' }, { valeur: 'page', texte: 'Ouvrir sa fiche' }];
+const INDIVIDU = [{ valeur: 'infos', texte: 'Informations' }, { valeur: 'page', texte: 'Ouvrir sa fiche' }];
 
-/** L'essentiel d'une personne ; toucher un proche montre le sien. */
-async function apercu(id, pres) {
-  const p = etat.arbre.personnes.get(id);
-  const date = e => [dateCourte(e?.date), e?.lieu].filter(Boolean).join(' · ');
-  const proche = q => `<button type="button" class="puce" value="${esc(q.id)}">${esc(q.nom)}</button>`;
-  const [parents, , , enfants] = proches(etat.arbre, p).map(([, l]) => l.map(proche).join(''));
-  const mariages = p.enCouple.map(r => etat.arbre.familles.get(r)).map(f => {
-    const q = etat.arbre.personnes.get(f?.conjoints.find(c => c !== id));
-    return q ? `<div>${proche(q)}${date(f.mariage) ? `<small>${esc(date(f.mariage))}</small>` : ''}${f.divorce ? '<small>divorcés / séparés</small>' : ''}</div>` : '';
-  }).join('');
-  const rang = (titre, html) => (html ? `<dt>${titre}</dt><dd>${html}</dd>` : '');
-  const autre = await menu(p.nom, [], { pres, contenu: `<dl class="faits">${rang('Naissance', esc(date(p.naissance)))}${rang('Décès', esc(date(p.deces)))}${
-    rang('Parents', parents)}${rang('Mariage', mariages)}${rang('Enfants', enfants)}</dl>` });
-  if (autre) apercu(autre, pres);
+/** Une petite fiche de synthèse, sans navigation hors de l'arbre. */
+async function infos(id, agir) {
+  const arbre = etat.arbre, p = arbre.personnes.get(id);
+  if (!p) return;
+  const evenement = (titre, e) => `<div class="info-evenement"><span>${titre}</span><strong>${esc(e?.date ? dateEnClair(e.date) : 'Non renseignée')}</strong>${e?.lieu ? `<small>${esc(e.lieu)}</small>` : ''}</div>`;
+  const ligne = q => `<button type="button" class="info-proche" value="${esc(q.id)}">${avatar(q)}<span><strong>${esc(q.nom)}</strong>${vie(q)?`<small>${esc(vie(q))}</small>`:''}</span>${icone('suite')}</button>`;
+  const groupe = (titre, liste) => `<section class="info-groupe"><h3>${titre}${liste.length?` <span>${liste.length}</span>`:''}</h3>${liste.length?`<div class="info-proches">${liste.map(ligne).join('')}</div>`:'<p class="info-vide">Non renseigné</p>'}</section>`;
+  const [parents, , conjoints, enfants] = proches(arbre,p).map(([,liste])=>liste);
+  const contenu = `<div class="info-hero">${avatar(p,'info-avatar')}<div><h2>${esc(p.nom)}</h2>${vie(p)?`<p>${esc(vie(p))}</p>`:''}${p.metier?`<small>${esc(p.metier)}</small>`:''}</div></div><div class="info-evenements">${evenement('Naissance',p.naissance)}${evenement('Décès',p.deces)}</div>${groupe('Parents',parents)}${groupe('Conjoints',conjoints)}${groupe('Enfants',enfants)}`;
+  const choix = await menu('Informations', [{ valeur: 'ouvrir-fiche', texte: 'Ouvrir sa fiche' }], { classe: 'menu-informations', contenu });
+  if (choix === 'ouvrir-fiche') return agir.fiche(id, 'profile');
+  if (choix && arbre.personnes.has(choix)) return infos(choix, agir);
 }
 
 /** Les façons de masquer qui ont un sens pour cette personne, avec leur effet. */
@@ -63,8 +62,7 @@ export async function menuCarte(id, pres, agir) {
   if (!choisi) return;
   if (choisi.startsWith('liens:')) { const mode = choisi.slice('liens:'.length); return mode ? agir.lier(id, mode) : agir.lier(); }
   if (choisi === 'page') { if(window.parent!==window)return agir.fiche(id,'profile'); location.hash = adresseFiche(id); return; }
-  if (choisi === 'apercu') return apercu(id, pres);
-  if (choisi === 'infos') { if(window.parent!==window)return agir.fiche(id,'profile'); viser('infos'); return agir.fiche(id); }   // le tiroir, sur son premier onglet
+  if (choisi === 'infos') { if(window.parent!==window)return infos(id,agir); viser('infos'); return agir.fiche(id); }   // le tiroir, sur son premier onglet
   if (choisi === 'partir') {
     try { await partirDe(id); dire(`Personne de référence : ${p.nom}`); return (agir.reference ?? agir.redessiner)(id); }
     catch (e) { dire(e.message); return; }

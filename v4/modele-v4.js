@@ -147,7 +147,7 @@ export function mediatheque(etat, notes, classement, parRef, ids) {
   const gens = liste => (liste ?? []).filter(id => place.has(id)).map(id => place.get(id));
   // « p:@I3@ » est le dossier d'une personne : la maquette le numérote
   const dossier = d => {
-    const m = /^p:(@[^@]+@)(?::([a-z]+))?$/.exec(d ?? '');
+    const m = /^p:(@[^@]+@)(?::([a-z][a-z0-9_-]*))?$/.exec(d ?? '');
     return m ? (place.has(m[1]) ? `person-${m[1]}${m[2] ? ':' + m[2] : ''}` : null) : d;
   };
   const genres = Object.entries(TYPES);

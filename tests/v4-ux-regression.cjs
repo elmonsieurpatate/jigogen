@@ -279,7 +279,9 @@ const serveur=http.createServer((q,r)=>{
    await p.evaluate(()=>{V4.fichiers.find(x=>x.id==='o@O1@').people.push(1);dispatchEvent(new Event('v4-relu'));V4redessiner();});
    const main=p.locator('.mx-main');const naissance=main.locator('[data-mx-folder="person-@I1@:actes"]');
    assert(await naissance.isVisible());assert.match(await naissance.innerText(),/Actes/);
-   await naissance.click();assert.equal(await main.locator('[data-mx-file="o@O1@"]').count(),1);
+   await naissance.click();assert.equal(await main.locator('[data-mx-file="o@O1@"]').count(),0);
+   await main.locator('[data-mx-folder="person-@I1@:naissance"]').click();
+   assert.equal(await main.locator('[data-mx-file="o@O1@"]').count(),1);
    assert.equal(await main.locator('[data-mx-file="n2"]').count(),0);
    await p.locator('[data-mx-file="o@O1@"]').click();assert(await p.locator('.mx-inspector').isVisible());
    assert.match(await p.locator('.mx-file-details').innerText(),/Inconnu/);
@@ -294,10 +296,67 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('.mx-main [data-mx-folder=people]').click();
    await p.locator('.mx-main [data-mx-folder="person-@I2@"]').click();
    await p.locator('.mx-main [data-mx-folder="person-@I2@:actes"]').click();
+   await p.locator('.mx-main [data-mx-folder="person-@I2@:naissance"]').click();
    assert.equal(await p.locator('.mx-main [data-mx-file="o@O1@"]').count(),1);
    assert.equal(await p.evaluate(()=>V4.fichiers.filter(f=>f.id==='o@O1@').length),1);
    assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
  },{width});
+ for(const width of [390,1280])await scenario('restauration des dossiers historiques et personnalisés','persons&q=%40I1%40&t=media',async p=>{
+   await p.evaluate(()=>{
+     V4.dossiers.push({id:'note-998',name:'Mon dossier conservé',parent:'person-@I1@:pistes-naissance',note:998});
+     V4.fichiers.push({id:'n999',name:'Mon texte conservé',folder:'note-998',kind:'note',format:'Texte',body:'Texte intact',people:[]});
+     dispatchEvent(new Event('v4-relu'));V4redessiner();
+   });
+   const main=p.locator('.mx-main');
+   await main.locator('[data-mx-folder="person-@I1@:pistes"]').click();
+   await main.locator('[data-mx-folder="person-@I1@:pistes-naissance"]').click();
+   assert.equal(await main.locator('[data-mx-file="n999"]').count(),0);
+   await main.locator('[data-mx-folder="note-998"]').click();
+   assert.equal(await main.locator('[data-mx-file="n999"]').count(),1);
+   await main.locator('[data-mx-file="n999"]').click();
+   assert.match(await p.locator('[data-mx-editor]').innerText(),/Texte intact/);
+   assert.equal(await p.evaluate(()=>V4.fichiers.filter(f=>f.id==='n999').length),1);
+   assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
+ },{width});
+ for(const width of [390,1280])await scenario('Sources et Notes réunies dans Documents sans duplication','media',async p=>{
+   await p.evaluate(()=>{
+     V4.catalogueSources=[{id:'@S88@',title:'Registre commun TEST',notes:'Note source intacte',transcription:'Transcription source intacte',mediaIds:['@O1@']},{id:'@S89@',title:'Registre non cité TEST'}];
+     V4.personnes[0].sources.push({id:'c88a',ref:'@S88@',title:'Registre commun TEST',reference:'Vue 1'});
+     V4.personnes[1].sources.push({id:'c88b',ref:'@S88@',title:'Registre commun TEST',reference:'Vue 2'});
+     V4.fichiers.push({id:'n988',folder:'person-@I1@:notes',name:'Note personnelle TEST',kind:'note',format:'Texte',body:'Texte personnel intact',people:[0]});
+     dispatchEvent(new Event('v4-relu'));V4redessiner();
+   });
+   const main=p.locator('.mx-main');
+   await main.locator('[data-mx-folder="sources-catalogue"]').click();
+   assert.equal(await main.locator('[data-source-catalogue="@S88@"]').count(),1);
+   assert.equal(await main.locator('[data-source-catalogue="@S89@"]').count(),1);
+   await main.locator('[data-source-catalogue="@S88@"]').click();
+   assert.match(await p.locator('.jg-modal').innerText(),/Note source intacte/);
+   assert.equal(await p.locator('.jg-modal [data-person-source]').count(),2);
+   await p.locator('.jg-modal header [data-acte-fermer]').click();
+   assert(await main.locator('[data-source-catalogue="@S88@"]').isVisible());
+   await main.locator('.mx-breadcrumb [data-mx-folder="root"]').click();
+   await main.locator('[data-mx-folder="research"]').click();
+   assert(await main.locator('[data-mx-file="n2"]').isVisible());
+   assert(await main.locator('[data-mx-file="n988"]').isVisible());
+   await main.locator('[data-mx-file="n988"]').click();
+   assert.match(await p.locator('[data-mx-editor]').innerText(),/Texte personnel intact/);
+   await p.locator('[data-mx-close]').click();
+   await p.locator('.mx-inspector').waitFor({state:'detached'});
+   await p.goto(new URL(p.url()).href.split('#')[0]+'#p=persons&q=%40I1%40&t=media');
+   await main.locator('[data-mx-folder="sources-person-@I1@"]').click();
+   assert.equal(await main.locator('[data-source-catalogue="@S88@"]').count(),1);
+   assert.equal(await main.locator('[data-source-catalogue="@S89@"]').count(),0);
+   assert.equal(await p.evaluate(()=>V4.fichiers.filter(f=>f.id==='n988').length),1);
+   assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
+ },{width});
+ await scenario('Sources visiteurs en lecture seule','media',async p=>{
+   await p.evaluate(()=>{V4.catalogueSources=[{id:'@S88@',title:'Source de démonstration'}];dispatchEvent(new Event('v4-relu'));V4redessiner();});
+   const main=p.locator('.mx-main');await main.locator('[data-mx-folder="sources-catalogue"]').click();
+   assert(await main.locator('[data-source-catalogue="@S88@"]').isVisible());
+   assert.equal(await p.locator('[data-create-action=source],[data-pf-source=new],[data-mx-upload],[data-mx-new-note],[data-mx-new-folder]').count(),0);
+   assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
+ },{role:'visitor'});
  await scenario('filtre efface la sélection hors résultat','media',async p=>{await p.locator('[data-mx-cocher="n2"]').click();await p.locator('[data-mx-search]').fill('introuvable par titre');assert.equal(await p.locator('.mx-lot').count(),0);assert.deepEqual(await p.evaluate(()=>auditCalls),[]);});
  await scenario('inspecteur modal accessible et Escape','media',async p=>{await p.locator('[data-mx-file="n2"]').click();assert.equal(await p.locator('.mx-inspector').getAttribute('aria-modal'),'true');assert(await p.locator('.mx-main').evaluate(e=>e.inert));assert(await p.locator('.mx-inspector').evaluate(e=>e.contains(document.activeElement)));await p.keyboard.press('Escape');assert.equal(await p.locator('.mx-inspector').count(),0);assert.equal(await p.locator('.mx-main').evaluate(e=>e.inert),false);});
  await scenario('brouillon note, avertissement fermeture','media&d=n2',async p=>{await p.locator('[data-mx-editor]').fill('Brouillon note');assert.match(await p.locator('[data-mx-brouillon]').innerText(),/Brouillon non enregistré/);assert.equal(await p.evaluate(()=>{const e=new Event('beforeunload',{cancelable:true});dispatchEvent(e);return e.defaultPrevented;}),true);await p.locator('[data-mx-close]').click();await p.locator('[data-mx-file="n2"]').click();assert.equal(await p.locator('[data-mx-editor]').innerText(),'Brouillon note');});
@@ -309,14 +368,12 @@ const serveur=http.createServer((q,r)=>{
  await scenario('formulaire périmé bloque écriture et conserve brouillon','persons&q=%40I2%40&t=profile',async p=>{await p.locator('.pf-head-actions [data-pf-edit]').click();await p.locator('[name=occupation]').fill('Brouillon stable');await p.evaluate(()=>{const anciensIds=[...V4.ids];dispatchEvent(new CustomEvent('v4-avant-relecture',{detail:{anciensIds}}));V4.personnes.splice(0,1);V4.ids.splice(0,1);dispatchEvent(new CustomEvent('v4-relu',{detail:{anciensIds}}));V4redessiner();});assert.equal(await p.locator('[name=occupation]').inputValue(),'Brouillon stable');assert(await p.locator('[data-pf-form] button[type=submit]').isDisabled());assert.match(await p.locator('.pf-erreur').innerText(),/relu/);assert.deepEqual(await p.evaluate(()=>auditCalls),[]);});
  await scenario('intitulés de médiathèque sans troncature','media',async p=>{const nom=p.locator('[data-mx-file="o@O1@"] .mx-tile-name');assert(await nom.evaluate(e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).whiteSpace==='normal'));},{width:768});
  // Régression des captures iPhone avec noms, métadonnées et cases.
- for(const width of [320,390,768,1280])await scenario('intitulés avec noms reconnus, flux de texte et toucher','sources',async p=>{
-   await p.evaluate(()=>{const a=V4.personnes[0],b=V4.personnes[2];const title='Acte de mariage n 1, '+a.first+' '+a.last+' et '+b.first+' '+b.last+', Coray, 10 janvier 1919';V4.catalogueSources=[{id:'@S9@',title}];V4.tables.sources.unshift([title,'—','Autre','6 personnes','10 citations','source:@S9@']);V4redessiner();});
-   const title=p.locator('.jg-table .doc-title').first();
-   assert.equal(await title.locator('.doc-title-text').count(),1);
-   assert.equal(await title.locator('.v4-lien-personne').count(),0);
-   const m=await title.evaluate(el=>{const t=el.querySelector('.doc-title-text'),r=t.getBoundingClientRect();return {w:r.width,h:r.height,sw:t.scrollWidth,children:el.children.length};});
-   assert.equal(m.children,2);assert(m.w>100,JSON.stringify(m));assert(m.h<230,JSON.stringify(m));assert(m.sw<=m.w+2,JSON.stringify(m));
-   if(width<600)assert(await p.locator('.jg-table tbody tr').first().locator('td[data-vide]').first().isHidden());
+ for(const width of [320,390,768,1280])await scenario('intitulés des sources dans Documents : lisibilité et clic','sources',async p=>{
+   await p.evaluate(()=>{const a=V4.personnes[0],b=V4.personnes[2];const title='Acte de mariage n 1, '+a.first+' '+a.last+' et '+b.first+' '+b.last+', Coray, 10 janvier 1919';V4.catalogueSources=[{id:'@S9@',title}];V4redessiner();});
+   const title=p.locator('.mx-main [data-source-catalogue="@S9@"]');
+   assert(await title.isVisible());
+   const m=await title.locator('b').evaluate(el=>({w:el.getBoundingClientRect().width,h:el.getBoundingClientRect().height,sw:el.scrollWidth}));
+   assert(m.w>100,JSON.stringify(m));assert(m.h<230,JSON.stringify(m));assert(m.sw<=m.w+2,JSON.stringify(m));
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-sources-'+width+'.png')});}
    await title.click();assert(await p.locator('.jg-modal').isVisible());
  },{width});
@@ -329,13 +386,14 @@ const serveur=http.createServer((q,r)=>{
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-medias-390.png')});}
    await check.click();assert.equal(await check.getAttribute('aria-checked'),'true');
  },{width:390});
- await scenario('retour source vers la liste sans détour par Informations','sources',async p=>{
-   await p.evaluate(()=>{const s=V4.personnes[0].sources[0];for(let i=0;i<35;i++)V4.tables.sources.push([s.title+' '+i,'—','Acte','1 personne','1 citation','fiche-source:0:'+encodeURIComponent(s.id)]);V4redessiner();});
-   const dernier=p.locator('[data-person-source]').last();await dernier.scrollIntoViewIfNeeded();const y=await p.evaluate(()=>scrollY);assert(y>0);
+ await scenario('retour source vers Documents sans détour par Informations','sources',async p=>{
+   await p.evaluate(()=>{const s=V4.personnes[0].sources[0];V4.catalogueSources=Array.from({length:35},(_,i)=>({id:'@S'+(100+i)+'@',title:'Registre '+i+' '+s.title}));V4redessiner();});
+   const dernier=p.locator('.mx-main [data-source-catalogue]').last();await dernier.scrollIntoViewIfNeeded();const y=await p.evaluate(()=>scrollY);assert(y>0);
    await dernier.click();await p.locator('.jg-modal').waitFor();
-   assert.equal(new URLSearchParams(new URL(p.url()).hash.slice(1)).get('t'),'sources');
+   assert.equal(new URLSearchParams(new URL(p.url()).hash.slice(1)).get('f'),'sources-catalogue');
    await p.goBack();await p.locator('.jg-modal').waitFor({state:'detached'});
-   await p.locator('[data-retour]').click();await p.locator('.jg-table').waitFor();assert.equal(new URLSearchParams(new URL(p.url()).hash.slice(1)).get('p'),'sources');
+   await dernier.waitFor();
+   assert.equal(new URLSearchParams(new URL(p.url()).hash.slice(1)).get('p'),'media');
    await p.waitForFunction(y=>Math.abs(scrollY-y)<80,y);
  },{width:390});
  await scenario('retour dossier depuis document via navigateur','media',async p=>{
@@ -348,10 +406,10 @@ const serveur=http.createServer((q,r)=>{
  for(const width of [320,375,390,430,768,1280])await scenario('fiche : onglets compacts et compteurs alignés','persons&q=%40I1%40&t=profile',async p=>{
    await p.evaluate(()=>{V4.liens.splice(0);const a=V4.personnes[0],s=a.sources[0];a.sources=Array.from({length:7},(_,i)=>({...s,id:'@S'+(i+10)+'@'}));V4.fichiers.splice(0,V4.fichiers.length,...Array.from({length:8},(_,i)=>({id:'o@O'+(i+20)+'@',kind:'file',folder:'root',name:'Document fictif '+i,people:[0],format:'jpg'})));V4redessiner();});
    const tabs=p.locator('.pf-tabs'),rows=tabs.locator('[role=tab]'),metrics=p.locator('.pf-suivi-items');
-   assert.equal(await rows.count(),7);assert.equal(await tabs.locator('[data-person-tab=entourage]').count(),1);const ts=await rows.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect(),s=e.querySelector('.pf-tab-short'),b=(getComputedStyle(s).display==='none'?e.querySelector('.pf-tab-full'):s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,label:b.width};}));
+   assert.equal(await rows.count(),5);assert.equal(await tabs.locator('[data-person-tab=entourage]').count(),1);const ts=await rows.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect(),s=e.querySelector('.pf-tab-short'),b=(getComputedStyle(s).display==='none'?e.querySelector('.pf-tab-full'):s).getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height,right:r.right,label:b.width};}));
    assert(ts.every(t=>t.x>=0&&t.right<=width+1&&t.label<=t.w+1),JSON.stringify(ts));
    if(width<900){
-     assert.equal(new Set(ts.map(t=>Math.round(t.y))).size,2,'sept onglets sur deux lignes lisibles');
+     assert.equal(new Set(ts.map(t=>Math.round(t.y))).size,1,'cinq onglets sur une ligne lisible');
      assert(ts.every(t=>t.h>=44));
      const actions=await p.locator('.pf-head-actions button').evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,height:r.height,scroll:e.scrollWidth,width:e.clientWidth};}));
      assert(actions.every(r=>r.left>=0&&r.right<=width+1&&r.height>=44&&r.scroll<=r.width+2),JSON.stringify(actions));
@@ -363,7 +421,7 @@ const serveur=http.createServer((q,r)=>{
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await tabs.screenshot({path:path.join(d,nom+'-fiche-onglets-'+width+'.png')});await p.screenshot({path:path.join(d,nom+'-fiche-mobile-'+width+'.png')});await metrics.screenshot({path:path.join(d,nom+'-fiche-compteurs-'+width+'.png')});}
    await rows.filter({has:p.locator('.pf-tab-full', {hasText:'Chronologie'})}).click();assert.equal(await p.locator('[data-person-tab=timeline][role=tab]').getAttribute('aria-selected'),'true');
  },{width});
- await scenario('colonnes des sources significatives','sources',async p=>{assert.deepEqual(await p.locator('thead th').allTextContents(),['Source','Date / période','Type','Personnes','Citations']);},{width:1280});
+ await scenario('ancien lien sources ouvre le dossier Documents','sources',async p=>{assert.equal(new URLSearchParams(new URL(p.url()).hash.slice(1)).get('p'),'media');assert.equal(new URLSearchParams(new URL(p.url()).hash.slice(1)).get('f'),'sources-catalogue');},{width:1280});
  await scenario('déconnexion dans cadre purge la coquille','account',async p=>{await p.frameLocator('iframe').getByText('Se déconnecter',{exact:true}).click();await p.locator('form[data-entree=login]').waitFor();assert.equal(loggedIn,false);assert.equal(await p.locator('.jg-shell').count(),0);assert.equal(await p.locator('iframe').count(),0);assert.equal(await p.evaluate(()=>typeof window.V4),'undefined');},{fixture:false});
  for(const width of [320,390,768,1280]){
  await scenario('431 personnes, 1580–2017, 22 périodes sans chiffres verticaux','home',async p=>{
@@ -386,9 +444,16 @@ const serveur=http.createServer((q,r)=>{
    assert.match(await p.locator('.pf-suivi').innerText(),/Un seul parent/);assert.match(await p.locator('.pf-preuve-lien').first().innerText(),/citation/);
    await p.goBack();await p.locator('.rg-page').waitFor();assert.equal(await p.locator('[data-recherche=globale]').inputValue(),'Kerguélen');
  });
- await scenario('navigation mobile avec onglets archives','home',async p=>{
-   await p.locator('[data-dock-page=acts]').click();await p.locator('.jg-espace-tabs').waitFor();
-   await p.locator('.jg-espace-tabs [data-page=sources]').click();assert(await p.locator('.jg-espace-tabs [data-page=sources]').isVisible());
+ await scenario('navigation mobile principale unique et onglets contextuels','home',async p=>{
+   assert.deepEqual(await p.locator('#jigo-mobile-dock [data-dock-page]').evaluateAll(es=>es.map(e=>e.dataset.dockPage)),['home','tree','persons','media','research']);
+   await p.locator('[data-dock-page=media]').click();
+   assert.equal(await p.locator('.jg-espace-tabs').count(),0);
+   assert(await p.locator('.mx-main [data-mx-folder=sources-catalogue]').isVisible());
+   assert(await p.locator('.mx-main [data-mx-folder=research]').isVisible());
+   await p.locator('[data-dock-page=research]').click();
+   assert.deepEqual(await p.locator('.jg-espace-tabs button').allTextContents(),['Dossiers & pistes','Tâches']);
+   await p.locator('[data-dock-page=media]').click();
+   await p.locator('.mx-main [data-mx-folder=sources-catalogue]').click();assert.equal(new URLSearchParams(new URL(p.url()).hash.slice(1)).get('f'),'sources-catalogue');
    await p.locator('[data-dock-page=home]').click();assert(await p.locator('.accueil-metier').isVisible());
  });
  await scenario('médiathèque de 431 personnes : navigation sans blocage','media',async p=>{
@@ -404,14 +469,47 @@ const serveur=http.createServer((q,r)=>{
    await p.locator('.mx-main [data-mx-folder="person-@I431@"]').click();
    assert.equal(await p.locator('.mx-main [data-mx-folder^="person-@I431@:"]').count(),6);
    await p.locator('.mx-main [data-mx-folder="person-@I431@:actes"]').click();
+   await p.locator('.mx-main [data-mx-folder="person-@I431@:naissance"]').click();
    assert.equal(await p.locator('.mx-main [data-mx-file^=charge]').count(),2);
    assert(Date.now()-debut<8000,'navigation bibliothèque trop lente');
-   await p.goBack();await p.locator('.mx-main [data-mx-folder="person-@I431@:actes"]').waitFor();
+   await p.goBack();await p.locator('.mx-main [data-mx-folder="person-@I431@:naissance"]').waitFor();
  });
+ for(const width of [320,390])await scenario('barre de Documents compacte, filtres accessibles','media',async p=>{
+   const toolbar=p.locator('.mx-main-toolbar'),f=p.locator('[data-mx-filtres]');
+   assert.equal(await p.locator('.mx-advanced').count(),0);
+   assert((await toolbar.boundingBox()).height<=95);
+   assert.equal(await toolbar.locator('[data-mx-view] svg').count(),2);
+   await f.click();assert(await p.locator('.mx-advanced').isVisible());
+   await p.locator('[data-mx-sort]').selectOption('date');
+   assert.equal(await p.locator('[data-mx-sort]').inputValue(),'date');
+   await f.click();assert.equal(await p.locator('.mx-advanced').count(),0);
+   assert(await p.locator('[data-mx-view=list]').isVisible());
+ },{width});
  await scenario('dossiers mobiles compacts et contrôles accessibles','media',async p=>{
    const row=p.locator('.mx-folder-row').first();assert(await row.count());assert(await row.locator('[data-label]').first().isHidden());assert((await row.boundingBox()).height<=88);
-   await row.locator('[data-mx-folder]').click();assert.match(await p.locator('.mx-breadcrumb').innerText(),/Documents/);
+   await row.locator('[data-mx-folder]').click();assert.match(await p.locator('.mx-breadcrumb').innerText(),/Actes et fichiers/);
  });
+ for(const width of [320,390])for(const page of ['media','notes','research','tasks'])await scenario('navigation dossier garde les commandes accessibles — '+page,page,async p=>{
+   const suivi=['research','tasks'].includes(page);
+   await p.evaluate(({suivi,page})=>{
+     if(suivi){
+       for(let i=100;i<130;i++)V4.suivi.push({id:i,genre:'dossier',titre:'Dossier '+i,details:'',statut:'a_faire',parent_id:null,personne:null});
+       for(let i=200;i<250;i++)V4.suivi.push({id:i,genre:page==='tasks'?'tache':'piste',titre:'Entrée '+i,details:'',statut:'a_faire',parent_id:129,personne:null});
+     }else{
+       for(let i=100;i<130;i++)V4.dossiers.push({id:'note-'+i,note:i,parent:page==='notes'?'research':'root',name:'Dossier '+i,version:1});
+       for(let i=200;i<250;i++)V4.fichiers.push({id:'n'+i,note:i,kind:'note',format:'Texte',folder:'note-129',name:'Entrée '+i,body:'',people:[]});
+     }
+     V4redessiner();
+   },{suivi,page});
+   if(page==='tasks')await p.locator('.sv-explorer-tree summary').click().then(()=>p.locator('.sv-explorer-tree [data-sv-nav=root]').click());
+   const folder=p.locator(suivi?'.sv-explorer-main [data-sv-nav=d-129]':'.mx-main [data-mx-folder=note-129]').first();
+   await folder.scrollIntoViewIfNeeded();const y=await p.evaluate(()=>scrollY);assert(y>500,'le dossier de départ est parcouru en profondeur');
+   await folder.click();await p.waitForFunction(()=>scrollY<=2);
+   const actions=p.locator('.mx-actions-left > button');assert((await actions.count())>=2);
+   assert(await actions.evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect();return r.height>=44&&r.left>=0&&r.right<=innerWidth+1&&r.top>=0&&r.bottom<=innerHeight&&e.querySelector('svg');})));
+   if(!suivi){const icones=p.locator('.mx-tools-right [data-mx-view] svg');assert.equal(await icones.count(),2);assert(await icones.evaluateAll(es=>es.every(e=>{const r=e.getBoundingClientRect();return r.width>0&&r.left>=0&&r.right<=innerWidth+1&&r.bottom<=innerHeight;})));}
+   await p.goBack();await folder.waitFor();await p.waitForFunction(expected=>Math.abs(scrollY-expected)<120,y);
+ },{width});
  await scenario('accueil ouvre exactement la tâche et ne modifie pas sans enregistrer','home',async p=>{
    await p.evaluate(()=>{V4.afaire=[{id:2,titre:'Tâche à reprendre',qui:'Marie TEST',personne:'@I1@'}];V4redessiner();});
    await p.locator('[data-acc-tache="2"]').click();const champ=p.locator('[data-sv-form] [name=titre]');assert.match(await champ.inputValue(),/Tâche très longue/);

@@ -29,6 +29,9 @@ window.JigoMedia = (() => {
     const F=id=>dossierIndex.get(canonique(id));
     const file=id=>data.files.find(f=>f.id===id);
     const root=()=>scope===null?ROOT:personRoot(scope);
+    const isSources=id=>F(id)?.virtuel==='sources';
+    const isVirtuel=id=>Boolean(F(id)?.virtuel);
+    const sourceRows=id=>V4mediaClassement.sourcesPour(V4.catalogueSources,V4.personnes,F(id)?.person??null);
     const folderLabel=id=>id===ROOT?'Médiathèque':id===TRASH?'Corbeille':id===ALL?'Tous les documents associés':F(id)?.name||'Dossier';
     const children=id=>enfantsIndex.get(canonique(id))??[];
     function path(id){id=canonique(id);if(id===ROOT||id===TRASH||id===ALL)return [id];const chain=[],seen=new Set();while(id&&!seen.has(id)){seen.add(id);chain.unshift(id);if(id===ROOT)break;id=canonique(F(id)?.parent);}return chain;}
@@ -43,15 +46,18 @@ window.JigoMedia = (() => {
     const citees=f=>{if(f.kind!=='note'||!window.V4liens)return '';const dejà=linkedPeople(f),rangs=[...new Set(V4liens.trouver(f.name+' . '+plain(f.body)).flatMap(t=>t.qui))].filter(p=>!dejà.includes(p)&&people[p]);return rangs.length?`<span><b>Aussi cités</b> ${rangs.map(p=>`<button type="button" class="v4-nom" data-person="${p}">${esc(people[p])}</button>`).join(' ')}</span>`:'';};
     const citesEnClair=f=>{if(f.kind!=='note'||!window.V4liens)return '';const noms=[...new Set(V4liens.trouver(f.name+' . '+plain(f.body)).flatMap(t=>t.qui))].filter(p=>people[p]).slice(0,4).map(p=>people[p]);return noms.length?`<span class="mx-person-names">${esc(noms.join(', '))}</span>`:'';};
     const liensPersonnes=f=>linkedPeople(f).filter(p=>people[p]).map(p=>`<button type="button" class="v4-nom" data-person="${p}">${esc(people[p])}</button>`).join(' ');
-    const smartContient=(f,d)=>linkedPeople(f).includes(d.person)&&V4mediaClassement.typePour(f,d.personId,data.folders)===d.type;
-    const dans=(f,id)=>{const d=F(id);return d?.smart?smartContient(f,d):Number.isInteger(d?.person)?linkedPeople(f).includes(d.person):id.startsWith('type-')?(f.folder===id||V4mediaClassement.type(f)===id.slice(5)):path(f.folder).includes(id);};
+    const destinationMedia=(f,d)=>V4mediaClassement.destinationPour(f,d.personId,data.folders,V4.ids[inheritedPerson(f.folder)]);
+    const smartContient=(f,d)=>linkedPeople(f).includes(d.person)&&destinationMedia(f,d)===d.id;
+    const dans=(f,id)=>{const d=F(id);if(id==='research')return f.folder===id||(f.kind==='note'&&!path(f.folder).includes(id));return d?.smart?(linkedPeople(f).includes(d.person)&&path(destinationMedia(f,d)).includes(id)):Number.isInteger(d?.person)?linkedPeople(f).includes(d.person):id.startsWith('type-')?(f.folder===id||V4mediaClassement.type(f)===id.slice(5)):path(f.folder).includes(id);};
     function count(id){
       if(compteurs.has(id))return compteurs.get(id);
       const d=F(id);
+      if(isSources(id))return sourceRows(id).length;
+      if(id==='research')return data.files.filter(f=>f.folder!=='trash'&&dans(f,id)).length;
       const n=data.files.filter(f=>f.folder!=='trash'&&(!notes||f.kind==='note')&&(d?.smart||id.startsWith('type-')?dans(f,id):Number.isInteger(d?.person)?linkedPeople(f).includes(d.person):f.folder===id)).length;
       compteurs.set(id,n);return n;
     }
-    const countLabel=id=>count(id)+' fichier'+(count(id)===1?'':'s');
+    const countLabel=id=>count(id)+(isSources(id)?' source':' fichier')+(count(id)===1?'':'s');
     const revealFile=()=>requestAnimationFrame(()=>{const n=app.querySelector('.mx-inspector');if(!n)return;if(matchMedia('(max-width:1100px)').matches)n.querySelector('[data-mx-close]')?.focus({preventScroll:true});else n.scrollIntoView({block:'nearest',behavior:'smooth'});});
     const pathLabel=id=>path(id).slice(1).map(folderLabel).join(' / ')||'Médiathèque';
     const hint=(s)=>`<span class="mx-muted">${esc(s)}</span>`;
@@ -75,18 +81,21 @@ window.JigoMedia = (() => {
     }
     const piecesDe=f=>f.pieces?.length?f.pieces:[{name:f.name,src:f.src,lien:f.lien,format:f.format,chemin:f.chemin}];
     function searchResults(){
+      if(isSources(folder))return [];
       const q=normalize(search),filter=personFilter===''?null:Number(personFilter),hasSearch=Boolean(q)||filter!==null;
       return data.files.filter(f=>{
         if(folder===TRASH)return f.folder===TRASH&&(!notes||f.kind==='note')&&(!q||V4contient([f.name,plain(f.body),f.texte,f.lien].join(' '),q));
         if(f.folder===TRASH||notes&&f.kind!=='note')return false;
-        if(hasSearch&&dansDossier&&folder!==ALL&&!dans(f,folder))return false;
+        if(hasSearch&&dansDossier&&folder!==ALL&&!dans(f,folder)&&!(folder==='research'&&path(f.folder).includes(folder)))return false;
         if(scope!==null&&!linkedPeople(f).includes(scope)&&!inScope(f.folder))return false;
         if(filter!==null&&!correspondance(f,filter))return false;
         if(q&&!V4contient([f.name,f.format,pathLabel(f.folder),...personNames(f),...linkedPeople(f).flatMap(i=>[V4.personnes[i]?.birthName,V4.personnes[i]?.alias,V4.personnes[i]?.variants]),plain(f.body),f.texte,f.lien,...piecesDe(f).flatMap(p=>[p.name,p.chemin,p.lien])].join(' '),q))return false;
         if(hasSearch||folder===ALL)return true;
+        if(folder==='research')return dans(f,folder);
         if(notes&&folder===root())return true;
         const d=F(folder);
-        if(d?.smart||folder.startsWith('type-'))return dans(f,folder);
+        if(d?.smart)return smartContient(f,d);
+        if(folder.startsWith('type-'))return dans(f,folder);
         // Une personne ouvre ses catégories, pas une seconde liste non classée.
         if(Number.isInteger(d?.person))return false;
         return f.folder===folder;
@@ -116,7 +125,7 @@ window.JigoMedia = (() => {
     }, true);
     function tree(){
       const p=folder===root()?'Dossiers':'Dossiers · '+folderLabel(folder);
-      return `<aside class="mx-sidebar"><details class="mx-tree" ${desktop||arborescenceOuverte?'open':''}><summary>${I('folder-open')} <b>${esc(p)}</b>${I('chevron-down')}</summary><div class="mx-tree-title"><span>${scope===null?'ARBORESCENCE':'DOSSIERS DE LA PERSONNE'}</span>${V4.ecriture?iconButton('Créer un dossier','folder-plus','data-mx-new-folder'):''}</div><div class="mx-tree-content">${treeNode(root(),0)}${scope!==null?`<button type="button" class="mx-special ${folder===ALL?'active':''}" data-mx-folder="${ALL}">${I('link-2')}<span>Documents associés</span></button>`:''}${scope===null?`<button type="button" class="mx-special ${folder===TRASH?'active':''}" data-mx-folder="${TRASH}">${I('trash-2')}<span>Corbeille</span></button>`:''}</div></details></aside>`;
+      return `<aside class="mx-sidebar"><details class="mx-tree" ${desktop||arborescenceOuverte?'open':''}><summary>${I('folder-open')} <b>${esc(p)}</b>${I('chevron-down')}</summary><div class="mx-tree-title"><span>${scope===null?'ARBORESCENCE':'DOSSIERS DE LA PERSONNE'}</span>${V4.ecriture&&!isVirtuel(folder)?iconButton('Créer un dossier','folder-plus','data-mx-new-folder'):''}</div><div class="mx-tree-content">${treeNode(root(),0)}${scope!==null?`<button type="button" class="mx-special ${folder===ALL?'active':''}" data-mx-folder="${ALL}">${I('link-2')}<span>Documents associés</span></button>`:''}${scope===null?`<button type="button" class="mx-special ${folder===TRASH?'active':''}" data-mx-folder="${TRASH}">${I('trash-2')}<span>Corbeille</span></button>`:''}</div></details></aside>`;
     }
     function breadcrumb(){
       if(folder===TRASH||folder===ALL)return `<span class="mx-crumb-current">${esc(folderLabel(folder))}</span>`;
@@ -125,7 +134,12 @@ window.JigoMedia = (() => {
     }
     function personSelect(){return scope===null?`<div class="mx-person-filter">${I('users-round')}${V4choix.champ({choisie:personFilter,attrs:'data-mx-person-filter',placeholder:'Chercher une personne…'})}</div><label class="mx-check"><input type="checkbox" data-mx-proches ${inclureProches?'checked':''} ${personFilter===''?'disabled':''}> Inclure parents, enfants, conjoints et fratrie</label>`:'';}
     function allerFiche(){const p=scope!==null?null:personFilter!==''?Number(personFilter):inheritedPerson(folder);return Number.isInteger(p)&&people[p]?`<div class="v4-vers-fiche">${button(`Voir la fiche de ${people[p]}`,'user',`data-person="${p}"`)}</div>`:'';}
-    function toolbar(){return `<div class="mx-main-toolbar"><div class="mx-tools-left"><label class="mx-search">${I('search')}<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-mx-search value="${esc(search)}" placeholder="Rechercher un fichier, une note…" aria-label="Rechercher dans les médias"></label>${personSelect()}${folder!==ROOT&&folder!==TRASH&&folder!==ALL?`<label class="mx-check"><input type="checkbox" data-mx-dans-dossier ${dansDossier?'checked':''}> Limiter la recherche à ce dossier</label>`:''}</div><div class="mx-tools-right"><select class="mx-sort" data-mx-sort aria-label="Tri"><option value="name" ${sort==='name'?'selected':''}>Nom</option><option value="date" ${sort==='date'?'selected':''}>Modification</option></select><div class="mx-view-switch"><button type="button" data-mx-view="list" aria-label="Liste" aria-pressed="${view==='list'}">${I('list')}</button><button type="button" data-mx-view="grid" aria-label="Galerie" aria-pressed="${view==='grid'}">${I('layout-grid')}</button></div></div></div>`;}
+    let filtresOuverts=false;
+    function toolbar(){
+      const source=isSources(folder);
+      const filtres=personFilter!==''||dansDossier||sort!=='name';
+      return `<div class="mx-main-toolbar"><div class="mx-tools-left"><label class="mx-search">${I('search')}<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-mx-search value="${esc(search)}" placeholder="${source?'Rechercher une source…':'Rechercher…'}" aria-label="Rechercher dans les médias"></label></div><div class="mx-tools-right">${source?'':`<div class="mx-view-switch"><button type="button" data-mx-view="list" aria-label="Liste" aria-pressed="${view==='list'}">${I('list')}</button><button type="button" data-mx-view="grid" aria-label="Galerie" aria-pressed="${view==='grid'}">${I('layout-grid')}</button></div>`}<button type="button" class="jg-iconbtn mx-filter-toggle" data-mx-filtres aria-label="Filtres et tri" aria-expanded="${filtresOuverts}" aria-pressed="${filtres}">${I('settings-2')}</button></div>${filtresOuverts?`<div class="mx-advanced">${source?'':personSelect()}${!source&&folder!==ROOT&&folder!==TRASH&&folder!==ALL?`<label class="mx-check"><input type="checkbox" data-mx-dans-dossier ${dansDossier?'checked':''}> Limiter la recherche à ce dossier</label>`:''}<label>Tri <select class="mx-sort" data-mx-sort aria-label="Tri"><option value="name" ${sort==='name'?'selected':''}>Nom</option><option value="date" ${sort==='date'?'selected':''}>${source?'Date':'Modification'}</option></select></label></div>`:''}</div>`;
+    }
     const choisis=new Set();
     let menu=null;
     const glisser=id=>V4.ecriture?`draggable="true" data-mx-glisser="${esc(id)}"`:'';
@@ -148,6 +162,18 @@ window.JigoMedia = (() => {
     }
     function folderTile(f){return `<div class="mx-carte dossier" ${f.note?glisser(f.id):''} data-mx-cible="${esc(f.id)}"><button type="button" class="mx-grid-tile mx-folder-tile" data-mx-folder="${esc(f.id)}"><span class="v4-image dossier">${I('folder')}</span><span class="mx-tile-name">${esc(f.name)}</span><span class="mx-tile-meta">${compte(f)}</span></button>${points(f,true)}</div>`;}
     function fileTile(f){return `<div class="mx-carte ${selected===f.id?'active':''} ${choisis.has(f.id)?'choisie':''}" ${glisser(f.id)}><button type="button" class="mx-grid-tile" data-mx-file="${esc(f.id)}">${miniature(f)}<span class="mx-tile-name">${esc(f.name)}</span><span class="mx-tile-meta">${esc(fileMeta(f))}${search||personFilter!==''?' · '+esc(pathLabel(f.folder)):''}</span>${autres(f).length?`<span class="mx-tile-people">${scope===null?'':'Avec '}${esc(autres(f).join(', '))}</span>`:''}</button>${coche(f)}${points(f)}</div>`;}
+    function sourcesListe(){
+      const d=F(folder),p=d?.person??(personFilter===''?null:Number(personFilter)),q=normalize(search);
+      const rows=V4mediaClassement.sourcesPour(V4.catalogueSources,V4.personnes,p)
+        .filter(r=>!q||V4contient([r.source.title,r.source.date,r.source.type,r.source.repository,r.source.notes,r.source.transcription,...r.citations.flatMap(c=>[people[c.personne],c.source.reference,c.source.noteCitation,c.source.transcriptionCitation])].join(' '),q))
+        .sort((a,b)=>sort==='date'?String(b.source.date||'').localeCompare(String(a.source.date||'')):String(a.source.title||'').localeCompare(String(b.source.title||''),'fr'));
+      return `<div class="mx-list-heading"><strong>Sources et citations</strong><span>${rows.length} source${rows.length===1?'':'s'}</span></div>${rows.length?'<div class="mx-sources-list">'+rows.map(r=>{
+        const citations=r.citations.filter(c=>p===null||c.personne===p),c=citations[0],attrs=r.catalogue?`data-source-catalogue="${esc(r.id)}"`:c?`data-person-source="${c.personne}" data-source="${esc(c.source.id)}"`:'';
+        const nombre=new Set(citations.map(c=>c.personne)).size,total=citations.length;
+        const meta=[r.source.date,r.source.type,r.source.repository,p===null&&nombre?`${nombre} personne${nombre===1?'':'s'}`:'',`${total} citation${total===1?'':'s'}`].filter(Boolean).join(' · ');
+        return `<article class="mx-source-row"><button type="button" class="mx-source-open" ${attrs}><span class="mx-file-icon texte">${I('book-open')}</span><span class="mx-source-copy"><b>${esc(r.source.title||'Source sans titre')}</b><small>${esc(meta)}</small></span>${I('chevron-right')}</button>${p!==null&&r.catalogue&&total?`<div class="mx-source-citations">${citations.map(c=>button(c.source.reference||'Citation','book-open',`data-person-source="${c.personne}" data-source="${esc(c.source.id)}"`)).join('')}</div>`:''}</article>`;
+      }).join('')+'</div>':'<div class="mx-empty">'+I('book-open')+'<b>Aucune source associée</b></div>'}`;
+    }
     function list(fs,ds){
       if(view==='grid')return `<div class="mx-grid">${ds.map(folderTile).join('')}${fs.map(fileTile).join('')}</div>`;
       return `<div class="mx-table-scroll"><table class="mx-table"><thead><tr><th>Nom</th><th>${scope===null?'Personnes associées':'Aussi associé à'}</th><th>Type</th><th>Modification</th><th><span class="mx-sr-only">Actions</span></th></tr></thead><tbody>${ds.map(f=>`<tr class="mx-folder-row" ${f.note?glisser(f.id):''} data-mx-cible="${esc(f.id)}"><td><button type="button" class="mx-file-name" data-mx-folder="${esc(f.id)}"><span class="mx-file-icon folder">${I('folder')}</span><span><b>${esc(f.name)}</b><small>${compte(f)}</small></span></button></td><td data-label="Personnes">—</td><td data-label="Type">Dossier</td><td data-label="Modification">—</td><td class="mx-actions">${points(f,true)}</td></tr>`).join('')}${fs.map(f=>`<tr class="mx-file-row ${selected===f.id||choisis.has(f.id)?'active':''}" ${glisser(f.id)}><td><span class="mx-ligne">${coche(f)}<button type="button" class="mx-file-name" data-mx-file="${esc(f.id)}"><span class="mx-file-icon ${genre(f)}">${I(fileIcon(f))}</span><span><b>${esc(f.name)}</b><small>${esc(ou(f.folder,f))}</small><small class="mx-compact-meta">${esc(fileMeta(f))}${f.updated?` · ${esc(dateLabel(f.updated))}`:''}</small></span></button></span></td><td data-label="Personnes" ${scope!==null&&!autres(f).length&&!citesEnClair(f)?'data-vide':''}>${autres(f).length?`<span class="mx-person-names">${esc(autres(f).join(', '))}</span>`:citesEnClair(f)||(scope===null?hint('Non associé'):'—')}</td><td data-label="Type">${esc(fileMeta(f))}</td><td data-label="Modification">${esc(dateLabel(f.updated))}</td><td class="mx-actions">${points(f)}</td></tr>`).join('')}</tbody></table></div>`;
@@ -231,7 +257,7 @@ window.JigoMedia = (() => {
       const texte=(draft?.texte??f.texte??'').trim();
       ecrire(()=>V4api.decrire(f,texte),'Texte enregistré.',()=>{drafts.delete(f.id);redaction=null;});
     }
-    function folderOptions(exclude=null){return [ROOT,...data.folders.map(f=>f.id)].filter(id=>id!==exclude&&(!exclude||!path(id).includes(exclude))).map(id=>`<option value="${esc(id)}">${esc(pathLabel(id))}</option>`).join('');}
+    function folderOptions(exclude=null){return [ROOT,...data.folders.map(f=>f.id)].filter(id=>!isVirtuel(id)&&id!==exclude&&(!exclude||!path(id).includes(exclude))).map(id=>`<option value="${esc(id)}">${esc(pathLabel(id))}</option>`).join('');}
     function dialog(){
       if(!modal)return '';
       const f=file(selected),target=F(modal.id||folder);let title='',fields='',action='';
@@ -248,13 +274,16 @@ window.JigoMedia = (() => {
       switchScope(person,onlyNotes);indexer();
       if(url){URL.revokeObjectURL(url);url=null;}
       if(![ROOT,TRASH,ALL].includes(folder)&&!F(folder))folder=root();
-      const fs=searchResults(),ds=visibleFolders(),canCreate=V4.ecriture&&folder!==TRASH;
+      const fs=searchResults(),ds=visibleFolders(),sourceVue=isSources(folder),canCreate=V4.ecriture&&folder!==TRASH&&!isVirtuel(folder);
       const title=scope===null?(notes?'Notes':'Médiathèque'):(notes?'Notes de la personne':'Médias de la personne');
-      const heading=scope===null?`<div class="mx-heading"><div><h2>${title}</h2><p>${notes?'Textes, transcriptions et recherches.':'Documents classés automatiquement par personne et par type, sans dupliquer les actes partagés.'}</p></div></div>`:'';
+      const heading=scope===null?`<div class="mx-heading"><h2>${notes?'Notes':'Documents'}</h2></div>`:'';
+      const sourcePerson=F(folder)?.person;
+      const ajoutSource=sourceVue&&V4.ecriture?button('Ajouter une source','plus',Number.isInteger(sourcePerson)?(scope===sourcePerson?'data-pf-source="new"':`data-person-source="${sourcePerson}" data-source="new"`):'data-create-action="source"',true):'';
+      const ouvrirActes=folder==='branches'||F(folder)?.type==='actes'?button('Consulter les actes','file-text','data-page="acts"'):'';
       const summary=F(folder)?.smart&&!search&&personFilter===''?'Classement automatique':search||personFilter!==''?`Résultats — ${dansDossier?folderLabel(folder):scope===null?'toute la médiathèque':'documents de la personne'}`:'Contenu';
-      return `<div class="mx-document-screen">${heading}<div class="mx-actions-bar"><div class="mx-actions-left">${canCreate?button('Dossier','folder-plus','data-mx-new-folder')+button('Texte','file-text','data-mx-new-note',notes)+(notes?'':button('Importer','upload','data-mx-upload',true)):''}</div></div><div class="mx-workspace ${selected&&file(selected)?'avec-apercu':''}">${tree()}<main class="mx-main"><div class="mx-breadcrumb" ${folder===root()?'hidden':''}><div>${breadcrumb()}</div>${V4.ecriture&&folder!==root()&&F(folder)?.note?iconButton('Options du dossier','settings-2',`data-mx-folder-actions="${esc(folder)}"`):''}</div>${allerFiche()}${toolbar()}<div data-resultats><div class="mx-list-heading"><strong>${esc(summary)}</strong><span>${ds.length?`${ds.length} dossier${ds.length===1?'':'s'} · `:''}${fs.length} fichier${fs.length===1?'':'s'}</span></div>${ds.length||fs.length?list(fs,ds):`<div class="mx-empty">${I('folder-open')}<b>${search||personFilter!==''?'Aucun résultat':'Ce dossier est vide'}</b><span>${search||personFilter!==''?'Modifiez la recherche ou la personne sélectionnée.':'Ajoutez un dossier, un texte ou un fichier.'}</span></div>`}</div>${canCreate?`<div class="mx-drop" data-mx-drop>${I('upload')} <span>Déposer des fichiers ici</span> <button type="button" data-mx-upload>Parcourir</button></div>`:''}</main>${inspector()}</div>${selection(fs)}${feedback&&!selected?`<div role="status" class="mx-feedback">${esc(feedback)}</div>`:''}<input type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.md" multiple data-mx-file-input hidden>${dialog()}</div>`;
+      return `<div class="mx-document-screen">${heading}<div class="mx-actions-bar"><div class="mx-actions-left">${canCreate?button('Dossier','folder-plus','data-mx-new-folder')+button('Texte','file-text','data-mx-new-note',notes)+(notes?'':button('Importer','upload','data-mx-upload',true)):ajoutSource}${ouvrirActes}</div></div><div class="mx-workspace ${selected&&file(selected)?'avec-apercu':''}">${tree()}<main class="mx-main"><div class="mx-breadcrumb" ${folder===root()?'hidden':''}><div>${breadcrumb()}</div>${V4.ecriture&&folder!==root()&&F(folder)?.note?iconButton('Options du dossier','settings-2',`data-mx-folder-actions="${esc(folder)}"`):''}</div>${allerFiche()}${toolbar()}<div data-resultats>${sourceVue?sourcesListe():`<div class="mx-list-heading"><strong>${esc(summary)}</strong><span>${ds.length?`${ds.length} dossier${ds.length===1?'':'s'} · `:''}${fs.length} fichier${fs.length===1?'':'s'}</span></div>${ds.length||fs.length?list(fs,ds):`<div class="mx-empty">${I('folder-open')}<b>${search||personFilter!==''?'Aucun résultat':'Ce dossier est vide'}</b><span>${search||personFilter!==''?'Modifiez la recherche ou la personne sélectionnée.':'Ajoutez un dossier, un texte ou un fichier.'}</span></div>`}`}</div>${canCreate?`<div class="mx-drop" data-mx-drop>${I('upload')} <span>Déposer des fichiers ici</span> <button type="button" data-mx-upload>Parcourir</button></div>`:''}</main>${inspector()}</div>${selection(fs)}${feedback&&!selected?`<div role="status" class="mx-feedback">${esc(feedback)}</div>`:''}<input type="file" accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,.txt,.md" multiple data-mx-file-input hidden>${dialog()}</div>`;
     }
-    function destination(){return folder===ALL||folder===TRASH?root():folder;}
+    function destination(){return folder===ALL||folder===TRASH||isVirtuel(folder)?root():folder;}
     function autoPeople(id){const p=inheritedPerson(id);return Array.from(new Set([...(scope!==null?[scope]:[]),...(Number.isInteger(p)?[p]:[])]));}
     let occupe=false;
     /** Écrit sur le serveur puis relit ; « fait » ne s'exécute que si tout est passé. */
@@ -274,7 +303,7 @@ window.JigoMedia = (() => {
     }
     async function upload(list,vers){
       const files=Array.from(list||[]).filter(b=>b.name);if(!files.length||!V4.ecriture)return;
-      const dest=vers??destination(),p=autoPeople(dest);feedback='Envoi en cours…';renderApp();
+      const dest=vers??destination();if(isVirtuel(dest))return;const p=autoPeople(dest);feedback='Envoi en cours…';renderApp();
       await ecrire(()=>V4api.importer(files,dest,p),`${files.length} fichier${files.length===1?'':'s'} ajouté${files.length===1?'':'s'}.`);
     }
     function saveNote(){const f=file(selected);if(!f)return;getDraft();const draft=drafts.get(selected);if(!draft){feedback='Aucune modification en attente.';renderApp();return;}if(draft.base!==JSON.stringify([f.name,cleanHTML(f.body||'')])){feedback='Ce texte a changé depuis votre brouillon. Copiez votre texte avant de le rouvrir.';renderApp();return;}if(!draft.name.trim()){feedback='Donnez un titre au texte.';renderApp();return;}
@@ -320,6 +349,7 @@ window.JigoMedia = (() => {
     }
     /** Ce qu'on a glissé sur un dossier : des fichiers cochés, un fichier ou un dossier. */
     function deposerDans(id,dest){
+      if(isVirtuel(dest))return;
       if(dest===ALL||(dest!==TRASH&&dest!==ROOT&&!F(dest)))return;
       const t=F(id);
       if(t){if(t.note&&dest!==TRASH&&dest!==t.parent&&dest!==t.id&&!path(dest).includes(t.id))ecrire(()=>V4api.ranger(t,dest),'Dossier déplacé.');return;}
@@ -331,7 +361,7 @@ window.JigoMedia = (() => {
     let traine=null;
     app.addEventListener('dragstart',e=>{const n=e.target.closest?.('[data-mx-glisser]');if(!n)return;traine=n.dataset.mxGlisser;e.dataTransfer.setData('text/plain',file(traine)?.name||F(traine)?.name||'');e.dataTransfer.effectAllowed='move';});
     app.addEventListener('dragend',()=>{traine=null;});
-    app.addEventListener('dragover',e=>{const c=cibleDe(e);if(c&&(traine||e.dataTransfer.types.includes('Files'))){e.preventDefault();c.n.classList.add('mx-survol');}});
+    app.addEventListener('dragover',e=>{const c=cibleDe(e);if(c&&!isVirtuel(c.id)&&(traine||e.dataTransfer.types.includes('Files'))){e.preventDefault();c.n.classList.add('mx-survol');}});
     app.addEventListener('dragleave',e=>cibleDe(e)?.n.classList.remove('mx-survol'));
     app.addEventListener('drop',e=>{const c=cibleDe(e);if(!c)return;e.preventDefault();c.n.classList.remove('mx-survol');
       if(traine){deposerDans(traine,c.id);traine=null;}else if(c.id!==TRASH&&c.id!==ALL)upload(e.dataTransfer.files,c.id);});
@@ -343,6 +373,7 @@ window.JigoMedia = (() => {
     app.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b||!b.closest('.mx-document-screen'))return;
       const d=b.dataset;
+      if(b.hasAttribute('data-mx-filtres')){getDraft();filtresOuverts=!filtresOuverts;renderApp();return;}
       if(d.mxMenu!==undefined){getDraft();menu=menu===d.mxMenu?null:d.mxMenu;renderApp();return;}
       menu=null;
       if(d.mxCocher!==undefined){getDraft();choisis.has(d.mxCocher)?choisis.delete(d.mxCocher):choisis.add(d.mxCocher);renderApp();return;}

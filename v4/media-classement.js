@@ -2,6 +2,7 @@
 window.V4mediaClassement=(()=>{
   const noms = Object.freeze({images:'Images',liens:'Liens',actes:'Actes',pistes:'Pistes',notes:'Notes',divers:'Divers'});
   // Garder les types documentaires détaillés de la bibliothèque générale et des preuves.
+  const libelles={naissance:'Naissances et baptêmes',mariage:'Mariages et unions',deces:'Décès et sépultures',recensement:'Recensements',militaire:'Documents militaires',photo:'Photos',lien:'Liens et références',memo:'Notes et transcriptions',autre:'Divers (ancien classement)'};
   const historiques = {naissance:'actes',mariage:'actes',deces:'actes',recensement:'actes',militaire:'actes',photo:'images',lien:'liens',memo:'notes',autre:'divers'};
   const dossier=(id,type)=>`person-${id}:${type}`;
   const normaliser=v=>String(v??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
@@ -14,10 +15,8 @@ window.V4mediaClassement=(()=>{
     if(estPiste(v)||/^(piste|hypothese)/i.test(v))return 'pistes';
     return estActe(v)?'actes':'divers';
   }
-  /** Alias des anciennes catégories réservées. Ne réécrit jamais les fichiers ni la base. */
-  function canonique(id){
-    const m=info(id);return m?dossier(m[1],categorieAncienne(m[2])):id;
-  }
+  /** Les anciens identifiants sont des destinations valides, pas des alias. */
+  const canonique=id=>id;
   function type(f) {
     if(Object.hasOwn(historiques,f.categorie))return f.categorie;
     const ancien=/^type-([a-z]+)$/.exec(f.folder)?.[1];
@@ -52,15 +51,70 @@ window.V4mediaClassement=(()=>{
     if(cat!=='pistes'&&m?.[1]===id&&Object.hasOwn(noms,m[2]))return m[2];
     return cat;
   }
-  function construire(ids,personnes,files,folders) {
-    // Réparer seulement la projection des parents hérités. Les dossiers note-* sont réels.
-    const racines=new Set(ids.map(id=>'person-'+id));
-    const normaux=folders.filter(f=>!f.smart&&!racines.has(f.id)).map(f=>{
-      const parent=canonique(f.parent);return parent===f.parent?f:{...f,parent};
-    });
-    const personnesDossiers=ids.map((id,i)=>({id:'person-'+id,name:personnes[i],parent:'people',person:i}));
-    const groupes=ids.flatMap((id,i)=>Object.entries(noms).map(([type,name])=>({id:dossier(id,type),parent:'person-'+id,name,smart:true,person:i,personId:id,type})));
-    return [...normaux,...personnesDossiers,...groupes];
+  /** Un document ne possède qu'un emplacement principal par personne. */
+  function destinationPour(f,id,folders,proprietaire=null) {
+    const racine='person-'+id;
+    const m=info(f.folder);
+    if(m?.[1]===id)return f.folder;
+    // Un dossier créé par l'utilisateur garde ses fichiers, sans double affichage
+    // dans les catégories automatiques de cette même personne.
+    if(proprietaire===id&&f.folder!==racine&&folders.some(d=>d.id===f.folder&&!d.smart))return f.folder;
+    const cat=categoriePersonne(f),ancien=type(f);
+    // Reconstruire les anciennes rubriques automatiques avec leur contenu d'origine.
+    // Les documents explicitement étiquetés comme pistes et liens Web restent rangés par nature.
+    if(historiques[ancien]===cat)return dossier(id,ancien);
+    return dossier(id,cat);
   }
-  return {type,typePour,categoriePersonne,construire,canonique,noms};
+  function construire(ids,personnes,files,folders) {
+    const racines=new Set(ids.map(id=>'person-'+id)), personnesIds=new Set(ids);
+    const normaux=folders.filter(f=>!f.smart&&!f.virtuel&&!racines.has(f.id)).map(f=>f.id==='research'?{...f,name:'Notes'}:f.id==='branches'?{...f,name:'Actes et fichiers'}:f);
+    const personnesDossiers=ids.map((id,i)=>({id:'person-'+id,name:personnes[i],parent:'people',person:i}));
+    const groupes=new Map(ids.flatMap((id,i)=>Object.entries(noms).map(([type,name])=>[dossier(id,type),{id:dossier(id,type),parent:'person-'+id,name,smart:true,person:i,personId:id,type}])));
+    function ajouter(adresse){
+      const m=info(adresse);
+      if(!m||!personnesIds.has(m[1])||Object.hasOwn(noms,m[2])||groupes.has(adresse)||normaux.some(f=>f.id===adresse))return;
+      const type=m[2],id=m[1];
+      groupes.set(adresse,{id:adresse,parent:dossier(id,categorieAncienne(type)),name:libelles[type]||type.replace(/[-_]+/g,' ').replace(/^./,c=>c.toUpperCase()),smart:true,legacy:true,person:ids.indexOf(id),personId:id,type});
+    }
+    // Garder tous les anciens dossiers effectivement référencés, y compris vides
+    // lorsqu'ils contiennent seulement des sous-dossiers personnalisés.
+    for(const f of folders){ajouter(f.id);ajouter(f.parent);}
+    for(const f of files)ajouter(f.folder);
+    const parents=new Map([...normaux,...personnesDossiers,...groupes.values()].map(f=>[f.id,f.parent]));
+    const owners=new Map(ids.map(id=>['person-'+id,id]));
+    function owner(adresse){
+      const seen=new Set();
+      while(adresse&&!seen.has(adresse)){
+        if(owners.has(adresse))return owners.get(adresse);
+        seen.add(adresse);adresse=parents.get(adresse);
+      }
+      return null;
+    }
+    for(const f of files)if(f.folder!=='trash'){
+      const p=owner(f.folder),associes=new Set([...(f.people??[]).map(i=>ids[i]),p]);
+      for(const id of associes)if(personnesIds.has(id)){
+        // Même une ancienne rubrique devenue vide reste consultable.
+        ajouter(dossier(id,type(f)));
+        ajouter(destinationPour(f,id,normaux,p));
+      }
+    }
+    const sources=[{id:'sources-catalogue',name:'Sources',parent:'root',virtuel:'sources'},...ids.map((id,i)=>({id:'sources-person-'+id,name:'Sources',parent:'person-'+id,person:i,personId:id,virtuel:'sources'}))];
+    return [...normaux,...personnesDossiers,...groupes.values(),...sources];
+  }
+  /** Une entrée par source GEDCOM, avec ses citations distinctes.
+   * Les citations textuelles inline restent distinctes par leur identifiant réel.
+   * Aucune entrée n'est créée dans la liste des fichiers ni dans la base.
+   */
+  function sourcesPour(catalogue,personnes,personne=null){
+    const map=new Map();
+    for(const s of catalogue??[])map.set(s.id,{id:s.id,source:s,catalogue:true,citations:[]});
+    (personnes??[]).forEach((p,i)=>(p.sources??[]).forEach(s=>{
+      const id=s.ref?.startsWith('@')?s.ref:s.id;
+      const r=map.get(id)??{id,source:s,catalogue:false,citations:[]};
+      if(!r.citations.some(c=>c.personne===i&&c.source.id===s.id))r.citations.push({personne:i,source:s});
+      map.set(id,r);
+    }));
+    return [...map.values()].filter(r=>personne===null||r.citations.some(c=>c.personne===personne));
+  }
+  return {type,typePour,categoriePersonne,destinationPour,construire,canonique,noms,sourcesPour};
 })();

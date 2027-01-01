@@ -1,7 +1,7 @@
 /* Navigation orientée usages et espace de recherche complet. */
 #jigo-mobile-dock { display:none; }
 .jg-espace-tabs { display:flex; align-items:center; gap:4px; padding:4px; margin-bottom:15px; border:1px solid var(--c-trait); background:var(--c-surface); border-radius:var(--rayon); }
-.jg-espace-tabs button { flex:1; min-height:44px; padding:6px 10px; color:var(--c-discret); font-weight:600; border-radius:var(--rayon-s); white-space:normal; line-height:1.25; }
+.jg-espace-tabs button { flex:1; min-width:0; overflow-wrap:anywhere; min-height:44px; padding:6px 10px; color:var(--c-discret); font-weight:600; border-radius:var(--rayon-s); white-space:normal; line-height:1.25; }
 .jg-espace-tabs button[aria-current="page"] { color:var(--c-accent); background:var(--c-doux); }
 .rg-page { width:100%; max-width:1040px; display:grid; gap:14px; min-width:0; }
 .rg-page header h1 { font-size:clamp(22px,2.2vw,30px); letter-spacing:-.45px; line-height:1.25; margin-bottom:5px; }
@@ -30,12 +30,13 @@
 .rg-vide p { max-width:45ch; }
 @media(max-width:900px) {
   #jigo { --dock-hauteur:64px; }
-  #jigo-mobile-dock { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); align-items:stretch; position:fixed; z-index:95; left:0; right:0; bottom:0; padding:6px 6px calc(5px + env(safe-area-inset-bottom)); min-height:var(--dock-hauteur); border-top:1px solid var(--c-trait); background:var(--c-surface); }
+  #jigo-mobile-dock { display:grid; grid-template-columns:repeat(var(--dock-colonnes,5),minmax(0,1fr)); align-items:stretch; position:fixed; z-index:95; left:0; right:0; bottom:0; padding:6px 6px calc(5px + env(safe-area-inset-bottom)); min-height:var(--dock-hauteur); border-top:1px solid var(--c-trait); background:var(--c-surface); }
   #jigo-mobile-dock button { min-width:0; min-height:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; color:var(--c-discret); font-size:11px; line-height:1.1; font-weight:600; padding:4px 1px; border-radius:var(--rayon); white-space:nowrap; }
   #jigo-mobile-dock button[aria-current="page"],#jigo-mobile-dock button.actif { color:var(--c-accent); background:var(--c-doux); }
   #jigo-mobile-dock .jg-icon,#jigo-mobile-dock svg { width:22px; height:22px; }
   .jg-shell { padding-bottom:calc(var(--dock-hauteur) + env(safe-area-inset-bottom)); }
   .jg-content > [data-v4-cadre] { min-height:calc(100dvh - var(--barre) - var(--dock-hauteur) - env(safe-area-inset-bottom)); }
+  .jg-content:has(> .jg-espace-tabs) > [data-v4-cadre] { min-height:calc(100dvh - var(--barre) - var(--dock-hauteur) - 64px - env(safe-area-inset-bottom)); }
   .jg-espace-tabs { margin-bottom:10px; }
   .jg-espace-tabs button { padding:6px 5px; }
   .rg-page { gap:10px; }
