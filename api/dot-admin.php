@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/dot_lib.php';
+require_once __DIR__ . '/espaces_lib.php';
 require __DIR__ . '/fichiers.php';
 require_once __DIR__ . '/entourage_lib.php';
 
