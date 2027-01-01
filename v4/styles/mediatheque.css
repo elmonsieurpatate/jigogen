@@ -33,6 +33,8 @@
 .mx-context-actions {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--ui-gap);padding:4px var(--ui-inset);border-bottom:1px solid var(--c-trait);}
 .mx-folder-chevron {margin-left:auto;color:var(--c-discret);flex:none;}
 .mx-main-toolbar { flex-wrap: wrap; justify-content: space-between; }
+.mx-person-filter {flex:1;min-width:0;}
+.mx-register-link {display:flex;justify-content:flex-end;padding:4px var(--ui-inset);border-bottom:1px solid var(--c-trait);}
 .mx-tools-left { display: flex; flex: 1; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .mx-tools-right { display: flex; flex: none; align-items: center; gap: 8px; }
 .mx-search { flex: 1; }
@@ -41,6 +43,7 @@
 
 .mx-grid, .v4-galerie { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 12px; padding: 12px; }
 .mx-workspace.avec-apercu .mx-grid { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); }
+.mx-folder-grid + .mx-file-grid {padding-top:0;}
 .mx-carte { position: relative; display: flex; min-width: 0; }
 .mx-grid-tile, .v4-piece { flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 3px; width: 100%; min-width: 0; padding: 8px 8px 10px; border: 1px solid var(--c-trait); border-radius: var(--rayon); background: var(--c-surface); color: var(--c-texte); text-align: left; cursor: pointer; }
 .v4-piece { display: flex; overflow: hidden; font: inherit; }
@@ -57,8 +60,9 @@
 .mx-carte > .mx-points { position: absolute; right: 5px; bottom: 24px; }
 .mx-carte > .mx-coche { position: absolute; top: 14px; left: 14px; box-shadow: 0 1px 5px #0004; }
 @media (hover: hover) { .mx-carte > .mx-coche { opacity: 0; } .mx-carte:hover > .mx-coche, .mx-carte > .mx-coche:focus-visible, .mx-carte > .mx-coche[aria-checked="true"], .mx-document-screen:has(.mx-lot) .mx-coche { opacity: 1; } }
-/* un dossier : une ligne compacte, pour laisser la place aux documents */
-.mx-carte.dossier .mx-grid-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 10px; padding: 10px 34px 10px 10px; }
+/* Un dossier : réserver de la place au menu uniquement quand il existe. */
+.mx-carte.dossier:has(> .mx-points) .mx-grid-tile{padding-right:calc(var(--ctl) + var(--ui-gap));}
+.mx-carte.dossier .mx-grid-tile { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; column-gap: 10px; padding: var(--ui-inset); }
 .mx-carte.dossier .v4-image { grid-row: 1 / 3; width: 36px; margin: 0; aspect-ratio: 1; }
 .mx-carte.dossier .v4-image > .jg-icon, .mx-carte.dossier .v4-image svg { width: 20px; height: 20px; }
 .mx-carte.dossier .mx-tile-name { padding: 0; white-space: normal; overflow-wrap: break-word; }
@@ -153,12 +157,15 @@
   .mx-tree-folder>span:last-child{white-space:normal;overflow-wrap:anywhere;}
   .mx-format{width:44px;height:44px;}
   .mx-carte .mx-tile-name{padding-right:44px;}
-  .mx-carte.dossier .mx-grid-tile{padding-right:50px;}
+  .mx-carte.dossier .mx-grid-tile,.mx-carte.dossier:has(> .mx-points) .mx-grid-tile{grid-template-columns:minmax(0,1fr);align-content:start;gap:4px;padding:var(--ui-inset);}
+  .mx-carte.dossier .v4-image{grid-row:auto;width:32px;}
   .mx-carte.dossier .mx-tile-name{padding-right:0;}
-  .mx-carte.dossier>.mx-points{bottom:calc(50% - 22px);}
+  .mx-carte.dossier>.mx-points{top:4px;bottom:auto;}
   .mx-main-toolbar {gap:4px;padding-block:4px;}
   .mx-tools-left { flex:1 1 0; min-width:0; }
   .mx-tools-right {width:auto;gap:3px;}
+  .mx-main-toolbar > .mx-person-filter{order:2;flex:1 1 100%;}
+  .mx-main-toolbar > .mx-advanced{order:3;}
   .mx-search input {min-width:0;width:100%;}
   .mx-tools-right button {min-width:44px;min-height:44px;}
   .mx-document-screen .mx-workspace > .mx-inspector { z-index:105; top:0; padding-top:calc(14px + env(safe-area-inset-top));left:0; width: auto; padding-bottom: calc(20px + env(safe-area-inset-bottom)); border: 0; box-shadow: none; }

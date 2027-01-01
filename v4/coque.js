@@ -15,8 +15,10 @@ window.V4coque = (() => {
 
   const permise = ([id]) => id==='admin'?V4.admin:id==='account'?V4.connecte||V4.ecriture:['share','import','backup'].includes(id)?V4.proprietaire??V4.ecriture:V4.ecriture || ((V4.connecte||V4.ecriture)&&['research','tasks','notes'].includes(id)) || ![...GESTION,'research','tasks','notes'].includes(id);
   // Une seule définition des entrées, utilisée sur ordinateur comme sur mobile.
+  const navigationArchive = id => !['acts','sources'].includes(id);
+  const pageActive = courante => courante==='research'?'notes':['acts','sources'].includes(courante)?'media':courante;
   const sectionsNavigation=()=>[
-    ...GROUPES.map(([nom,pages])=>[nom||'Navigation',(nom==='Gestion'?[...pages,ADMINISTRATION]:pages).filter(permise)]),
+    ...GROUPES.map(([nom,pages])=>[nom||'Navigation',(nom==='Gestion'?[...pages,ADMINISTRATION]:pages).filter(p=>permise(p)&&navigationArchive(p[0]))]),
     ['Compte',[COMPTE].filter(permise)],
   ];
   const existe = id => PAGES.filter(permise).some(p => p[0] === id);
@@ -26,7 +28,7 @@ window.V4coque = (() => {
   const logo = () => V4.marque.logo ? `<img src="${esc(V4.marque.logo)}" alt="">` : esc(V4.initiale||'J');
 
   function barreLaterale(courante) {
-    const actif=courante==='research'?'notes':courante;
+    const actif=pageActive(courante);
     const lien = ([id, nom, image]) => JigoUI.button(`type="button" class="jg-navlink${id === actif ? ' active' : ''}" data-page="${id}" aria-current="${id === actif ? 'page' : 'false'}"`, `${I(image)}<span>${nom}</span>`);
     return `<aside class="jg-sidebar">
       <div class="jg-brand"><span class="jg-brand-mark">${logo()}</span><span>${marque()}</span></div>
@@ -78,7 +80,7 @@ window.V4coque = (() => {
       : `<a class="jg-link" href="?connexion=1">Se connecter</a>`),
     recherche: saisie => {
       const q=saisie.trim(),{total,html}=V4recherche.rapide(q);
-      const pages=PAGES.filter(p=>permise(p)&&!['sources','research'].includes(p[0])&&V4contient(p[1],q));
+      const pages=PAGES.filter(p=>permise(p)&&!['acts','sources','research'].includes(p[0])&&V4contient(p[1],q));
       return deroulant('', `${JigoUI.label("class=\"jg-input\"", `${I('search')}${JigoUI.input(`type="search" name="q" autocomplete="off" enterkeyhint="search" data-global data-recherche="menu" aria-label="Rechercher partout" placeholder="Personne, acte, note…" value="${esc(saisie)}"`)}`)}
         <div class="jg-menu-resultats" data-resultats><p role="status" class="jg-menu-hint">${q?(total?`${total} résultat${total===1?'':'s'}`:'Aucun résultat.'):'Recherchez dans votre arbre et ses documents.'}</p>
         ${q?JigoUI.button("class=\"rg-ouvrir\" type=\"button\" data-recherche-ouvrir", `Voir tous les résultats ${I('arrow-right')}`):''}
@@ -108,7 +110,7 @@ window.V4coque = (() => {
       menu.setAttribute('aria-expanded','true');
     }
     function dessinerMenu(courante){
-      const actif=courante==='research'?'notes':courante;
+      const actif=pageActive(courante);
       volet.innerHTML=`<header class="jgm-drawer-header"><h2 id="jgm-titre-menu">Menu principal</h2>${icone('Fermer le menu','x','data-fermer')}</header><nav class="jgm-menu-list" aria-label="Menu principal">
         ${sectionsNavigation().filter(([,pages])=>pages.length).map(([nom,pages])=>`<div class="jgm-group">${nom}</div>${pages.map(p=>lien(p,nom)).join('')}`).join('')}
         ${V4.connecte||V4.ecriture?JigoUI.button("type=\"button\" class=\"jgm-link\" data-mobile-sortir", `${I('log-out')}<span>Se déconnecter</span>`):`<a class="jgm-link" href="?connexion=1">${I('user')}<span>Se connecter</span></a>`}</nav>`;
