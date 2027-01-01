@@ -67,7 +67,7 @@ window.V4mediaClassement=(()=>{
   }
   function construire(ids,personnes,files,folders) {
     const racines=new Set(ids.map(id=>'person-'+id)), personnesIds=new Set(ids);
-    const normaux=folders.filter(f=>!f.smart&&!f.virtuel&&!racines.has(f.id)).map(f=>f.id==='research'?{...f,name:'Notes'}:f);
+    const normaux=folders.filter(f=>!f.smart&&!f.virtuel&&!racines.has(f.id)).map(f=>f.id==='research'?{...f,name:'Notes'}:f.id==='branches'?{...f,name:'Actes et fichiers'}:f);
     const personnesDossiers=ids.map((id,i)=>({id:'person-'+id,name:personnes[i],parent:'people',person:i}));
     const groupes=new Map(ids.flatMap((id,i)=>Object.entries(noms).map(([type,name])=>[dossier(id,type),{id:dossier(id,type),parent:'person-'+id,name,smart:true,person:i,personId:id,type}])));
     function ajouter(adresse){

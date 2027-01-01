@@ -136,10 +136,11 @@
   .mx-carte.dossier .mx-grid-tile{padding-right:50px;}
   .mx-carte.dossier .mx-tile-name{padding-right:0;}
   .mx-carte.dossier>.mx-points{bottom:calc(50% - 22px);}
-  .mx-tools-left { flex-direction: column; align-items: stretch; flex-basis: 100%; }
-  .mx-tools-left > :is(.mx-search, .mx-person-filter) { flex: none; }
-  .mx-tools-right { width: 100%; }
-  .mx-tools-right .mx-sort { flex: 1; }
+  .mx-main-toolbar { gap:6px; }
+  .mx-tools-left { flex:1 1 0; min-width:0; }
+  .mx-tools-right { width:auto; gap:4px; }
+  .mx-search input {min-width:0;width:100%;}
+  .mx-tools-right button {min-width:44px;min-height:44px;}
   .mx-document-screen .mx-workspace > .mx-inspector { z-index:105; top:0; padding-top:calc(14px + env(safe-area-inset-top));left:0; width: auto; padding-bottom: calc(20px + env(safe-area-inset-bottom)); border: 0; box-shadow: none; }
   .mx-lot {bottom:calc(var(--dock-hauteur,64px) + 10px + env(safe-area-inset-bottom));}
   .mx-inspector-head {position:sticky;top:0;z-index:2;background:var(--c-surface);padding-bottom:8px;border-bottom:1px solid var(--c-trait);}
@@ -183,3 +184,23 @@
   .mx-table .mx-file-row.active { background:var(--c-doux); }
   .mx-table .mx-file-row.active td { background:transparent; }
 }
+
+/* Les sources sont des références : une ligne claire, sans colonnes tronquées. */
+.mx-sources-list {display:grid;min-width:0;}
+.mx-source-row {min-width:0;border-bottom:1px solid var(--c-trait);}
+.mx-source-row:last-child {border-bottom:0;}
+.mx-source-open {display:flex;align-items:center;text-align:left;gap:12px;padding:12px 14px;width:100%;min-height:56px;min-width:0;}
+.mx-source-open:hover {background:var(--c-doux);}
+.mx-source-copy {display:grid;gap:4px;flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;}
+.mx-source-copy b {font-weight:550;line-height:1.35;}
+.mx-source-copy small {color:var(--c-discret);font-size:var(--t-s);line-height:1.35;}
+.mx-source-open > .jg-icon:last-child {flex:none;color:var(--c-discret);}
+.mx-source-citations {display:flex;flex-wrap:wrap;gap:5px;padding:0 12px 10px 56px;}
+.mx-source-citations button {min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere;}
+
+/* Les filtres secondaires n'occupent plus toute la hauteur du téléphone. */
+.mx-filter-toggle {flex:none;}
+.mx-filter-toggle:is([aria-expanded=true],[aria-pressed=true]) {color:var(--c-accent);background:var(--c-doux);}
+.mx-advanced {display:flex;flex-wrap:wrap;align-items:center;gap:8px;flex:1 1 100%;padding-top:6px;border-top:1px solid var(--c-trait);}
+.mx-advanced > label {display:flex;align-items:center;gap:6px;min-width:0;}
+@media(max-width:900px){.mx-advanced {display:grid;grid-template-columns:minmax(0,1fr);}.mx-advanced .mx-sort{flex:1;}}

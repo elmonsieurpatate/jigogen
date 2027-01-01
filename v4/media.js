@@ -134,9 +134,11 @@ window.JigoMedia = (() => {
     }
     function personSelect(){return scope===null?`<div class="mx-person-filter">${I('users-round')}${V4choix.champ({choisie:personFilter,attrs:'data-mx-person-filter',placeholder:'Chercher une personne…'})}</div><label class="mx-check"><input type="checkbox" data-mx-proches ${inclureProches?'checked':''} ${personFilter===''?'disabled':''}> Inclure parents, enfants, conjoints et fratrie</label>`:'';}
     function allerFiche(){const p=scope!==null?null:personFilter!==''?Number(personFilter):inheritedPerson(folder);return Number.isInteger(p)&&people[p]?`<div class="v4-vers-fiche">${button(`Voir la fiche de ${people[p]}`,'user',`data-person="${p}"`)}</div>`:'';}
+    let filtresOuverts=false;
     function toolbar(){
       const source=isSources(folder);
-      return `<div class="mx-main-toolbar"><div class="mx-tools-left"><label class="mx-search">${I('search')}<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-mx-search value="${esc(search)}" placeholder="${source?'Rechercher une source…':'Rechercher un fichier, une note…'}" aria-label="Rechercher dans les médias"></label>${source?'':personSelect()}${!source&&folder!==ROOT&&folder!==TRASH&&folder!==ALL?`<label class="mx-check"><input type="checkbox" data-mx-dans-dossier ${dansDossier?'checked':''}> Limiter la recherche à ce dossier</label>`:''}</div><div class="mx-tools-right"><select class="mx-sort" data-mx-sort aria-label="Tri"><option value="name" ${sort==='name'?'selected':''}>Nom</option><option value="date" ${sort==='date'?'selected':''}>${source?'Date':'Modification'}</option></select>${source?'':`<div class="mx-view-switch"><button type="button" data-mx-view="list" aria-label="Liste" aria-pressed="${view==='list'}">${I('list')}</button><button type="button" data-mx-view="grid" aria-label="Galerie" aria-pressed="${view==='grid'}">${I('layout-grid')}</button></div>`}</div></div>`;
+      const filtres=personFilter!==''||dansDossier||sort!=='name';
+      return `<div class="mx-main-toolbar"><div class="mx-tools-left"><label class="mx-search">${I('search')}<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-mx-search value="${esc(search)}" placeholder="${source?'Rechercher une source…':'Rechercher…'}" aria-label="Rechercher dans les médias"></label></div><div class="mx-tools-right">${source?'':`<div class="mx-view-switch"><button type="button" data-mx-view="list" aria-label="Liste" aria-pressed="${view==='list'}">${I('list')}</button><button type="button" data-mx-view="grid" aria-label="Galerie" aria-pressed="${view==='grid'}">${I('layout-grid')}</button></div>`}<button type="button" class="jg-iconbtn mx-filter-toggle" data-mx-filtres aria-label="Filtres et tri" aria-expanded="${filtresOuverts}" aria-pressed="${filtres}">${I('settings-2')}</button></div>${filtresOuverts?`<div class="mx-advanced">${source?'':personSelect()}${!source&&folder!==ROOT&&folder!==TRASH&&folder!==ALL?`<label class="mx-check"><input type="checkbox" data-mx-dans-dossier ${dansDossier?'checked':''}> Limiter la recherche à ce dossier</label>`:''}<label>Tri <select class="mx-sort" data-mx-sort aria-label="Tri"><option value="name" ${sort==='name'?'selected':''}>Nom</option><option value="date" ${sort==='date'?'selected':''}>${source?'Date':'Modification'}</option></select></label></div>`:''}</div>`;
     }
     const choisis=new Set();
     let menu=null;
@@ -165,13 +167,12 @@ window.JigoMedia = (() => {
       const rows=V4mediaClassement.sourcesPour(V4.catalogueSources,V4.personnes,p)
         .filter(r=>!q||V4contient([r.source.title,r.source.date,r.source.type,r.source.repository,r.source.notes,r.source.transcription,...r.citations.flatMap(c=>[people[c.personne],c.source.reference,c.source.noteCitation,c.source.transcriptionCitation])].join(' '),q))
         .sort((a,b)=>sort==='date'?String(b.source.date||'').localeCompare(String(a.source.date||'')):String(a.source.title||'').localeCompare(String(b.source.title||''),'fr'));
-      return `<div class="mx-list-heading"><strong>Sources et citations</strong><span>${rows.length} source${rows.length===1?'':'s'}</span></div>${rows.length?'<div class="mx-table-scroll"><table class="mx-table"><thead><tr><th>Source</th><th>Personnes</th><th>Citations</th></tr></thead><tbody>'+rows.map(r=>{
+      return `<div class="mx-list-heading"><strong>Sources et citations</strong><span>${rows.length} source${rows.length===1?'':'s'}</span></div>${rows.length?'<div class="mx-sources-list">'+rows.map(r=>{
         const citations=r.citations.filter(c=>p===null||c.personne===p),c=citations[0],attrs=r.catalogue?`data-source-catalogue="${esc(r.id)}"`:c?`data-person-source="${c.personne}" data-source="${esc(c.source.id)}"`:'';
-        const nombre=new Set(citations.map(c=>c.personne)).size, total=citations.length;
-        const personne=p!==null;
-        const meta=[r.source.date,r.source.type,r.source.repository,`${total} citation${total===1?'':'s'}`].filter(Boolean).join(' · ');
-        return `<tr class="mx-file-row"><td><button class="mx-file-name" type="button" ${attrs}><span class="mx-file-icon texte">${I('book-open')}</span><span><b>${esc(r.source.title||'Source sans titre')}</b><small>${esc(meta)}</small></span></button></td><td data-label="Personnes">${nombre}</td><td data-label="Citations">${personne&&total?citations.map(c=>button(c.source.reference||'Citation','book-open',`data-person-source="${c.personne}" data-source="${esc(c.source.id)}"`)).join(''):total}</td></tr>`;
-      }).join('')+'</tbody></table></div>':'<div class="mx-empty">'+I('book-open')+'<b>Aucune source associée</b></div>'}`;
+        const nombre=new Set(citations.map(c=>c.personne)).size,total=citations.length;
+        const meta=[r.source.date,r.source.type,r.source.repository,p===null&&nombre?`${nombre} personne${nombre===1?'':'s'}`:'',`${total} citation${total===1?'':'s'}`].filter(Boolean).join(' · ');
+        return `<article class="mx-source-row"><button type="button" class="mx-source-open" ${attrs}><span class="mx-file-icon texte">${I('book-open')}</span><span class="mx-source-copy"><b>${esc(r.source.title||'Source sans titre')}</b><small>${esc(meta)}</small></span>${I('chevron-right')}</button>${p!==null&&r.catalogue&&total?`<div class="mx-source-citations">${citations.map(c=>button(c.source.reference||'Citation','book-open',`data-person-source="${c.personne}" data-source="${esc(c.source.id)}"`)).join('')}</div>`:''}</article>`;
+      }).join('')+'</div>':'<div class="mx-empty">'+I('book-open')+'<b>Aucune source associée</b></div>'}`;
     }
     function list(fs,ds){
       if(view==='grid')return `<div class="mx-grid">${ds.map(folderTile).join('')}${fs.map(fileTile).join('')}</div>`;
@@ -275,7 +276,7 @@ window.JigoMedia = (() => {
       if(![ROOT,TRASH,ALL].includes(folder)&&!F(folder))folder=root();
       const fs=searchResults(),ds=visibleFolders(),sourceVue=isSources(folder),canCreate=V4.ecriture&&folder!==TRASH&&!isVirtuel(folder);
       const title=scope===null?(notes?'Notes':'Médiathèque'):(notes?'Notes de la personne':'Médias de la personne');
-      const heading=scope===null?`<div class="mx-heading"><div><h2>${title}</h2><p>${notes?'Textes, transcriptions et recherches.':'Documents classés automatiquement par personne et par type, sans dupliquer les actes partagés.'}</p></div></div>`:'';
+      const heading=scope===null?`<div class="mx-heading"><h2>${notes?'Notes':'Documents'}</h2></div>`:'';
       const sourcePerson=F(folder)?.person;
       const ajoutSource=sourceVue&&V4.ecriture?button('Ajouter une source','plus',Number.isInteger(sourcePerson)?(scope===sourcePerson?'data-pf-source="new"':`data-person-source="${sourcePerson}" data-source="new"`):'data-create-action="source"',true):'';
       const ouvrirActes=folder==='branches'||F(folder)?.type==='actes'?button('Consulter les actes','file-text','data-page="acts"'):'';
@@ -372,6 +373,7 @@ window.JigoMedia = (() => {
     app.addEventListener('click',e=>{
       const b=e.target.closest('button');if(!b||!b.closest('.mx-document-screen'))return;
       const d=b.dataset;
+      if(b.hasAttribute('data-mx-filtres')){getDraft();filtresOuverts=!filtresOuverts;renderApp();return;}
       if(d.mxMenu!==undefined){getDraft();menu=menu===d.mxMenu?null:d.mxMenu;renderApp();return;}
       menu=null;
       if(d.mxCocher!==undefined){getDraft();choisis.has(d.mxCocher)?choisis.delete(d.mxCocher):choisis.add(d.mxCocher);renderApp();return;}

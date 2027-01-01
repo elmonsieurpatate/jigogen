@@ -491,9 +491,20 @@ const serveur=http.createServer((q,r)=>{
    assert(Date.now()-debut<8000,'navigation bibliothèque trop lente');
    await p.goBack();await p.locator('.mx-main [data-mx-folder="person-@I431@:naissance"]').waitFor();
  });
+ for(const width of [320,390])await scenario('barre de Documents compacte, filtres accessibles','media',async p=>{
+   const toolbar=p.locator('.mx-main-toolbar'),f=p.locator('[data-mx-filtres]');
+   assert.equal(await p.locator('.mx-advanced').count(),0);
+   assert((await toolbar.boundingBox()).height<=95);
+   assert.equal(await toolbar.locator('[data-mx-view] svg').count(),2);
+   await f.click();assert(await p.locator('.mx-advanced').isVisible());
+   await p.locator('[data-mx-sort]').selectOption('date');
+   assert.equal(await p.locator('[data-mx-sort]').inputValue(),'date');
+   await f.click();assert.equal(await p.locator('.mx-advanced').count(),0);
+   assert(await p.locator('[data-mx-view=list]').isVisible());
+ },{width});
  await scenario('dossiers mobiles compacts et contrôles accessibles','media',async p=>{
    const row=p.locator('.mx-folder-row').first();assert(await row.count());assert(await row.locator('[data-label]').first().isHidden());assert((await row.boundingBox()).height<=88);
-   await row.locator('[data-mx-folder]').click();assert.match(await p.locator('.mx-breadcrumb').innerText(),/Documents/);
+   await row.locator('[data-mx-folder]').click();assert.match(await p.locator('.mx-breadcrumb').innerText(),/Actes et fichiers/);
  });
  for(const width of [320,390])for(const page of ['media','notes','research','tasks'])await scenario('navigation dossier garde les commandes accessibles — '+page,page,async p=>{
    const suivi=['research','tasks'].includes(page);
