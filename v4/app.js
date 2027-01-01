@@ -115,6 +115,10 @@
     const b = e.target.closest('button');
     if (!b) return;
     const d = b.dataset;
+    if(b.hasAttribute('data-menu-fermer')){S.menu=null;render();return;}
+    // Une commande du menu de création transférée à Suivi doit aussi fermer
+    // le menu ; sinon il reste au-dessus de la nouvelle page.
+    if(S.menu&&b.closest('.jg-menu')&&d.svNouveau)S.menu=null;
     if (b.hasAttribute('data-retour')) { if(S.menu){S.menu=null;render();return;}if(V4nav.fermerDerniere()||V4cadres.fermerFenetre()||(surDocuments()&&medias.fermerDocument()))return;if (!histoire.reculer()) aller(surFiche() ? 'persons' : 'home'); }
     else if (d.personTab) {
       personnes.reset(); medias.reset(); V4entourage.fermer();
@@ -136,7 +140,11 @@
     else if(d.globalSource!==undefined){aller('media');medias.aller(null,false,'sources-catalogue',null);V4listes.ouvrirSource(d.globalSource);render();}
     else if (d.globalFamily!==undefined) { aller('families'); V4listes.ouvrirFamille(d.globalFamily);render(); }
     else if (d.personSource!==undefined) {
-      if(!surFiche()||S.person!==Number(d.personSource)||S.personTab!=='media')ouvrirFiche(Number(d.personSource),'sources');personnes.source(d.source);
+      if(!surFiche()||S.person!==Number(d.personSource)||S.personTab!=='media')ouvrirFiche(Number(d.personSource),'sources');
+      // La citation remplace la consultation du catalogue, y compris si la
+      // personne et son dossier sont déjà ouverts. Un seul dialogue actif.
+      V4listes.fermerFenetre();
+      personnes.source(d.source);
     }
     else if (d.person !== undefined) {
       const action=S.creation;
@@ -155,6 +163,9 @@
     else if (d.menu) { S.menu = S.menu === d.menu ? null : d.menu; S.saisie.menu = ''; render(); if (S.menu === 'recherche') app.querySelector('[data-global]').focus(); }
     else if (d.choisirTheme) { window.theme.choisir(d.choisirTheme); S.menu = null; render(); V4cadres.theme(); }
     else if (V4listes.clic(b)) render();
+  });
+  document.addEventListener('click',e=>{
+    if(S.menu&&!e.target.closest?.('.jg-menu,[data-menu]')){S.menu=null;render();}
   });
   app.addEventListener('submit',e=>{
     const f=e.target.closest('[data-accueil-recherche]');if(!f)return;

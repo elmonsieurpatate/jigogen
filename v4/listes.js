@@ -74,6 +74,7 @@ window.V4listes = (() => {
   }
   const section=(titre,contenu)=>`<section class="pf-card"><header class="pf-card-title"><h3>${titre}</h3></header><div class="v4-acte-contenu">${contenu}</div></section>`;
   const fermeture=()=>bouton('Fermer','x','data-acte-fermer');
+  const fermerFenetre=()=>{acteOuvert=null;familleOuverte=null;sourceOuverte=null;};
   const personnes=liste=>liste.map(p=>{const i=V4.ids.indexOf(p.id);return i>=0?bouton(p.nom,'user',`data-person="${i}"`):`<p>${esc(p.nom)}</p>`;}).join('');
   function detailFamille(){
     const f=(V4.familles??[]).find(x=>x.id===familleOuverte);
@@ -88,7 +89,7 @@ window.V4listes = (() => {
     const citations=s?V4.personnes.flatMap((p,i)=>(p.sources??[]).filter(c=>(c.ref??c.id)===s.id).map(c=>({i,c,p}))):[];
     const medias=s?(s.mediaIds??[]).map(id=>V4.fichiers.find(f=>f.obje===id)).filter(Boolean):[];
     const html=s?[section('Source du catalogue',[s.type,s.date,s.repository].filter(Boolean).map(x=>`<p>${esc(x)}</p>`).join('')+(s.url&&/^https?:\/\//i.test(s.url)?`<a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">Source originale</a>`:'')),section('Notes',`<p class="v4-transcription">${esc(s.notes||'Aucune note renseignée.')}</p>`),section('Transcription',`<p class="v4-transcription">${esc(s.transcription||'Aucune transcription renseignée.')}</p>`),
-      section('Citations',citations.map(({i,c,p})=>bouton([p.first,p.last,c.reference].filter(Boolean).join(' · ')||'Citation','book-open',`data-person-source="${i}" data-source="${esc(c.id)}"`)).join('')||'<p>Aucune citation associée.</p>'),
+      section('Citations',citations.map(({i,c,p})=>bouton([[p.first,p.last].filter(Boolean).join(' '),V4ui.libelleCitation(c)].filter(Boolean).join(' — '),'book-open',`data-person-source="${i}" data-source="${esc(c.id)}"`)).join('')||'<p>Aucune citation associée.</p>'),
       section('Médias de la source',medias.map(f=>bouton(f.name,'file-text',`data-global-media="${esc(f.id)}"`)).join('')||'<p>Aucun média associé.</p>')].join(''):'La source n’est plus disponible.';
 
     return V4ui.fenetre({titre:s?.title||'Source indisponible',large:true,fermer:'data-acte-fermer',corps:html,actions:fermeture()});
@@ -119,14 +120,15 @@ window.V4listes = (() => {
     ouvrirFamille(id){familleOuverte=id;},
     ouvrirSource(id){sourceOuverte=id;},
     filtrerType(v){if(typesActes().includes(v))type=v;},
-    oublier() { saisie = ''; type = 'Tous'; acteOuvert=null;familleOuverte=null;sourceOuverte=null; },
+    fermerFenetre,
+    oublier() { saisie = ''; type = 'Tous'; fermerFenetre(); },
     chercher(texte) { saisie = texte; },
     /** Un bouton des listes ? Vrai s'il faut redessiner. */
     clic(b) {
       if (b.dataset.acte !== undefined) { ouvrirActe(Number(b.dataset.acte)); return true; }
       if(b.dataset.famille!==undefined){familleOuverte=b.dataset.famille;return true;}
       if(b.dataset.sourceCatalogue!==undefined){sourceOuverte=b.dataset.sourceCatalogue;return true;}
-      if(b.hasAttribute('data-acte-fermer')){acteOuvert=null;familleOuverte=null;sourceOuverte=null;return true;}
+      if(b.hasAttribute('data-acte-fermer')){fermerFenetre();return true;}
       if(b.dataset.acteImage!==undefined&&acteOuvert){const a=acteOuvert;V4galerie.ouvrir(a[6].map(p=>({...p,titre:a[0],sous:a[1]+' · '+a[2]})),Number(b.dataset.acteImage));return false;}
       if (b.dataset.actes) { affichage = b.dataset.actes; memoire.garder(affichage); }
       else if (b.hasAttribute('data-trier')) triee = !triee;

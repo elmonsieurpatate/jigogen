@@ -210,8 +210,10 @@ form[aria-busy="true"] { opacity: .6; pointer-events: none; }
 .jg-menu-hint{padding:6px 10px;color:var(--c-discret);font-size:var(--t-s);}
 .jg-menu button:hover, .mx-pop button:hover { background: var(--c-doux); }
 .mx-pop button.danger, .mx-delete-folder { color: var(--c-rose); }
+.jg-menu-head { display:flex; align-items:center; justify-content:space-between; flex:none; position:sticky; top:-5px; background:var(--c-surface); z-index:1; }
+.jg-menu .jg-menu-head button {flex:none;width:var(--ctl);height:var(--ctl);padding:0;justify-content:center;}
 .jg-menu-label { padding: 6px 10px; color: var(--c-discret); font-size: var(--t-s); }
-.jg-menu { position: absolute; top: calc(var(--barre) - 5px); right: 13px; z-index: 110; width: min(290px, calc(100vw - 16px)); max-height: calc(100dvh - 76px); overflow-y: auto; }
+.jg-menu { position: absolute; top: calc(var(--barre) - 5px); right: 13px; z-index: 110; width: min(290px, calc(100vw - 16px)); max-height: calc(var(--v4-espace-visible,100dvh) - 76px); overflow-y: auto; overscroll-behavior:contain; }
 .jg-theme-group { flex: none; }
 .jg-theme-group > summary { display: flex; align-items: center; gap: 9px; min-height: var(--ctl); padding: 6px 10px; cursor: pointer; list-style: none; border-radius: var(--rayon-s); }
 .jg-theme-group > summary::-webkit-details-marker { display: none; }
@@ -246,10 +248,14 @@ body.v4-modal-ouverte { overflow: hidden; }
 .jg-modal-back { position: fixed; inset: 0; max-height: var(--v4-espace-visible,100dvh); z-index: 1100; display: flex; overflow: auto; padding: 12px; background: #17132770; backdrop-filter: blur(2px); }
 .jg-modal { display: flex; flex-direction: column; width: min(440px, 100%); max-height: calc(var(--v4-espace-visible,100dvh) - 24px); margin: auto; overflow: hidden; border: 1px solid var(--c-trait); border-radius: var(--rayon); background: var(--c-surface); color: var(--c-texte); box-shadow: var(--ombre); }
 .jg-modal.large { width: min(650px, 100%); }
-.jg-modal > header, .jg-modal-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
+.jg-modal > header, .jg-modal-actions { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 14px; }
 .jg-modal > header { flex-wrap: nowrap; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--c-trait); }
-.jg-modal h2 { font-size: var(--t-xl); font-weight: 600; letter-spacing: -.3px; }
-.jg-modal-corps { display: flex; flex-direction: column; gap: 13px; min-height: 0; overflow-y: auto; padding: 14px; }
+.jg-modal h2 { min-width: 0; overflow-wrap: anywhere; font-size: var(--t-xl); font-weight: 600; letter-spacing: -.3px; }
+/* Seul le corps défile. Les cartes et champs gardent leur hauteur
+   naturelle : les réduire masque leur contenu sans créer de défilement. */
+.jg-modal-corps { flex: 1 1 auto; display: flex; flex-direction: column; gap: 13px; min-height: 0; min-width: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; padding: 14px; }
+.jg-modal-corps > * { flex-shrink: 0; min-width: 0; }
+.jg-modal-corps .v4-acte-contenu button { height: auto; min-height: var(--ctl); white-space: normal; overflow-wrap: anywhere; }
 .jg-modal-actions { justify-content: flex-end; border-top: 1px solid var(--c-trait); }
 .jg-modal-actions .danger { margin-right: auto; }
 .jg-modal :is(label, .sv-champ) { display: flex; flex-direction: column; gap: 5px; min-width: 0; color: var(--c-discret); font-weight: 500; }
