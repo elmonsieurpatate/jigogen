@@ -9,6 +9,13 @@
   const bouton = (texte, icone, attrs = '', sorte = false) =>
     `<button ${type(attrs)}aria-label="${esc(texte)}" class="${sorte === true ? 'jg-primary' : sorte === 'danger' ? 'jg-button danger' : 'jg-button'}" ${attrs}>${I(icone)}<span>${esc(texte)}</span></button>`;
 
+  // Une citation n’est pas une deuxième source : indiquer ce qu’elle documente.
+  const libelleCitation=s=>{
+    const famille=String(s.cible||'').startsWith('@F');
+    const contexte=s.contexte&&s.contexte!=='Fiche'?s.contexte:famille?'Union':'Fiche personnelle';
+    return [contexte,s.reference].filter(Boolean).join(' · ');
+  };
+
   /** Un bouton carré : une icône seule, avec son nom pour la lecture d'écran. */
   const icone = (nom, image, attrs = '') =>
     `<button type="button" class="jg-iconbtn" aria-label="${esc(nom)}" title="${esc(nom)}" ${attrs}>${I(image)}</button>`;
@@ -99,5 +106,5 @@
   const ajuster=()=>document.documentElement.style.setProperty('--v4-espace-visible',`${globalThis.visualViewport?.height??innerHeight}px`);
   globalThis.visualViewport?.addEventListener('resize',ajuster);ajuster();
 
-  window.V4ui = { esc, I, bouton, icone, fenetre, capturerFocus, restaurerFocus, confirmerFermeture, autoriserSortie, formulaireSale:sale, enregistrerVerificateur:f=>verificateurs.push(f), finSession:()=>{sessionFinie=true;} };
+  window.V4ui = { esc, I, bouton, icone, fenetre, libelleCitation, capturerFocus, restaurerFocus, confirmerFermeture, autoriserSortie, formulaireSale:sale, enregistrerVerificateur:f=>verificateurs.push(f), finSession:()=>{sessionFinie=true;} };
 })();

@@ -354,6 +354,73 @@ const serveur=http.createServer((q,r)=>{
    assert.equal(await p.evaluate(()=>V4.fichiers.filter(f=>f.id==='n988').length),1);
    assert.deepEqual(await p.evaluate(()=>auditCalls),[]);
  },{width});
+ for(const width of [320,390,1280])await scenario('fermer Nouveau et reprendre les Documents sans recharger','persons&q=%40I1%40&t=media',async p=>{
+   const ouvrir=p.locator('.jg-top [data-menu=nouveau]'),menu=p.locator('.jg-menu');
+   await ouvrir.click();await menu.locator('[data-menu-fermer]').click();assert.equal(await menu.count(),0);
+   await ouvrir.click();await ouvrir.click();assert.equal(await menu.count(),0);
+   await ouvrir.click();await p.keyboard.press('Escape');assert.equal(await menu.count(),0);
+   await ouvrir.click();const zone=await menu.boundingBox();await p.mouse.click(2,Math.round(zone.y+Math.min(zone.height/2,200)));assert.equal(await menu.count(),0);
+   await ouvrir.click();await menu.locator('[data-menu-fermer]').click();
+   assert(await p.locator('.jg-top [data-menu=nouveau]').isEnabled());
+ },{width});
+ for(const width of [320,390,1280])await scenario('actions des actes : aucun mot coupé et icônes visibles','media&f=branches',async p=>{
+   const actions=p.locator('.mx-actions-left > button');assert.equal(await actions.count(),4);
+   const mesures=await actions.evaluateAll(es=>es.map(e=>{const r=e.getBoundingClientRect(),t=e.querySelector('span:not(.jg-icon)'),ic=e.querySelector('svg'),s=ic?.getBoundingClientRect();return {libelle:t?.textContent,h:r.height,w:r.width,texte:t?.clientWidth,scroll:t?.scrollWidth,icone:s?.width,visible:s?.height,top:r.top,bottom:r.bottom};}));
+   assert(mesures.every(m=>m.h>=36&&m.h<=60&&m.texte+1>=m.scroll&&m.icone>0&&m.visible>0),JSON.stringify(mesures));
+   assert(await actions.filter({hasText:'Voir les actes'}).isVisible());
+   if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-actions-actes-'+width+'.png')});}
+   await actions.filter({hasText:'Voir les actes'}).click();assert.match(new URL(p.url()).hash,/p=acts/);
+   await p.goBack();await actions.filter({hasText:'Voir les actes'}).waitFor();
+ },{width});
+ // Reproduit les captures iPhone avec une source très citée et un écran utile réduit.
+ for(const width of [320,390,1280])await scenario('lecture et défilement d’une source longue, puis citation sans double fenêtre','persons&q=%40I1%40&t=media',async p=>{
+   await p.setViewportSize({width,height:width<600?620:800});
+   await p.evaluate(()=>{
+     const titre='Un article dans les archives : histoire familiale et documents';
+     const texte=Array.from({length:18},(_,i)=>'Paragraphe '+i+' : texte intégral de la source, avec une longue référence archivistique.').join('\n');
+     V4.catalogueSources=[{id:'@S88@',title:titre,type:'Autre',notes:texte+'\nFIN DES NOTES',transcription:texte+'\nFIN TRANSCRIPTION',mediaIds:['@O1@']}];
+     for(let i=0;i<18;i++)V4.personnes[i%V4.personnes.length].sources.push({id:'c88-'+i,ref:'@S88@',title:titre,reference:i===0?'':i===3?'Information familiale communiquée le 26 DEC 2026':'Citation '+i,contexte:'Fiche',cible:i===3?'@F7@':'@I'+(i%V4.personnes.length+1)+'@',transcription:'Citation intégrale '+i});
+     dispatchEvent(new Event('v4-relu'));V4redessiner();
+   });
+   const main=p.locator('.mx-main');await main.locator('[data-mx-folder="sources-person-@I1@"]').click();
+   assert.match(await main.locator('.mx-source-citations').innerText(),/Fiche personnelle/);
+   assert.match(await main.locator('.mx-source-citations').innerText(),/Union · Information familiale/);
+   await main.locator('[data-source-catalogue="@S88@"]').click();
+   const modal=p.locator('.jg-modal'), corps=modal.locator('.jg-modal-corps');
+   assert.equal(await modal.count(),1);
+   const mesures=await corps.evaluate(e=>({h:e.clientHeight,scroll:e.scrollHeight,cards:[...e.querySelectorAll(':scope > .pf-card')].map(c=>({titre:c.querySelector('h3')?.textContent,h:c.clientHeight,scroll:c.scrollHeight}))}));
+   assert(mesures.scroll>mesures.h+200,JSON.stringify(mesures));
+   assert(mesures.cards.every(c=>c.h+2>=c.scroll),JSON.stringify(mesures));
+   const initial=await p.evaluate(()=>scrollY);
+   // Geste utilisateur réel pour Chromium mobile, molette pour ordinateur.
+   const rect=await corps.boundingBox();
+   if(width<600&&nom==='chromium'){
+     const session=await p.context().newCDPSession(p),x=Math.round(rect.x+rect.width/2);
+     await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y:Math.round(rect.y+rect.height*.8)}]});
+     for(let i=1;i<=8;i++){await session.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x,y:Math.round(rect.y+rect.height*(.8-i*.07))}]});await p.waitForTimeout(15);}
+     await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});await session.detach();
+     await p.waitForFunction(()=>document.querySelector('.jg-modal-corps').scrollTop>80);
+   }else if(width>=600){
+     await p.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);await p.mouse.wheel(0,600);
+     await p.waitForFunction(()=>document.querySelector('.jg-modal-corps').scrollTop>80);
+   }
+   assert.equal(await p.evaluate(()=>scrollY),initial);
+   const fin=corps.locator('.pf-card').last();
+   await corps.evaluate(e=>e.scrollTop=e.scrollHeight);
+   assert(await corps.evaluate(e=>e.scrollTop>100));
+   assert(await fin.evaluate(e=>{const r=e.getBoundingClientRect(),b=e.closest('.jg-modal-corps').getBoundingClientRect();return r.bottom<=b.bottom+2&&r.bottom>b.top;}));
+   assert(await modal.locator('header [data-acte-fermer]').isVisible());
+   if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-source-longue-fin-'+width+'.png')});}
+   const citation=corps.locator('[data-person-source="0"]').last();
+   await citation.evaluate(e=>e.scrollIntoView({block:'center',inline:'nearest',behavior:'instant'}));
+   await citation.click();
+   assert.equal(await modal.count(),1,'une citation ne doit pas laisser une seconde fenêtre ouverte');
+   assert(await modal.locator('header [data-pf-cancel]').isVisible());
+   await modal.locator('header [data-pf-cancel]').click();
+   await modal.waitFor({state:'detached'});
+   assert(await main.locator('[data-source-catalogue="@S88@"]').isVisible());
+   assert.equal(await p.evaluate(()=>document.body.classList.contains('v4-modal-ouverte')),false);
+ },{width});
  await scenario('Sources visiteurs en lecture seule','media',async p=>{
    await p.evaluate(()=>{V4.catalogueSources=[{id:'@S88@',title:'Source de démonstration'}];dispatchEvent(new Event('v4-relu'));V4redessiner();});
    const main=p.locator('.mx-main');await main.locator('[data-mx-folder="sources-catalogue"]').click();

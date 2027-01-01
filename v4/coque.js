@@ -61,7 +61,7 @@ window.V4coque = (() => {
   }
 
   const choix = (texte, image, attributs, detail='') => `<button type="button" ${attributs}>${I(image)}<span class="jg-menu-copy">${esc(texte)}${detail?`<small>${esc(detail)}</small>`:''}</span></button>`;
-  const deroulant = (titreMenu, contenu) => `<div class="jg-menu">${titreMenu ? `<div class="jg-menu-label">${esc(titreMenu)}</div>` : ''}${contenu}</div>`;
+  const deroulant = (titreMenu, contenu) => `<div class="jg-menu"><div class="jg-menu-head"><span class="jg-menu-label">${esc(titreMenu||'Recherche')}</span>${icone('Fermer le menu','x','data-menu-fermer')}</div>${contenu}</div>`;
 
   const MENUS = {
     theme: () => {
