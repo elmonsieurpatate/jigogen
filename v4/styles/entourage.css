@@ -9,7 +9,6 @@
 .ent-row>.jg-icon:first-child{color:var(--c-accent)}
 .ent-row>span:not(.jg-icon):not(.jg-status){flex:1;min-width:0;overflow-wrap:anywhere}
 .ent-row small,.ent-observation small,.ent-profil small,.ent-chrono small{display:block;color:var(--c-discret);font-size:var(--t-s);white-space:normal;overflow-wrap:anywhere}
-.ent-medias{margin:0 0 12px}
 .ent-medias .ent-row{border:0!important}
 .ent-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ent-grid label{min-width:0}.ent-grid :is(input,select){width:100%;min-width:0}

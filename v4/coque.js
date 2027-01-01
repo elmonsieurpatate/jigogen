@@ -111,7 +111,6 @@ window.V4coque = (() => {
     function dessinerMenu(courante){
       const actif=courante==='research'?'notes':courante;
       volet.innerHTML=`<header class="jgm-drawer-header"><h2 id="jgm-titre-menu">Menu principal</h2>${icone('Fermer le menu','x','data-fermer')}</header><nav class="jgm-menu-list" aria-label="Menu principal">
-        ${V4.connecte?`<button type="button" class="jgm-link jgm-switch" data-espaces>${I('network')}<span><b>${esc(V4.famille)}</b><small>Changer d’arbre</small></span>${I('chevrons-up-down')}</button>`:''}
         ${sectionsNavigation().filter(([,pages])=>pages.length).map(([nom,pages])=>`<div class="jgm-group">${nom}</div>${pages.map(p=>lien(p,nom)).join('')}`).join('')}
         ${V4.connecte||V4.ecriture?`<button type="button" class="jgm-link" data-mobile-sortir>${I('log-out')}<span>Se déconnecter</span></button>`:`<a class="jgm-link" href="?connexion=1">${I('user')}<span>Se connecter</span></a>`}</nav>`;
       volet.querySelectorAll('[data-mobile-page]').forEach(a=>{if(a.dataset.mobilePage===actif)a.setAttribute('aria-current','page');});
