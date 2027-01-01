@@ -28,7 +28,8 @@ export function monterImportComplet(zone, { archiveImportee, v4 = false } = {}) 
     try{
       const r=await importerArchiveComplete(fichier,nom,n=>{etat.textContent=n===100?'Validation et création du nouvel arbre…':`Envoi : ${n} %`;});
       const destination=new URL('../../',import.meta.url);destination.searchParams.set('arbre',r.espace.id);
-      etat.textContent=`Arbre « ${r.espace.nom} » importé. Aucun autre arbre n’a été modifié.`;
+      const avertissements=Array.isArray(r.avertissements)?r.avertissements.filter(a=>typeof a==='string'):[];
+      etat.textContent=[`Arbre « ${r.espace.nom} » importé. Aucun autre arbre n’a été modifié.`,...avertissements].join(' ');
       etat.insertAdjacentHTML('afterend',bouton('Ouvrir le nouvel arbre',{href:destination.href,attrs:`target="_top" data-arbre-importe="${r.espace.id}"`,genre:v4?'jg-primary':''}));
       archiveImportee?.(r.espace);
     }catch(err){
