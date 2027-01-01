@@ -1,0 +1,45 @@
+/* Boutons, champs et états communs aux deux moteurs d’écran. */
+/* ═════════ 4. Boutons ═════════ */
+.jg-button, .jg-primary, .jg-iconbtn, .jg-search, .bouton, .puce, .rond, .mx-view-switch button, .v4-onglets button {
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--ctl,var(--h,36px)); min-height: var(--ctl,var(--h,36px)); padding: 0 14px;
+  border: 1px solid var(--c-trait,var(--line)); border-radius: var(--rayon,var(--r-m)); background: var(--c-surface,var(--surface)); color: var(--c-texte,var(--text)); box-shadow: none; filter: none;
+  font: 500 var(--t-m,14px)/1.2 var(--police,var(--font,system-ui,sans-serif)); white-space: nowrap; text-decoration: none; cursor: pointer;
+}
+.jg-iconbtn, .rond, .mx-view-switch button { width: var(--ctl,var(--h,36px)); min-width: var(--ctl,var(--h,36px)); padding: 0; flex: none; }
+.jg-primary, .bouton:not(.doux) { background: var(--c-accent,var(--accent)); border-color: var(--c-accent,var(--accent)); color: var(--c-sur-accent,var(--accent-ink)); }
+.jg-button.danger, .bouton.danger { color: var(--c-rose,var(--danger)); }
+.puce[aria-pressed="true"], .mx-view-switch button[aria-pressed="true"], .v4-onglets button[aria-selected="true"], .sv-actif { background: var(--c-doux,var(--accent-soft)); border-color: transparent; color: var(--c-accent,var(--accent)); font-weight: 600; }
+:is(.ui-button, .jg-button, .jg-primary, .bouton):disabled { opacity: .45; cursor: not-allowed; }
+/* un lien d'action : « Tout voir », « Parcourir » */
+.jg-link, .mx-drop button { display: inline-flex; align-items: center; gap: 4px; min-height: var(--ctl,var(--h,36px)); padding: 0 4px; color: var(--c-accent,var(--accent)); font-weight: 500; white-space: nowrap; }
+/* un nom de personne se touche, partout */
+.v4-nom, .v4-lien-personne { color: var(--c-accent,var(--accent)); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.v4-nom { padding: 6px 2px; font-weight: 600; }
+
+/* ═════════ 5. Champs ═════════ */
+:is(#jigo, #ecran, .ent-consultation) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea), .champ :is(input:not([type="checkbox"],[type="radio"],[type="file"],[type="hidden"]),textarea,select), .recherche, .jg-input, .mx-search, .mx-person-filter {
+  box-sizing: border-box; height: var(--ctl,var(--h,36px)); min-height: var(--ctl,var(--h,36px)); min-width: 0; max-width: 100%; padding: 0 12px;
+  border: 1px solid var(--c-trait,var(--line)); border-radius: var(--rayon,var(--r-m)); background-color: var(--c-surface,var(--surface)); color: var(--c-texte,var(--text)); font: 400 var(--saisie,14px)/1.2 var(--police,var(--font,system-ui,sans-serif));
+}
+:is(#jigo, #ecran, .ent-consultation) textarea:not([type]), .champ textarea { height: auto; min-height: 96px; padding: 10px 12px; line-height: 1.5; resize: vertical; }
+:is(#jigo) .mx-editor-label textarea:not([type]) { width: 100%; min-height: 45dvh; color: var(--c-texte,var(--text)); font-size: var(--t-l,16px); }
+/* un champ avec son icône : le cadre est autour, le champ dedans n'en a pas */
+.recherche, .jg-input, .mx-search, .mx-person-filter { position: relative; display: flex; align-items: center; gap: 8px; }
+:is(#jigo, #ecran) :is(.jg-input, .mx-search, .mx-person-filter) input:not([type="hidden"]), .recherche input { flex: 1; width: 100%; height: 100%; min-height: 0; padding: 0; border: 0; outline: 0; background: none; }
+:is(.recherche, .jg-input, .mx-search, .mx-person-filter):focus-within { border-color: var(--c-accent,var(--accent)); }
+.pf-erreur { padding: 8px 0; color: var(--c-rose,var(--danger)); font-size: var(--t-s,12px); }
+form[aria-busy="true"] { opacity: .6; pointer-events: none; }
+
+
+/* Variantes historiques : même composant, pas une deuxième apparence. */
+.bouton{flex:none}
+.champ :is(input,textarea,select),.recherche{width:100%;}
+:is(.jg-button,.jg-iconbtn,.bouton.doux,.rond):hover:not(:disabled){border-color:var(--c-accent,var(--accent));}
+:is(.jg-primary,.bouton:not(.doux)):hover:not(:disabled){filter:brightness(1.05);}
+@media(max-width:900px){:root:not([data-palette]) {--saisie:16px;}}
+
+/* Surface de carte commune, la page ne décide que de son placement. */
+.jg-panel,.pf-card,.jg-metric,.pf-vital,.v4-piece,.carte,.groupe{
+  min-width:0;border:1px solid var(--c-trait,var(--line));
+  border-radius:var(--rayon,var(--r-m));background:var(--c-surface,var(--surface));box-shadow:none;
+}

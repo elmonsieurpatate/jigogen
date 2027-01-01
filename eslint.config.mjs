@@ -2,11 +2,11 @@
 import globals from 'globals';
 
 const v4Globals=Object.fromEntries([
-  'JigoMedia', 'JigoPersons', 'L', 'V4', 'V4accueil', 'V4aller', 'V4api', 'V4cadres', 'V4choix', 'V4contient', 'V4coque', 'V4courante', 'V4galerie', 'V4historique', 'V4icones', 'V4liens', 'V4listes', 'V4mediaUtil', 'V4mediaClassement', 'V4nav', 'V4ouvrir', 'V4pdf', 'V4personne', 'V4redessiner', 'V4recherche', 'V4relire', 'V4sortir', 'V4suivi', 'V4entourage', 'V4espaces', 'V4arbres', 'V4ui', 'pdfjsLib', 'theme'
+  'JigoUI', 'JigoMedia', 'JigoPersons', 'L', 'V4', 'V4accueil', 'V4aller', 'V4api', 'V4cadres', 'V4choix', 'V4contient', 'V4coque', 'V4courante', 'V4galerie', 'V4historique', 'V4icones', 'V4liens', 'V4listes', 'V4mediaUtil', 'V4mediaClassement', 'V4nav', 'V4ouvrir', 'V4pdf', 'V4personne', 'V4redessiner', 'V4recherche', 'V4relire', 'V4sortir', 'V4suivi', 'V4entourage', 'V4espaces', 'V4arbres', 'V4ui', 'pdfjsLib', 'theme'
 ].map(name=>[name,'readonly']));
 
 export default [{
-  files: ['js/**/*.js', 'v2/js/**/*.js', 'v3/js/**/*.js'],
+  files: ['components/ui/**/*.js', 'js/**/*.js', 'v2/js/**/*.js', 'v3/js/**/*.js'],
   languageOptions: { ecmaVersion: 2024, sourceType: 'module', globals: globals.browser },
   rules: {
     'no-undef': 'error', 'no-unused-vars': ['error', { argsIgnorePattern: '^_', caughtErrors: 'none' }],
@@ -28,6 +28,6 @@ export default [{
 }, {
   // les deux scripts classiques
   files: ['theme.js', 'dot.js'],
-  languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals: globals.browser },
+  languageOptions: { ecmaVersion: 2024, sourceType: 'script', globals: {...globals.browser,JigoUI:'readonly'} },
   rules: { 'no-undef': 'error' },
 }];

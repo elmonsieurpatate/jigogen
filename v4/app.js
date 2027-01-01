@@ -1,5 +1,3 @@
-/* Le chef d'orchestre : quel écran est affiché, et ce que font les boutons communs.
-   Chaque écran se dessine dans son propre fichier. */
 (() => {
   const app = document.getElementById('page');
   const { esc, I } = V4ui;
@@ -75,8 +73,8 @@
     if (S.page === 'media') return medias.render(null, false);
     if (S.page === 'notes') return medias.render(null, true);
     if (S.page === 'persons') {
-      if(S.personId!==null&&S.person===null)return `<div class="jg-empty" role="status">Cette fiche n’existe plus dans l’arbre. <button type="button" data-page="persons">Retour aux personnes</button></div>`;
-      if (S.person === null) return (S.creation?'<div class="pf-feedback" role="status">Choisissez une personne pour '+({union:'ajouter une union',source:'ajouter une source et sa citation',event:'ajouter un événement et sa source'}[S.creation])+'. <button type="button" data-cancel-creation>Annuler</button></div>':'')+personnes.list(S.saisie.personnes);
+      if(S.personId!==null&&S.person===null)return `<div class="jg-empty" role="status">Cette fiche n’existe plus dans l’arbre. ${JigoUI.button("type=\"button\" data-page=\"persons\"", "Retour aux personnes")}</div>`;
+      if (S.person === null) return (S.creation?'<div class="pf-feedback" role="status">Choisissez une personne pour '+({union:'ajouter une union',source:'ajouter une source et sa citation',event:'ajouter un événement et sa source'}[S.creation])+`. ${JigoUI.button("type=\"button\" data-cancel-creation", "Annuler")}</div>`:'')+personnes.list(S.saisie.personnes);
       return personnes.render(S.person, S.personTab) + (DOCUMENTS.includes(S.personTab) ? medias.render(S.person, S.personTab === 'notes') : '');
     }
     if (V4coque.GESTION.includes(S.page)) return `<div data-v4-cadre="gestion-${S.page}"></div>`;

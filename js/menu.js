@@ -1,3 +1,4 @@
+import { UI } from '../components/ui/index.js';
 import { arbreFamilial } from './modele.js';
 /**
  * Le menu : une seule liste. Ajouter une fonctionnalité, c'est ajouter une
@@ -76,16 +77,15 @@ export const section = id => entrees().find(e => e.id === id && visible(e)) ?? e
 function bas() {
   const { compte: c, fichier } = etat, arbre = arbreFamilial(etat.arbre);
   const nom = arbre.personnes.get(centre())?.patronyme;
-  const famille = carte(`<strong>${esc(nom ? `Famille ${nom}` : fichier || 'Mon arbre')}</strong><small>${
-    arbre.personnes.size ? `${arbre.personnes.size} personnes · ${nombreDeGenerations(arbre)} générations` : 'Arbre vide'}</small>`);
+  const famille = carte(`<strong>${esc(nom ? `Famille ${nom}` : fichier || 'Mon arbre')}</strong><small>${arbre.personnes.size ? `${arbre.personnes.size} personnes · ${nombreDeGenerations(arbre)} générations` : 'Arbre vide'}</small>`);
   if (!c) return `<div class="menu-bas">${famille}${bouton('Connexion', { href: lienPartage ? './#connexion' : '#connexion' })}</div>`;
-  return `<div class="menu-bas">${famille}<div class="menu-profil"><span class="avatar">${esc(c.email[0].toUpperCase())}</span><span><strong>${esc(c.email).replace('@', '<wbr>@')}</strong><small>${c.admin ? 'Administrateur' : 'Membre'}</small></span></div><button type="button" class="lien" data-sortir>Se déconnecter</button></div>`;
+  return `<div class="menu-bas">${famille}<div class="menu-profil"><span class="avatar">${esc(c.email[0].toUpperCase())}</span><span><strong>${esc(c.email).replace('@', '<wbr>@')}</strong><small>${c.admin ? 'Administrateur' : 'Membre'}</small></span></div>${UI.button("type=\"button\" class=\"lien\" data-sortir", "Se déconnecter")}</div>`;
 }
 
 function entree(e, courant) {
   if (e.sous) {
     const ouvert = e.sous.some(s => s.id === courant);
-    return `<button type="button" class="lien-menu" data-sous aria-expanded="${ouvert}">${icone(e.ico)}<span>${e.nom}</span>${icone('suite')}</button><div class="sous-menu"${ouvert ? '' : ' hidden'}>${e.sous.filter(visible).map(s => entree(s, courant)).join('')}</div>`;
+    return `${UI.button(`type="button" class="lien-menu" data-sous aria-expanded="${ouvert}"`, `${icone(e.ico)}<span>${e.nom}</span>${icone('suite')}`)}<div class="sous-menu"${ouvert ? '' : ' hidden'}>${e.sous.filter(visible).map(s => entree(s, courant)).join('')}</div>`;
   }
   return `<a class="lien-menu" href="#${e.id}"${e.id === courant ? ' aria-current="page"' : ''}>${e.ico ? icone(e.ico) : ''}<span>${e.nom}</span></a>`;
 }

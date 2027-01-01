@@ -1,18 +1,17 @@
-/** Quand il n'y a rien à montrer : mot d'accès, connexion, inscription ou premier arbre. */
+import { UI } from '../../components/ui/index.js';
 import { envoyer, lienPartage } from '../serveur.js';
 import { bouton, champ, groupe, ligne, vide } from '../ui/composants.js';
 import { dire } from '../ui/message.js';
 import { ACCEPTES, importer } from './fichiers.js';
 import { monterRestauration } from './restauration.js';
 
-const formulaire = (nom, champs, texte) => `<form data-form="${nom}" class="carte carte-corps">${champs}${bouton(texte, { attrs: 'type="submit"' })}</form>`;
+const formulaire = (nom, champs, texte) => UI.form(`data-form="${nom}" class="carte carte-corps"`, `${champs}${bouton(texte, { attrs: 'type="submit"' })}`);
 
 export function ecranEntree(zone, compte, fini) {
   if (lienPartage) return ecranLien(zone, fini);
   zone.innerHTML = compte
     ? `<h1>Votre arbre</h1>${vide('Aucun arbre pour le moment.')}${groupe('', ligne({ titre: 'Importer un fichier GEDCOM', fichier: ACCEPTES }))}
-       <p class="centre">${bouton('Créer la première personne', { attrs: 'data-premier' })}</p>${
-       compte.admin ? '<details><summary class="lien">Restaurer une sauvegarde complète</summary><div data-restauration></div></details>' : ''}`
+       <p class="centre">${bouton('Créer la première personne', { attrs: 'data-premier' })}</p>${compte.admin ? '<details><summary class="lien">Restaurer une sauvegarde complète</summary><div data-restauration></div></details>' : ''}`
     : `<h1>JigoGen</h1><h2>Voir l’arbre familial</h2>${formulaire('acces', champ('mot', 'Mot d’accès', '', 'type="password" required'), 'Entrer')}
        <h2>Mon compte</h2>${formulaire('login', champ('email', 'E-mail', '', 'type="email" required autocomplete="email"') + champ('password', 'Mot de passe', '', 'type="password" required autocomplete="current-password"'), 'Se connecter')}
        <details><summary class="lien">Créer un compte</summary>${formulaire('register', champ('email', 'E-mail', '', 'type="email" required') + champ('password', 'Mot de passe (10 caractères)', '', 'type="password" required minlength="10"'), 'Demander un compte')}</details>`;

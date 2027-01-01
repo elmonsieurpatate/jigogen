@@ -1,3 +1,4 @@
+import { UI } from '../components/ui/index.js';
 import { arbreFamilial } from '../js/modele.js';
 /** L'arbre et la carte de l'application, tels quels, dans le cadre de la maquette. */
 import { charger, etat } from '../js/donnees.js';
@@ -22,7 +23,7 @@ function erreurCadre(erreur){
   // est toujours ouverte, afficher une récupération explicite plutôt qu'un écran figé.
   const message=document.createElement('p');message.setAttribute('role','alert');
   message.textContent='Impossible de charger cet écran. '+(erreur?.message||'Réessayez.');
-  const bouton=document.createElement('button');bouton.type='button';bouton.className='bouton';bouton.textContent='Réessayer';
+  const bouton=UI.buttonNode('Réessayer', 'bouton');
   bouton.addEventListener('click',()=>location.reload());
   zone.replaceChildren(message,bouton);
 }
@@ -54,7 +55,7 @@ async function gestion() {
   const onglets = (GESTION[params.get('page')] ?? []).filter(([, , admin]) => !admin || etat.compte?.admin);
   if (!onglets.length) { zone.textContent='Écran indisponible.'; return; }
   onglet ||= onglets[0][0];
-  zone.innerHTML = `<nav class="v4-onglets"${onglets.length > 1 ? '' : ' hidden'}>${onglets.map(([id, nom]) => `<button type="button" data-onglet="${id}" aria-selected="${id === onglet}">${nom}</button>`).join('')}</nav><div></div>`;
+  zone.innerHTML = `<nav class="v4-onglets"${onglets.length > 1 ? '' : ' hidden'}>${onglets.map(([id, nom]) => UI.button(`type="button" data-onglet="${id}" aria-selected="${id === onglet}"`, String(nom))).join('')}</nav><div></div>`;
   const corps = zone.lastElementChild;
   zone.querySelector('nav').onclick = e => { const b = e.target.closest('[data-onglet]'); if (b) { onglet = b.dataset.onglet; dessiner().catch(erreurCadre); } };
   corps.rafraichir = null;

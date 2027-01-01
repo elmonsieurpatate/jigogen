@@ -1,4 +1,4 @@
-/** GEDCOM, sur une page comme en production : sauvegarder, exporter, rattacher, importer. */
+import { UI } from '../../components/ui/index.js';
 import { fabriquer, ouvrir } from '../archive-arbre.js';
 import { etat } from '../donnees.js';
 import { modele } from '../modele.js';
@@ -18,7 +18,7 @@ const exporter = () => corps('exporter', 'Exporter le GEDCOM complet', `${etat.a
 function apercu(f) {
   const a = f && modele(f.texte);
   const detail = a ? `${a.personnes.size} personnes · ${a.familles.size} familles${f.medias.length ? ` · ${f.medias.length} photos` : ''}` : 'Touchez pour le sélectionner';
-  return `<label class="depot"><strong>${esc(f?.nom ?? 'Choisissez votre fichier')}</strong><small>${detail}</small><input type="file" accept="${ACCEPTES}" hidden></label>
+  return `${UI.label("class=\"depot\"", `<strong>${esc(f?.nom ?? 'Choisissez votre fichier')}</strong><small>${detail}</small>${UI.input(`type="file" accept="${ACCEPTES}" hidden`)}`)}
     ${bouton('Remplacer mon arbre', { attrs: `data-importer${f ? '' : ' disabled'}` })}`;
 }
 
@@ -32,10 +32,7 @@ export function ecranGedcom(vers) {
     const compte = Boolean(etat.compte), arbre = Boolean(etat.arbre);
     // « seulement » : la nouvelle interface sépare les sauvegardes des échanges de fichiers
     const garde = seulement !== 'echange', echange = seulement !== 'sauvegardes';
-    zone.innerHTML = `${seulement ? '' : '<div class="tete"><div><h1>GEDCOM</h1><p>Le format d’échange de tous les logiciels de généalogie.</p></div></div>'}${
-      compte && garde ? corps('sauvegardes', 'Sauvegardes', 'Des copies de mon arbre, à restaurer au besoin') : ''}${arbre && echange ? exporter() : ''}${
-      compte && arbre && echange ? corps('rattacher', 'Rattacher l’arbre d’un proche', 'Ajoute sa famille à la mienne, sans rien remplacer') : ''}${
-      compte && echange ? `<div class="deux-cartes">${corps('importer', 'Importer un fichier', '.ged ou .zip', apercu(null))}${emploi()}</div>` : ''}`;
+    zone.innerHTML = `${seulement ? '' : '<div class="tete"><div><h1>GEDCOM</h1><p>Le format d’échange de tous les logiciels de généalogie.</p></div></div>'}${compte && garde ? corps('sauvegardes', 'Sauvegardes', 'Des copies de mon arbre, à restaurer au besoin') : ''}${arbre && echange ? exporter() : ''}${compte && arbre && echange ? corps('rattacher', 'Rattacher l’arbre d’un proche', 'Ajoute sa famille à la mienne, sans rien remplacer') : ''}${compte && echange ? `<div class="deux-cartes">${corps('importer', 'Importer un fichier', '.ged ou .zip', apercu(null))}${emploi()}</div>` : ''}`;
     const q = id => zone.querySelector(`#corps-${id}`);
     if (compte && garde) monterSauvegardes(q('sauvegardes'), { recharger });
     if (compte && arbre && echange) monterRattacher(q('rattacher'), { recharger });

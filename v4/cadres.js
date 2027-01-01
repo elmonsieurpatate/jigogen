@@ -1,4 +1,3 @@
-/* Ce que la maquette n'avait pas : le vrai arbre et la vraie carte, à la place de ses tableaux. */
 window.V4cadres = (() => {
   const cadres = {};
   const base = document.currentScript.src;
@@ -8,7 +7,7 @@ window.V4cadres = (() => {
     // Le navigateur et ses polices peuvent changer la hauteur des onglets.
     // Sur mobile, le cadre utilise l'espace réellement visible sous l'en-tête.
     const hauteur=matchMedia('(max-width:900px)').matches?Math.max(0,Math.min(r.height,innerHeight-Math.max(0,r.top))):Math.max(360,r.height);
-    Object.assign(cadre.style,{top:`${r.top+scrollY}px`,left:`${r.left}px`,width:`${r.width}px`,height:`${hauteur}px`});
+    JigoUI.geometry.cadre(cadre,r.left,r.top+scrollY,r.width,hauteur);
   }
   function creer(vue) {            // créé une fois : l'arbre garde sa place quand on revient
     const gestion = vue.startsWith('gestion-');
@@ -28,7 +27,7 @@ window.V4cadres = (() => {
   // Les cadres de même origine appartiennent à cette application.
   // La navigation directe évite les messages retardés après un dialogue WebKit.
   function ouvrirDepuisCadre(cadre,id,tab){
-    if(!Object.values(cadres).includes(cadre)||cadre.style.visibility!=='visible')return false;
+    if(!Object.values(cadres).includes(cadre)||!cadre.classList.contains('is-visible'))return false;
     const i=V4.ids.indexOf(id);
     if(i<0)return false;
     window.V4ouvrir(i,['profile','family','timeline','sources','media'].includes(tab)?tab:'profile');
@@ -41,7 +40,7 @@ window.V4cadres = (() => {
     if(!cadre)return;
     if(e.data.sessionTerminee===true){window.V4sessionTerminee?.();return;}
     if(e.data.fenetres!==undefined){cadre.dataset.fenetres=String(Math.max(0,Number(e.data.fenetres)||0));return;}
-    if(cadre.style.visibility!=='visible')return;
+    if(!cadre.classList.contains('is-visible'))return;
     if(e.data.fiche)ouvrirDepuisCadre(cadre,e.data.fiche,e.data.tab);
     if (e.data.page) window.V4aller(e.data.page);
     // un réglage a changé (logo, « moi », import…) : on relit, sans fermer l'écran qui l'a fait
@@ -52,16 +51,16 @@ window.V4cadres = (() => {
   addEventListener('v4-relu', () => { for (const [vue, c] of Object.entries(cadres)) { if (c.contentWindow === gardee) continue; c.remove(); delete cadres[vue]; } });
   return {
     /** Le prochain affichage de l'arbre se centre sur cette personne. */
-    fermerFenetre(){const c=Object.values(cadres).find(c=>c.style.visibility==='visible'&&Number(c.dataset.fenetres)>0);if(!c)return false;c.contentWindow.postMessage({fermerFenetre:true},location.origin);return true;},
+    fermerFenetre(){const c=Object.values(cadres).find(c=>c.classList.contains('is-visible')&&Number(c.dataset.fenetres)>0);if(!c)return false;c.contentWindow.postMessage({fermerFenetre:true},location.origin);return true;},
     vider(){for(const [vue,c] of Object.entries(cadres)){c.remove();delete cadres[vue];}},
     localiser(id) { cherche = id; cadres.arbre?.remove(); delete cadres.arbre; },
     theme: () => Object.values(cadres).forEach(teinter),
     apres(app) {
       const zone = app.querySelector('[data-v4-cadre]');
-      for (const c of Object.values(cadres)){if(c.style.visibility==='visible'&&(!zone||c.id!==`v4-${zone.dataset.v4Cadre}`))c.contentWindow.postMessage({masquer:true},location.origin);c.style.visibility='hidden';}
+      for (const c of Object.values(cadres)){if(c.classList.contains('is-visible')&&(!zone||c.id!==`v4-${zone.dataset.v4Cadre}`))c.contentWindow.postMessage({masquer:true},location.origin);c.classList.remove('is-visible');}
       if (!zone) return;
       const vue = zone.dataset.v4Cadre, cadre = cadres[vue] ??= creer(vue);
-      cadre.style.visibility = 'visible';
+      cadre.classList.add('is-visible');
       placer(cadre, zone);
     },
   };

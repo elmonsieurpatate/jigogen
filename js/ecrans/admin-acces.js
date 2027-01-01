@@ -1,4 +1,4 @@
-/** Administration › Accès : qui peut voir l'arbre de la famille sans compte. */
+import { UI } from '../../components/ui/index.js';
 import { envoyer, lire } from '../serveur.js';
 import { aide, bouton, carte, champ, liste, tete } from '../ui/composants.js';
 import { dire } from '../ui/message.js';
@@ -7,9 +7,8 @@ export function ecranAcces(zone) {
   let mot = '', reglages = {};
   const dessiner = () => {
     zone.innerHTML = `${tete('Accès', 'Ce que voit quelqu’un qui n’a pas de compte.')}
-      ${carte(`<form class="carte-corps">${champ('access_code', 'Mot d’accès de la famille', mot, 'autocomplete="off"')}${bouton('Changer le mot', { attrs: 'type="submit"' })}${aide('Vide : personne ne peut entrer avec un mot.')}</form>`, { titre: 'Mot d’accès' })}
-      ${carte(`<div class="reglage-rang"><div><strong>Votre arbre sans compte</strong><small>En entier, à qui donne le mot.</small></div>${
-      liste('visibilite', '', [['public', 'Avec le mot'], ['prive', 'Privé']], reglages.visibilite ?? 'public', 'aria-label="Visibilité"')}</div>`, { titre: 'Confidentialité' })}`;
+      ${carte(UI.form("class=\"carte-corps\"", `${champ('access_code', 'Mot d’accès de la famille', mot, 'autocomplete="off"')}${bouton('Changer le mot', { attrs: 'type="submit"' })}${aide('Vide : personne ne peut entrer avec un mot.')}`), { titre: 'Mot d’accès' })}
+      ${carte(`<div class="reglage-rang"><div><strong>Votre arbre sans compte</strong><small>En entier, à qui donne le mot.</small></div>${liste('visibilite', '', [['public', 'Avec le mot'], ['prive', 'Privé']], reglages.visibilite ?? 'public', 'aria-label="Visibilité"')}</div>`, { titre: 'Confidentialité' })}`;
   };
   zone.onsubmit = async e => {
     e.preventDefault();

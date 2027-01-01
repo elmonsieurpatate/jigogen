@@ -1,3 +1,4 @@
+import { UI } from '../../components/ui/index.js';
 import { arbreFamilial } from '../modele.js';
 /** Le choix de la personne de référence, commun à toutes les vues d'arbre. */
 import { centre, etat, partirDe } from '../donnees.js';
@@ -7,18 +8,18 @@ import { choixPersonnes } from '../ui/personne.js';
 
 export function boutonReference() {
   const nom = arbreFamilial(etat.arbre).personnes.get(centre())?.nom ?? '';
-  return `<button type="button" class="arbre-reference" data-reference title="${esc('Changer la personne de référence : ' + nom)}" aria-label="Changer la personne de référence">${icone('cible')}<span><small>Référence</small><strong>${esc(nom)}</strong></span>${icone('modifier')}</button>`;
+  return UI.button(`type="button" class="arbre-reference" data-reference title="${esc('Changer la personne de référence : ' + nom)}" aria-label="Changer la personne de référence"`, `${icone('cible')}<span><small>Référence</small><strong>${esc(nom)}</strong></span>${icone('modifier')}`);
 }
 
 export function choisirReference(declencheur) {
   const d = Object.assign(document.createElement('dialog'), { className: 'reference-dialog' });
   d.setAttribute('aria-labelledby', 'reference-titre');
   const actuel = centre();
-  d.innerHTML = `<form><h2 id="reference-titre">Personne de référence</h2>
+  d.innerHTML = UI.form("", `<h2 id="reference-titre">Personne de référence</h2>
     <p>Les générations, la lignée directe et les filtres familiaux partent de cette personne. Aucune fiche n’est modifiée.</p>
     ${liste('reference', 'Rechercher une personne', [['','Choisir une personne…'], ...choixPersonnes(arbreFamilial(etat.arbre))], actuel, 'data-moi-choix')}
     <p class="reference-erreur" role="alert" hidden></p>
-    <footer>${bouton('Annuler', { attrs: 'data-annuler', genre: 'doux' })}${bouton('Définir la référence', { attrs: 'type="submit"' })}</footer></form>`;
+    <footer>${bouton('Annuler', { attrs: 'data-annuler', genre: 'doux' })}${bouton('Définir la référence', { attrs: 'type="submit"' })}</footer>`);
   document.body.append(d);
   const form = d.querySelector('form'), select = form.elements.reference, envoyer = form.querySelector('[type=submit]'), annuler = form.querySelector('[data-annuler]'), erreur = form.querySelector('.reference-erreur');
   let enCours = false;

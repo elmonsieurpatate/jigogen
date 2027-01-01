@@ -78,12 +78,14 @@ form .choix{margin:4px 0 12px}
 .barres{position:relative;display:flex;justify-content:space-between;align-items:flex-end;height:200px;padding:30px 12px 8px 34px}
 .barres div{display:flex;flex:1;flex-direction:column;justify-content:flex-end;align-items:center;gap:6px;height:100%}
 .barres b{font-size:10px;color:var(--muted);font-weight:600}
-.barres i{width:13px;max-width:70%;min-height:4px;border-radius:4px 4px 0 0;background:linear-gradient(var(--accent-fin),var(--accent))}
+.barres .ui-chart-bar{width:13px;max-width:70%;height:100%;min-height:4px;fill:var(--accent)}
 .barres small{color:var(--muted);font-size:10px}
 .mini-arbre{position:relative;height:224px}
 .mini-arbre svg{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--line);stroke-width:2}
 .mini-arbre a{position:absolute;translate:-50% -50%;width:126px;padding:8px;border:1px solid var(--line);border-radius:var(--r-m);background:var(--surface);text-align:center}
-.mini-arbre a.moi{border-color:var(--accent);background:var(--accent-soft)}
+.mini-arbre a.pere{left:25%;top:28%}
+.mini-arbre a.mere{left:75%;top:28%}
+.mini-arbre a.moi{left:50%;top:81%;border-color:var(--accent);background:var(--accent-soft)}
 .mini-arbre b{display:block;font-size:11px}
 .mini-arbre small{color:var(--muted);font-size:9px}
 @media(max-width:600px){.barres div:nth-child(even) small,.barres b{visibility:hidden}}
@@ -129,9 +131,9 @@ form .choix{margin:4px 0 12px}
 }
 .outils.centre{justify-content:center}
 .arbre-proche{position:relative;overflow-x:auto;padding:4px 0}
-.arbre-proche>div{position:relative;margin:0 auto}
-.arbre-proche svg{fill:none;stroke:var(--line);stroke-width:2}
-.carte-proche{position:absolute;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 8px;overflow:hidden;border:1px solid var(--line);border-left:3px solid #3b5bb5;border-radius:var(--r-s);background:var(--surface);text-align:center}
+.arbre-proche>div{position:relative;margin:0 auto;width:max-content}
+.arbre-proche svg{display:block;fill:none;stroke:var(--line);stroke-width:2}
+.carte-proche{position:relative;width:100%;height:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:6px 8px;overflow:hidden;border:1px solid var(--line);border-left:3px solid #3b5bb5;border-radius:var(--r-s);background:var(--surface);text-align:center}
 .carte-proche.F{border-left-color:#b5477e}
 .carte-proche.ici{border-color:var(--accent);box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 40%,transparent)}
 .carte-proche img{width:36px;height:36px;border-radius:50%;object-fit:cover}
@@ -176,7 +178,7 @@ fieldset.carte{min-width:0;margin-inline:0}
 .mariage{fill:none;stroke:#9b59b6;stroke-width:1.5;stroke-dasharray:5 3;opacity:.65}
 .losange{fill:#2ecc71;opacity:.88}
 .losange.divorce{fill:#e74c3c}
-.arbre-annees>div{position:absolute;top:0;left:0;right:0;border-top:1px dashed #7b849459;pointer-events:none}
+.arbre-annees>div{translate:0 var(--ui-drag,0px);position:absolute;top:0;left:0;right:0;border-top:1px dashed #7b849459;pointer-events:none}
 .arbre-annees span{position:absolute;bottom:2px;left:8px;color:#7b8494;font-size:13px;font-weight:700}
 .arbre-entete{position:absolute;top:10px;left:10px;right:10px;display:flex;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none}
 .arbre-vues{max-width:100%;overflow-x:auto;box-shadow:var(--ombre);pointer-events:auto}
@@ -197,7 +199,8 @@ fieldset.carte{min-width:0;margin-inline:0}
 .noeud.estompe{opacity:.25}
 .noeud .cadre{fill:none;stroke:none}
 .noeud:is(.moi,.choisi) .cadre{stroke:var(--accent);stroke-width:1.5}
-.noeud .boite{fill:color-mix(in srgb,var(--text) 9%,var(--toile));stroke:var(--teinte,var(--fiab))}
+.noeud .boite{fill:color-mix(in srgb,var(--text) 9%,var(--toile))}
+.noeud .boite:not([stroke]){stroke:var(--fiab)}
 .noeud.surligne .boite{stroke-width:3}
 .noeud.decede .boite{stroke-dasharray:3 2}
 .noeud.inconnu .boite{fill:#8a5a24;stroke:#e69128;stroke-dasharray:5 3}

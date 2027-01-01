@@ -1,26 +1,25 @@
-/** Le menu flottant. Rend la valeur choisie, ou null. */
+import { UI } from '../../components/ui/index.js';
 import { esc } from './html.js';
 import { icone } from './icones.js';
 
 const choix = ({ valeur, texte, detail = '', genre = '' }) =>
-  `<button type="button" class="menu-choix ${genre}" value="${esc(valeur)}">${esc(texte)}${detail ? `<small>${esc(detail)}</small>` : ''}</button>`;
+  UI.button(`type="button" class="menu-choix ${genre}" value="${esc(valeur)}"`, `${esc(texte)}${detail ? `<small>${esc(detail)}</small>` : ''}`);
 /** Une entrée est un choix, ou un sous-menu { titre, choix, ouvert }. */
 const entree = e => (e.choix
-  ? `<button type="button" class="menu-groupe" aria-expanded="${Boolean(e.ouvert)}">${esc(e.titre)}${icone('suite')}</button><div class="menu-sous"${e.ouvert ? '' : ' hidden'}>${e.choix.map(choix).join('')}</div>`
+  ? `${UI.button(`type="button" class="menu-groupe" aria-expanded="${Boolean(e.ouvert)}"`, `${esc(e.titre)}${icone('suite')}`)}<div class="menu-sous"${e.ouvert ? '' : ' hidden'}>${e.choix.map(choix).join('')}</div>`
   : choix(e));
 
 /** `pres` : le point touché ; `contenu` : du HTML sous le titre (ses boutons choisissent aussi). */
 export function menu(titre, entrees, { pres, contenu = '', classe = '' } = {}) {
   const d = Object.assign(document.createElement('dialog'), { className: ['menu',classe].filter(Boolean).join(' ') });
-  d.innerHTML = `<header class="menu-en-tete"><strong id="menu-titre" class="menu-titre">${esc(titre)}</strong><button type="button" class="menu-fermer" data-fermer-menu aria-label="${classe?'Fermer les informations':'Fermer le menu'}">${icone('fermer')}</button></header>${contenu}${entrees.map(entree).join('')}`;
+  d.innerHTML = `<header class="menu-en-tete"><strong id="menu-titre" class="menu-titre">${esc(titre)}</strong>${UI.button(`type="button" class="menu-fermer" data-fermer-menu aria-label="${classe?'Fermer les informations':'Fermer le menu'}"`, String(icone('fermer')))}</header>${contenu}${entrees.map(entree).join('')}`;
   d.setAttribute('aria-labelledby','menu-titre');
   document.body.append(d);
   d.showModal();
   if (pres && innerWidth > 760) {
     d.classList.add('pres');
     const placer = () => {
-      d.style.left = `${Math.max(8, Math.min(pres.x, innerWidth - d.offsetWidth - 8))}px`;
-      d.style.top = `${Math.max(8, Math.min(pres.y, innerHeight - d.offsetHeight - 8))}px`;
+      UI.geometry.position(d,Math.max(8,Math.min(pres.x,innerWidth-d.offsetWidth-8)),Math.max(8,Math.min(pres.y,innerHeight-d.offsetHeight-8)));
     };
     placer();
     d.addEventListener('toggle-groupe', placer);

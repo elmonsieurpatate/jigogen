@@ -1,4 +1,4 @@
-/** « Parenté » : ce qui relie deux personnes, et rien d'autre. */
+import { UI } from '../../components/ui/index.js';
 import { camera } from '../arbre/camera.js';
 import { carte } from '../arbre/carte.js';
 import { menuCarte } from '../arbre/menu.js';
@@ -24,7 +24,7 @@ function selections(arbre, { a, b }) {
     .map(p => [p.id, p.dates[0] ? `${nom(p)} (${p.dates[0]})` : nom(p)]);
   const couples = [...arbre.familles].map(([id, f]) => [id, f.conjoints.map(c => arbre.personnes.get(c)?.nom).filter(Boolean)])
     .filter(([, noms]) => noms.length === 2).map(([id, noms]) => [id, noms.join(' + ')]).sort((x, y) => x[1].localeCompare(y[1], 'fr'));
-  const champ = (libelle, select) => `<label class="parente-champ">${libelle}${select}</label>`;
+  const champ = (libelle, select) => UI.label("class=\"parente-champ\"", `${libelle}${select}`);
   return champ('Première personne', liste('a', '', [['', 'Rechercher…'], ...gens], a, 'aria-label="Première personne"'))
     + champ('Deuxième personne', liste('b', '', [['', 'Rechercher…'], ...gens], b, 'aria-label="Deuxième personne"'))
     + champ('Ou bien les deux d’un couple', liste('couple', '', [['', 'Rechercher un couple…'], ...couples], '', 'aria-label="Choisir un couple"'));
@@ -35,8 +35,7 @@ function resume(arbre, res) {
   const groupes = parCouples(arbre, res.ancetres);
   const titre = g => degre(g.na, g.nb, g.ids.length === 1);
   const detail = g => `<p><strong>${g.ids.map(nom).join(' et ')}</strong><br>${g.na} et ${g.nb} générations · ${esc(titre(g))} ${badge(VERDICTS[g.force])}</p>`;
-  return `<details${innerWidth > 760 ? ' open' : ''}><summary>${esc(titre(groupes[0]).split(' · ')[0])}</summary>${groupes.map(detail).join('')}${
-    res.coupe ? aide('Arbre très ramifié : tous les chemins n’ont pas été explorés.') : ''}</details>`;
+  return `<details${innerWidth > 760 ? ' open' : ''}><summary>${esc(titre(groupes[0]).split(' · ')[0])}</summary>${groupes.map(detail).join('')}${res.coupe ? aide('Arbre très ramifié : tous les chemins n’ont pas été explorés.') : ''}</details>`;
 }
 
 /** `vues` : les onglets, qui restent actifs ; `ouvrir` : la fiche. */

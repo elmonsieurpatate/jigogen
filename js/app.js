@@ -1,3 +1,4 @@
+import { UI } from '../components/ui/index.js';
 /** L'application : chargement, menu, écrans et tiroir (fiche ou document). */
 import { menu as choisirDans } from './ui/menu.js';
 import { brancherRecherche } from './barre-recherche.js';
@@ -133,13 +134,13 @@ function brancher() {
     depart = e.clientY;
     tete.setPointerCapture(e.pointerId);
   });
-  tiroir.addEventListener('pointermove', e => { if (depart !== null) tiroir.style.translate = `0 ${Math.max(0, e.clientY - depart)}px`; });
+  tiroir.addEventListener('pointermove', e => { if (depart !== null) UI.geometry.deplacement(tiroir,Math.max(0,e.clientY-depart)); });
   for (const fin of ['pointerup', 'pointercancel']) {
     tiroir.addEventListener(fin, e => {
       if (depart === null) return;
       if (e.clientY - depart > 90) fermer();
       depart = null;
-      tiroir.style.translate = '';
+      UI.geometry.deplacement(tiroir,0);
     });
   }
   addEventListener('hashchange', () => montrer());

@@ -1,13 +1,5 @@
-// Les éléments communs de l'application. Un élément = un seul code : tous les écrans passent par ici.
-// Leur apparence est dans style.css.
 (() => {
-  const esc = v => String(v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const I = nom => `<span class="jg-icon"><i data-lucide="${nom}" aria-hidden="true"></i></span>`;
-  const type = attrs => (/\btype=/.test(attrs) ? '' : 'type="button" ');
-
-  /** sorte : true = action principale, 'danger' = suppression. */
-  const bouton = (texte, icone, attrs = '', sorte = false) =>
-    `<button ${type(attrs)}aria-label="${esc(texte)}" class="${sorte === true ? 'jg-primary' : sorte === 'danger' ? 'jg-button danger' : 'jg-button'}" ${attrs}>${I(icone)}<span>${esc(texte)}</span></button>`;
+  const {esc, icon:I, action:bouton, iconButton:icone} = JigoUI;
 
   // Une citation n’est pas une deuxième source : indiquer ce qu’elle documente.
   const libelleCitation=s=>{
@@ -16,18 +8,15 @@
     return [contexte,s.reference].filter(Boolean).join(' · ');
   };
 
-  /** Un bouton carré : une icône seule, avec son nom pour la lecture d'écran. */
-  const icone = (nom, image, attrs = '') =>
-    `<button type="button" class="jg-iconbtn" aria-label="${esc(nom)}" title="${esc(nom)}" ${attrs}>${I(image)}</button>`;
-
   /**
    * La fenêtre : titre et croix, contenu, actions en bas.
    * fermer = l'attribut qui ferme ; formulaire = l'attribut du <form> (sans lui, pas de formulaire).
    */
   const fenetre = ({ titre, corps, actions, fermer, formulaire = '', large = false }) => {
     const balise = formulaire ? 'form' : 'div';
-    return `<div class="jg-modal-back"><${balise} class="jg-modal${large ? ' large' : ''}" ${formulaire} role="dialog" aria-modal="true" aria-label="${esc(titre)}">
-      <header><h2>${esc(titre)}</h2>${icone('Fermer', 'x', fermer)}</header><div class="jg-modal-corps">${corps}</div><footer class="jg-modal-actions">${actions}</footer></${balise}></div>`;
+    const attrs = `class="jg-modal${large ? ' large' : ''}" ${formulaire} role="dialog" aria-modal="true" aria-label="${esc(titre)}"`;
+    const contenu = `<header><h2>${esc(titre)}</h2>${icone('Fermer', 'x', fermer)}</header><div class="jg-modal-corps">${corps}</div><footer class="jg-modal-actions">${actions}</footer>`;
+    return `<div class="jg-modal-back">${balise === 'form' ? JigoUI.form(attrs, contenu) : `<div ${attrs}>${contenu}</div>`}</div>`;
   };
 
   // Une fenêtre peut être redessinée; rendre la main au même contrôle, pas au body.
@@ -105,7 +94,7 @@
     if(e.shiftKey&&(document.activeElement===premier||!m.contains(document.activeElement))){e.preventDefault();dernier.focus();}
     else if(!e.shiftKey&&(document.activeElement===dernier||!m.contains(document.activeElement))){e.preventDefault();premier.focus();}
   });
-  const ajuster=()=>{const v=globalThis.visualViewport,r=document.documentElement.style;r.setProperty('--v4-espace-visible',`${v?.height??innerHeight}px`);r.setProperty('--v4-viewport-top',`${v?.offsetTop??0}px`);};
+  const ajuster=()=>{const v=globalThis.visualViewport;JigoUI.geometry.viewport(document.documentElement,v?.height??innerHeight,v?.offsetTop??0);};
   globalThis.visualViewport?.addEventListener('resize',ajuster);
   globalThis.visualViewport?.addEventListener('scroll',ajuster);
   addEventListener('resize',ajuster);ajuster();

@@ -1,4 +1,4 @@
-/** La carte « Sauvegardes » : en faire, en restaurer, en télécharger, en supprimer. */
+import { UI } from '../../components/ui/index.js';
 import { etat } from '../donnees.js';
 import { adresseSauvegarde, envoyer, lire } from '../serveur.js';
 import { bouton, coche, esc, vide } from '../ui/composants.js';
@@ -13,7 +13,7 @@ export function titreSauvegarde(nom) {
 
 const sauvegarde = s => `<div class="rangee entier">${coche('choisie', `<span><strong>${esc(titreSauvegarde(s.nom))}</strong><small>${s.personnes} personnes</small></span>`, false)
   .replace('type="checkbox"', `type="checkbox" value="${esc(s.nom)}"`)}
-  <button type="button" class="lien" data-restaurer="${esc(s.nom)}">Restaurer</button><a class="lien" href="${esc(adresseSauvegarde(s.nom))}" download>Télécharger</a></div>`;
+  ${UI.button(`type="button" class="lien" data-restaurer="${esc(s.nom)}"`, "Restaurer")}<a class="lien" href="${esc(adresseSauvegarde(s.nom))}" download>Télécharger</a></div>`;
 
 export function monterSauvegardes(zone, { recharger }) {
   zone.innerHTML = `${bouton('Sauvegarder maintenant', { attrs: 'data-sauver' })}<div class="liste-sauvegardes"></div>`;
@@ -21,8 +21,7 @@ export function monterSauvegardes(zone, { recharger }) {
   const choisies = () => [...liste.querySelectorAll('[name=choisie]:checked')].map(c => c.value);
   const dessiner = async () => {
     const { sauvegardes } = await lire('backups.php');
-    liste.innerHTML = sauvegardes.length ? `<div class="outils">${coche('tout', 'Tout sélectionner', false)}${bouton('Supprimer', { genre: 'doux', attrs: 'data-oublier disabled' })}</div>${
-      sauvegardes.map(sauvegarde).join('')}` : vide('Aucune sauvegarde pour l’instant.');
+    liste.innerHTML = sauvegardes.length ? `<div class="outils">${coche('tout', 'Tout sélectionner', false)}${bouton('Supprimer', { genre: 'doux', attrs: 'data-oublier disabled' })}</div>${sauvegardes.map(sauvegarde).join('')}` : vide('Aucune sauvegarde pour l’instant.');
   };
   zone.onchange = e => {
     if (e.target.name === 'tout') liste.querySelectorAll('[name=choisie]').forEach(c => { c.checked = e.target.checked; });

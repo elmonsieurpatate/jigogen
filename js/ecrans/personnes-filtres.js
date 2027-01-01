@@ -1,4 +1,4 @@
-/** Le panneau « Tri et filtres » ; `vue` garde les choix, `change` redessine la liste. */
+import { UI } from '../../components/ui/index.js';
 import { CHAMPS, operateurs, sansValeur } from '../filtres.js';
 import { aide, bouton, champ, liste, rond } from '../ui/composants.js';
 
@@ -18,15 +18,10 @@ function saisie(c, i) {
 }
 
 export function panneau(vue) {
-  const tris = vue.tris.map((t, i) => `<div class="rang">${liste('champ', '', NOMS, t.champ, `data-tri="${i}" aria-label="Critère de tri"`)}${
-    liste('desc', '', SENS, t.desc ? '1' : '0', `data-tri="${i}" aria-label="Sens du tri"`)}${rond('fermer', 'Retirer ce tri', `data-moins-tri="${i}"`)}</div>`).join('');
-  const conditions = vue.conditions.map((c, i) => `<div class="condition"><div class="rang">${
-    liste('champ', '', NOMS, c.champ, `data-cond="${i}" data-quoi="champ" aria-label="Champ"`)}${
-    liste('op', '', operateurs(c.champ), c.op, `data-cond="${i}" data-quoi="op" aria-label="Opérateur"`)}${
-    rond('fermer', 'Retirer ce filtre', `data-moins-cond="${i}"`)}</div>${saisie(c, i)}</div>`).join('');
-  return `${aide('Trier, dans cet ordre')}${tris}${bouton('＋ Ajouter un tri', { genre: 'doux', attrs: 'data-plus-tri' })}${aide('Filtrer')}${
-    vue.conditions.length > 1 ? liste('unSeul', '', COMBINAISONS, vue.unSeul ? '1' : '0', 'aria-label="Combinaison des filtres"') : ''}${conditions}
-    <div class="outils">${bouton('＋ Ajouter un filtre', { genre: 'doux', attrs: 'data-plus-cond' })}<button type="button" class="lien" data-effacer>Tout réinitialiser</button></div>`;
+  const tris = vue.tris.map((t, i) => `<div class="rang">${liste('champ', '', NOMS, t.champ, `data-tri="${i}" aria-label="Critère de tri"`)}${liste('desc', '', SENS, t.desc ? '1' : '0', `data-tri="${i}" aria-label="Sens du tri"`)}${rond('fermer', 'Retirer ce tri', `data-moins-tri="${i}"`)}</div>`).join('');
+  const conditions = vue.conditions.map((c, i) => `<div class="condition"><div class="rang">${liste('champ', '', NOMS, c.champ, `data-cond="${i}" data-quoi="champ" aria-label="Champ"`)}${liste('op', '', operateurs(c.champ), c.op, `data-cond="${i}" data-quoi="op" aria-label="Opérateur"`)}${rond('fermer', 'Retirer ce filtre', `data-moins-cond="${i}"`)}</div>${saisie(c, i)}</div>`).join('');
+  return `${aide('Trier, dans cet ordre')}${tris}${bouton('＋ Ajouter un tri', { genre: 'doux', attrs: 'data-plus-tri' })}${aide('Filtrer')}${vue.conditions.length > 1 ? liste('unSeul', '', COMBINAISONS, vue.unSeul ? '1' : '0', 'aria-label="Combinaison des filtres"') : ''}${conditions}
+    <div class="outils">${bouton('＋ Ajouter un filtre', { genre: 'doux', attrs: 'data-plus-cond' })}${UI.button("type=\"button\" class=\"lien\" data-effacer", "Tout réinitialiser")}</div>`;
 }
 
 export const vierge = () => ({ tris: [{ champ: 'nom', desc: false }, { champ: 'prenom', desc: false }], conditions: [], unSeul: false });

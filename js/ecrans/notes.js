@@ -1,4 +1,4 @@
-/** Notes : l'explorateur de dossiers. Une note ou un fichier : ecrans/note.js. */
+import { UI } from '../../components/ui/index.js';
 import { archiveDesNotes } from '../archive-notes.js';
 import { DOSSIER, agir, chemin, destinations, enfants, liste } from '../notes.js';
 import { paginer } from '../pages.js';
@@ -45,7 +45,7 @@ export async function ecranNotes(zone, { quoi, ouvrir }) {
   zone.innerHTML = `<nav class="fil">${fil(notes, dossier)}</nav>
     <div class="explorateur"><aside class="arborescence">${arborescence(notes, dossier)}</aside><div>
       <div class="barre-notes">${recherche('Rechercher')}<div></div>${bouton(`${icone('ajouter')}<span>Nouveau</span>`, { attrs: 'data-nouveau' })}</div>
-      <input type="file" accept="image/*,application/pdf" multiple hidden>
+      ${UI.input("type=\"file\" accept=\"image/*,application/pdf\" multiple hidden")}
       <div class="elements"></div>${groupe('', ligne({ titre: 'Tout télécharger (.zip)', attrs: 'data-zip' }))}</div></div>`;
   const q = s => zone.querySelector(s);
   const montrer = () => {

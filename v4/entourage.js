@@ -1,4 +1,3 @@
-/* Personnes de recherche hors arbre. Une seule fiche, plusieurs observations documentées. */
 window.V4entourage=(()=>{
   const {esc,I,bouton}=V4ui;
   const types={cohabitant:'Cohabitant',employeur:'Employeur',domestique:'Domestique',voisin:'Voisin',temoin:'Témoin',parrain:'Parrain',marraine:'Marraine',parent:'Parent',enfant:'Enfant',conjoint:'Conjoint',frere_soeur:'Frère ou sœur',autre:'Autre lien'};
@@ -21,15 +20,15 @@ window.V4entourage=(()=>{
   const correspond=(f,ctx)=>ctx.tout||ctxLiens(f,ctx).length>0||ctx.personne&&f.integration?.personne===ctx.personne;
   const attrCtx=ctx=>`data-ent-personne="${esc(ctx.personne??'')}" data-ent-dossier="${esc(ctx.dossier??'')}"`;
   const choix=(opts,val)=>opts.map(([id,n])=>`<option value="${esc(id)}" ${String(id)===String(val??'')?'selected':''}>${esc(n)}</option>`).join('');
-  const dateChamp=(n,t,v='')=>`<label>${t}<input name="${n}" data-ent-date maxlength="100" value="${esc(v)}" placeholder="Ex. 06/01/1838 ou vers 1838"><small class="ent-date-aide">Date exacte, année, « vers 1838 », « entre 1838 et 1840 », ou vide si inconnue.</small></label>`;
-  const champ=(n,t,v='',max=200)=>`<label>${t}<input name="${n}" maxlength="${max}" value="${esc(v)}"></label>`;
-  const select=(n,t,opts,val)=>`<label>${t}<select name="${n}">${choix(opts,val)}</select></label>`;
-  const area=(n,t,v='',max=5000)=>`<label>${t}<textarea name="${n}" maxlength="${max}" rows="3">${esc(v)}</textarea></label>`;
+  const dateChamp=(n,t,v='')=>JigoUI.label("", `${t}${JigoUI.input(`name="${n}" data-ent-date maxlength="100" value="${esc(v)}" placeholder="Ex. 06/01/1838 ou vers 1838"`)}<small class="ent-date-aide">Date exacte, année, « vers 1838 », « entre 1838 et 1840 », ou vide si inconnue.</small>`);
+  const champ=(n,t,v='',max=200)=>JigoUI.label("", `${t}${JigoUI.input(`name="${n}" maxlength="${max}" value="${esc(v)}"`)}`);
+  const select=(n,t,opts,val)=>JigoUI.label("", `${t}${JigoUI.select(`name="${n}"`, String(choix(opts,val)))}`);
+  const area=(n,t,v='',max=5000)=>JigoUI.label("", `${t}${JigoUI.textarea(`name="${n}" maxlength="${max}" rows="3"`, String(esc(v)))}`);
   const personnes=()=>V4.ids.map(id=>[id,personne(id)]).sort((a,b)=>a[1].localeCompare(b[1],'fr'));
   const dossiers=()=>V4.suivi.filter(d=>d.genre==='dossier'&&d.statut!=='ignore').map(d=>[d.id,d.titre]);
   function resume(f,ctx){
     const l=ctxLiens(f,ctx),details=[f.metier,l.map(x=>[phrase(f,x),x.date,x.lieu].filter(Boolean).join(' · ')).filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
-    return `<button type="button" class="ent-row" data-ent-ouvrir="${f.id}" data-ent-filtrable="${esc([nom(f),details,f.domiciles,f.notes].join(' '))}">${I('user-round')}<span><b>${esc(nom(f))}</b><small>${esc(details||(f.integration?.personne?'Fiche individuelle':'Entourage · hors arbre'))}</small></span>${f.archive?'<span class="jg-status">Archivée</span>':''}${I('chevron-right')}</button>`;
+    return JigoUI.button(`type="button" class="ent-row" data-ent-ouvrir="${f.id}" data-ent-filtrable="${esc([nom(f),details,f.domiciles,f.notes].join(' '))}"`, `${I('user-round')}<span><b>${esc(nom(f))}</b><small>${esc(details||(f.integration?.personne?'Fiche individuelle':'Entourage · hors arbre'))}</small></span>${f.archive?'<span class="jg-status">Archivée</span>':''}${I('chevron-right')}`);
   }
   /** Une observation unique est consultable depuis chaque extrémité. */
   function relationsPour(id){
@@ -63,25 +62,25 @@ window.V4entourage=(()=>{
     const tous=liste().filter(f=>(ctx.tout||actif(f))&&correspond(f,ctx));
     const dossiersVisibles=ctx.personne?tous.filter(f=>!f.integration?.personne&&!relationsPour(ctx.personne).some(r=>r.proche?.id===f.id)):tous;
     const nb=ctx.personne?new Set(relationsPour(ctx.personne).map(r=>r.autre||'recherche-'+r.proche?.id)).size:tous.length;
-    return `<section class="jg-panel ent-panel" data-ent-contexte="${esc(ctx.personne?'personne:'+ctx.personne:ctx.dossier?'dossier:'+ctx.dossier:'tous')}">
+    return JigoUI.card("section", `class="jg-panel ent-panel" data-ent-contexte="${esc(ctx.personne?'personne:'+ctx.personne:ctx.dossier?'dossier:'+ctx.dossier:'tous')}"`, `
       <header class="jg-panel-title"><h2>${I('users-round')} Entourage <small>${nb}</small></h2>${ctx.personne?bouton('Lier une personne','link-2',`data-ent-lier-personne="${esc(ctx.personne)}"`,true):''}${bouton('Ajouter une personne','plus',`data-ent-ajouter ${attrCtx(ctx)}`,!ctx.personne)}</header>
       <p class="ent-hint">Les relations sont visibles dans les deux fiches, indépendamment de l’arbre familial.</p>
       ${ctx.personne?cartesRelations(ctx.personne)+observationsDossier(ctx.personne):''}
-      ${dossiersVisibles.length>4?`<label class="jg-input ent-search">${I('search')}<input type="search" data-ent-filtre placeholder="Filtrer les dossiers…" aria-label="Filtrer les dossiers de recherche"></label>`:''}
+      ${dossiersVisibles.length>4?JigoUI.label("class=\"jg-input ent-search\"", `${I('search')}${JigoUI.input("type=\"search\" data-ent-filtre placeholder=\"Filtrer les dossiers…\" aria-label=\"Filtrer les dossiers de recherche\"")}`):''}
       ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
       <div class="ent-rows">${dossiersVisibles.map(f=>resume(f,ctx)).join('')||(!nb?'<p class="jg-empty">Aucune personne liée. Vous pouvez ajouter une relation.</p>':'')}</div>
-    </section>`;
+    `);
   }
   function medias(id){
     const liens=relationsPour(id),preuves=liens.filter(({l})=>l.source||l.media);
     const nombre=new Set(liens.map(r=>r.autre||'recherche-'+r.proche?.id)).size;
-    return `<section class="ent-medias"><button type="button" class="ent-row" data-person-tab="entourage">${I('folder')}<span><b>Entourage / Proches</b><small>${nombre} personne${nombre===1?'':'s'} · ${preuves.length} lien${preuves.length===1?'':'s'} documenté${preuves.length===1?'':'s'}</small></span>${I('chevron-right')}</button></section>`;
+    return `<section class="ent-medias">${JigoUI.button("type=\"button\" class=\"ent-row\" data-person-tab=\"entourage\"", `${I('folder')}<span><b>Entourage / Proches</b><small>${nombre} personne${nombre===1?'':'s'} · ${preuves.length} lien${preuves.length===1?'':'s'} documenté${preuves.length===1?'':'s'}</small></span>${I('chevron-right')}`)}</section>`;
   }
 
   const pArbre=id=>V4.personnes[V4.ids.indexOf(id)];
   const pRattache=f=>pArbre(f?.integration?.personne);
   function nomLie(n,attribut,html){
-    return html&&attribut?`<button class="ent-nom" type="button" ${attribut}>${esc(n)}</button>`:html?esc(n):n;
+    return html&&attribut?JigoUI.button(`class="ent-nom" type="button" ${attribut}`, String(esc(n))):html?esc(n):n;
   }
   function cible(l,html){
     if(l.personne)return nomLie(personne(l.personne)||l.nomPersonne||'Personne de l’arbre',V4.ids.includes(l.personne)?`data-person="${V4.ids.indexOf(l.personne)}"`:'',html);
@@ -114,7 +113,7 @@ window.V4entourage=(()=>{
     const liaison=/ de $/.test(action)&&/^[aeiouyàâäéèêëîïôöùûü]/i.test(cible(l,false))?action.replace(/ de $/,' d’'):action;
     return a+(html?esc(liaison):liaison)+b;
   }
-  function preuveBouton(label,titre,ic,attr){return `<button type="button" class="jg-button ent-preuve" ${attr} title="${esc(titre)}" aria-label="${esc(label+' : '+titre)}">${I(ic)}<span>${esc(label)}</span></button>`;}
+  function preuveBouton(label,titre,ic,attr){return JigoUI.button(`type="button" class="jg-button ent-preuve" ${attr} title="${esc(titre)}" aria-label="${esc(label+' : '+titre)}"`, `${I(ic)}<span>${esc(label)}</span>`);}
   function listePieces(l){
     const s=source(l.source),m=media(l.media),items=[];
     if(s)items.push({cle:'source:'+s.id,html:preuveBouton('Acte / source',s.title,'book-open',`data-ent-source="${esc(s.id)}"${m?` data-ent-scan="${esc(m.id)}"`:''} `)});
@@ -169,7 +168,7 @@ window.V4entourage=(()=>{
       if(consultation.retour)actions=bouton('Retour à la source','arrow-left','data-ent-preuve-retour');
     }
     d.setAttribute('aria-label',titre);
-    d.innerHTML=`<div class="ent-consultation-cadre"><header><h2>${esc(titre)}</h2><button type="button" class="jg-iconbtn" aria-label="Fermer" data-ent-preuve-fermer>×</button></header><div class="ent-consultation-corps">${corps}</div><footer>${actions}${bouton('Fermer','x','data-ent-preuve-fermer')}</footer></div>`;
+    d.innerHTML=`<div class="ent-consultation-cadre"><header><h2>${esc(titre)}</h2>${JigoUI.button("type=\"button\" class=\"jg-iconbtn\" aria-label=\"Fermer\" data-ent-preuve-fermer", "×")}</header><div class="ent-consultation-corps">${corps}</div><footer>${actions}${bouton('Fermer','x','data-ent-preuve-fermer')}</footer></div>`;
     // Le SVG des icônes est facultatif ici, le nom accessible reste permanent.
     if(!d.open)d.showModal();
     d.querySelector('header button')?.focus({preventScroll:true});
@@ -210,27 +209,27 @@ window.V4entourage=(()=>{
     const champSource=declencheur.dataset.entCreerPreuve||'source';
     const cibleSource=outer.elements[champSource];if(!cibleSource){creationPreuve=null;return;}
     const choixActuel=cibleSource.value;
-    d.innerHTML=`<form class="ent-consultation-cadre" data-ent-preuve-form>
-      <header><h2>Source ou scan</h2><button type="button" class="jg-iconbtn" aria-label="Fermer" data-ent-preuve-annuler>×</button></header>
+    d.innerHTML=JigoUI.form("class=\"ent-consultation-cadre\" data-ent-preuve-form", `
+      <header><h2>Source ou scan</h2>${JigoUI.button("type=\"button\" class=\"jg-iconbtn\" aria-label=\"Fermer\" data-ent-preuve-annuler", "×")}</header>
       <div class="ent-consultation-corps">
         <p class="ent-hint">La pièce créée reste au catalogue. Elle sera sélectionnée dans votre lien en cours, sans créer de personne ni de filiation.</p>
         ${select('source','À quelle source joindre le scan ?',[['','Créer une nouvelle source'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])],choixActuel)}
         <div data-ent-source-neuve class="ent-grid">
-          <label>Titre de la source <input name="titre" maxlength="250" required placeholder="Ex. Recensement 1861"></label>
+          ${JigoUI.label("", `Titre de la source ${JigoUI.input("name=\"titre\" maxlength=\"250\" required placeholder=\"Ex. Recensement 1861\"")}`)}
           ${champ('depot','Dépôt ou archives','',250)}
           ${champ('date','Date ou période','',100)}
           ${champ('cote','Cote / vue / numéro','',250)}
-          <label>Lien original (facultatif)<input type="url" name="lien" maxlength="1500" placeholder="https://…"></label>
+          ${JigoUI.label("", `Lien original (facultatif)${JigoUI.input("type=\"url\" name=\"lien\" maxlength=\"1500\" placeholder=\"https://…\"")}`)}
         </div>
         <details class="ent-details" data-ent-source-precisions><summary>Notes et transcription (facultatif)</summary>
           ${area('note','Notes de la source','',4000)}${area('transcription','Transcription','',20000)}
         </details>
-        <label class="ent-upload">Joindre une image / PDF (10 Mo maximum)
-          <input type="file" name="scan" accept=".jpg,.jpeg,.png,.webp,.gif,.pdf,image/jpeg,image/png,image/webp,image/gif,application/pdf">
-        </label>
+        ${JigoUI.label("class=\"ent-upload\"", `Joindre une image / PDF (10 Mo maximum)
+          ${JigoUI.input("type=\"file\" name=\"scan\" accept=\".jpg,.jpeg,.png,.webp,.gif,.pdf,image/jpeg,image/png,image/webp,image/gif,application/pdf\"")}
+        `)}
         <p class="ent-hint" data-ent-scan-info></p><p class="pf-erreur" data-ent-preuve-erreur role="alert" hidden></p>
       </div>
-      <footer>${bouton('Annuler','x','data-ent-preuve-annuler')}${bouton('Enregistrer la preuve','check','type="submit"',true)}</footer></form>`;
+      <footer>${bouton('Annuler','x','data-ent-preuve-annuler')}${bouton('Enregistrer la preuve','check','type="submit"',true)}</footer>`);
     const form=d.querySelector('form'),zone=d.querySelector('[data-ent-preuve-erreur]');
     const configurer=()=>{
       const existe=Boolean(form.elements.source.value);
@@ -477,7 +476,7 @@ window.V4entourage=(()=>{
   function fenetre(){
     if(!modal||!V4.ecriture)return '';
     const f=fiche(modal.id);
-    if(modal.mode==='lier-personnes'){return V4ui.fenetre({titre:'Lier à '+esc(personne(modal.sujet)),fermer:'data-ent-fermer',formulaire:'data-ent-form',corps:`<label>Personnes à lier</label>${V4choix.plusieurs([], 'destinataires')}<p class="ent-hint">Choisissez une ou plusieurs personnes. Le lien apparaîtra dans chacune des fiches.</p>${select('type','Nature du lien depuis '+esc(personne(modal.sujet)),Object.entries(types),modal.type||'cohabitant')}${select('certitude','Certitude',Object.entries(cert),'a_verifier')}${dateChamp('date','Date ou période (facultatif)')}${champ('lieu','Lieu')}<details class="ent-details"><summary>Sources, document et observations (facultatif)</summary>${select('source','Source',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])])}${select('media','Document',[['','Aucun'],...(V4.fichiers??[]).filter(f=>f.obje&&f.folder!=='trash').map(f=>[f.obje,f.name])])}${area('lien-notes','Observations sur le lien')}</details><p data-ent-erreur role="alert" class="pf-erreur" hidden></p>`,actions:fermerBouton()+bouton('Enregistrer','check','type="submit"',true)});}
+    if(modal.mode==='lier-personnes'){return V4ui.fenetre({titre:'Lier à '+esc(personne(modal.sujet)),fermer:'data-ent-fermer',formulaire:'data-ent-form',corps:`${JigoUI.label("", "Personnes à lier")}${V4choix.plusieurs([], 'destinataires')}<p class="ent-hint">Choisissez une ou plusieurs personnes. Le lien apparaîtra dans chacune des fiches.</p>${select('type','Nature du lien depuis '+esc(personne(modal.sujet)),Object.entries(types),modal.type||'cohabitant')}${select('certitude','Certitude',Object.entries(cert),'a_verifier')}${dateChamp('date','Date ou période (facultatif)')}${champ('lieu','Lieu')}<details class="ent-details"><summary>Sources, document et observations (facultatif)</summary>${select('source','Source',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])])}${select('media','Document',[['','Aucun'],...(V4.fichiers??[]).filter(f=>f.obje&&f.folder!=='trash').map(f=>[f.obje,f.name])])}${area('lien-notes','Observations sur le lien')}</details><p data-ent-erreur role="alert" class="pf-erreur" hidden></p>`,actions:fermerBouton()+bouton('Enregistrer','check','type="submit"',true)});}
     if(modal.mode==='ajout'){
       const c=modal.ctx,defaut={personne:c.personne,dossier:c.dossier},sansLien=!c.personne&&!c.dossier;
       return V4ui.fenetre({titre:sansLien?'Nouvelle personne d’entourage':'Ajouter à l’entourage',fermer:'data-ent-fermer',formulaire:'data-ent-form',corps:

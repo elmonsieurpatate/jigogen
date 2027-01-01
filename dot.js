@@ -65,7 +65,7 @@
     const d = await lire({ action: 'personnes', q: e.target.elements.q.value });
     $('fiche').hidden = true;
     $('resultats').innerHTML = `<p>${Number(d.total)} résultat(s)</p>` + (d.personnes || []).slice(0, 40).map(p =>
-      `<button type="button" class="bouton doux" data-id="${esc(p.id)}">${esc(p.prenom)} ${esc(p.nom)} · ${esc(p['naissance.date'] || '?')} · ${esc(p.id)}</button>`).join('');
+      JigoUI.button(`type="button" class="bouton doux" data-id="${esc(p.id)}"`,`${esc(p.prenom)} ${esc(p.nom)} · ${esc(p['naissance.date'] || '?')} · ${esc(p.id)}`)).join('');
   };
   $('resultats').onclick = async e => {
     const id = e.target.dataset.id;

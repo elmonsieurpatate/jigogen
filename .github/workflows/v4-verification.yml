@@ -41,6 +41,7 @@ jobs:
           node-version: '22'
           cache: npm
       - run: npm ci
+      - run: npm run build
       - run: npx playwright install --with-deps ${{ matrix.navigateur }}
       - run: npm run test:browser
       - uses: actions/upload-artifact@v4

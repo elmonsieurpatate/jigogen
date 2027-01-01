@@ -1,4 +1,3 @@
-/* La coquille : la liste des écrans, la barre latérale, la barre du haut, le menu du téléphone et les menus déroulants. */
 window.V4coque = (() => {
   const { esc, I, bouton, icone } = V4ui;
   const GROUPES = [
@@ -28,13 +27,13 @@ window.V4coque = (() => {
 
   function barreLaterale(courante) {
     const actif=courante==='research'?'notes':courante;
-    const lien = ([id, nom, image]) => `<button type="button" class="jg-navlink${id === actif ? ' active' : ''}" data-page="${id}" aria-current="${id === actif ? 'page' : 'false'}">${I(image)}<span>${nom}</span></button>`;
+    const lien = ([id, nom, image]) => JigoUI.button(`type="button" class="jg-navlink${id === actif ? ' active' : ''}" data-page="${id}" aria-current="${id === actif ? 'page' : 'false'}"`, `${I(image)}<span>${nom}</span>`);
     return `<aside class="jg-sidebar">
       <div class="jg-brand"><span class="jg-brand-mark">${logo()}</span><span>${marque()}</span></div>
-      <button type="button" class="jg-workspace" ${V4.connecte?'data-espaces':'data-menu="compte"'}><span class="jg-familyicon">${esc(V4.initiale)}</span><span class="jg-family-name">${esc(V4.famille)}</span>${I('chevrons-up-down')}</button>
+      ${JigoUI.button(`type="button" class="jg-workspace" ${V4.connecte?'data-espaces':'data-menu="compte"'}`, `<span class="jg-familyicon">${esc(V4.initiale)}</span><span class="jg-family-name">${esc(V4.famille)}</span>${I('chevrons-up-down')}`)}
       ${sectionsNavigation().filter(([,pages])=>pages.length).map(([nom,pages])=>`<div class="jg-navlabel">${nom}</div>${pages.map(lien).join('')}`).join('')}
       <div class="jg-sidebar-bottom">
-        <button type="button" class="jg-account" data-menu="compte"><span class="jg-avatar">${esc(V4.compte.slice(0, 2).toUpperCase())}</span><span><b>${esc(V4.compte.split('@')[0])}</b><small>${V4.connecte||V4.ecriture?'Options du compte':'Connexion'}</small></span></button></div>
+        ${JigoUI.button("type=\"button\" class=\"jg-account\" data-menu=\"compte\"", `<span class="jg-avatar">${esc(V4.compte.slice(0, 2).toUpperCase())}</span><span><b>${esc(V4.compte.split('@')[0])}</b><small>${V4.connecte||V4.ecriture?'Options du compte':'Connexion'}</small></span>`)}</div>
     </aside>`;
   }
 
@@ -43,13 +42,13 @@ window.V4coque = (() => {
     return `<header class="jg-top">${courante === 'home' ? '' : icone('Retour', 'chevron-left', 'data-retour')}
       <div class="jg-crumb">${groupe&&groupe!==titre(courante) ? `<span>${groupe}</span>${I('chevron-right')}` : ''}<b>${titre(courante)}</b></div>
       <div class="jg-right">
-        <button type="button" class="jg-search" data-menu="recherche" aria-expanded="${menu==='recherche'}" aria-label="Recherche globale">${I('search')}<span>Rechercher partout</span><kbd>Ctrl K</kbd></button>
+        ${JigoUI.button(`type="button" class="jg-search" data-menu="recherche" aria-expanded="${menu==='recherche'}" aria-label="Recherche globale"`, `${I('search')}<span>Rechercher partout</span><kbd>Ctrl K</kbd>`)}
         ${icone('Choisir le thème', 'moon', `data-menu="theme" aria-expanded="${menu==='theme'}"`)}
         ${V4.ecriture ? bouton('Nouveau', 'plus', `data-menu="nouveau" aria-expanded="${menu==='nouveau'}"`, true) : ''}
       </div></header>`;
   }
 
-  const choix = (texte, image, attributs, detail='') => `<button type="button" ${attributs}>${I(image)}<span class="jg-menu-copy">${esc(texte)}${detail?`<small>${esc(detail)}</small>`:''}</span></button>`;
+  const choix = (texte, image, attributs, detail='') => JigoUI.button(`type="button" ${attributs}`, `${I(image)}<span class="jg-menu-copy">${esc(texte)}${detail?`<small>${esc(detail)}</small>`:''}</span>`);
   const deroulant = (titreMenu, contenu) => `<div class="jg-menu"><div class="jg-menu-head"><span class="jg-menu-label">${esc(titreMenu||'Recherche')}</span>${icone('Fermer le menu','x','data-menu-fermer')}</div>${contenu}</div>`;
 
   const MENUS = {
@@ -80,9 +79,9 @@ window.V4coque = (() => {
     recherche: saisie => {
       const q=saisie.trim(),{total,html}=V4recherche.rapide(q);
       const pages=PAGES.filter(p=>permise(p)&&!['sources','research'].includes(p[0])&&V4contient(p[1],q));
-      return deroulant('', `<label class="jg-input">${I('search')}<input type="search" name="q" autocomplete="off" enterkeyhint="search" data-global data-recherche="menu" aria-label="Rechercher partout" placeholder="Personne, acte, note…" value="${esc(saisie)}"></label>
+      return deroulant('', `${JigoUI.label("class=\"jg-input\"", `${I('search')}${JigoUI.input(`type="search" name="q" autocomplete="off" enterkeyhint="search" data-global data-recherche="menu" aria-label="Rechercher partout" placeholder="Personne, acte, note…" value="${esc(saisie)}"`)}`)}
         <div class="jg-menu-resultats" data-resultats><p role="status" class="jg-menu-hint">${q?(total?`${total} résultat${total===1?'':'s'}`:'Aucun résultat.'):'Recherchez dans votre arbre et ses documents.'}</p>
-        ${q?`<button class="rg-ouvrir" type="button" data-recherche-ouvrir>Voir tous les résultats ${I('arrow-right')}</button>`:''}
+        ${q?JigoUI.button("class=\"rg-ouvrir\" type=\"button\" data-recherche-ouvrir", `Voir tous les résultats ${I('arrow-right')}`):''}
         ${html}${pages.length?`<div class="jg-menu-label">Pages</div>${pages.map(([id,nom,image])=>choix(nom,image,`data-page="${id}"`)).join('')}`:''}</div>`);
 
     },
@@ -92,9 +91,9 @@ window.V4coque = (() => {
   function menuTelephone(aller) {
     const lien=([id,nom,image],groupe)=>`<a href="#p=${id}" class="jgm-link" data-mobile-page="${id}" data-group="${groupe}">${I(image)}<span>${nom}</span>${I('chevron-right')}</a>`;
     const entete=Object.assign(document.createElement('header'),{id:'jigo-mobile-header'});
-    entete.innerHTML=`<button type="button" class="jg-iconbtn" id="jigo-mobile-menu" aria-label="Ouvrir le menu principal" aria-controls="jigo-mobile-drawer" aria-expanded="false"><span class="jgm-hamburger" aria-hidden="true"><i></i><i></i><i></i></span></button>
+    entete.innerHTML=`${JigoUI.button("type=\"button\" class=\"jg-iconbtn\" id=\"jigo-mobile-menu\" aria-label=\"Ouvrir le menu principal\" aria-controls=\"jigo-mobile-drawer\" aria-expanded=\"false\"", "<span class=\"jgm-hamburger\" aria-hidden=\"true\"><i></i><i></i><i></i></span>")}
       <a class="jgm-brand" href="#p=home" data-mobile-page="home"></a>
-      ${V4.connecte?'<button type="button" class="jgm-arbre" data-espaces aria-label="Changer d’arbre"></button>':''}`;
+      ${V4.connecte?JigoUI.button("type=\"button\" class=\"jgm-arbre\" data-espaces aria-label=\"Changer d’arbre\"", ""):''}`;
     const volet=Object.assign(document.createElement('dialog'),{id:'jigo-mobile-drawer',className:'jgm-drawer'});
     volet.setAttribute('aria-labelledby','jgm-titre-menu');
     const menu=entete.querySelector('#jigo-mobile-menu');
@@ -112,7 +111,7 @@ window.V4coque = (() => {
       const actif=courante==='research'?'notes':courante;
       volet.innerHTML=`<header class="jgm-drawer-header"><h2 id="jgm-titre-menu">Menu principal</h2>${icone('Fermer le menu','x','data-fermer')}</header><nav class="jgm-menu-list" aria-label="Menu principal">
         ${sectionsNavigation().filter(([,pages])=>pages.length).map(([nom,pages])=>`<div class="jgm-group">${nom}</div>${pages.map(p=>lien(p,nom)).join('')}`).join('')}
-        ${V4.connecte||V4.ecriture?`<button type="button" class="jgm-link" data-mobile-sortir>${I('log-out')}<span>Se déconnecter</span></button>`:`<a class="jgm-link" href="?connexion=1">${I('user')}<span>Se connecter</span></a>`}</nav>`;
+        ${V4.connecte||V4.ecriture?JigoUI.button("type=\"button\" class=\"jgm-link\" data-mobile-sortir", `${I('log-out')}<span>Se déconnecter</span>`):`<a class="jgm-link" href="?connexion=1">${I('user')}<span>Se connecter</span></a>`}</nav>`;
       volet.querySelectorAll('[data-mobile-page]').forEach(a=>{if(a.dataset.mobilePage===actif)a.setAttribute('aria-current','page');});
       V4icones.poser(volet);
     }
@@ -166,7 +165,7 @@ window.V4coque = (() => {
     ];
     const groupe=familles.find(g=>g.routes.some(r=>r[0]===page));
     if(!groupe)return '';
-    return `<nav class="jg-espace-tabs" aria-label="${groupe.label}">${groupe.routes.filter(r=>existe(r[0])).map(([id,nom])=>`<button type="button" data-page="${id}" aria-current="${page===id?'page':'false'}">${nom}</button>`).join('')}</nav>`;
+    return `<nav class="jg-espace-tabs" aria-label="${groupe.label}">${groupe.routes.filter(r=>existe(r[0])).map(([id,nom])=>JigoUI.button(`type="button" data-page="${id}" aria-current="${page===id?'page':'false'}"`, String(nom))).join('')}</nav>`;
   }
 
   /** Le titre d'un écran, sa légende et ses boutons. */

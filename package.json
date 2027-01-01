@@ -5,6 +5,7 @@
   "description": "Application de généalogie familiale, auto-hébergée",
   "type": "commonjs",
   "scripts": {
+    "build": "node scripts/build.cjs",
     "test": "node tests/run-all.cjs",
     "verifier": "sh tests/verifier.sh",
     "test:browser": "node tests/v4-browser.cjs && node tests/v4-integration.cjs && node tests/v4-pdf.cjs && node tests/v4-ux-regression.cjs"

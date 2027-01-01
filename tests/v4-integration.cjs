@@ -86,7 +86,7 @@ let browser;
    });
    await cadre.locator('dialog.menu[open] [value="'+action+'"]').click();
    try{await mn.locator('.pf-heading').waitFor();}catch(e){
-     console.log('Diagnostic menu',action,await mn.evaluate(()=>({hash:location.hash,history:history.state,frame:document.querySelector('#v4-arbre')?.style.visibility})),await cadre.locator('body').evaluate(()=>({click:window.__testMenuClick,bridge:typeof parent.V4ouvrirDepuisCadre,frameElement:window.frameElement?.id,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.className),hash:location.hash})));throw e;
+     console.log('Diagnostic menu',action,await mn.evaluate(()=>({hash:location.hash,history:history.state,frame:document.querySelector('#v4-arbre')&&getComputedStyle(document.querySelector('#v4-arbre')).visibility})),await cadre.locator('body').evaluate(()=>({click:window.__testMenuClick,bridge:typeof parent.V4ouvrirDepuisCadre,frameElement:window.frameElement?.id,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.className),hash:location.hash})));throw e;
    }assert.match(await mn.locator('.pf-heading h1').innerText(),/Marie Anne TEST/);
    assert.equal(await mn.evaluate(()=>history.state.v4.n),entre+1,'Une seule entrée de navigation pour la fiche');
    await mn.locator('[data-retour]').click();await mn.locator('[data-v4-cadre="arbre"]').waitFor();

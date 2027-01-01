@@ -1,4 +1,3 @@
-/* Les pages « Tâches » et « Dossiers & pistes », avec les composants de la maquette. */
 window.V4suivi = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const I = V4ui.I;
@@ -51,12 +50,12 @@ window.V4suivi = (() => {
   };
   const trouver = k => (k[0] === 's' ? suggestion(V4.propositions[k.slice(1)], Number(k.slice(1))) : un(k));
   const dossierDe = x => (x.parent_id && un(x.parent_id)?.genre === 'dossier' ? un(x.parent_id) : null);
-  const action = (texte, icone, attrs, danger = false) => `<button type="button" role="menuitem" class="${danger ? 'danger' : ''}" ${attrs}>${I(icone)}<span>${esc(texte)}</span></button>`;
+  const action = (texte, icone, attrs, danger = false) => JigoUI.button(`type="button" role="menuitem" class="${danger ? 'danger' : ''}" ${attrs}`, `${I(icone)}<span>${esc(texte)}</span>`);
   function points(x) {
     if (!V4.ecriture) return '';
     const k = cle(x);
     const vers = x.genre === 'dossier' ? [] : [...tous('dossier').filter(d => d !== dossierDe(x)).map(d => [d.id, d.titre]), ...(dossierDe(x) ? [['', 'Sans dossier']] : [])];
-    return `<span class="sv-actions"><button type="button" class="mx-points" data-sv-menu="${k}" aria-label="Actions pour ${esc(x.titre)}" aria-haspopup="menu" aria-expanded="${menu === k}">${I('more')}</button>${menu === k ? `<div class="mx-pop" role="menu">
+    return `<span class="sv-actions">${JigoUI.button(`type="button" class="mx-points" data-sv-menu="${k}" aria-label="Actions pour ${esc(x.titre)}" aria-haspopup="menu" aria-expanded="${menu === k}"`, String(I('more')))}${menu === k ? `<div class="mx-pop" role="menu">
       ${action('Modifier', 'pencil', `data-sv-ouvrir="${k}"`)}
       ${vers.map(([id, t]) => action(id ? `Ranger dans « ${t} »` : 'Sortir du dossier', 'folder-input', `data-sv-ranger="${k}" data-vers="${id}"`)).join('')}
       ${action('Supprimer', 'trash-2', `data-sv-jeter="${k}"`, true)}</div>` : ''}</span>`;
@@ -68,9 +67,9 @@ window.V4suivi = (() => {
     const reperes = [x.source ? `Suggestion · ${x.source.qui}` : '', x.echeance && `${retard ? 'En retard · ' : ''}${jour(x.echeance)}`, x.details?.split('\n')[0]].filter(Boolean);
     const i = place(x.personne);
     return `<div class="sv-ligne ${x.genre==='tache' && x.statut === 'fait' ? 'faite' : ''}" ${V4.ecriture ? `draggable="true" data-sv-glisser="${k}"` : ''}>
-      ${x.genre==='tache'? `<button type="button" class="sv-coche" role="checkbox" aria-checked="${x.statut === 'fait'}" aria-label="Terminé : ${esc(x.titre)}" data-sv-cocher="${k}" ${V4.ecriture ? '' : 'disabled'}>${x.statut === 'fait' ? I('check') : ''}</button>` : `<span class="sv-piste-icone" aria-hidden="true">${I('folder-search')}</span>`}
-      <button type="button" class="sv-texte" data-sv-ouvrir="${k}"><b>${esc(x.titre)}</b>${reperes.length ? `<small class="${retard ? 'retard' : ''}">${esc(reperes.join(' · '))}</small>` : ''}</button>
-      ${i >= 0 ? `<button type="button" class="sv-personne" data-person="${i}" title="Ouvrir sa fiche">${I('user')}<span>${esc(nom(i))}</span></button>` : ''}
+      ${x.genre==='tache'? JigoUI.button(`type="button" class="sv-coche" role="checkbox" aria-checked="${x.statut === 'fait'}" aria-label="Terminé : ${esc(x.titre)}" data-sv-cocher="${k}" ${V4.ecriture ? '' : 'disabled'}`, String(x.statut === 'fait' ? I('check') : '')) : `<span class="sv-piste-icone" aria-hidden="true">${I('folder-search')}</span>`}
+      ${JigoUI.button(`type="button" class="sv-texte" data-sv-ouvrir="${k}"`, `<b>${esc(x.titre)}</b>${reperes.length ? `<small class="${retard ? 'retard' : ''}">${esc(reperes.join(' · '))}</small>` : ''}`)}
+      ${i >= 0 ? JigoUI.button(`type="button" class="sv-personne" data-person="${i}" title="Ouvrir sa fiche"`, `${I('user')}<span>${esc(nom(i))}</span>`) : ''}
       ${x.genre === 'piste' || x.statut === 'en_cours' ? `<span class="jg-status ${TEINTES[x.statut]}">${x.genre === 'piste' ? 'Piste · ' : ''}${STATUTS[x.statut]}</span>` : ''}${points(x)}</div>`;
   }
 
@@ -116,9 +115,9 @@ window.V4suivi = (() => {
     const aria=estActif?'aria-current="location"':'';
     const depot=n.depot===undefined?'':`data-sv-depot="${esc(n.depot)}"`;
     const c=n.lignes?.length;
-    return `<div class="mx-tree-node" style="--indent:${niveau}"><div class="mx-tree-row ${estActif?'active':''}" ${depot}>
-      ${branches.length?`<button type="button" class="mx-expand" data-sv-expand="${k}" aria-label="${o?'Replier':'Déplier'} ${esc(n.nom)}" aria-expanded="${o}">${I(o?'chevron-down':'chevron-right')}</button>`:'<span class="mx-expand-space"></span>'}
-      <button type="button" class="mx-tree-folder" data-sv-nav="${k}" ${aria}>${I(branches.length&&o?'folder-open':n.icone)}<span>${esc(n.nom)}</span>${c!==undefined?`<small class="sv-compteur">${c}</small>`:''}</button>
+    return `<div class="mx-tree-node" data-depth="${Math.min(12,niveau)}"><div class="mx-tree-row ${estActif?'active':''}" ${depot}>
+      ${branches.length?JigoUI.button(`type="button" class="mx-expand" data-sv-expand="${k}" aria-label="${o?'Replier':'Déplier'} ${esc(n.nom)}" aria-expanded="${o}"`, String(I(o?'chevron-down':'chevron-right'))):'<span class="mx-expand-space"></span>'}
+      ${JigoUI.button(`type="button" class="mx-tree-folder" data-sv-nav="${k}" ${aria}`, `${I(branches.length&&o?'folder-open':n.icone)}<span>${esc(n.nom)}</span>${c!==undefined?`<small class="sv-compteur">${c}</small>`:''}`)}
       </div>${o?branches.map(x=>arbreLigne(x,niveau+1)).join(''):''}</div>`;
   }
   function arborescence() {
@@ -132,12 +131,12 @@ window.V4suivi = (() => {
     const seg=[['root',titreVue()]];
     if(n.d)seg.push([cleDossier(n.d.id),n.d.titre]);
     if(choisi!=='root'&&(!n.d||choisi!==cleDossier(n.d.id)))seg.push([choisi,n.nom]);
-    return seg.map(([id,nom],i)=>i===seg.length-1?`<b aria-current="location">${esc(nom)}</b>`:`<button type="button" data-sv-nav="${esc(id)}">${esc(nom)}</button>${I('chevron-right')}`).join('');
+    return seg.map(([id,nom],i)=>i===seg.length-1?`<b aria-current="location">${esc(nom)}</b>`:`${JigoUI.button(`type="button" data-sv-nav="${esc(id)}"`, String(esc(nom)))}${I('chevron-right')}`).join('');
   }
   const correspond=x=>!requete||V4contient([x.titre,x.details,personne(x.personne),STATUTS[x.statut],dossierDe(x)?.titre].filter(Boolean).join(' '),requete);
   function carteDossier(d) {
     const p=enfants(d.id,'piste').length,t=enfants(d.id,'tache').length;
-    return `<div class="sv-dossier-ligne" data-sv-depot="${d.id}"><button type="button" class="sv-carpeta" data-sv-nav="${cleDossier(d.id)}">${I('folder')}<span><b>${esc(d.titre)}</b><small>${esc([personne(d.personne),vueTaches()?compte(t,'tâche','tâches'):compte(p,'piste','pistes')].filter(Boolean).join(' · '))}</small></span>${I('chevron-right')}</button>${points(d)}</div>`;
+    return `<div class="sv-dossier-ligne" data-sv-depot="${d.id}">${JigoUI.button(`type="button" class="sv-carpeta" data-sv-nav="${cleDossier(d.id)}"`, `${I('folder')}<span><b>${esc(d.titre)}</b><small>${esc([personne(d.personne),vueTaches()?compte(t,'tâche','tâches'):compte(p,'piste','pistes')].filter(Boolean).join(' · '))}</small></span>${I('chevron-right')}`)}${points(d)}</div>`;
   }
   function listes(n) {
     if(choisi===racine&&!requete){const dossiers=dossiersTries();return `<div data-resultats><div class="mx-list-heading"><strong>Dossiers</strong><span>${compte(dossiers.length,'dossier','dossiers')}</span></div>${dossiers.map(carteDossier).join('')||vide('Aucun dossier. Créez-en un pour chaque question à résoudre.')}</div>`;}
@@ -153,12 +152,12 @@ window.V4suivi = (() => {
     const parent=n.d?.id??'';
     const actionDossier=nouveau('dossier','Dossier'), actionPiste=nouveau('piste','Piste',parent), actionTache=nouveau('tache','Tâche',parent,true);
     const total=actifs('tache'), nTaches=n.type==='tache'?n.lignes:total;
-    const onglet=(v,t,m)=>`<button type="button" class="jg-button ${faites===v?'sv-actif':''}" aria-pressed="${faites===v}" data-sv-faites="${v?1:''}">${t} (${m})</button>`;
+    const onglet=(v,t,m)=>JigoUI.button(`type="button" class="jg-button ${faites===v?'sv-actif':''}" aria-pressed="${faites===v}" data-sv-faites="${v?1:''}"`, `${t} (${m})`);
     return `<div class="mx-document-screen sv-explorer"><div class="jg-titlebar"><div><div class="jg-pagetitle">${titreVue()}</div><div class="jg-caption">${vueTaches()?'Organisez et cochez vos tâches par dossier.':'Organisez vos hypothèses et pistes de recherche.'}</div></div></div>
       <div class="mx-actions-bar"><div class="mx-actions-left">${actionDossier}${vueTaches()?actionTache:actionPiste}${!vueTaches()&&n.d?bouton('Documents du dossier','folder-open',`data-dossier-docs="${n.d.id}"`):''}</div></div>
       <div class="mx-workspace sv-explorer-workspace">${arborescence()}<main class="mx-main sv-explorer-main" ${n.depot===undefined?'':`data-sv-depot="${esc(n.depot)}"`}>
         <div class="mx-breadcrumb"><div>${chemin(n)}</div>${n.d&&choisi===cleDossier(n.d.id)?points(n.d):''}</div>
-        <div class="sv-explorer-toolbar"><label class="jg-input" aria-label="Rechercher dans les recherches">${I('search')}<input type="search" data-sv-recherche autocomplete="off" placeholder="Rechercher dans ce dossier…" value="${esc(requete)}"></label>
+        <div class="sv-explorer-toolbar">${JigoUI.label("class=\"jg-input\" aria-label=\"Rechercher dans les recherches\"", `${I('search')}${JigoUI.input(`type="search" data-sv-recherche autocomplete="off" placeholder="Rechercher dans ce dossier…" value="${esc(requete)}"`)}`)}
           ${n.type==='tache'?`<div class="sv-filtre-taches">${onglet(false,'À faire',nTaches.filter(x=>x.statut!=='fait').length)}${onglet(true,'Terminées',nTaches.filter(x=>x.statut==='fait').length)}</div>`:''}</div>
         ${n.d&&choisi===cleDossier(n.d.id)&&n.d.details?`<p class="sv-details">${esc(n.d.details)}</p>`:''}
         ${choisi==='suggestions'?'<p class="sv-details">Suggestions automatiques : elles deviennent de vraies tâches seulement si vous les reprenez.</p>':''}${listes(n)}
@@ -173,12 +172,12 @@ window.V4suivi = (() => {
     const choix = (liste, choisi) => liste.map(([v, t]) => `<option value="${esc(v)}" ${String(v) === String(choisi ?? '') ? 'selected' : ''}>${esc(t)}</option>`).join('');
     const titreFenetre = neuf ? `${x.genre === 'dossier' ? 'Nouveau' : 'Nouvelle'} ${NOMS[x.genre]}` : NOMS[x.genre].replace(/^./, c => c.toUpperCase());
     return V4ui.fenetre({ titre: titreFenetre, fermer: 'data-sv-fermer', formulaire: 'data-sv-form', corps: `
-      <label>Intitulé<input name="titre" maxlength="200" required value="${esc(x.titre)}" ${champ}></label>
-      <label>Notes<textarea name="details" rows="4" maxlength="5000" ${champ}>${esc(x.details)}</textarea></label>
-      ${x.genre === 'dossier' ? '' : `<label>Dossier<select name="parent" ${champ}>${choix([['', 'Sans dossier'], ...tous('dossier').map(d => [d.id, d.titre])], x.parent_id)}</select></label>`}
+      ${JigoUI.label("", `Intitulé${JigoUI.input(`name="titre" maxlength="200" required value="${esc(x.titre)}" ${champ}`)}`)}
+      ${JigoUI.label("", `Notes${JigoUI.textarea(`name="details" rows="4" maxlength="5000" ${champ}`, String(esc(x.details)))}`)}
+      ${x.genre === 'dossier' ? '' : JigoUI.label("", `Dossier${JigoUI.select(`name="parent" ${champ}`, String(choix([['', 'Sans dossier'], ...tous('dossier').map(d => [d.id, d.titre])], x.parent_id)))}`)}
       <div class="sv-champ">Personne concernée${V4choix.champ({ choisie: x.personne, identifiant: true, attrs: 'name="personne"', desactive: !V4.ecriture })}</div>
-      <label>État<select name="statut" ${champ}>${choix(Object.entries(STATUTS), x.statut)}</select></label>
-      ${x.genre === 'tache' ? `<label>Échéance<input type="date" name="echeance" value="${esc(x.echeance)}" ${champ}></label>` : ''}
+      ${JigoUI.label("", `État${JigoUI.select(`name="statut" ${champ}`, String(choix(Object.entries(STATUTS), x.statut)))}`)}
+      ${x.genre === 'tache' ? JigoUI.label("", `Échéance${JigoUI.input(`type="date" name="echeance" value="${esc(x.echeance)}" ${champ}`)}`) : ''}
       ${erreur ? `<p class="pf-erreur" role="alert">${esc(erreur)}</p>` : ''}`,
       actions: `${!neuf && V4.ecriture ? bouton('Supprimer', 'trash-2', 'data-sv-supprimer', 'danger') : ''}${bouton('Fermer', 'x', 'data-sv-fermer')}${V4.ecriture ? bouton('Enregistrer', 'check', 'type="submit"', true) : ''}` });
   }

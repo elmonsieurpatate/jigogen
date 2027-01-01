@@ -1,4 +1,4 @@
-/** Restaurer une sauvegarde complète : envoi par morceaux, puis remplacement. */
+import { UI } from '../../components/ui/index.js';
 import { envoyer, envoyerMorceau } from '../serveur.js';
 import { aide, bouton, carte, champ } from '../ui/composants.js';
 import { dire } from '../ui/message.js';
@@ -6,9 +6,9 @@ import { dire } from '../ui/message.js';
 const MORCEAU = 1.5 * 1024 * 1024;
 
 export function monterRestauration(zone) {
-  zone.innerHTML = carte(`<form class="carte-corps">${aide('<strong>Remplace tout le site</strong> : comptes, arbres, photos, notes et réglages. Vous vous reconnecterez ensuite avec le mot de passe de la sauvegarde.')}
-    <label class="champ"><span>Fichier de sauvegarde (.zip)</span><input type="file" name="fichier" accept=".zip,application/zip" required></label>
-    ${champ('confirmation', 'Tapez RESTAURER', '', 'required autocomplete="off" autocapitalize="characters"')}${bouton('Restaurer', { genre: 'doux danger', attrs: 'type="submit"' })}<p class="aide" data-suivi></p></form>`, { titre: 'Restaurer' });
+  zone.innerHTML = carte(UI.form("class=\"carte-corps\"", `${aide('<strong>Remplace tout le site</strong> : comptes, arbres, photos, notes et réglages. Vous vous reconnecterez ensuite avec le mot de passe de la sauvegarde.')}
+    ${UI.label("class=\"champ\"", `<span>Fichier de sauvegarde (.zip)</span>${UI.input("type=\"file\" name=\"fichier\" accept=\".zip,application/zip\" required")}`)}
+    ${champ('confirmation', 'Tapez RESTAURER', '', 'required autocomplete="off" autocapitalize="characters"')}${bouton('Restaurer', { genre: 'doux danger', attrs: 'type="submit"' })}<p class="aide" data-suivi></p>`), { titre: 'Restaurer' });
   zone.onsubmit = async e => {
     e.preventDefault();
     const f = e.target, fichier = f.fichier.files[0], suivi = f.querySelector('[data-suivi]'), envoi = f.querySelector('[type=submit]');

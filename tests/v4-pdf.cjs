@@ -16,11 +16,14 @@ function pdf(nombre) {
 const server=http.createServer((q,r)=>{
   const url=new URL(q.url,'http://localhost').pathname;
   if(url==='/v4/pdf-test.html'){
-    r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><dialog open><div class="v4-pages" style="width:350px"></div></dialog><script src="/v4/vignettes.js"></script>');return;
+    r.writeHead(200,{'Content-Type':'text/html; charset=utf-8'});r.end('<meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/v4/style.css"><dialog class="v4-vue" open><div class="v4-pages"></div></dialog><script src="/components/ui/primitives.js"></script><script src="/v4/vignettes.js"></script>');return;
   }
   if(url==='/fixture.pdf'){const body=pdf(34);r.writeHead(200,{'Content-Type':'application/pdf','Content-Length':body.length});r.end(body);return;}
-  if(!['/v4/vignettes.js','/vendor/pdfjs/pdf.min.js','/vendor/pdfjs/pdf.worker.min.js'].includes(url)){r.writeHead(404);r.end();return;}
-  r.writeHead(200,{'Content-Type':'text/javascript; charset=utf-8'});r.end(fs.readFileSync(path.join(root,url)));
+  const local=path.join(root,url);
+  if(!['/v4/vignettes.js','/vendor/pdfjs/pdf.min.js','/vendor/pdfjs/pdf.worker.min.js'].includes(url)
+    && !/^\/(?:components\/ui|v4\/styles|css)\/[-\w.]+\.(?:js|css)$/.test(url) && url!=='/v4/style.css'){r.writeHead(404);r.end();return;}
+  if(!fs.existsSync(local)){r.writeHead(404);r.end();return;}
+  r.writeHead(200,{'Content-Type':url.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8'});r.end(fs.readFileSync(local));
 });
 (async()=>{
   await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
@@ -35,7 +38,7 @@ const server=http.createServer((q,r)=>{
     await p.locator('canvas[aria-label="Page 34 sur 34"]').waitFor({timeout:20000});
     assert.equal(await p.locator('canvas').count(),1);assert(await p.locator('[data-pdf-page="1"]').isDisabled());
     await p.locator('[data-pdf-zoom="1"]').click();
-    await p.waitForFunction(()=>document.querySelector('canvas')?.style.width==='150%');
+    await p.waitForFunction(()=>{const c=document.querySelector('canvas'),f=c?.parentElement;return c?.dataset.zoom==='3'&&c.getBoundingClientRect().width>f.clientWidth*1.4;});
     await p.evaluate(()=>document.querySelector('dialog').close());
     await p.waitForFunction(()=>document.querySelectorAll('canvas').length===0);
     console.log('PDF : 34 pages, dernière page, zoom, mémoire et libération OK');

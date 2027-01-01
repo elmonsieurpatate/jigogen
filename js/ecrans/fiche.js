@@ -1,3 +1,4 @@
+import { UI } from '../../components/ui/index.js';
 import { age, generationsDe } from '../annuaire.js';
 import { ajouter, toutAfficher } from '../arbre/masques.js';
 import { centre, etat, modifier, partirDe } from '../donnees.js';
@@ -42,8 +43,7 @@ function informations(arbre, p) {
 
 /** Ce qui agit sur l'arbre, sous les informations. */
 const actions = p => `<div class="outils">${(p.entourage?[]:[['data-partir', '⚓ Partir de cette personne'], ['data-lignee="seulAsc"', '↑ Ses ancêtres'], ['data-lignee="seulDesc"', '↓ Ses descendants']])
-  .map(([attrs, texte]) => bouton(texte, { genre: 'doux', attrs })).join('')}${
-  proprietaire() ? bouton('Catégorie : '+(p.entourage?'Entourage':'Famille'), { genre:'doux', attrs:'data-categorie-personne' })+bouton('Supprimer cette personne', { genre: 'doux danger', attrs: 'data-supprimer' }) : ''}</div>`;
+  .map(([attrs, texte]) => bouton(texte, { genre: 'doux', attrs })).join('')}${proprietaire() ? bouton('Catégorie : '+(p.entourage?'Entourage':'Famille'), { genre:'doux', attrs:'data-categorie-personne' })+bouton('Supprimer cette personne', { genre: 'doux danger', attrs: 'data-supprimer' }) : ''}</div>`;
 
 /** Les proches en schéma, puis de quoi en ajouter. */
 function entourage(arbre, p, serre) {
@@ -85,10 +85,8 @@ export function monterFiche(zone, p, aller, situer, { page = false } = {}) {
     try { await travail(); dire('Enregistré'); relire(); } catch (e) { dire(e.message); }
   };
   const image = p.photo ? `<img class="avatar grand" src="${esc(adresseFichier(p.photo))}" alt="">` : '';
-  const photo = `<label class="bouton doux">${p.photo ? 'Changer la photo' : 'Ajouter une photo'}<input type="file" accept="image/*" data-portrait hidden></label>${
-    p.photo ? bouton('Retirer la photo', { genre: 'doux', attrs: 'data-sans-photo' }) : ''}`;
-  const boutons = `${proprietaire() ? bouton('Modifier', { attrs: 'data-modifier' }) : ''}${page ? '' : bouton('Ouvrir sa fiche', { genre: 'doux', href: `#${adresseFiche(p.id)}` })}${
-    (p.entourage?'':bouton('Localiser sur l’arbre', { genre: 'doux', attrs: `data-situer="${esc(p.id)}"` }))}${proprietaire() ? photo : ''}`;
+  const photo = `${UI.label("class=\"bouton doux\"", `${p.photo ? 'Changer la photo' : 'Ajouter une photo'}${UI.input("type=\"file\" accept=\"image/*\" data-portrait hidden")}`)}${p.photo ? bouton('Retirer la photo', { genre: 'doux', attrs: 'data-sans-photo' }) : ''}`;
+  const boutons = `${proprietaire() ? bouton('Modifier', { attrs: 'data-modifier' }) : ''}${page ? '' : bouton('Ouvrir sa fiche', { genre: 'doux', href: `#${adresseFiche(p.id)}` })}${p.entourage?'':bouton('Localiser sur l’arbre', { genre: 'doux', attrs: `data-situer="${esc(p.id)}"` })}${proprietaire() ? photo : ''}`;
   zone.innerHTML = `<div class="identite">${image}<div><h1>${esc(p.nom)}</h1><p>${esc(vie(p))}${p.entourage?' · Entourage hors arbre':''}</p></div></div><div class="outils">${boutons}</div>` + (page
     ? `<div class="fiche-colonnes"><div>${rubrique('infos', p, 'Informations')}${rubrique('frise', p, 'Chronologie')}</div><div>${rubrique('famille', p, 'Famille')}${rubrique('documents', p, 'Médias')}</div></div>`
     : onglets('data-onglet', Object.entries(ONGLETS), onglet) + rubrique(onglet, p));

@@ -1,6 +1,5 @@
 /* PDF : page unique et contrôles accessibles, pas 30 canevas en mémoire. */
 .pdf-outils { position:sticky; top:0; z-index:2; display:flex; flex-wrap:wrap; align-items:center; justify-content:center; gap:6px; padding:8px; background:#0f101a; }
-.pdf-outils button { min-width:44px; min-height:44px; border:1px solid #ffffff2e; border-radius:var(--rayon); background:#23253a; color:white; font:inherit; }
 .pdf-outils button:disabled { opacity:.45; }
 .pdf-outils label { display:flex; align-items:center; gap:4px; white-space:nowrap; }
 .pdf-outils input { width:5ch; min-height:44px; font-size:16px; }

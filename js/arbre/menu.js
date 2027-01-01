@@ -1,3 +1,4 @@
+import { UI } from '../../components/ui/index.js';
 import { arbreFamilial } from '../modele.js';
 /** Toucher une carte : le menu de la personne et ses informations. */
 import { centre, etat, partirDe } from '../donnees.js';
@@ -18,7 +19,7 @@ async function infos(id, agir) {
   const arbre = etat.arbre, p = arbre.personnes.get(id);
   if (!p) return;
   const evenement = (titre, e) => `<div class="info-evenement"><span>${titre}</span><strong>${esc(e?.date ? dateEnClair(e.date) : 'Non renseignée')}</strong>${e?.lieu ? `<small>${esc(e.lieu)}</small>` : ''}</div>`;
-  const ligne = q => `<button type="button" class="info-proche" value="${esc(q.id)}">${avatar(q)}<span><strong>${esc(q.nom)}</strong>${vie(q)?`<small>${esc(vie(q))}</small>`:''}</span>${icone('suite')}</button>`;
+  const ligne = q => UI.button(`type="button" class="info-proche" value="${esc(q.id)}"`, `${avatar(q)}<span><strong>${esc(q.nom)}</strong>${vie(q)?`<small>${esc(vie(q))}</small>`:''}</span>${icone('suite')}`);
   const groupe = (titre, liste) => `<section class="info-groupe"><h3>${titre}${liste.length?` <span>${liste.length}</span>`:''}</h3>${liste.length?`<div class="info-proches">${liste.map(ligne).join('')}</div>`:'<p class="info-vide">Non renseigné</p>'}</section>`;
   const [parents, , conjoints, enfants] = proches(arbre,p).map(([,liste])=>liste);
   const contenu = `<div class="info-hero">${avatar(p,'info-avatar')}<div><h2>${esc(p.nom)}</h2>${vie(p)?`<p>${esc(vie(p))}</p>`:''}${p.metier?`<small>${esc(p.metier)}</small>`:''}</div></div><div class="info-evenements">${evenement('Naissance',p.naissance)}${evenement('Décès',p.deces)}</div>${groupe('Parents',parents)}${groupe('Conjoints',conjoints)}${groupe('Enfants',enfants)}`;

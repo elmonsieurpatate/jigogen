@@ -1,4 +1,3 @@
-/* La visionneuse : les documents en grand, l'un après l'autre (flèches, clavier ou glissement). */
 window.V4galerie = (() => {
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const boite = Object.assign(document.createElement('dialog'), { className: 'v4-vue' });
@@ -8,20 +7,16 @@ window.V4galerie = (() => {
   function appliquerZoom() {
     const scene=boite.querySelector('.v4-scene'),img=scene?.querySelector('img');
     if(!img)return;
-    img.style.width=zoom===1?'':`${zoom*100}%`;
-    img.style.maxWidth=zoom===1?'':'none';
-    img.style.maxHeight=zoom===1?'':'none';
-    scene.style.overflow=zoom===1?'':'auto';
-    scene.style.placeItems=zoom===1?'':'start';
+    scene.dataset.zoom=String(Math.round(zoom*2));
   }
   function dessiner() {
     const p = pieces[rang], seul = pieces.length < 2;
     boite.setAttribute('aria-label',`Visionneuse : ${p.titre||'Document'}`);
     zoom=1;
     boite.innerHTML = `<header><div><b>${esc(p.titre)}</b><small>${rang + 1} / ${pieces.length}${p.sous ? ` · ${esc(p.sous)}` : ''}</small></div>
-      ${p.pdf?'':'<button type="button" data-zoom="-1" aria-label="Réduire">−</button><button type="button" data-zoom="1" aria-label="Agrandir">+</button>'}${details ? '<button type="button" data-details>Détails</button>' : ''}<a href="${esc(p.src)}" target="_blank" rel="noopener">Original</a><button type="button" data-fermer aria-label="Fermer">✕</button></header>
+      ${p.pdf?'':`${JigoUI.button("type=\"button\" data-zoom=\"-1\" aria-label=\"Réduire\"", "−")}${JigoUI.button("type=\"button\" data-zoom=\"1\" aria-label=\"Agrandir\"", "+")}`}${details ? JigoUI.button("type=\"button\" data-details", "Détails") : ''}<a href="${esc(p.src)}" target="_blank" rel="noopener">Original</a>${JigoUI.button("type=\"button\" data-fermer aria-label=\"Fermer\"", "✕")}</header>
       <div class="v4-scene">${p.pdf ? `<div class="v4-pages"></div>` : `<img src="${esc(p.src)}" alt="${esc(p.titre)}">`}</div>
-      <button type="button" class="v4-fleche avant" data-pas="-1" aria-label="Précédent"${seul ? ' hidden' : ''}>‹</button><button type="button" class="v4-fleche apres" data-pas="1" aria-label="Suivant"${seul ? ' hidden' : ''}>›</button>`;
+      ${JigoUI.button(`type="button" class="v4-fleche avant" data-pas="-1" aria-label="Précédent"${seul ? ' hidden' : ''}`, "‹")}${JigoUI.button(`type="button" class="v4-fleche apres" data-pas="1" aria-label="Suivant"${seul ? ' hidden' : ''}`, "›")}`;
     if (p.pdf) V4pdf.pages(p.src, boite.querySelector('.v4-pages'));
   }
   const avancer = pas => { rang = (rang + pas + pieces.length) % pieces.length; dessiner(); };
