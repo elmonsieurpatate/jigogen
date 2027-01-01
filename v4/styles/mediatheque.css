@@ -130,17 +130,13 @@
   .mx-crumb:not(.mx-crumb-current){max-width:44%;font-size:var(--t-s);}
   .mx-crumb-current {min-width:65px;font-size:var(--t-m);}
   .mx-context-actions {display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:var(--ui-gap);padding:4px var(--ui-inset);}
-  .mx-context-actions:has([data-sv-nouveau]) {grid-template-columns:minmax(0,1fr);}
   .mx-context-actions:not(:has(.mx-actions-bar)){grid-template-columns:minmax(0,1fr);}
   .mx-context-actions .mx-actions-left{display:flex;flex-wrap:nowrap;gap:4px;}
-  .mx-context-actions:has([data-sv-nouveau]) .mx-actions-left{flex-wrap:wrap;}
   .mx-context-actions .mx-actions-left > button{flex:none;padding:0 8px;white-space:nowrap;font-size:var(--t-s);}
-  .mx-context-actions .mx-actions-left > [data-mx-new-folder]{width:var(--ctl);min-width:var(--ctl);padding:0;}
-  .mx-context-actions .mx-actions-left > [data-mx-new-folder] > span:not(.jg-icon){display:none;}
-  .mx-context-actions .mx-actions-left > [data-mx-new-folder] > .jg-icon{display:inline-flex;}
+  .mx-context-actions .mx-actions-left > .jg-button{width:var(--ctl);min-width:var(--ctl);padding:0;}
+  .mx-context-actions .mx-actions-left > .jg-button > span:not(.jg-icon){display:none;}
+  .mx-context-actions .mx-actions-left > .jg-button > .jg-icon{display:inline-flex;}
   .mx-context-actions .mx-actions-left > [data-mx-new-document]{gap:3px;}
-  .mx-context-actions:has([data-sv-nouveau]) .mx-actions-left > [data-mx-new-folder]{width:auto;padding:0 8px;}
-  .mx-context-actions:has([data-sv-nouveau]) .mx-actions-left > [data-mx-new-folder] > span:not(.jg-icon){display:inline;}
   .mx-context-actions .mx-scope-switch{min-width:0;}
   .mx-empty {padding:var(--ui-section) var(--ui-inset);}
   .mx-drop {margin:0 8px 8px;padding:0;border:0;background:transparent;}
@@ -283,12 +279,14 @@
   .mx-scope-switch .puce:first-child{flex:1.25 1 0;}
 }
 @media(max-width:359px){
+  /* Trois actions et deux modes : conserver des cibles tactiles entières au lieu de couper les mots. */
+  .mx-context-actions:has(.mx-actions-left > button:nth-child(3)) .mx-scope-switch .puce > span:not(.jg-icon){display:none;}
   .mx-breadcrumb:has([data-mx-folder-actions]) .mx-tree-toggle{width:var(--ctl);min-width:var(--ctl);padding:0;}
   .mx-breadcrumb:has([data-mx-folder-actions]) .mx-tree-toggle > span:not(.jg-icon){display:none;}
 }
-@media(min-width:550px) and (max-width:900px){
-  .mx-context-actions .mx-actions-left > [data-mx-new-folder]{width:auto;padding:0 8px;}
-  .mx-context-actions .mx-actions-left > [data-mx-new-folder] > span:not(.jg-icon){display:inline;}
+@media(min-width:700px) and (max-width:900px){
+  .mx-context-actions .mx-actions-left > .jg-button{width:auto;padding:0 8px;}
+  .mx-context-actions .mx-actions-left > .jg-button > span:not(.jg-icon){display:inline;}
 }
 .mx-partage-details {width:100%;min-width:0;}
 .mx-partage-details summary {cursor:pointer;font-weight:500;min-height:44px;display:list-item;padding:12px 0;}
