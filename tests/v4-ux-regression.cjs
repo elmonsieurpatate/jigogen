@@ -34,8 +34,9 @@ const serveur=http.createServer((q,r)=>{
   try{await p.goto(base+(fixture?'audit-fixture.html?role='+role:'')+'#p='+route);await p.locator('.jg-shell').waitFor();await fn(p);assert.deepEqual(errors,[]);count++;console.log(`OK ${nom} ${width} — ${titre}`);}finally{await ctx.close();}
  }
  try {
- for(const width of [320,390,1280])await scenario('composants communs : fiche, accueil et documents','persons',async p=>{
-   await p.locator('[data-pf-new=]').click();
+ const ecartsComposants=[];
+ for(const width of [320,390,1280])try{await scenario('composants communs : fiche, accueil et documents','persons',async p=>{
+   await p.getByRole('button',{name:'Ajouter à l’arbre',exact:true}).click();
    const fiche=p.locator('[data-pf-form]');
    assert(await fiche.evaluate(f=>f.classList.contains('ui-form')));
    const premier=fiche.locator('[name=first]'), nom=fiche.locator('[name=last]');
@@ -44,6 +45,7 @@ const serveur=http.createServer((q,r)=>{
    const soumettre=fiche.locator('button[type=submit]');
    assert(await soumettre.evaluate(n=>n.classList.contains('ui-button')));
    const actionStyle=await style(soumettre), fieldStyle=await style(premier);
+   if(process.env.JIGO_UX_SCREENSHOTS){fs.mkdirSync(process.env.JIGO_UX_SCREENSHOTS,{recursive:true});await p.screenshot({path:path.join(process.env.JIGO_UX_SCREENSHOTS,`${nom}-composants-fiche-${width}.png`)});}
    await fiche.locator('[data-pf-cancel]').first().click();
    await p.locator('[data-pf-form]').waitFor({state:'detached'});
    await p.waitForFunction(()=>!history.state?.couche);
@@ -58,7 +60,8 @@ const serveur=http.createServer((q,r)=>{
    assert.equal((await style(actionDoc))[0],actionStyle[0]);
    assert.equal(await p.locator('#jigo [style]').count(),0);
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
- },{width});
+   if(process.env.JIGO_UX_SCREENSHOTS)await p.screenshot({path:path.join(process.env.JIGO_UX_SCREENSHOTS,`${nom}-composants-document-${width}.png`)});
+ },{width});}catch(e){ecartsComposants.push(`${width} px : ${e.message}`);console.error('Composants',width,e);}
  await scenario('menu membre et sortie mobile','home',async p=>{await p.locator('#jigo-mobile-menu').click();assert.equal(await p.locator('[data-mobile-page=admin]').count(),0);assert(await p.locator('[data-mobile-page=account]').isVisible());assert(await p.locator('[data-mobile-sortir]').isVisible());});
  await scenario('menu membre bureau','home',async p=>{assert.equal(await p.locator('[data-page=admin]').count(),0);await p.locator('.jg-workspace').click();assert(await p.locator('.jg-menu [data-page=account]').isVisible());},{width:1280});
 
@@ -897,6 +900,7 @@ const serveur=http.createServer((q,r)=>{
    const q=p.locator('[data-recherche=liste]');assert(await q.isVisible());assert((await p.locator('.jg-toolbar').boundingBox()).height<=125);
    await q.fill('aucune-correspondance');assert.match(await p.locator('[data-resultats]').innerText(),/Aucun résultat/);
  });
+ assert.deepEqual(ecartsComposants,[],'Tous les parcours des composants communs doivent réussir');
  console.log(`${count} régressions UX corrigées (${nom})`);
  }finally{await browser.close();serveur.close();}
 })().catch(e=>{console.error(e);serveur.close();process.exitCode=1;});
