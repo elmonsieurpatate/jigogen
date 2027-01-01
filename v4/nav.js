@@ -1,13 +1,13 @@
 /* Retour navigateur : une étape par fenêtre, y compris la visionneuse au-dessus
    d'une citation. Une annulation refusée ne doit ni perdre le formulaire ni la route. */
 (() => {
-  const couches=()=>[...document.querySelectorAll('.jg-modal-back,dialog[open]')].sort((a,b)=>a.matches('dialog')?1:b.matches('dialog')?-1:0);
+  const couches=()=>[...document.querySelectorAll('.mx-editor-screen,.jg-modal-back,dialog[open]')].sort((a,b)=>a.matches('dialog')?1:b.matches('dialog')?-1:0);
   const etage=()=>Number(history.state?.couche||0);
   let avant=0;
   function fermer(d){
     if(!d)return false;
     if(d.matches('dialog')){const b=d.querySelector('[data-fermer],[data-ent-preuve-fermer],[data-ent-preuve-annuler]');if(b){b.click();return true;}if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;}
-    const b=d.querySelector('.jg-modal header button');if(!b)return false;b.click();return true;
+    const b=d.querySelector(d.matches('.mx-editor-screen')?'[data-mx-cancel]':'.jg-modal header button');if(!b)return false;b.click();return true;
   }
   window.V4nav={
     fermerDerniere(){const d=couches().at(-1);if(!d)return false;fermer(d);return true;},

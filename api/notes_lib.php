@@ -39,13 +39,13 @@ function notesTable(): void
 /** Le rangement d'affichage de la médiathèque, par fichier ou dossier. */
 function listeClassement(int $userId): array
 {
-    $q = db()->prepare('SELECT cle, dossier, corbeille, personnes, description, texte FROM classement WHERE user_id = ?');
+    $q = db()->prepare('SELECT cle, dossier, corbeille, personnes, description, texte, texte_html FROM classement WHERE user_id = ?');
     $q->execute([$userId]);
     $tout = [];
     foreach ($q->fetchAll() as $c) {
         $tout[$c['cle']] = ['dossier' => $c['dossier'], 'corbeille' => (bool) $c['corbeille'],
             'personnes' => json_decode((string) $c['personnes']) ?? [],
-            'description' => $c['description'] ?? '', 'texte' => $c['texte'] ?? ''];
+            'description' => $c['description'] ?? '', 'texte' => $c['texte'] ?? '', 'texte_html' => $c['texte_html'] ?? null];
     }
     return $tout;
 }
@@ -82,6 +82,12 @@ function classer(int $userId, array $b): void
             }
             $valeurs[$champ]=$b[$champ];
         }
+    }
+    if (array_key_exists('texte_html',$b)) {
+        if (!is_string($b['texte_html']) || strlen($b['texte_html'])>200000) {
+            throw new NoteErreur('Texte mis en forme trop long.');
+        }
+        $valeurs['texte_html']=nettoyer($b['texte_html']);
     }
     db()->prepare('INSERT IGNORE INTO classement (user_id, cle) VALUES (?, ?)')->execute([$userId, $cle]);
     foreach ($valeurs as $colonne => $v) {
@@ -313,7 +319,7 @@ function supprimerNote(int $userId, mixed $id): void
  * détacher uniquement les références dépendantes de ses identifiants GEDCOM. */
 function desassocierArbre(int $userId): void
 {
-    $q=db()->prepare('SELECT cle,dossier,corbeille,personnes,description,texte FROM classement WHERE user_id=? AND (cle LIKE \'o@%\' OR cle LIKE \'s@%\' OR personnes IS NOT NULL OR dossier LIKE \'p:%\')');
+    $q=db()->prepare('SELECT cle,dossier,corbeille,personnes,description,texte,texte_html FROM classement WHERE user_id=? AND (cle LIKE \'o@%\' OR cle LIKE \'s@%\' OR personnes IS NOT NULL OR dossier LIKE \'p:%\')');
     $q->execute([$userId]);$classements=$q->fetchAll();
     $q=db()->prepare('SELECT id,titre,personne FROM suivi WHERE user_id=? AND personne IS NOT NULL');
     $q->execute([$userId]);$taches=$q->fetchAll();

@@ -173,6 +173,10 @@ $avantDocs=count($auteur('notes.php')[1]['notes']);
 verifie($status===201&&(int)$doc['note']['dossier']===3&&$doc['note']['contenu']==='https://example.invalid/document','lien réel en tant que document indépendant');
 $docId=$doc['note']['id'];$classe=$auteur('classement.php')[1]['classement']['n'.$docId];
 verifie($classe['description']==='Description libre'&&$classe['texte']==='Texte libre'&&$classe['dossier']==='p:@I1@:images','description, texte et dossier arbitraire persistants');
+verifie($auteur('classement.php',['cle'=>'n'.$docId,'texte_html'=>'<b>Gras</b><i>Italique</i><a href="https://example.invalid/preuve">Lien</a><script>alert(1)</script><a href="javascript:alert(2)">Interdit</a>'])[0]===200,'mise en forme des documents enregistrée');
+$riche=$auteur('classement.php')[1]['classement']['n'.$docId]['texte_html'];
+verifie(str_contains($riche,'<b>Gras</b>')&&str_contains($riche,'<i>Italique</i>')&&str_contains($riche,'https://example.invalid/preuve')&&!str_contains($riche,'script')&&!str_contains($riche,'alert('),'HTML conservé et nettoyé sur le serveur');
+
 verifie($auteur('notes.php',['action'=>'creer','titre'=>'Lien interdit','lien'=>'javascript:alert(1)'])[0]===422&&count($auteur('notes.php')[1]['notes'])===$avantDocs+1,'un lien dangereux ne crée aucune entrée');
 verifie($ancien('notes.php?id='.$docId)[0]===404,'aucun accès aux documents privés d’un autre arbre');
 $avantSuivi=count($auteur('suivi.php')[1]['suivi']);

@@ -32,7 +32,7 @@ try {
                 $classement=['cle'=>'n'.$note['id']];
                 if(array_key_exists('classement',$b))$classement['dossier']=$b['classement'];
                 if(array_key_exists('personnes',$b))$classement['personnes']=$b['personnes'];
-                foreach(['description','texte'] as $champ)if(array_key_exists($champ,$b))$classement[$champ]=$b[$champ];
+                foreach(['description','texte','texte_html'] as $champ)if(array_key_exists($champ,$b))$classement[$champ]=$b[$champ];
                 if(count($classement)>1)classer($userId,$classement);
                 db()->commit();
             } catch(Throwable $e){db()->rollBack();throw $e;}

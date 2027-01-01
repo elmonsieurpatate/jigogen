@@ -20,5 +20,18 @@ window.V4mediaUtil=(()=>{
     return out.innerHTML;
   }
   function plain(raw){const d=new DOMParser().parseFromString(String(raw||''),'text/html');return d.body.textContent||'';}
-  return {normalize,byteLabel,dateLabel,safeLink,cleanHTML,plain};
+  /** Version texte pour les actes GEDCOM, avec sauts et adresses préservés. */
+  function texteBrut(html){
+    const doc=new DOMParser().parseFromString(cleanHTML(html),'text/html');
+    function lire(n){
+      if(n.nodeType===3)return n.nodeValue||'';
+      if(n.nodeType!==1)return '';
+      if(n.tagName==='BR')return '\n';
+      const texte=[...n.childNodes].map(lire).join('');
+      if(n.tagName==='A'){const href=safeLink(n.getAttribute('href')||'');return href&&texte!==href?texte+' ('+href+')':texte;}
+      return /^(P|DIV|H[2-4]|LI|BLOCKQUOTE)$/.test(n.tagName)?texte+'\n':texte;
+    }
+    return [...doc.body.childNodes].map(lire).join('').trim();
+  }
+  return {normalize,byteLabel,dateLabel,safeLink,cleanHTML,plain,texteBrut};
 })();
