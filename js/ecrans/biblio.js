@@ -3,7 +3,7 @@ import { CONTENUS, TYPES } from '../documents.js';
 import { chercher, contexte, rattachement } from '../biblio.js';
 import { etat } from '../donnees.js';
 import { paginer } from '../pages.js';
-import { barrePages, bouton, choix, esc, groupe, puces, recherche, vide } from '../ui/composants.js';
+import { barrePages, bouton, choix, esc, groupe, puces, recherche, vide } from '../components/ui/composants.js';
 import { blocPersonne, panneau } from './biblio-filtres.js';
 import { ligneDocument, vignetteDocument } from './documents.js';
 import { propositions } from './propositions.js';

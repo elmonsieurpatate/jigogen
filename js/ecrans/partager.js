@@ -1,5 +1,5 @@
 /** La page « Partage ». */
-import { tete } from '../ui/composants.js';
+import { tete } from '../components/ui/composants.js';
 import { monterPartage } from './partage.js';
 
 export function ecranPartage(zone) {

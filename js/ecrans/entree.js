@@ -1,11 +1,11 @@
 /** Quand il n'y a rien à montrer : mot d'accès, connexion, inscription ou premier arbre. */
 import { envoyer, lienPartage } from '../serveur.js';
-import { bouton, champ, groupe, ligne, vide } from '../ui/composants.js';
+import { bouton, champ, formulaireUI, groupe, ligne, vide } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 import { ACCEPTES, importer } from './fichiers.js';
 import { monterRestauration } from './restauration.js';
 
-const formulaire = (nom, champs, texte) => `<form data-form="${nom}" class="carte carte-corps">${champs}${bouton(texte, { attrs: 'type="submit"' })}</form>`;
+const formulaire = (nom, champs, texte) => formulaireUI(`${champs}${bouton(texte, { attrs: 'type="submit"' })}`, `data-form="${nom}" class="carte carte-corps"`);
 
 export function ecranEntree(zone, compte, fini) {
   if (lienPartage) return ecranLien(zone, fini);

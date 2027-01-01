@@ -1,7 +1,7 @@
 /** Les éléments d'un dossier, en grille ou en liste, et l'arborescence à côté. */
 import { DOSSIER, FICHIER, chemin, enfants, genre } from '../notes.js';
 import { adresseFichier } from '../serveur.js';
-import { esc, icone, rond } from '../ui/composants.js';
+import { actionUI, esc, icone, rond } from '../components/ui/composants.js';
 import { ILLUSTRATIONS } from '../ui/illustrations.js';
 
 const jour = d => (d ? d.slice(0, 10).split('-').reverse().join('/') : '');
@@ -22,8 +22,8 @@ function visuel(n, grille) {
 }
 
 export const element = (notes, n, { grille, cherche }) => `<div class="element" draggable="true" data-item="${n.id}"${n.dossier === DOSSIER ? ` data-depot="${n.id}"` : ''}>
-  <button type="button" class="element-ouvrir" data-voir="${n.id}"><span class="element-visuel">${visuel(n, grille)}</span>
-    <span class="element-texte"><strong>${esc(n.titre)}</strong><small>${esc(detail(notes, n, cherche))}</small></span></button>
+  ${actionUI(`<span class="element-visuel">${visuel(n, grille)}</span>
+    <span class="element-texte"><strong>${esc(n.titre)}</strong><small>${esc(detail(notes, n, cherche))}</small></span>`, `class="element-ouvrir" data-voir="${n.id}"`)}
   ${rond('actions', `Actions pour ${n.titre}`, `data-actions="${n.id}"`)}</div>`;
 
 export function fil(notes, id) {

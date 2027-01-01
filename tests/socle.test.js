@@ -19,3 +19,16 @@ for (const nom of fs.readdirSync(CSS)) {
   }
 }
 console.log('  socle : aucune règle en double — OK');
+
+// Les écrans passent par le thème et la bibliothèque de composants.
+const racine = path.join(__dirname, '..');
+const modules = fs.readdirSync(path.join(racine, 'js'), { recursive: true })
+  .filter(n => n.endsWith('.js')).map(n => 'js/' + n.replaceAll('\\', '/'));
+for (const fichier of [...modules, 'dot.js', 'theme.js', 'index.html', 'installer.html', 'dot.html']) {
+  const contenu = fs.readFileSync(path.join(racine, fichier), 'utf8');
+  assert.doesNotMatch(contenu, /<style\b|\bstyle\s*=|\.style\./i, fichier);
+  if (!fichier.startsWith('js/components/ui/')) {
+    assert.doesNotMatch(contenu, /<(?:button|input|select|textarea|form)\b/i, fichier);
+  }
+}
+console.log('  socle : thème et contrôles partagés — OK');

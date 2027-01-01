@@ -1,7 +1,7 @@
 /** Dans le formulaire d'une personne : son père et sa mère, ses unions. */
 import { etat } from '../donnees.js';
 import { champsUnion, dateGedcom, dateSaisie, INCONNU, NOUVEAU } from '../saisie.js';
-import { bouton, champ, coche, liste } from '../ui/composants.js';
+import { bouton, champ, coche, esc, liste, surfaceUI } from '../components/ui/composants.js';
 import { vie } from '../ui/personne.js';
 
 const PARENTS = [['pere', 'Père', 'F', 'du père'], ['mere', 'Mère', 'M', 'de la mère']];
@@ -58,10 +58,10 @@ export function champsUnions(p) {
   return unionsDe(p).map(([ref, f]) => {
     const autre = etat.arbre.personnes.get(f.conjoints.find(c => c !== p.id));
     const u = champsUnion(f);
-    return `<fieldset class="carte carte-corps"><legend>${autre ? `Union avec ${autre.prenom || autre.nom}` : 'Union'}</legend>
+    return surfaceUI(`fieldset`, `<legend>${autre ? `Union avec ${esc(autre.prenom || autre.nom)}` : 'Union'}</legend>
       ${champ(`${ref}.date`, 'Mariés le', dateSaisie(u['mariage.date']))}${champ(`${ref}.lieu`, 'à', u['mariage.lieu'])}
       ${coche(`${ref}.divorce`, 'Divorcés / séparés', u.divorce)}${champ(`${ref}.fin`, 'Date du divorce', dateSaisie(u['divorce.date']))}
-      ${f.enfants.length ? '' : bouton('Retirer cette union', { genre: 'doux', attrs: `data-delier="${ref}"` })}</fieldset>`;
+      ${f.enfants.length ? '' : bouton('Retirer cette union', { genre: 'doux', attrs: `data-delier="${ref}"` })}`);
   }).join('');
 }
 

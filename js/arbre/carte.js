@@ -58,9 +58,9 @@ export function carte(p, { x, y }, classes, estime, habit = { teinte: '', classe
   const dates = devine ? (p.dates[1] ? `né ? – ${p.dates[1]}` : 'date inconnue') : annees(p);
   const etats = [p.niveau === null ? '' : `n${p.niveau}`, p.deces ? 'decede' : '', inconnu(p) ? 'inconnu' : '', classes, habit.classe];
   const l = CARTE.l / 2, plus = p.photo ? PHOTO : 0, haut = -CARTE.h / 2 - plus, h = CARTE.h + plus;
-  return `<g class="noeud ${etats.filter(Boolean).join(' ')}" data-noeud="${esc(p.id)}" transform="translate(${x} ${y})"${habit.teinte ? ` style="--teinte:${habit.teinte}"` : ''}>
+  return `<g class="noeud ${etats.filter(Boolean).join(' ')}" data-noeud="${esc(p.id)}" transform="translate(${x} ${y})">
 <rect class="cadre" x="${-l - 4}" y="${haut - 4}" width="${CARTE.l + 8}" height="${h + 8}" rx="9"/>
-<rect class="boite" x="${-l}" y="${haut}" width="${CARTE.l}" height="${h}" rx="6"/>
+<rect class="boite" stroke="${esc(habit.teinte || 'var(--fiab)')}" x="${-l}" y="${haut}" width="${CARTE.l}" height="${h}" rx="6"/>
 <rect class="barre-sexe ${p.sexe}" x="${-l + 4}" y="${haut + 5}" width="4" height="${h - 10}" rx="2"/>
 ${p.photo ? `<image href="${esc(adresseFichier(p.photo))}" x="-16" y="${haut + 3}" width="32" height="32" preserveAspectRatio="xMidYMid slice"/>` : ''}
 ${texte('nom', -4, nom, taille)}${texte(devine ? 'dates devine' : 'dates', 7, dates)}

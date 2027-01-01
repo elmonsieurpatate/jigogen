@@ -1,6 +1,6 @@
 /** Administration › Sauvegarde : tout emporter, tout remettre. */
 import { adresseSiteComplet } from '../serveur.js';
-import { aide, bouton, carte, tete } from '../ui/composants.js';
+import { aide, bouton, carte, tete } from '../components/ui/composants.js';
 import { monterRestauration } from './restauration.js';
 
 export function ecranSauvegarde(zone) {

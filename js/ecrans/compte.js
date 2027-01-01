@@ -1,16 +1,16 @@
 /** Mon compte : mon mot de passe, me déconnecter, ou tout supprimer. */
 import { etat } from '../donnees.js';
 import { envoyer } from '../serveur.js';
-import { aide, bouton, carte, champ, esc, tete } from '../ui/composants.js';
+import { aide, bouton, carte, champ, esc, formulaireUI, tete } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 
-const motDePasse = () => carte(`<form class="carte-corps" data-motdepasse>${champ('ancien', 'Mot de passe actuel', '', 'type="password" required autocomplete="current-password"')}${
+const motDePasse = () => carte(formulaireUI(`${champ('ancien', 'Mot de passe actuel', '', 'type="password" required autocomplete="current-password"')}${
   champ('nouveau', 'Nouveau (10 caractères au moins)', '', 'type="password" required minlength="10" autocomplete="new-password"')}${
-  bouton('Changer de mot de passe', { attrs: 'type="submit"' })}</form>`, { titre: 'Mot de passe' });
+  bouton('Changer de mot de passe', { attrs: 'type="submit"' })}`, `class="carte-corps" data-motdepasse`), { titre: 'Mot de passe' });
 
-const suppression = () => carte(`<div class="carte-corps"><details><summary class="lien">Supprimer mon compte</summary><form data-supprimer>${
+const suppression = () => carte(`<div class="carte-corps"><details><summary class="lien">Supprimer mon compte</summary>${formulaireUI(`${
   aide('Votre arbre, vos photos et toutes vos données seront effacés définitivement.')}${champ('password', 'Mot de passe', '', 'type="password" required autocomplete="current-password"')}${
-  bouton('Supprimer définitivement', { genre: 'doux danger', attrs: 'type="submit"' })}</form></details></div>`);
+  bouton('Supprimer définitivement', { genre: 'doux danger', attrs: 'type="submit"' })}`, `data-supprimer`)}</details></div>`);
 
 async function partir(fichier, corps) {
   try {

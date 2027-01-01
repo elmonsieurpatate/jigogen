@@ -1,7 +1,7 @@
 /** Vue d'ensemble : la page d'accueil, où en est la recherche. */
 import { bilan } from '../bilan.js';
 import { etat } from '../donnees.js';
-import { badge, bouton, carte, esc, ligne, vide } from '../ui/composants.js';
+import { badge, bouton, carte, esc, ligne, vide } from '../components/ui/composants.js';
 import { lignePersonne } from '../ui/personne.js';
 
 const NIVEAUX = ['Non fiable', 'Douteuse', 'Probable', 'Prouvée'];
@@ -15,7 +15,7 @@ function graphique(periodes) {
   if (!periodes.length) return vide('Aucune date de naissance.');
   const max = Math.max(1, ...periodes.map(p => p[1]));
   const reperes = [max, Math.round(max / 2), 0].map(v => `<span><i>${v}</i></span>`).join('');
-  return `<div class="graphique"><div class="reperes" aria-hidden="true">${reperes}</div><div class="barres">${periodes.map(([an, n]) => `<div><b>${n}</b><i style="height:${n / max * 100}%"></i><small>${an}</small></div>`).join('')}</div></div>`;
+  return `<div class="graphique"><div class="reperes" aria-hidden="true">${reperes}</div><div class="barres">${periodes.map(([an, n]) => `<div><b>${n}</b><svg height="${n / max * 100}%" aria-hidden="true"></svg><small>${an}</small></div>`).join('')}</div></div>`;
 }
 
 const recent = p => lignePersonne(p, {
@@ -26,10 +26,10 @@ const recent = p => lignePersonne(p, {
 function miniArbre(arbre, moi) {
   if (!moi) return vide('Aucune personne.');
   const [pere, mere] = (arbre.familles.get(moi.chezParents[0])?.conjoints ?? []).map(id => arbre.personnes.get(id));
-  const noeud = (p, x, y, classe = '') => (p ? `<a class="${classe}" data-fiche="${esc(p.id)}" href="#" style="left:${x}%;top:${y}%"><b>${esc(p.nom)}</b><small>${
+  const noeud = (p, classe) => (p ? `<a class="${classe}" data-fiche="${esc(p.id)}" href="#"><b>${esc(p.nom)}</b><small>${
     esc([p.dates[0], p.naissance?.lieu?.split(',')[0]].filter(Boolean).join(' — '))}</small></a>` : '');
   return `<div class="mini-arbre"><svg viewBox="0 0 500 220" preserveAspectRatio="none" aria-hidden="true"><path d="M250 185V115H125V62M250 115H375V62"/></svg>${
-    noeud(pere, 25, 28)}${noeud(mere, 75, 28)}${noeud(moi, 50, 81, 'moi')}</div>`;
+    noeud(pere, 'pere')}${noeud(mere, 'mere')}${noeud(moi, 'moi')}</div>`;
 }
 
 export function ecranAccueil(zone) {

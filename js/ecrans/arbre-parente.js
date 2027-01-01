@@ -4,7 +4,7 @@ import { carte } from '../arbre/carte.js';
 import { menuCarte } from '../arbre/menu.js';
 import { degre, disposerParente, parCouples, parente } from '../arbre/parente.js';
 import { bibliotheque } from '../arbre/vendor.js';
-import { aide, badge, esc, liste } from '../ui/composants.js';
+import { aide, badge, esc, liste } from '../components/ui/composants.js';
 
 const VERDICTS = ['Non prouvée', 'Probable', 'Prouvée'];
 const SOLIDITE = ['incertaine', 'probable', 'prouvee'];

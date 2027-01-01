@@ -1,6 +1,6 @@
 /** Partager son arbre : un lien, son mot de passe, et la protection des vivants. */
 import { envoyer, lire } from '../serveur.js';
-import { aide, bouton, carte, champ, coche, esc } from '../ui/composants.js';
+import { aide, bouton, carte, champ, coche, esc, formulaireUI } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 
 const adresse = jeton => new URL(`../../?lien=${jeton}`, import.meta.url).href;
@@ -8,9 +8,9 @@ const adresse = jeton => new URL(`../../?lien=${jeton}`, import.meta.url).href;
 function contenu({ lien, masquer }) {
   const actuel = lien ? `<p><a class="lien" href="${esc(adresse(lien))}">${esc(adresse(lien))}</a></p>
     <div class="outils">${bouton('Copier le lien', { attrs: 'data-copier' })}${bouton('Supprimer le lien', { genre: 'doux', attrs: 'data-supprimer' })}</div>` : '';
-  return `<h2>Partage en lecture seule</h2>${carte(`${actuel}<form>${
+  return `<h2>Partage en lecture seule</h2>${carte(`${actuel}${formulaireUI(`${
     champ('mot', lien ? 'Nouveau mot de passe (l’ancien lien tombe)' : 'Mot de passe à donner avec le lien', '', 'autocomplete="off" minlength="6" required')}${
-    bouton(lien ? 'Changer de lien' : 'Créer un lien', { genre: lien ? 'doux' : '', attrs: 'type="submit"' })}</form>${
+    bouton(lien ? 'Changer de lien' : 'Créer un lien', { genre: lien ? 'doux' : '', attrs: 'type="submit"' })}`, ``)}${
     coche('masquer', 'Protéger les personnes vivantes', masquer)}${
     aide('Les visiteurs voient leurs initiales, sans dates ni documents. Chaque fiche peut forcer son statut.')}`, { classe: 'carte-corps' })}`;
 }

@@ -2,7 +2,7 @@
 import { FICHIER, adresseJointe, agir, chemin, liste, une } from '../notes.js';
 import { adresseFichier } from '../serveur.js';
 import { estImage, televerser } from '../televersement.js';
-import { bouton, esc, icone, rond, vide } from '../ui/composants.js';
+import { actionUI, bouton, esc, fichierUI, icone, rond, selecteurUI, titreNote, vide } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 import { actionsSur } from './notes.js';
 
@@ -12,7 +12,7 @@ const OUTILS = [['undo', '↶', 'Annuler'], ['redo', '↷', 'Rétablir'], ['bold
   ['lien', '🔗', 'Lien'], ['fichier', '🖼', 'Photo ou PDF'], ['insertHorizontalRule', '―', 'Séparateur'], ['removeFormat', '⌫', 'Effacer la mise en forme']];
 
 const entete = (notes, note) => `<nav class="fil"><a href="#notes">Mes notes</a>${chemin(notes, note.parent_id).map(n => `${icone('suite')}<a href="#notes/${n.id}">${esc(n.titre)}</a>`).join('')}</nav>
-  <div class="note-tete"><input class="note-titre" maxlength="200" value="${esc(note.titre)}" aria-label="Titre">${rond('actions', 'Actions', 'data-actions')}</div><p class="note-etat"></p>`;
+  <div class="note-tete">${titreNote(note.titre)}${rond('actions', 'Actions', 'data-actions')}</div><p class="note-etat"></p>`;
 
 export async function monterNote(zone, resume, notes, ouvrir) {
   let note;
@@ -23,9 +23,9 @@ export async function monterNote(zone, resume, notes, ouvrir) {
   zone.innerHTML = entete(notes, note) + (fichier
     ? `${estImage(note.contenu) ? `<img class="scan" src="${esc(piece)}" alt="">` : ''}${bouton('Ouvrir en grand', { href: piece, attrs: 'target="_blank" rel="noopener"' })}`
     : `${note.avant === null ? '' : `<p>Dot a modifié cette note. ${bouton('Revenir au texte d’avant', { genre: 'doux', attrs: 'data-restaurer' })}</p>`}
-      <div class="barre-texte" role="toolbar"><select aria-label="Style"><option value="p">Paragraphe</option><option value="h2">Titre</option><option value="h3">Sous-titre</option><option value="blockquote">Citation</option></select>
-        ${OUTILS.map(([c, signe, nom]) => `<button type="button" class="rond" data-commande="${c}" title="${nom}" aria-label="${nom}">${signe}</button>`).join('')}
-        <input type="file" accept="image/*,application/pdf" multiple hidden></div>
+      <div class="barre-texte" role="toolbar">${selecteurUI(`<option value="p">Paragraphe</option><option value="h2">Titre</option><option value="h3">Sous-titre</option><option value="blockquote">Citation</option>`, `aria-label="Style"`)}
+        ${OUTILS.map(([c, signe, nom]) => actionUI(`${signe}`, `class="rond" data-commande="${c}" title="${nom}" aria-label="${nom}"`)).join('')}
+        ${fichierUI(`accept="image/*,application/pdf" multiple hidden`)}</div>
       <div class="note-texte carte carte-corps" contenteditable="true" aria-label="Texte de la note">${note.contenu || '<p><br></p>'}</div>`);
 
   const titre = zone.querySelector('.note-titre'), texte = zone.querySelector('.note-texte'), message = zone.querySelector('.note-etat');

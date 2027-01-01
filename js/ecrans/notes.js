@@ -4,9 +4,9 @@ import { DOSSIER, agir, chemin, destinations, enfants, liste } from '../notes.js
 import { paginer } from '../pages.js';
 import { telecharger } from '../telecharger.js';
 import { televerser } from '../televersement.js';
-import { barrePages, bouton, choix, icone, ligne, groupe, plier, recherche, vide } from '../ui/composants.js';
+import { barrePages, bouton, choix, fichierUI, groupe, icone, ligne, plier, recherche, vide } from '../components/ui/composants.js';
 import { ILLUSTRATIONS } from '../ui/illustrations.js';
-import { menu } from '../ui/menu.js';
+import { menu } from '../components/ui/menu.js';
 import { dire } from '../ui/message.js';
 import { arborescence, element, fil } from './notes-elements.js';
 import { monterNote } from './note.js';
@@ -45,7 +45,7 @@ export async function ecranNotes(zone, { quoi, ouvrir }) {
   zone.innerHTML = `<nav class="fil">${fil(notes, dossier)}</nav>
     <div class="explorateur"><aside class="arborescence">${arborescence(notes, dossier)}</aside><div>
       <div class="barre-notes">${recherche('Rechercher')}<div></div>${bouton(`${icone('ajouter')}<span>Nouveau</span>`, { attrs: 'data-nouveau' })}</div>
-      <input type="file" accept="image/*,application/pdf" multiple hidden>
+      ${fichierUI(`accept="image/*,application/pdf" multiple hidden`)}
       <div class="elements"></div>${groupe('', ligne({ titre: 'Tout télécharger (.zip)', attrs: 'data-zip' }))}</div></div>`;
   const q = s => zone.querySelector(s);
   const montrer = () => {

@@ -245,6 +245,8 @@ $compter = fn() => $pdo->query('SELECT (SELECT COUNT(*) FROM users), (SELECT COU
     (SELECT COUNT(*) FROM media), (SELECT COUNT(*) FROM tree_versions), (SELECT SUM(CRC32(gedcom)) FROM trees)')->fetch(PDO::FETCH_NUM);
 $chef = (int) $pdo->query("SELECT id FROM users WHERE email = 'admin@exemple.fr'")->fetchColumn();
 $admin('tree.php', ['user' => $chef, 'filename' => 'chef.ged', 'gedcom' => "0 HEAD\n0 @I1@ INDI\n1 NAME Zoé /Éà/\n0 TRLR\n", 'version' => 0]);
+passthru("node " . escapeshellarg(__DIR__ . "/parcours.cjs") . " $port", $code);
+verifie($code === 0, "parcours utilisateur dans Chromium");
 verifie(deposer($port, 'media.php', ['path' => 'media/garde.png'], $image, $entetes)[0] === 201, 'une photo à emporter');
 verifie($ancien('sauvegarde-complete.php')[0] === 403, 'la sauvegarde complète est réservée à l’administrateur');
 [$s, $zip] = $http('sauvegarde-complete.php', $entetes);

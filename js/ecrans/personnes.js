@@ -4,7 +4,7 @@ import { centre, etat } from '../donnees.js';
 import { complete, filtrer, NIVEAUX, trier } from '../filtres.js';
 import { paginer } from '../pages.js';
 import { contient, motsDe } from '../recherche.js';
-import { badge, barrePages, bouton, carte, esc, ligne, recherche, rond, vide } from '../ui/composants.js';
+import { badge, barrePages, bouton, carte, esc, ligne, recherche, rond, vide } from '../components/ui/composants.js';
 import { avatar, vie } from '../ui/personne.js';
 import { brancherPanneau, vierge } from './personnes-filtres.js';
 import { viser } from './fiche.js';

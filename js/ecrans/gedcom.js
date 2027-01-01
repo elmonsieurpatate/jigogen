@@ -3,7 +3,7 @@ import { fabriquer, ouvrir } from '../archive-arbre.js';
 import { etat } from '../donnees.js';
 import { modele } from '../modele.js';
 import { telecharger } from '../telecharger.js';
-import { bouton, carte, esc } from '../ui/composants.js';
+import { bouton, carte, esc, fichierUI } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 import { ACCEPTES, importerOuvert } from './fichiers.js';
 import { monterRattacher } from './rattacher.js';
@@ -18,7 +18,7 @@ const exporter = () => corps('exporter', 'Exporter mon arbre', `${etat.arbre?.pe
 function apercu(f) {
   const a = f && modele(f.texte);
   const detail = a ? `${a.personnes.size} personnes · ${a.familles.size} familles${f.medias.length ? ` · ${f.medias.length} photos` : ''}` : 'Touchez pour le sélectionner';
-  return `<label class="depot"><strong>${esc(f?.nom ?? 'Choisissez votre fichier')}</strong><small>${detail}</small><input type="file" accept="${ACCEPTES}" hidden></label>
+  return `<label class="depot"><strong>${esc(f?.nom ?? 'Choisissez votre fichier')}</strong><small>${detail}</small>${fichierUI(`accept="${ACCEPTES}" hidden`)}</label>
     ${bouton('Remplacer mon arbre', { attrs: `data-importer${f ? '' : ' disabled'}` })}`;
 }
 

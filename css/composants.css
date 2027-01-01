@@ -100,7 +100,7 @@
 /* ── Menu flottant : monte du bas sur téléphone, près du point touché sinon ── */
 .menu{width:max-content;min-width:240px;max-width:min(340px,92vw);max-height:70dvh;padding:6px;overflow:auto;border:1px solid var(--line);border-radius:var(--r-l);background:var(--surface);color:var(--text);box-shadow:var(--ombre-flottante)}
 .menu::backdrop{background:transparent}
-.menu.pres{position:fixed;inset:auto;margin:0}
+.menu.pres{position:fixed;inset:0 auto auto 0;margin:0}
 .menu-titre{display:block;padding:8px 10px;color:var(--muted);font-size:12px}
 .menu-titre.grand{color:var(--text);font-size:18px}
 .menu-choix{display:block;width:100%;padding:11px 10px;border-radius:var(--r-s);text-align:left}
@@ -132,3 +132,12 @@
   .tiroir{inset:16px 16px 16px auto;width:440px;height:calc(100dvh - 32px);max-height:none;margin:0;border-radius:var(--r-l)}
   .tiroir-tete i{visibility:hidden}
 }
+
+/* Rythme commun aux formulaires de l’application et de l’assistant. */
+form{display:flex;flex-direction:column;gap:12px;min-width:0}
+form>.champ,form>.choix,form>.actions{margin-block:0}
+form>.bouton{align-self:flex-start;max-width:100%;white-space:normal;padding-block:8px}
+form.carte>.bouton{width:100%}
+:is(button,.bouton,.lien):focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+:is(.bouton,.rond,.champ input,.champ textarea,.champ select){transition:border-color .15s,box-shadow .15s,filter .15s}
+@media(prefers-reduced-motion:reduce){:is(.bouton,.rond,.champ input,.champ textarea,.champ select){transition:none}}

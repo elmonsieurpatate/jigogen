@@ -3,7 +3,7 @@
  * sous leur couple. On passe de l'un à l'autre en touchant sa carte.
  */
 import { adresseFichier } from '../serveur.js';
-import { esc } from '../ui/composants.js';
+import { esc } from '../components/ui/composants.js';
 import { vie } from '../ui/personne.js';
 
 export function famille(arbre, p) {
@@ -48,8 +48,8 @@ export function famille(arbre, p) {
   const gauche = Math.min(...cartes.map(c => c.cx)) - L / 2;
   const large = Math.max(...cartes.map(c => c.cx)) + L / 2 - gauche;
   const hauteur = Math.max(...cartes.map(c => c.y)) + H;
-  return `<div class="arbre-proche"><div style="width:${large}px;height:${hauteur}px">
-    <svg width="${large}" height="${hauteur}" viewBox="${gauche} 0 ${large} ${hauteur}">${traits.map(d => `<path d="${d}"/>`).join('')}</svg>${
-    cartes.map(({ qui, cx, y }) => `<a class="carte-proche ${qui.sexe === 'F' ? 'F' : ''}${qui.id === p.id ? ' ici' : ''}" ${qui.id === p.id ? 'aria-current="true"' : `href="#" data-fiche="${esc(qui.id)}"`} style="left:${cx - gauche - L / 2}px;top:${y}px;width:${L}px;height:${H}px">${
-      qui.photo && !etroit ? `<img src="${esc(adresseFichier(qui.photo))}" alt="">` : ''}<span><strong>${esc(qui.nom)}</strong><small>${esc(vie(qui))}</small></span></a>`).join('')}</div></div>`;
+  return `<div class="arbre-proche">
+    <svg width="${large}" height="${hauteur}" viewBox="${gauche} 0 ${large} ${hauteur}">${traits.map(d => `<path d="${d}"/>`).join('')}${
+    cartes.map(({ qui, cx, y }) => `<foreignObject x="${cx - L / 2}" y="${y}" width="${L}" height="${H}"><a xmlns="http://www.w3.org/1999/xhtml" class="carte-proche ${qui.sexe === 'F' ? 'F' : ''}${qui.id === p.id ? ' ici' : ''}" ${qui.id === p.id ? 'aria-current="true"' : `href="#" data-fiche="${esc(qui.id)}"`}>${
+      qui.photo && !etroit ? `<img src="${esc(adresseFichier(qui.photo))}" alt="">` : ''}<span><strong>${esc(qui.nom)}</strong><small>${esc(vie(qui))}</small></span></a></foreignObject>`).join('')}</svg></div>`;
 }

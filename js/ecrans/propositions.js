@@ -1,6 +1,6 @@
 /** Les personnes proposées sous un champ pendant la saisie. */
 import { chercherPersonnes } from '../recherche.js';
-import { aide, groupe, ligne } from '../ui/composants.js';
+import { aide, groupe, ligne } from '../components/ui/composants.js';
 
 const MONTREES = 6;
 

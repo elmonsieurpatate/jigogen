@@ -1,6 +1,6 @@
 /** Une personne dans une liste. */
 import { esc } from './html.js';
-import { ligne } from './composants.js';
+import { ligne } from '../components/ui/composants.js';
 
 export const vie = p => (p.dates.some(Boolean) ? p.dates.map(a => a || '?').join(' – ') : '');
 export const avatar = (p, classe = '') => `<span class="avatar ${p.sexe === 'F' ? 'F' : ''} ${classe}" aria-hidden="true">${esc((p.prenom[0] ?? '') + (p.patronyme[0] ?? '') || '?')}</span>`;

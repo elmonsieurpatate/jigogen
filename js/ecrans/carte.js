@@ -3,7 +3,7 @@ import { etat } from '../donnees.js';
 import { positions } from '../geocodage.js';
 import { lieuxDe } from '../lieux.js';
 import { paginer } from '../pages.js';
-import { barrePages, carte as surface, esc, vide } from '../ui/composants.js';
+import { actionUI, barrePages, carte as surface, esc, vide } from '../components/ui/composants.js';
 
 const QUOI = { naissances: 'Naissance', unions: 'Union', deces: 'Décès' };
 let charge;
@@ -17,7 +17,7 @@ const tableau = lignes => `<table class="table"><thead><tr><th>Lieu</th><th>Nais
 const ligneLieu = (l, i) => `<tr data-lieu="${i}" tabindex="0"><td>${esc(l.lieu)}</td><td>${l.naissances || 0}</td><td>${l.unions || 0}</td><td>${l.deces || 0}</td></tr>`;
 
 const bulle = l => `<div class="bulle"><strong>${esc(l.lieu)}</strong>${l.gens.map(g =>
-  `<button type="button" data-fiche="${esc(g.id)}">${QUOI[g.quoi]} ${g.an || ''} · ${esc(g.nom)}</button>`).join('')}</div>`;
+  actionUI(`${QUOI[g.quoi]} ${g.an || ''} · ${esc(g.nom)}`, `data-fiche="${esc(g.id)}"`)).join('')}</div>`;
 
 export async function ecranCarte(zone) {
   const lieux = lieuxDe(etat.arbre);

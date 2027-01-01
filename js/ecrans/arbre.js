@@ -11,7 +11,7 @@ import { habilleur } from '../arbre/teinte.js';
 import { bibliotheque } from '../arbre/vendor.js';
 import { centre, etat } from '../donnees.js';
 import { exporterArbre } from '../export/exporter.js';
-import { bouton, choix, rond, vide } from '../ui/composants.js';
+import { actionUI, bouton, choix, rond, vide } from '../components/ui/composants.js';
 import { monter3d } from './arbre-3d.js';
 import { monterParente } from './arbre-parente.js';
 
@@ -36,7 +36,7 @@ function toileHtml(total, masques) {
   return `<div class="arbre-toile"><div class="arbre-annees" aria-hidden="true"></div>
     <svg class="arbre-dessin" width="100%" height="100%"><g class="arbre-plan"></g></svg>
     <p class="arbre-attente">Préparation de l’arbre…</p>
-    <span class="arbre-compte">${total - masques} personnes${masques ? ` · ${masques} masquées <button type="button" data-tout>Tout afficher</button>` : ''}</span>
+    <span class="arbre-compte">${total - masques} personnes${masques ? ` · ${masques} masquées ${actionUI(`Tout afficher`, `data-tout`)}` : ''}</span>
     ${choix('data-vue', VUES, mode, 'arbre-vues')}
     ${mode === '3d' ? bouton('Noms', { genre: 'doux', attrs: 'data-noms' }) : ''}
     <div class="arbre-outils">${PLATES.includes(mode) ? rond('telecharger', 'Exporter en PDF ou SVG', 'data-exporter') : ''}${rond('cible', 'Revenir au centre', 'data-moi')}${rond('voir', 'Tout voir', 'data-voir')}${

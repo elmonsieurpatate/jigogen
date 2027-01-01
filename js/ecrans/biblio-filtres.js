@@ -1,5 +1,5 @@
 /** Le panneau des filtres et les proches de la personne choisie. */
-import { bouton, carte, champ, esc, liste, puces, rond } from '../ui/composants.js';
+import { bouton, carte, champ, esc, liste, puces, rond } from '../components/ui/composants.js';
 
 const AUTOUR = [['parents', 'Parents'], ['conjoints', 'Conjoint(s)'], ['enfants', 'Enfants'], ['fratrie', 'Frères et sœurs'], ['ascendants', 'Ascendants'], ['descendants', 'Descendants']];
 

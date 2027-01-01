@@ -8,7 +8,7 @@ const trace = d => d.map(([c, ...p]) => c + p.map(n).join(' ')).join('');
 const ECRIRE = {
   chemin: f => `<path d="${trace(f.d)}" fill="${teinte(f.fond)}" stroke="${teinte(f.trait)}" stroke-width="${n(f.epaisseur)}"${f.tirets.length ? ` stroke-dasharray="${f.tirets.map(n).join(' ')}"` : ''}/>`,
   texte: f => `<text x="${n(f.x)}" y="${n(f.y)}" font-size="${n(f.taille)}" text-anchor="${f.ancre}"${f.gras ? ' font-weight="bold"' : ''} fill="${teinte(f.fond)}">${esc(f.texte)}</text>`,
-  image: f => `<image x="${n(f.x)}" y="${n(f.y)}" width="${n(f.cote)}" height="${n(f.cote)}" href="${f.donnees}" style="clip-path:circle(50%)"/>`,
+  image: f => `<image x="${n(f.x)}" y="${n(f.y)}" width="${n(f.cote)}" height="${n(f.cote)}" href="${f.donnees}" clip-path="circle(50%)"/>`,
 };
 
 export const versSVG = ({ formes, cadre: c }) => `<?xml version="1.0" encoding="UTF-8"?>

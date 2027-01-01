@@ -1,12 +1,14 @@
 /** Le menu flottant. Rend la valeur choisie, ou null. */
-import { esc } from './html.js';
-import { icone } from './icones.js';
+import { deplacer } from './position.js';
+import { actionUI } from './composants.js';
+import { esc } from '../../ui/html.js';
+import { icone } from '../../ui/icones.js';
 
 const choix = ({ valeur, texte, detail = '', genre = '' }) =>
-  `<button type="button" class="menu-choix ${genre}" value="${esc(valeur)}">${esc(texte)}${detail ? `<small>${esc(detail)}</small>` : ''}</button>`;
+  actionUI(`${esc(texte)}${detail ? `<small>${esc(detail)}</small>` : ''}`, `class="menu-choix ${genre}" value="${esc(valeur)}"`);
 /** Une entrée est un choix, ou un sous-menu { titre, choix, ouvert }. */
 const entree = e => (e.choix
-  ? `<button type="button" class="menu-groupe" aria-expanded="${Boolean(e.ouvert)}">${esc(e.titre)}${icone('suite')}</button><div class="menu-sous"${e.ouvert ? '' : ' hidden'}>${e.choix.map(choix).join('')}</div>`
+  ? `${actionUI(`${esc(e.titre)}${icone('suite')}`, `class="menu-groupe" aria-expanded="${Boolean(e.ouvert)}"`)}<div class="menu-sous"${e.ouvert ? '' : ' hidden'}>${e.choix.map(choix).join('')}</div>`
   : choix(e));
 
 /** `pres` : le point touché ; `contenu` : du HTML sous le titre (ses boutons choisissent aussi). */
@@ -18,8 +20,9 @@ export function menu(titre, entrees, { pres, contenu = '' } = {}) {
   if (pres && innerWidth > 760) {
     d.classList.add('pres');
     const placer = () => {
-      d.style.left = `${Math.max(8, Math.min(pres.x, innerWidth - d.offsetWidth - 8))}px`;
-      d.style.top = `${Math.max(8, Math.min(pres.y, innerHeight - d.offsetHeight - 8))}px`;
+      const x = Math.max(8, Math.min(pres.x, innerWidth - d.offsetWidth - 8));
+      const y = Math.max(8, Math.min(pres.y, innerHeight - d.offsetHeight - 8));
+      deplacer(d, x, y);
     };
     placer();
     d.addEventListener('toggle-groupe', placer);

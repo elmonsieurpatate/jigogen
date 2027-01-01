@@ -1,5 +1,5 @@
 /** Le titre et le logo du site : ceux du compte, sinon ceux de l'application. */
-import { esc } from './ui/composants.js';
+import { esc } from './components/ui/composants.js';
 
 export const TITRE = 'Jigo Tree';
 export const LOGO = new URL('../img/logo-tete.webp', import.meta.url).href;

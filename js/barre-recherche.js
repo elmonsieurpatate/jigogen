@@ -2,7 +2,7 @@
 import { personnesProposees } from './biblio.js';
 import { etat } from './donnees.js';
 import { chercherPersonnes } from './recherche.js';
-import { aide, esc, groupe, ligne, recherche, rond } from './ui/composants.js';
+import { aide, esc, groupe, ligne, recherche, rond } from './components/ui/composants.js';
 
 const MONTREES = 8;
 

@@ -2,7 +2,7 @@
 import { etiquettes } from '../documents.js';
 import { etat } from '../donnees.js';
 import { adresseFichier } from '../serveur.js';
-import { badges, bouton, esc, groupe, icone, ligne } from '../ui/composants.js';
+import { badges, bouton, esc, groupe, icone, ligne, surfaceUI } from '../components/ui/composants.js';
 import { lignePersonne } from '../ui/personne.js';
 
 const lien = u => `<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`;
@@ -17,8 +17,8 @@ const image = d => d.vues.find(f => !/\.pdf(\?|$)/i.test(f));
 const mention = qui => (qui ? `<small class="qui">${esc(qui)}</small>` : '');
 export const ligneDocument = (d, qui = '') => ligne({ titre: d.titre, detail: resume(d), plus: mention(qui) + badges(etiquettes(d)), href: '#', attrs: `data-document="${esc(d.cle)}"`, classe: 'entier' });
 
-export const vignetteDocument = (d, qui = '') => `<a class="carte vignette" data-document="${esc(d.cle)}" href="#">${image(d)
-  ? `<img src="${esc(adresseFichier(image(d)))}" alt="" loading="lazy">` : icone(d.vues.length ? 'fichier' : 'notes')}<strong>${esc(d.titre)}</strong><small>${esc(resume(d))}</small>${mention(qui)}</a>`;
+export const vignetteDocument = (d, qui = '') => surfaceUI(`a`, `${image(d)
+  ? `<img src="${esc(adresseFichier(image(d)))}" alt="" loading="lazy">` : icone(d.vues.length ? 'fichier' : 'notes')}<strong>${esc(d.titre)}</strong><small>${esc(resume(d))}</small>${mention(qui)}`, 'vignette', `data-document="${esc(d.cle)}" href="#"`);
 
 export function document_(zone, d) {
   zone.onclick = null;

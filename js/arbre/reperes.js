@@ -2,6 +2,8 @@
  * Vue Temps : un trait tous les vingt ans. Posés sur l'écran et non sur le plan,
  * ils traversent toute la largeur et l'année reste lisible à tout zoom.
  */
+import { deplacer } from '../components/ui/position.js';
+
 const PAS = 20;
 
 export function reperes(zone, temps, bas) {
@@ -16,7 +18,7 @@ export function reperes(zone, temps, bas) {
     const ecart = PAS * temps.parAn * t.k;
     const pas = ecart >= 18 ? PAS : PAS * (ecart < 9 ? 4 : 2);
     annees.forEach((an, i) => {
-      traits[i].style.translate = `0 ${t.y + (an - temps.annee0) * temps.parAn * t.k}px`;
+      deplacer(traits[i], 0, t.y + (an - temps.annee0) * temps.parAn * t.k);
       traits[i].firstChild.hidden = an % pas !== 0;
     });
   };

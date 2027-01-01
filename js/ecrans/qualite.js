@@ -1,7 +1,7 @@
 /** Ce qui reste à vérifier dans l'arbre. */
 import { incoherences } from '../controles.js';
 import { etat } from '../donnees.js';
-import { carte, tete } from '../ui/composants.js';
+import { carte, tete } from '../components/ui/composants.js';
 
 export function ecranQualite(zone) {
   const gens = [...etat.arbre.personnes.values()];

@@ -4,7 +4,7 @@ import { etat } from '../donnees.js';
 import { fusionner } from '../fusion.js';
 import { modele } from '../modele.js';
 import { envoyer } from '../serveur.js';
-import { bouton, groupe, ligne, liste, paragraphes } from '../ui/composants.js';
+import { bouton, groupe, ligne, liste, paragraphes } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 import { ACCEPTES } from './fichiers.js';
 

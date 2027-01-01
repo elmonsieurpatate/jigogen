@@ -1,7 +1,7 @@
 /** Le formulaire d'une personne : modification, ou ajout d'un proche. */
 import { etat, modifier } from '../donnees.js';
 import { ajout, dateGedcom, dateSaisie, filiation, modification, modifierUnion, NOUVEAU, sources, union } from '../saisie.js';
-import { bouton, champ, choix, coche, esc, liste, zoneTexte } from '../ui/composants.js';
+import { bouton, champ, choix, coche, esc, formulaireUI, liste, zoneTexte } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 import { champExistant, champsParents, champsUnions, lireParents, lireUnions, parentsDe } from './edition-liens.js';
 
@@ -20,7 +20,7 @@ export function formulaire(zone, p, lien, fini) {
   const parents = q || de ? parentsDe(q, de) : null;
   const niveau = q?.niveau ?? '';
   zone.innerHTML = `<h2 class="titre">${q ? 'Modifier' : lien ? `Ajouter ${TITRES[lien]}${p ? ` de ${esc(p.prenom || p.nom)}` : ''}` : 'Ajouter une personne'}</h2>
-    <form novalidate>
+    ${formulaireUI(`
       ${lien === 'conjoint' ? champExistant(p) : ''}
       ${champ('prenom', 'Prénom(s)', q?.prenom, 'autocomplete="off"')}
       ${champ('nom', 'Nom', q?.patronyme ?? (lien === 'enfant' && p?.sexe === 'M' ? p.patronyme : ''), 'autocomplete="off"')}
@@ -43,7 +43,7 @@ export function formulaire(zone, p, lien, fini) {
       ${liste('vivant', 'Pour les visiteurs', [['', 'Automatique'], ['oui', 'Vivant : masqué'], ['non', 'Décédé : visible']], q?.vivant)}
       <p class="erreur" role="alert"></p>
       <div class="actions">${bouton('Annuler', { genre: 'doux', attrs: 'data-annuler' })}${bouton('Enregistrer', { attrs: 'type="submit"' })}</div>
-    </form>`;
+    `, `novalidate`)}`;
   const f = zone.querySelector('form');
   const sexes = () => { f.querySelector('[data-sexes]').innerHTML = choix('data-sexe', SEXES, sexe); };
   sexes();

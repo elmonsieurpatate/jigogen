@@ -24,7 +24,7 @@ import { nombreDeGenerations } from './bilan.js';
 import { centre, etat } from './donnees.js';
 import { envoyer, lienPartage } from './serveur.js';
 import { enteteMarque } from './marque.js';
-import { bouton, carte, esc, icone } from './ui/composants.js';
+import { actionUI, bouton, carte, esc, icone } from './components/ui/composants.js';
 
 const compte = () => Boolean(etat.compte);
 const admin = () => Boolean(etat.compte?.admin);
@@ -76,13 +76,13 @@ function bas() {
   const famille = carte(`<strong>${esc(nom ? `Famille ${nom}` : fichier || 'Mon arbre')}</strong><small>${
     arbre.personnes.size ? `${arbre.personnes.size} personnes · ${nombreDeGenerations(arbre)} générations` : 'Arbre vide'}</small>`);
   if (!c) return `<div class="menu-bas">${famille}${bouton('Connexion', { href: lienPartage ? './#connexion' : '#connexion' })}</div>`;
-  return `<div class="menu-bas">${famille}<div class="menu-profil"><span class="avatar">${esc(c.email[0].toUpperCase())}</span><span><strong>${esc(c.email).replace('@', '<wbr>@')}</strong><small>${c.admin ? 'Administrateur' : 'Membre'}</small></span></div><button type="button" class="lien" data-sortir>Se déconnecter</button></div>`;
+  return `<div class="menu-bas">${famille}<div class="menu-profil"><span class="avatar">${esc(c.email[0].toUpperCase())}</span><span><strong>${esc(c.email).replace('@', '<wbr>@')}</strong><small>${c.admin ? 'Administrateur' : 'Membre'}</small></span></div>${actionUI(`Se déconnecter`, `class="lien" data-sortir`)}</div>`;
 }
 
 function entree(e, courant) {
   if (e.sous) {
     const ouvert = e.sous.some(s => s.id === courant);
-    return `<button type="button" class="lien-menu" data-sous aria-expanded="${ouvert}">${icone(e.ico)}<span>${e.nom}</span>${icone('suite')}</button><div class="sous-menu"${ouvert ? '' : ' hidden'}>${e.sous.filter(visible).map(s => entree(s, courant)).join('')}</div>`;
+    return `${actionUI(`${icone(e.ico)}<span>${e.nom}</span>${icone('suite')}`, `class="lien-menu" data-sous aria-expanded="${ouvert}"`)}<div class="sous-menu"${ouvert ? '' : ' hidden'}>${e.sous.filter(visible).map(s => entree(s, courant)).join('')}</div>`;
   }
   return `<a class="lien-menu" href="#${e.id}"${e.id === courant ? ' aria-current="page"' : ''}>${e.ico ? icone(e.ico) : ''}<span>${e.nom}</span></a>`;
 }

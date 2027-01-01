@@ -3,8 +3,8 @@ import { dateCourte } from '../dates.js';
 import { centre, etat, partirDe } from '../donnees.js';
 import { viser } from '../ecrans/fiche.js';
 import { proches } from '../modele.js';
-import { esc } from '../ui/composants.js';
-import { menu } from '../ui/menu.js';
+import { actionUI, esc } from '../components/ui/composants.js';
+import { menu } from '../components/ui/menu.js';
 import { dire } from '../ui/message.js';
 import { ACTIONS, ajouter, cachees, lire, parente, retirer, toutAfficher } from './masques.js';
 
@@ -15,7 +15,7 @@ const INDIVIDU = [['famille', 'Famille', 'famille'], ['chrono', 'Chronologie', '
 async function apercu(id, pres) {
   const p = etat.arbre.personnes.get(id);
   const date = e => [dateCourte(e?.date), e?.lieu].filter(Boolean).join(' · ');
-  const proche = q => `<button type="button" class="puce" value="${esc(q.id)}">${esc(q.nom)}</button>`;
+  const proche = q => actionUI(`${esc(q.nom)}`, `class="puce" value="${esc(q.id)}"`);
   const [parents, , , enfants] = proches(etat.arbre, p).map(([, l]) => l.map(proche).join(''));
   const mariages = p.enCouple.map(r => etat.arbre.familles.get(r)).map(f => {
     const q = etat.arbre.personnes.get(f?.conjoints.find(c => c !== id));

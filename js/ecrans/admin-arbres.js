@@ -1,6 +1,6 @@
 /** Administration › Arbres : ce que contient chacun, le télécharger ou l'effacer. */
 import { envoyer, lire } from '../serveur.js';
-import { aide, carte, esc, tete, vide } from '../ui/composants.js';
+import { aide, carte, esc, tete, vide } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 import { contenu, effacement, telechargement } from './admin-commun.js';
 

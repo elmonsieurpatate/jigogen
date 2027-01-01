@@ -1,7 +1,77 @@
+import { bouton, carte, champ, esc, formulaireUI, liste as listeUI, zoneTexte } from './js/components/ui/composants.js';
+
+document.getElementById('assistant').innerHTML = `
+  ${carte(`
+    ${formulaireUI(`
+      ${champ('identifiant', `Identifiant`, '', `required autocomplete="username" autocapitalize="none"`)}
+      ${champ('mot_de_passe', `Mot de passe`, '', `type="password" required autocomplete="current-password"`)}
+      <p class="erreur" role="alert"></p>
+      ${bouton(`Se connecter`, { genre: '', attrs: `type="submit"` })}
+    `, 'id="connexion"')}
+  `, { classe: 'carte-corps', attrs: 'id="porte" hidden' })}
+
+  <div id="atelier" hidden>
+    ${carte(`
+      <h2>1. Chercher</h2>
+      <p id="etat"></p>
+      ${formulaireUI(`
+        ${champ('q', `Nom, prénom, lieu ou année`, '', `autocomplete="off"`)}
+        ${bouton(`Chercher`, { genre: 'doux', attrs: `type="submit"` })}
+      `, 'id="recherche"')}
+      <div class="resultats" id="resultats"></div>
+      <pre id="fiche" hidden></pre>
+      <p><a href="api/dot.php?action=export" download>Télécharger tout l'arbre (.ged)</a></p>
+    `, { classe: 'carte-corps', attrs: '' })}
+
+    ${carte(`
+      <h2>2. Mettre à jour les fiches</h2>
+      <p>Une liste d'opérations JSON (format : README_DOT.md). Vérifier n'enregistre rien.</p>
+      ${formulaireUI(`
+        ${zoneTexte('operations', `Opérations`, '', `rows="12" spellcheck="false" placeholder='[{"op":"personne.modifier","id":"@I1@","champs":{"profession":"Sabotier"}}]'`)}
+        ${bouton(`Vérifier`, { genre: 'doux', attrs: `type="submit" value="verifier"` })}
+        ${bouton(`Appliquer`, { genre: '', attrs: `type="submit" value="appliquer"` })}
+      `, 'id="maj"')}
+      <pre id="maj-resultat" role="status" hidden></pre>
+    `, { classe: 'carte-corps', attrs: '' })}
+
+    ${carte(`
+      <h2>3. Envoyer un scan, une photo ou un PDF</h2>
+      ${formulaireUI(`
+        ${champ('cible', `Identifiant de la fiche (@I…@, @F…@), de l'acte (@S…@) ou d'une note (note:12)`, '', `required autocomplete="off"`)}
+        ${champ('titre', `Titre`, '', `maxlength="250"`)}
+        ${zoneTexte('description', `Description ou transcription`, '', `rows="3"`)}
+        ${champ('file', `Fichier (10 Mo au plus)`, '', `type="file" accept="image/*,application/pdf" required`)}
+        ${bouton(`Envoyer`, { genre: '', attrs: `type="submit"` })}
+      `, 'id="depot"')}
+      <pre id="depot-resultat" role="status" hidden></pre>
+    `, { classe: 'carte-corps', attrs: '' })}
+
+    ${carte(`
+      <h2>4. Notes de recherche</h2>
+      <pre id="notes-liste"></pre>
+      ${formulaireUI(`
+        ${listeUI('id', `Note ou dossier`, [])}
+        ${listeUI('parent', `Ranger dans (à la création)`, [])}
+        ${champ('titre', `Titre`, '', `maxlength="200"`)}
+        ${zoneTexte('texte', `Texte`, '', `rows="8"`)}
+        ${bouton(`Créer la note`, { genre: '', attrs: `type="submit" value="creer"` })}
+        ${bouton(`Créer un dossier`, { genre: 'doux', attrs: `type="submit" value="dossier"` })}
+        ${bouton(`Ajouter le texte à la note choisie`, { genre: 'doux', attrs: `type="submit" value="ajouter"` })}
+      `, 'id="note"')}
+      <pre id="note-resultat" role="status" hidden></pre>
+    `, { classe: 'carte-corps', attrs: '' })}
+
+    ${carte(`
+      <h2>5. Historique</h2>
+      <ul class="journal" id="journal"></ul>
+      ${bouton(`Se déconnecter`, { genre: 'doux', attrs: `type="button" id="sortir"` })}
+    `, { classe: 'carte-corps', attrs: '' })}
+  </div>
+`;
+
 // Page de l'assistant : la même API (api/dot.php) que l'accès direct.
 (() => {
   const $ = id => document.getElementById(id);
-  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
   const API = 'api/dot.php';
 
   async function lire(params) {
@@ -65,7 +135,7 @@
     const d = await lire({ action: 'personnes', q: e.target.elements.q.value });
     $('fiche').hidden = true;
     $('resultats').innerHTML = `<p>${Number(d.total)} résultat(s)</p>` + (d.personnes || []).slice(0, 40).map(p =>
-      `<button type="button" class="bouton doux" data-id="${esc(p.id)}">${esc(p.prenom)} ${esc(p.nom)} · ${esc(p['naissance.date'] || '?')} · ${esc(p.id)}</button>`).join('');
+      bouton(`${esc(p.prenom)} ${esc(p.nom)} · ${esc(p['naissance.date'] || '?')} · ${esc(p.id)}`, { genre: 'doux', attrs: `type="button" data-id="${esc(p.id)}"` })).join('');
   };
   $('resultats').onclick = async e => {
     const id = e.target.dataset.id;

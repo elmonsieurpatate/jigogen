@@ -4,9 +4,9 @@ import { changerDossier, contenu, creerDossier, dossiersDe, genreDe, nomDe, pare
 import { paginer } from '../pages.js';
 import { adresseFichier, envoyer } from '../serveur.js';
 import { televerser } from '../televersement.js';
-import { barrePages, bouton, champ, choix, esc, groupe, icone, rond, vide, zoneTexte } from '../ui/composants.js';
+import { actionUI, barrePages, bouton, champ, choix, esc, fichierUI, formulaireUI, groupe, icone, rond, vide, zoneTexte } from '../components/ui/composants.js';
 import { ILLUSTRATIONS } from '../ui/illustrations.js';
-import { menu } from '../ui/menu.js';
+import { menu } from '../components/ui/menu.js';
 import { dire } from '../ui/message.js';
 import { ligneDocument } from './documents.js';
 
@@ -15,8 +15,8 @@ const AJOUTS = [{ valeur: 'dossier', texte: 'Nouveau dossier' }, { valeur: 'fich
 const ici = { personne: '', dossier: '', piece: '', numero: 1 };
 const saisir = (question, defaut = '') => prompt(question, defaut)?.replace(/[/\r\n]+/g, ' ').trim().slice(0, 60);
 
-const tuile = (attrs, visuel, titre, detail) => `<div class="element" draggable="true" ${attrs}><button type="button" class="element-ouvrir"><span class="element-visuel">${visuel}</span>
-  <span class="element-texte"><strong>${esc(titre)}</strong><small>${esc(detail)}</small></span></button>${rond('actions', `Actions pour ${titre}`, 'data-actions')}</div>`;
+const tuile = (attrs, visuel, titre, detail) => `<div class="element" draggable="true" ${attrs}>${actionUI(`<span class="element-visuel">${visuel}</span>
+  <span class="element-texte"><strong>${esc(titre)}</strong><small>${esc(detail)}</small></span>`, `class="element-ouvrir"`)}${rond('actions', `Actions pour ${titre}`, 'data-actions')}</div>`;
 
 function vignette(piece) {
   if (genreDe(piece) === 'Image') return `<img src="${esc(adresseFichier(piece.fichier))}" alt="" loading="lazy" draggable="false">`;
@@ -29,8 +29,8 @@ function lecture(piece) {
   const apercu = genre === 'Image' ? `<a href="${url}" target="_blank" rel="noopener"><img class="scan" src="${url}" alt=""></a>`
     : genre === 'Mémo' ? '' : `<p class="centre">${bouton(genre === 'PDF' ? 'Ouvrir le PDF' : 'Ouvrir le lien', { href: url, attrs: 'target="_blank" rel="noopener noreferrer"' })}</p>`;
   return `${bouton('‹ Retour', { genre: 'doux', attrs: 'data-retour' })}${apercu}
-    <form data-media>${champ('titre', 'Titre', piece.titre)}${zoneTexte('note', genre === 'Mémo' ? 'Texte' : 'Commentaire', piece.note)}
-    <div class="actions">${bouton('Retirer', { genre: 'doux', attrs: 'data-retirer' })}${bouton('Enregistrer', { attrs: 'type="submit"' })}</div></form>`;
+    ${formulaireUI(`${champ('titre', 'Titre', piece.titre)}${zoneTexte('note', genre === 'Mémo' ? 'Texte' : 'Commentaire', piece.note)}
+    <div class="actions">${bouton('Retirer', { genre: 'doux', attrs: 'data-retirer' })}${bouton('Enregistrer', { attrs: 'type="submit"' })}</div>`, `data-media`)}`;
 }
 
 function explorateur(p, grille) {
@@ -40,10 +40,10 @@ function explorateur(p, grille) {
     ? tuile(`data-dossier="${esc(x)}" data-depot="${esc(x)}"`, ILLUSTRATIONS.dossier, nomDe(x), `${contenu(p, x).dossiers.length + contenu(p, x).pieces.length} élément(s)`)
     : tuile(`data-piece="${esc(x.id)}"`, vignette(x), titreDe(x), genreDe(x)));
   const etapes = ['', ...ici.dossier.split('/').filter(Boolean).map((_, i, t) => t.slice(0, i + 1).join('/'))];
-  return `<nav class="fil">${etapes.map(d => `<button type="button" class="lien" data-aller="${esc(d)}" data-depot="${esc(d)}">${esc(d ? nomDe(d) : 'Médias')}</button>`).join(icone('suite'))}</nav>
+  return `<nav class="fil">${etapes.map(d => actionUI(`${esc(d ? nomDe(d) : 'Médias')}`, `class="lien" data-aller="${esc(d)}" data-depot="${esc(d)}"`)).join(icone('suite'))}</nav>
     <div class="barre-notes">${choix('data-vue', [['grille', 'Grille'], ['liste', 'Liste']], grille ? 'grille' : 'liste')}${
       etat.compte ? bouton(`${icone('ajouter')}<span>Nouveau</span>`, { attrs: 'data-nouveau' }) : ''}</div>
-    <input type="file" accept="image/*,application/pdf" multiple hidden data-pieces>
+    ${fichierUI(`accept="image/*,application/pdf" multiple hidden data-pieces`)}
     <div class="elements">${page.tranche.length ? `<div class="${grille ? 'en-grille' : 'en-liste'}">${page.tranche.map(element).join('')}</div>${barrePages(page)}`
       : vide(`${ILLUSTRATIONS.dossier}<strong>Aucun média</strong>`)}</div>`;
 }

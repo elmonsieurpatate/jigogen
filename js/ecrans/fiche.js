@@ -5,7 +5,7 @@ import { NIVEAUX } from '../filtres.js';
 import { chronologie, dateEnClair, proches } from '../modele.js';
 import { adresseFichier, envoyer } from '../serveur.js';
 import { televerser } from '../televersement.js';
-import { bouton, esc, groupe, ligne, onglets, paragraphes, vide } from '../ui/composants.js';
+import { bouton, boutonImage, esc, groupe, ligne, onglets, paragraphes, vide } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 import { avatar, lignePersonne, vie } from '../ui/personne.js';
 import { famille } from './fiche-famille.js';
@@ -57,7 +57,7 @@ export function monterFiche(zone, p, aller, situer) {
     try { await travail(); dire('Enregistré'); relire(); } catch (e) { dire(e.message); }
   };
   const image = p.photo ? `<img class="avatar grand" src="${esc(adresseFichier(p.photo))}" alt="">` : avatar(p, 'grand');
-  const photo = proprietaire() ? `<div class="outils centre"><label class="bouton doux">${p.photo ? 'Changer la photo' : 'Photo de profil'}<input type="file" accept="image/*" data-portrait hidden></label>${
+  const photo = proprietaire() ? `<div class="outils centre">${boutonImage(p.photo ? 'Changer la photo' : 'Photo de profil', 'data-portrait')}${
     p.photo ? bouton('Retirer la photo', { genre: 'doux', attrs: 'data-sans-photo' }) : ''}</div>` : '';
   zone.innerHTML = `<div class="identite">${image}<div><h1>${esc(p.nom)}</h1><p>${esc(vie(p))}</p></div></div>
     <div class="outils centre">${proprietaire() ? bouton('Modifier', { attrs: 'data-modifier' }) : ''}${bouton('Localiser sur l’arbre', { genre: 'doux', attrs: `data-situer="${esc(p.id)}"` })}</div>${photo}`

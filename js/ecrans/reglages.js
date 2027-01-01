@@ -2,7 +2,7 @@
 import { affichage, regler, TOUTES } from '../affichage.js';
 import { centre, etat, partirDe } from '../donnees.js';
 import { NIVEAUX } from '../filtres.js';
-import { bouton, carte, liste, tete } from '../ui/composants.js';
+import { bouton, carte, liste, tete } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 import { choixPersonnes } from '../ui/personne.js';
 import { monterApparence } from './apparence.js';

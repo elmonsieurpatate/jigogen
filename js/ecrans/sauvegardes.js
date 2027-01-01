@@ -1,7 +1,7 @@
 /** La carte « Sauvegardes » : en faire, en restaurer, en télécharger, en supprimer. */
 import { etat } from '../donnees.js';
 import { adresseSauvegarde, envoyer, lire } from '../serveur.js';
-import { bouton, coche, esc, vide } from '../ui/composants.js';
+import { actionUI, bouton, coche, esc, vide } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 import { remplacer } from './fichiers.js';
 
@@ -13,7 +13,7 @@ export function titreSauvegarde(nom) {
 
 const sauvegarde = s => `<div class="rangee entier">${coche('choisie', `<span><strong>${esc(titreSauvegarde(s.nom))}</strong><small>${s.personnes} personnes</small></span>`, false)
   .replace('type="checkbox"', `type="checkbox" value="${esc(s.nom)}"`)}
-  <button type="button" class="lien" data-restaurer="${esc(s.nom)}">Restaurer</button><a class="lien" href="${esc(adresseSauvegarde(s.nom))}" download>Télécharger</a></div>`;
+  ${actionUI(`Restaurer`, `class="lien" data-restaurer="${esc(s.nom)}"`)}<a class="lien" href="${esc(adresseSauvegarde(s.nom))}" download>Télécharger</a></div>`;
 
 export function monterSauvegardes(zone, { recharger }) {
   zone.innerHTML = `${bouton('Sauvegarder maintenant', { attrs: 'data-sauver' })}<div class="liste-sauvegardes"></div>`;

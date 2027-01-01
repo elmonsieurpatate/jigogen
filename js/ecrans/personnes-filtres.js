@@ -1,6 +1,6 @@
 /** Le panneau « Tri et filtres » ; `vue` garde les choix, `change` redessine la liste. */
 import { CHAMPS, operateurs, sansValeur } from '../filtres.js';
-import { aide, bouton, champ, liste, rond } from '../ui/composants.js';
+import { actionUI, aide, bouton, champ, liste, rond } from '../components/ui/composants.js';
 
 const NOMS = Object.entries(CHAMPS).map(([v, c]) => [v, c.nom]);
 const SENS = [['0', '↑ Crois.'], ['1', '↓ Décr.']];
@@ -26,7 +26,7 @@ export function panneau(vue) {
     rond('fermer', 'Retirer ce filtre', `data-moins-cond="${i}"`)}</div>${saisie(c, i)}</div>`).join('');
   return `${aide('Trier, dans cet ordre')}${tris}${bouton('＋ Ajouter un tri', { genre: 'doux', attrs: 'data-plus-tri' })}${aide('Filtrer')}${
     vue.conditions.length > 1 ? liste('unSeul', '', COMBINAISONS, vue.unSeul ? '1' : '0', 'aria-label="Combinaison des filtres"') : ''}${conditions}
-    <div class="outils">${bouton('＋ Ajouter un filtre', { genre: 'doux', attrs: 'data-plus-cond' })}<button type="button" class="lien" data-effacer>Tout réinitialiser</button></div>`;
+    <div class="outils">${bouton('＋ Ajouter un filtre', { genre: 'doux', attrs: 'data-plus-cond' })}${actionUI(`Tout réinitialiser`, `class="lien" data-effacer`)}</div>`;
 }
 
 export const vierge = () => ({ tris: [{ champ: 'nom', desc: false }, { champ: 'prenom', desc: false }], conditions: [], unSeul: false });

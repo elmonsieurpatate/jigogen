@@ -1,6 +1,6 @@
 /** L'accès de Dot, l'assistant : le créer, le couper, annuler ses modifications. */
 import { envoyer, lire } from '../serveur.js';
-import { aide, bouton, carte, esc, tete, vide } from '../ui/composants.js';
+import { aide, bouton, carte, esc, tete, vide } from '../components/ui/composants.js';
 import { dire } from '../ui/message.js';
 
 const adresse = () => new URL('../../dot.html', import.meta.url).href;

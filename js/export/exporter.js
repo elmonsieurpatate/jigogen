@@ -1,6 +1,6 @@
 /** « Exporter » sur l'arbre : choisir PDF ou SVG, fabriquer, enregistrer. */
 import { telecharger } from '../telecharger.js';
-import { menu } from '../ui/menu.js';
+import { menu } from '../components/ui/menu.js';
 import { dire } from '../ui/message.js';
 import { FORMATS, versPDF } from './pdf.js';
 import { scene } from './scene.js';
