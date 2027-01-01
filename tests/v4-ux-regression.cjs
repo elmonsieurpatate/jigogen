@@ -452,7 +452,10 @@ const serveur=http.createServer((q,r)=>{
    await ouvrir();
    assert.deepEqual(await volet.locator('[data-mobile-page]').evaluateAll(es=>es.slice(0,5).map(e=>e.dataset.mobilePage)),['home','tree','persons','media','research']);
    assert(await volet.locator('[data-fermer]').isVisible());
-   await volet.locator('[data-fermer]').click();await fermer();
+   assert.equal(await volet.locator('i[data-lucide]').count(),0,'Toutes les icônes du menu sont rendues');
+   await p.waitForFunction(()=>Math.abs(document.getElementById('jigo-mobile-drawer').getBoundingClientRect().left)<1);
+   await p.mouse.click(width-5,200);await fermer();
+   await ouvrir();await volet.locator('[data-fermer]').click();await fermer();
    assert.equal(await bouton.getAttribute('aria-expanded'),'false');
    await ouvrir();await p.keyboard.press('Escape');await fermer();
    await ouvrir();await p.goBack();await fermer();

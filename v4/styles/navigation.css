@@ -52,7 +52,7 @@ body:has(.jgm-drawer[open]) {overflow:hidden;}
 .jgm-switch b,.jgm-switch small {display:block;overflow-wrap:anywhere;}
 .jgm-switch small {color:var(--c-discret);font-size:var(--t-s);}
 .jgm-group { padding: 12px 10px 3px; color: var(--c-discret); font-size: var(--t-s); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
-.jgm-link { width:100%;display:flex; align-items: center; gap: 10px; min-height: 44px; padding: 8px 10px; border-radius: var(--rayon-s); font-weight: 500; text-decoration: none; touch-action: manipulation; }
+.jgm-link { width:100%;display:flex; align-items: center; justify-content:flex-start; gap: 10px; min-height: 44px; padding: 8px 10px; border-radius: var(--rayon-s); font-weight: 500; text-decoration: none; touch-action: manipulation; }
 :where(#jigo) .jgm-link { color: var(--c-texte); }
 .jgm-link[aria-current="page"], .jgm-link:active { background: var(--c-doux); color: var(--c-accent); }
 .jgm-link > .jg-icon:last-child {margin-left:auto;color:var(--c-discret);}

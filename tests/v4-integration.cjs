@@ -118,7 +118,7 @@ let browser;
   const tel=width<900,volet=p.locator('#jigo-mobile-drawer'),menu=p.locator('#jigo-mobile-menu'),liens=['home','tree','persons','media','research','quality','share','import','backup','admin','account'];
   async function ouvrirMenu(){if(tel){await menu.click();await volet.waitFor({state:'visible'});assert.deepEqual(await volet.locator('[data-mobile-page]').evaluateAll(es=>es.map(e=>e.dataset.mobilePage)),liens);}else assert.deepEqual(await p.locator('.jg-sidebar [data-page]').evaluateAll(es=>es.map(e=>e.dataset.page)),liens);}
   async function aller(page){await ouvrirMenu();await p.locator(tel?`#jigo-mobile-drawer [data-mobile-page="${page}"]`:`.jg-sidebar [data-page="${page}"]`).click();await volet.waitFor({state:'hidden'});assert.equal(await p.locator('#jigo-mobile-dock').count(),0);}
-  async function changer(id,nom){if(tel){await ouvrirMenu();await volet.locator('[data-espaces]').click();await volet.waitFor({state:'hidden'});}else await p.locator('.jg-workspace').click();
+  async function changer(id,nom,depuisMenu=true){if(tel&&depuisMenu){await ouvrirMenu();await volet.locator('[data-espaces]').click();await volet.waitFor({state:'hidden'});}else if(tel)await p.locator('#jigo-mobile-header [data-espaces]').click();else await p.locator('.jg-workspace').click();
     await p.locator('.jg-arbres-dialog[open]').waitFor();await p.locator(`.jg-arbres-dialog [data-arbre="${id}"]`).click();
     await p.waitForFunction(({id,nom})=>window.V4?.compteId===id&&V4.famille===nom,{id,nom});await p.locator('.jg-shell').waitFor();
     assert.equal(await p.locator('dialog[open]').count(),0);assert.equal(await p.locator('#jigo-mobile-dock').count(),0);
@@ -128,7 +128,7 @@ let browser;
   await changer(3,'Famille BOURGAIN TEST');
   await aller('persons');await p.locator('.pf-people').waitFor();assert.match(await p.locator('.pf-people').innerText(),/BOURGAIN/);
   await aller('media');await p.locator('.mx-main').waitFor();assert(await p.locator('.mx-main [data-mx-folder=sources-catalogue]').isVisible());
-  await changer(1,'Mon arbre TEST');
+  await changer(1,'Mon arbre TEST',false);
   await aller('persons');await p.locator('.pf-people').waitFor();assert.match(await p.locator('.pf-people').innerText(),/TEST/);
   assert(!await p.locator('.pf-people').innerText().then(s=>s.includes('BOURGAIN')));
   await aller('tree');await p.locator('#v4-arbre:visible').waitFor();assert.deepEqual(errors,[]);
