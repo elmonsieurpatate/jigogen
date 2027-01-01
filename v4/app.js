@@ -137,7 +137,7 @@
     else if(d.accTache!==undefined){aller('tasks');V4suivi.ouvrirTache(d.accTache);}
     else if (d.globalAct!==undefined) { const i=Number(d.globalAct); aller('acts'); V4listes.ouvrirDirect(i); render(); }
     else if (d.globalMedia!==undefined) { aller('media'); medias.ouvrirDirect(d.globalMedia); }
-    else if(d.globalSource!==undefined){aller('media');medias.aller(null,false,'sources-catalogue',null);V4listes.ouvrirSource(d.globalSource);render();}
+    else if(d.globalSource!==undefined){aller('media');const doc=V4.fichiers.find(f=>f.source===d.globalSource);medias.aller(null,false,doc?.folder||'sources-catalogue',null);V4listes.ouvrirSource(d.globalSource);render();}
     else if (d.globalFamily!==undefined) { aller('families'); V4listes.ouvrirFamille(d.globalFamily);render(); }
     else if (d.personSource!==undefined) {
       if(!surFiche()||S.person!==Number(d.personSource)||S.personTab!=='media')ouvrirFiche(Number(d.personSource),'sources');

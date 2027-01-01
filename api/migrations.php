@@ -4,6 +4,18 @@ declare(strict_types=1);
 // Évolutions de la base, appliquées seules après une mise à jour. db/schema.sql
 // reste le point de départ ; ici on ajoute, on ne supprime rien.
 
+const SCHEMA_CLASSEMENT = 'CREATE TABLE IF NOT EXISTS classement (
+        user_id   INT UNSIGNED NOT NULL,
+        cle       VARCHAR(40) NOT NULL,
+        dossier   VARCHAR(60) NULL,
+        corbeille TINYINT(1) NOT NULL DEFAULT 0,
+        personnes TEXT NULL,
+        description TEXT NULL,
+        texte MEDIUMTEXT NULL,
+        PRIMARY KEY (user_id, cle),
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4';
+
 const MIGRATIONS = [
     // comptes validés par l'administrateur : ceux qui existent restent actifs
     1 => [
@@ -55,6 +67,11 @@ const MIGRATIONS = [
             FOREIGN KEY(scope_id) REFERENCES tree_spaces(scope_id) ON DELETE CASCADE,
             FOREIGN KEY(member_id) REFERENCES users(id) ON DELETE CASCADE
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+    ],
+    // Métadonnées de documents sans changer les fichiers ni les notes existants.
+    7 => [SCHEMA_CLASSEMENT,
+        'ALTER TABLE classement ADD COLUMN description TEXT NULL',
+        'ALTER TABLE classement ADD COLUMN texte MEDIUMTEXT NULL',
     ],
 ];
 

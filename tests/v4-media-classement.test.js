@@ -60,3 +60,13 @@ assert.equal(JSON.stringify({catalogue,personnes}),avantSources);
 assert.equal(d.find(x=>x.id==='sources-catalogue').parent,'root');
 assert.equal(d.find(x=>x.id==='sources-person-@I2@').parent,'person-@I2@');
 console.log('  V4 : dossier Sources par personne et global, références uniques et citations intactes OK');
+
+const partage={id:'n99',folder:'person-@I1@:divers',kind:'note',people:[0,1],classementExplicite:true};
+assert.deepEqual(Array.from(C.destinataires(partage,'@I1@',ids)),[1]);
+const avecPartage=C.construire(ids,noms,[partage],base);
+assert.equal(avecPartage.find(x=>x.id==='shared-recipient-@I2@').parent,'shared');
+assert.equal(avecPartage.find(x=>x.id==='shared-person-@I2@').parent,'person-@I2@');
+assert.equal(avecPartage.find(x=>x.id==='shared-recipient-@I2@').destinataire,1);
+assert.deepEqual(Array.from(C.destinataires({...partage,folder:'trash'},'@I1@',ids)),[]);
+assert.equal(partage.folder,'person-@I1@:divers');
+console.log('  Partage : original unique, destinataire et raccourci par personne');

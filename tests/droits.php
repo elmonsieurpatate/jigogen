@@ -168,6 +168,13 @@ verifie((int) $pdo->query("SELECT COUNT(*) FROM tree_versions v JOIN trees t ON 
 $avantNotes=count($auteur('notes.php')[1]['notes']);
 verifie($auteur('notes.php',['action'=>'creer','titre'=>'Invalide','personnes'=>['pas-un-identifiant']])[0]===422,'classement incorrect refuse la création de note');
 verifie(count($auteur('notes.php')[1]['notes'])===$avantNotes,'pas de note orpheline après rejet');
+$avantDocs=count($auteur('notes.php')[1]['notes']);
+[$status,$doc]=$auteur('notes.php',['action'=>'creer','titre'=>'Lien dans les images','lien'=>'https://example.invalid/document','classement'=>'p:@I1@:images','personnes'=>['@I1@'],'description'=>'Description libre','texte'=>'Texte libre']);
+verifie($status===201&&(int)$doc['note']['dossier']===3&&$doc['note']['contenu']==='https://example.invalid/document','lien réel en tant que document indépendant');
+$docId=$doc['note']['id'];$classe=$auteur('classement.php')[1]['classement']['n'.$docId];
+verifie($classe['description']==='Description libre'&&$classe['texte']==='Texte libre'&&$classe['dossier']==='p:@I1@:images','description, texte et dossier arbitraire persistants');
+verifie($auteur('notes.php',['action'=>'creer','titre'=>'Lien interdit','lien'=>'javascript:alert(1)'])[0]===422&&count($auteur('notes.php')[1]['notes'])===$avantDocs+1,'un lien dangereux ne crée aucune entrée');
+verifie($ancien('notes.php?id='.$docId)[0]===404,'aucun accès aux documents privés d’un autre arbre');
 $avantSuivi=count($auteur('suivi.php')[1]['suivi']);
 verifie($auteur('suivi.php',['operations'=>[['action'=>'creer','genre'=>'tache','titre'=>'Une piste'],['action'=>'creer','genre'=>'invalide']]])[0]===422,'lot de tâches invalide refusé');
 verifie(count($auteur('suivi.php')[1]['suivi'])===$avantSuivi,'aucune moitié de lot de suivi conservée');

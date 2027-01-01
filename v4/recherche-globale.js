@@ -24,10 +24,10 @@ window.V4recherche = (() => {
     }
     const citees=new Set(gens.flatMap(({p})=>p.sources.map(s=>s.ref)));
     for(const s of V4.catalogueSources??[])if(!citees.has(s.id))sources.set(s.id,item(s.title,s.repository,chaine(s.url,s.notes,s.transcription),`data-global-source="${esc(s.id)}"`,[['Transcription',s.transcription],['Dépôt',s.repository]]));
-    const docs=(V4.fichiers??[]).filter(f=>f.folder!=='trash'&&(V4.ecriture||f.kind!=='note')).map(f=>{
+    const docs=(V4.fichiers??[]).filter(f=>f.folder!=='trash'&&f.kind!=='source'&&(V4.ecriture||f.kind!=='note')).map(f=>{
       const noms=(f.people??[]).map(i=>gens[i]?.nom).filter(Boolean);
       const body=f.body?V4mediaUtil.plain(f.body):'';
-      const texte=chaine(f.texte,f.lien,body,(f.pieces??[]).flatMap(p=>[p.name,p.chemin,p.lien]),noms);
+      const texte=chaine(f.description,f.texte,f.lien,body,(f.pieces??[]).flatMap(p=>[p.name,p.chemin,p.lien]),noms);
       return {kind:f.kind,...item(f.name,[f.format,...noms].filter(Boolean).join(' · '),texte,`data-global-media="${esc(f.id)}"${f.kind==='note'?' data-global-notes="1"':''}`,
         [['Personne liée',noms.join(' ')],['Texte ou transcription',chaine(body,f.texte)],['Lien ou nom du fichier',chaine(f.lien,(f.pieces??[]).flatMap(p=>[p.name,p.chemin,p.lien]))]])};
     });

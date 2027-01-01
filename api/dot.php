@@ -341,7 +341,7 @@ function joindre(int $userId, int $id, array $arbre, string $chemin, string $sto
             db()->commit();
             respond(201, ['note' => $note, 'chemin' => $chemin]);
         }
-        if ((int) $n['dossier'] === 2) {
+        if (in_array((int) $n['dossier'],[2,3],true)) {
             throw new NoteErreur('La cible est un fichier : choisis une note ou un dossier.');
         }
         $url = 'api/media.php?p=' . rawurlencode($chemin);
