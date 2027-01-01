@@ -9,7 +9,15 @@
     if(d.matches('dialog')){const b=d.querySelector('[data-fermer],[data-ent-preuve-fermer],[data-ent-preuve-annuler]');if(b){b.click();return true;}if(d.dispatchEvent(new Event('cancel',{cancelable:true})))d.close();return true;}
     const b=d.querySelector('.jg-modal header button');if(!b)return false;b.click();return true;
   }
-  window.V4nav={fermerDerniere(){const d=couches().at(-1);if(!d)return false;fermer(d);return true;}};
+  window.V4nav={
+    fermerDerniere(){const d=couches().at(-1);if(!d)return false;fermer(d);return true;},
+    // Le scroll peut ne pas avoir encore émis son événement (Safari).
+    // Mémoriser la position avant que showModal déplace le focus.
+    memoriserDefilement(){
+      const etat=history.state;
+      if(etat?.v4)history.replaceState({...etat,v4:{...etat.v4,scrollY:window.scrollY}},'');
+    }
+  };
   new MutationObserver(()=>{
     const n=couches().length;
     if(n===avant)return;

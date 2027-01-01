@@ -103,6 +103,7 @@ ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
     if(!precedent){
       const d=document.createElement('dialog');d.className='ent-consultation';d.setAttribute('aria-label','Consulter la preuve');
       const scroll={x:scrollX,y:scrollY},focus=declencheur;
+      V4nav.memoriserDefilement();
       consultation={d,scroll,focus,retour:null};
       d.addEventListener('close',()=>{d.remove();if(consultation?.d===d)consultation=null;
         requestAnimationFrame(()=>{if(focus?.isConnected)focus.focus({preventScroll:true});scrollTo(scroll.x,scroll.y);});});

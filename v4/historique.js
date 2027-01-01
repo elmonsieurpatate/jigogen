@@ -47,7 +47,11 @@ window.V4historique = (position, afficher) => {
 
   function restaurerDefilement(y){
     restauration=true;
-    requestAnimationFrame(()=>{window.scrollTo(0,y);restauration=false;});
+    requestAnimationFrame(()=>{
+      window.scrollTo(0,y);
+      // Certains navigateurs restaurent le focus du dialogue après popstate.
+      requestAnimationFrame(()=>{window.scrollTo(0,y);restauration=false;});
+    });
   }
   addEventListener('popstate', e => {
     const v = lireAdresse() ?? (location.hash ? null : {page:'home',person:null,tab:'profile',folder:null,doc:null});
