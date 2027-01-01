@@ -448,6 +448,7 @@ const serveur=http.createServer((q,r)=>{
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.evaluate(()=>document.documentElement.dataset.theme='dark');await p.screenshot({path:path.join(d,`audit-dossiers-commandes-${nom}-${width}.png`)});}
    await enquete.click();assert(await p.locator('[data-sv-form]').isVisible());
    await p.locator('.jg-modal header [data-sv-fermer]').click();await p.locator('[data-sv-form]').waitFor({state:'detached'});
+   assert.match(new URL(p.url()).hash,/p=notes/,'annuler reste dans les dossiers');
    await dossier.click();assert(await p.locator('[data-mx-form=folder]').isVisible());
    await p.locator('[data-mx-form=folder] [data-mx-cancel]').first().click();await p.locator('[data-mx-form=folder]').waitFor({state:'detached'});
    await ajouter.click();assert(await p.locator('[data-mx-form=document]').isVisible());
