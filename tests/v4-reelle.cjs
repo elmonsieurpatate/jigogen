@@ -322,7 +322,9 @@ const failures=[];let total=0;
     await importer.locator('[name=nom]').fill('Copie complète recette '+width);
     await importer.locator('[name=fichier]').setInputFiles(archive);
     await importer.locator('button[type=submit]').click();
-    const ouvrir=importer.locator('[data-arbre-importe]');await ouvrir.waitFor({timeout:45000});
+    const ouvrir=importer.locator('[data-arbre-importe]');
+    try { await ouvrir.waitFor({timeout:20000}); }
+    catch (e) { throw new Error('Résultat de l’import : '+await importer.locator('[data-import-complet-etat]').innerText().catch(()=>'(interface disparue)')+' ; '+e.message); }
     const id=Number(await ouvrir.getAttribute('data-arbre-importe'));assert(id>0&&id!==sourceAvant.user);
     const copie=await api('tree.php?arbre='+id);
     assert.equal(copie.gedcom,sourceAvant.gedcom);assert.equal(copie.user,id);
