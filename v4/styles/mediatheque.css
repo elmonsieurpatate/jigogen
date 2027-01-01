@@ -229,6 +229,7 @@
 .mx-editor-screen .pf-erreur {margin:8px 14px;}
 .mx-editor-form [aria-busy=true] {pointer-events:none;}
 @media(max-width:600px){
+  html:has(.mx-editor-screen) {scroll-padding-top:116px;scroll-padding-bottom:12px;}
   .mx-editor-screen-head h2 {font-size:17px;}
   .mx-editor-screen-head .jg-primary {gap:4px;padding:0 7px;min-height:44px;}
   .mx-editor-screen-fields {padding:10px;}

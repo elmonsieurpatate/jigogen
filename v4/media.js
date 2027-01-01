@@ -336,6 +336,19 @@ window.JigoMedia = (() => {
     }
     function saveNote(){const f=file(selected);if(!f)return;getDraft();const draft=drafts.get(selected);if(!draft){feedback='Aucune modification en attente.';renderApp();return;}if(draft.base!==JSON.stringify([f.name,cleanHTML(f.body||''),f.description||''])){feedback='Ce texte a changé depuis votre brouillon. Copiez votre texte avant de le rouvrir.';renderApp();return;}if(!draft.name.trim()){feedback='Donnez un titre au texte.';renderApp();return;}
       ecrire(()=>V4api.ecrireNote(f,draft.name.trim(),cleanHTML(draft.body),draft.description||''),'Texte enregistré.',()=>drafts.delete(f.id));}
+    // Après une commande de mise en forme, garder la sélection dans la zone
+    // réellement visible entre la barre de rédaction et le clavier.
+    function rendreSelectionVisible(editeur){
+      const page=editeur.closest('.mx-editor-screen');if(!editeur.isConnected||!page||!matchMedia('(max-width:600px)').matches)return;
+      const selection=window.getSelection();if(!selection?.rangeCount||!editeur.contains(selection.anchorNode))return;
+      const rect=selection.getRangeAt(0).getBoundingClientRect();if(!rect.height)return;
+      const barre=editeur.closest('.mx-rich-block').querySelector('.mx-editor-toolbar').getBoundingClientRect();
+      const entete=page.querySelector('header').getBoundingClientRect();
+      const viewport=window.visualViewport,haut=Math.max(entete.bottom,barre.bottom,viewport?.offsetTop||0)+4;
+      const bas=(viewport?viewport.offsetTop+viewport.height:innerHeight)-4;
+      if(rect.top<haut)window.scrollBy(0,rect.top-haut);
+      else if(rect.bottom>bas)window.scrollBy(0,rect.bottom-bas);
+    }
     function format(cmd,boutonFormat){
       const el=boutonFormat.closest('.mx-rich-block')?.querySelector('[data-mx-rich]');if(!el)return;
       const sel=window.getSelection(),range=sel&&sel.rangeCount&&el.contains(sel.anchorNode)?sel.getRangeAt(0).cloneRange():document.createRange();
@@ -349,6 +362,8 @@ window.JigoMedia = (() => {
       document.execCommand('styleWithCSS',false,false);
       if(cmd==='createLink'&&range.collapsed)document.execCommand('insertHTML',false,`<a href="${esc(lien)}">${esc(lien)}</a>`);
       else document.execCommand(cmd,false,cmd==='formatBlock'?'H3':lien);
+      rendreSelectionVisible(el);
+      requestAnimationFrame(()=>rendreSelectionVisible(el));
       getDraft();
     }
     function telechargerBlob(blob,nom){const href=URL.createObjectURL(blob),a=document.createElement('a');a.href=href;a.download=nom.replace(/[\\/\u0000-\u001f]/g,'_');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(href),3000);}

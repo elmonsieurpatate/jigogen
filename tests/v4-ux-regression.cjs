@@ -435,8 +435,7 @@ const serveur=http.createServer((q,r)=>{
    assert.match(await editor.innerHTML(),/<(?:i|em)[^>]*>Italique<\/(?:i|em)>/i);
    assert.equal(await editor.locator('a').getAttribute('href'),'https://example.invalid/preuve');
    if(width<600){
-     const visible=await editor.locator('a').evaluate(e=>{const r=e.getBoundingClientRect(),t=e.closest('.mx-rich-block').querySelector('.mx-editor-toolbar').getBoundingClientRect();return r.top>=t.bottom-1&&r.bottom<=innerHeight+1;});
-     assert(visible,'le texte en cours ne doit pas passer sous la barre de mise en forme');
+     await p.waitForFunction(()=>{const e=document.querySelector('[data-mx-create-editor] a');const r=e.getBoundingClientRect(),t=e.closest('.mx-rich-block').querySelector('.mx-editor-toolbar').getBoundingClientRect();return r.top>=t.bottom-1&&r.bottom<=innerHeight+1;},null,{timeout:1500});
    }
    if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,nom+'-editeur-clavier-'+width+'.png')});}
    await form.locator('button[type=submit]').click();await form.waitFor({state:'detached'});
