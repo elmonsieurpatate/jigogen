@@ -1,7 +1,7 @@
 /* Boutons, champs et états communs aux deux moteurs d’écran. */
 /* ═════════ 4. Boutons ═════════ */
 .jg-button, .jg-primary, .jg-iconbtn, .jg-search, .bouton, .puce, .rond, .mx-view-switch button, .v4-onglets button {
-  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: var(--ctl,var(--h,36px)); min-height: var(--ctl,var(--h,36px)); padding: 0 14px;
+  box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap:6px;height: var(--ctl,var(--h,36px)); min-height: var(--ctl,var(--h,36px)); padding:0 12px;
   border: 1px solid var(--c-trait,var(--line)); border-radius: var(--rayon,var(--r-m)); background: var(--c-surface,var(--surface)); color: var(--c-texte,var(--text)); box-shadow: none; filter: none;
   font: 500 var(--t-m,14px)/1.2 var(--police,var(--font,system-ui,sans-serif)); white-space: nowrap; text-decoration: none; cursor: pointer;
 }
@@ -18,7 +18,7 @@
 
 /* ═════════ 5. Champs ═════════ */
 :is(#jigo, #ecran, .ent-consultation) :is(input:not([type="checkbox"], [type="radio"], [type="hidden"], [type="file"], [type="range"], [type="color"]), select, textarea), .champ :is(input:not([type="checkbox"],[type="radio"],[type="file"],[type="hidden"]),textarea,select), .recherche, .jg-input, .mx-search, .mx-person-filter {
-  box-sizing: border-box; height: var(--ctl,var(--h,36px)); min-height: var(--ctl,var(--h,36px)); min-width: 0; max-width: 100%; padding: 0 12px;
+  box-sizing: border-box; height: var(--ctl,var(--h,36px)); min-height: var(--ctl,var(--h,36px)); min-width: 0; max-width: 100%; padding:0 10px;
   border: 1px solid var(--c-trait,var(--line)); border-radius: var(--rayon,var(--r-m)); background-color: var(--c-surface,var(--surface)); color: var(--c-texte,var(--text)); font: 400 var(--saisie,14px)/1.2 var(--police,var(--font,system-ui,sans-serif));
 }
 :is(#jigo, #ecran, .ent-consultation) textarea:not([type]), .champ textarea { height: auto; min-height: 96px; padding: 10px 12px; line-height: 1.5; resize: vertical; }

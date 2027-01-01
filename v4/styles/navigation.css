@@ -1,20 +1,20 @@
 /* ═════════ 11. Ossature : barre latérale, barre du haut, page ═════════ */
 .jg-app { position: relative; min-width: 0; background: var(--c-fond); }
 .jg-shell { display: grid; grid-template-columns: 200px minmax(0, 1fr); min-height: 100dvh; }
-.jg-sidebar { position: sticky; top: 0; display: flex; flex-direction: column; align-self: start; gap: 2px; height: 100dvh; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding: 14px 11px 11px; border-right: 1px solid var(--c-trait); background: var(--c-nav); }
+.jg-sidebar { position: sticky; top: 0; display: flex; flex-direction: column; align-self: start; gap: 2px; height: 100dvh; min-width: 0; overflow-y: auto; overscroll-behavior: contain; padding:12px 10px; border-right: 1px solid var(--c-trait); background: var(--c-nav); }
 .jg-sidebar > * { flex-shrink: 0; }
 .jg-brand, .jgm-brand { display: flex; align-items: center; gap: 8px; color: var(--c-texte); font-size: var(--t-xl); font-weight: 600; letter-spacing: -.7px; white-space: nowrap; text-decoration: none; }
-.jg-brand { padding: 0 6px 14px; }
+.jg-brand { padding:0 6px 10px; }
 .jg-brand .accent, .jgm-brand > span:last-child > span { color: var(--c-accent); }
 .jg-brand-mark, .jgm-brandmark { display: grid; place-items: center; flex: none; width: 32px; height: 32px; overflow: hidden; border-radius: var(--rayon); background: var(--c-accent); color: var(--c-sur-accent); }
 .jg-workspace, .jg-account, .jg-navlink { justify-content: flex-start; gap: 9px; width: 100%; padding: 7px 8px; border-radius: var(--rayon-s); white-space: nowrap; }
-.jg-workspace { margin-bottom: 10px; border: 1px solid var(--c-trait); background: var(--c-surface); }
+.jg-workspace { margin-bottom:8px;border:1px solid var(--c-trait); background: var(--c-surface); }
 .jg-familyicon { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: var(--rayon-s); background: var(--c-doux); color: var(--c-accent); font-weight: 600; }
 .jg-family-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .jg-navlink { position: relative; min-height: 32px; font-weight: 500; }
 .jg-navlink:hover { background: var(--c-fond); }
 .jg-navlink.active { background: var(--c-doux); color: var(--c-accent); font-weight: 600; }
-.jg-navlabel { padding: 10px 8px 3px; color: var(--c-discret); font-size: var(--t-s); font-weight: 500; text-transform: uppercase; letter-spacing: .35px; }
+.jg-navlabel { padding:8px 8px 2px; color: var(--c-discret); font-size: var(--t-s); font-weight: 500; text-transform: uppercase; letter-spacing: .35px; }
 .jg-sidebar-bottom { display: flex; flex-direction: column; gap: 2px; margin-top: auto; padding-top: 8px; border-top: 1px solid var(--c-trait); }
 .jg-account b, .jg-account small { display: block; font-size: var(--t-s); }
 .jg-account small { color: var(--c-discret); }
@@ -26,15 +26,15 @@
 @media (min-width: 901px) and (max-height: 960px) { .jg-navlink { min-height: 27px; padding-block: 4px; } .jg-navlabel { padding-block: 6px 1px; } }
 
 .jg-main { display: flex; flex-direction: column; min-width: 0; }
-.jg-top { display: flex; align-items: center; gap: 8px; height: var(--barre); padding: 0 16px; border-bottom: 1px solid var(--c-trait); background: var(--c-surface); }
+.jg-top { display: flex; align-items: center; gap: 8px; height: var(--barre); padding:0 var(--ui-section); border-bottom: 1px solid var(--c-trait); background: var(--c-surface); }
 .jg-crumb { display: flex; align-items: center; gap: 7px; min-width: 0; color: var(--c-discret); white-space: nowrap; }
 .jg-crumb b { color: var(--c-texte); font-weight: 600; }
 .jg-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
 .jg-search kbd { margin-left: 12px; padding: 0 4px; border: 1px solid var(--c-trait); border-radius: var(--rayon-s); font: 400 var(--t-s) var(--police); }
-.jg-content { display: flex; flex: 1; flex-direction: column; min-width: 0; padding: 20px; }
-.jg-titlebar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 18px; }
+.jg-content { display: flex; flex: 1; flex-direction: column; min-width: 0; padding:var(--ui-section); }
+.jg-titlebar { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap:var(--ui-gap);margin-bottom:var(--ui-section); }
 .jg-pagetitle { font-size: var(--t-xl); font-weight: 600; line-height: 1.2; letter-spacing: -.6px; }
-.jg-caption { margin-top: 5px; color: var(--c-discret); }
+.jg-caption { margin-top:3px;color:var(--c-discret); }
 
 /* le menu du téléphone : un volet depuis la gauche */
 #jigo-mobile-header { display: none; }
@@ -47,8 +47,8 @@ body:has(.jgm-drawer[open]) {overflow:hidden;}
 .jgm-drawer-header h2 {font-size:var(--t-xl);font-weight:600;}
 .jgm-drawer-header button {min-height:44px;min-width:44px;}
 .jgm-menu-list {flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:7px 10px calc(24px + env(safe-area-inset-bottom));}
-.jgm-group { padding: 12px 10px 3px; color: var(--c-discret); font-size: var(--t-s); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
-.jgm-link { width:100%;display:flex; align-items: center; justify-content:flex-start; gap: 10px; min-height: 44px; padding: 8px 10px; border-radius: var(--rayon-s); font-weight: 500; text-decoration: none; touch-action: manipulation; }
+.jgm-group { padding:8px 10px 2px; color: var(--c-discret); font-size: var(--t-s); font-weight: 600; text-transform: uppercase; letter-spacing: .6px; }
+.jgm-link { width:100%;display:flex; align-items: center; justify-content:flex-start; gap: 10px; min-height:44px;padding:6px 10px; border-radius: var(--rayon-s); font-weight: 500; text-decoration: none; touch-action: manipulation; }
 :where(#jigo) .jgm-link { color: var(--c-texte); }
 .jgm-link[aria-current="page"], .jgm-link:active { background: var(--c-doux); color: var(--c-accent); }
 .jgm-link > .jg-icon:last-child {margin-left:auto;color:var(--c-discret);}
@@ -70,13 +70,13 @@ body:has(.jgm-drawer[open]) {overflow:hidden;}
   /* les boutons de la barre : quatre carrés identiques */
   .jg-top :is(.jg-search, .jg-primary) { width: var(--ctl); min-width: var(--ctl); padding: 0; }
   .jg-top button :is(kbd, span:not(.jg-icon)) { display: none; }
-  .jg-content { padding: 10px 10px 16px; }
+  .jg-content {padding:var(--ui-inset) var(--ui-inset) var(--ui-section); }
   /* le titre est déjà dans la barre */
   /* Les vrais titres restent visibles dans la page : la barre ne peut pas contenir un nom long. */
   .pf-sort > span { display: none; }
   .jg-titlebar, .pf-list-heading { flex-wrap: wrap; }
   .mx-heading { display: block; }
-  .jg-titlebar { margin-bottom: 12px; }
+  .jg-titlebar {margin-bottom:8px;}
   .jg-titlebar:has(.jg-titleactions:empty) { display: flex; }
 }
 @media (max-width: 359px) { .jgm-brand > span:last-child { display: none; } }

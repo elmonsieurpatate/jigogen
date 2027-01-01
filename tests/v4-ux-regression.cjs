@@ -411,6 +411,26 @@ const serveur=http.createServer((q,r)=>{
    await ouvrir.click();await menu.locator('[data-menu-fermer]').click();
    assert(await p.locator('.jg-top [data-menu=nouveau]').isEnabled());
  },{width});
+ for(const width of [320,390,430,1280])await scenario('Médiathèque : en-tête compact, actions lisibles, dossier long','media',async p=>{
+   await p.evaluate(()=>{V4.dossiers.push({id:'note-997',note:997,parent:'root',name:'Actes et fichiers',version:1});V4redessiner();});
+   const main=p.locator('.mx-main');
+   await main.locator('[data-mx-folder=note-997]').click();
+   const nav=p.locator('.mx-breadcrumb'), contexte=p.locator('.mx-context-actions'), barre=p.locator('.mx-main-toolbar');
+   assert.match(await nav.locator('[aria-current=location]').innerText(),/Actes et fichiers/);
+   assert((await nav.boundingBox()).height<=64, 'le fil d’Ariane ne doit pas prendre deux lignes de boutons');
+   if(width<900){
+      assert((await contexte.boundingBox()).height<=64,'les modes de vue et les actions tiennent sur une seule rangée');
+      assert((await barre.boundingBox()).height<=64,'recherche et affichages tiennent sur une rangée');
+   }
+   for(const selector of ['[data-mx-parent]','[data-mx-new-folder]','[data-mx-new-document]','[data-mx-contenu=dossier]','[data-mx-contenu=tous]']){
+     const b=p.locator(selector).filter({visible:true}).first();const box=await b.boundingBox();assert(box&&box.height>=(width<900?44:32)&&box.x>=0&&box.x+box.width<=width+1,selector);
+   }
+   if(width<900)assert(await nav.locator('[data-mx-tree-toggle]').isVisible());
+   if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.evaluate(()=>document.documentElement.dataset.theme='dark');await p.screenshot({path:path.join(d,`audit-fil-ariane-${nom}-${width}.png`)});}
+   await nav.locator('[data-mx-parent]').click();
+   await main.locator('[data-mx-folder=note-997]').waitFor();
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ },{width});
  for(const width of [320,390,1280])await scenario('Médias : navigation lisible, parent et arborescence sans doublon','persons&q=%40I1%40&t=media',async p=>{
    const nav=p.locator('.mx-navigation'),main=p.locator('.mx-main');
    await p.evaluate(()=>{V4.dossiers.push({id:'note-991',note:991,parent:'person-@I1@:divers',name:'Sous dossier de recherche',version:1});V4redessiner();});

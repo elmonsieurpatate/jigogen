@@ -201,6 +201,7 @@ let browser;
    if(name==='search'){await p.locator('[data-recherche=globale]').fill('Prénom 431');assert.match(await p.locator('.rg-section').first().innerText(),/Prénom 431/);}
 
    console.log(JSON.stringify({width,name,main:main.slice(0,100),frame:corps.slice(0,220),mesure,errors}));assert.deepEqual(errors,[]);assert(mesure.sw<=mesure.w);
+   if(process.env.JIGO_UX_SCREENSHOTS&&navigateur==='webkit'){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.screenshot({path:path.join(d,`audit-reel-${name.replace(/[^a-z0-9-]+/gi,'-')}-${width}.png`)});}
    await p.close();
   }
   await ctx.close();
