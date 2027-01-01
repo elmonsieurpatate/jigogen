@@ -335,7 +335,7 @@ verifie($s===200&&$legacy['element']['naissance']==='avant la foire','date histo
 verifie($admin('entourage.php',['action'=>'modifier','id'=>$legacyId,'version'=>2,'naissance'=>'n’importe quoi'])[0]===422,'nouvelle date arbitraire refusée');
 // Une seule fiche individuelle pour les anciens profils et les nouvelles relations.
 $avantLot=$admin('tree.php')[1];
-[$s,$profilLot]=$admin('entourage.php',['action'=>'creer','prenom'=>'Voisin','nom'=>'FICTIF','notes'=>'Recherche du voisin']);
+[$s,$profilLot]=$admin('entourage.php',['action'=>'creer','prenom'=>'Voisin','nom'=>'FICTIF','domiciles'=>"Hameau A\nHameau B",'notes'=>'Recherche du voisin']);
 $lot=[['id'=>$legacyId,'version'=>2],['id'=>$profilLot['element']['id'],'version'=>$profilLot['element']['version']]];
 $demandeLot=['action'=>'materialiser.tous','profils'=>$lot,'versionArbre'=>$avantLot['version']];
 verifie($admin('entourage.php',['versionArbre'=>$avantLot['version']+1]+$demandeLot)[0]===409,'lot protégé contre une version d’arbre périmée');
@@ -344,6 +344,7 @@ $idsLot=array_column(array_column($migre['element']['profils']??[],'integration'
 verifie($s===200&&count($idsLot)===2&&$apresLot['version']===$avantLot['version']+1&&substr_count($apresLot['gedcom'],'1 _JIGO_ENTOURAGE Y')===substr_count($avantLot['gedcom'],'1 _JIGO_ENTOURAGE Y')+2,'conversion atomique de deux profils hors arbre, une seule nouvelle version');
 $famRecords=fn($g)=>array_values(array_filter(preg_split('/(?=^0 )/m',$g),fn($r)=>preg_match('/^0 @[^@]+@ FAM\b/',$r)));
 verifie($famRecords($apresLot['gedcom'])===$famRecords($avantLot['gedcom'])&&$migre['element']['profils'][0]['naissance']==='avant la foire'&&$migre['element']['profils'][1]['notes']==='Recherche du voisin','aucune filiation ou date inventée, anciennes observations conservées');
+verifie(str_contains($apresLot['gedcom'],'1 _DOMICILE Hameau A · Hameau B')&&str_contains($apresLot['gedcom'],"2 CONT Hameau B")&&$migre['element']['profils'][1]['domiciles']==="Hameau A\nHameau B",'domiciles historiques multilignes importés sans tronquer le dossier');
 verifie($admin('entourage.php',['versionArbre'=>$apresLot['version']]+$demandeLot)[0]===409&&$admin('tree.php')[1]===$apresLot,'migration répétée refusée sans doublon');
 $liensDemande=['action'=>'lier.personnes','sujet'=>$idsLot[0],'personnes'=>['@I1@',$idsLot[1]],'lien'=>['type'=>'voisin','certitude'=>'probable','date'=>'1861'],'versionArbre'=>$apresLot['version']];
 [$s,$liensCrees]=$admin('entourage.php',$liensDemande);verifie($s===200&&array_column($liensCrees['element']['liens'],'personne')===['@I1@',$idsLot[1]]&&$admin('tree.php')[1]===$apresLot,'une personne hors arbre liée à deux fiches, GEDCOM inchangé');
