@@ -73,9 +73,18 @@ window.V4mediaClassement=(()=>{
     if(!proprietaire&&!explicite&&lies.length<2)return [];
     return [...new Set(lies)].filter(i=>ids[i]&&ids[i]!==proprietaire);
   }
+  function enquetes(files,folders){
+    // Un dossier d’enquête a une adresse stable, indépendante de son titre et de toute personne.
+    const recherches=new Map((window.V4?.suivi??[]).filter(d=>d.genre==='dossier'&&d.statut!=='ignore').map(d=>['enquete-'+d.id,{id:'enquete-'+d.id,name:d.titre,parent:'research',virtuel:'enquete'}]));
+    for(const adresse of [...files.map(f=>f.folder),...folders.map(f=>f.parent)]){
+      if(/^enquete-\d+$/.test(adresse??'')&&!recherches.has(adresse))recherches.set(adresse,{id:adresse,parent:'research',name:'Dossier archivé nº '+adresse.slice(8),virtuel:'enquete'});
+    }
+    return recherches;
+  }
   function construire(ids,personnes,files,folders) {
     const racines=new Set(ids.map(id=>'person-'+id)), personnesIds=new Set(ids);
-    const normaux=folders.filter(f=>!f.smart&&!f.virtuel&&!racines.has(f.id)).map(f=>f.id==='research'?{...f,name:'Notes'}:f.id==='branches'?{...f,name:'Actes et fichiers'}:f);
+    const normaux=folders.filter(f=>!f.smart&&!f.virtuel&&!racines.has(f.id)).map(f=>f.id==='research'?{...f,name:'Dossiers',parent:null}:f.id==='branches'?{...f,name:'Actes et fichiers'}:f);
+    const recherches=enquetes(files,normaux);
     const personnesDossiers=ids.map((id,i)=>({id:'person-'+id,name:personnes[i],parent:'people',person:i}));
     const groupes=new Map(ids.flatMap((id,i)=>Object.entries(noms).map(([type,name])=>[dossier(id,type),{id:dossier(id,type),parent:'person-'+id,name,smart:true,person:i,personId:id,type}])));
     function ajouter(adresse){
@@ -89,7 +98,7 @@ window.V4mediaClassement=(()=>{
     for(const f of folders){ajouter(f.id);ajouter(f.parent);}
     for(const f of files)ajouter(f.folder);
     const sources=[{id:'sources-catalogue',name:'Sources',parent:'root',virtuel:'sources'},...ids.map((id,i)=>({id:'sources-person-'+id,name:'Sources',parent:'person-'+id,person:i,personId:id,virtuel:'sources'}))];
-    const parents=new Map([...normaux,...personnesDossiers,...groupes.values(),...sources].map(f=>[f.id,f.parent]));
+    const parents=new Map([...normaux,...recherches.values(),...personnesDossiers,...groupes.values(),...sources].map(f=>[f.id,f.parent]));
     const owners=new Map(ids.map(id=>['person-'+id,id]));
     function owner(adresse){
       const seen=new Set();
@@ -113,7 +122,7 @@ window.V4mediaClassement=(()=>{
     const partages=[{id:'shared',name:'Partagés',parent:'root',virtuel:'partages'},
       ...[...destinatairesPresents].map(i=>({id:'shared-recipient-'+ids[i],name:personnes[i],parent:'shared',virtuel:'partage',destinataire:i})),
       ...ids.map((id,i)=>({id:'shared-person-'+id,name:'Partagés',parent:'person-'+id,virtuel:'partage',destinataire:i}))];
-    return [...normaux,...personnesDossiers,...groupes.values(),...sources,...partages];
+    return [...normaux,...recherches.values(),...personnesDossiers,...groupes.values(),...sources,...partages];
   }
   /** Une entrée par source GEDCOM, avec ses citations distinctes.
    * Les citations textuelles inline restent distinctes par leur identifiant réel.
@@ -130,5 +139,5 @@ window.V4mediaClassement=(()=>{
     }));
     return [...map.values()].filter(r=>personne===null||r.citations.some(c=>c.personne===personne));
   }
-  return {type,typePour,categoriePersonne,destinationPour,construire,canonique,noms,sourcesPour,destinataires};
+  return {enquetes,type,typePour,categoriePersonne,destinationPour,construire,canonique,noms,sourcesPour,destinataires};
 })();
