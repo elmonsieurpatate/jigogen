@@ -15,8 +15,10 @@ function arbreDuJeton(string $jeton): ?array
     if (!preg_match(JETON, $jeton)) {
         return null;
     }
-    $q = db()->prepare('SELECT t.id, t.gedcom, t.hide_living, t.share_password, t.user_id, u.settings, u.email, u.status
-                        FROM trees t JOIN users u ON u.id = t.user_id WHERE t.share_token = ?');
+    $q = db()->prepare('SELECT t.id, t.gedcom, t.hide_living, t.share_password, t.user_id, u.settings, o.email, o.status
+                        FROM trees t JOIN users u ON u.id = t.user_id
+                        LEFT JOIN tree_spaces s ON s.scope_id=t.user_id
+                        JOIN users o ON o.id=COALESCE(s.owner_id,u.id) WHERE t.share_token = ?');
     $q->execute([$jeton]);
     $row = $q->fetch();
     return $row && compteActif($row) ? $row : null;

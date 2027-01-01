@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/lib.php';
+require_once __DIR__ . '/espaces_lib.php';
+require_once __DIR__ . '/lib.php';
 
 // Photos et documents. Les fichiers sont dans genea-private/media, jamais
 // servis directement : tout passe par ici, qui vérifie le droit de les voir.
@@ -18,8 +19,10 @@ function envoyer(): never
 {
     $jeton = is_string($_GET['lien'] ?? null) ? $_GET['lien'] : '';
     $user = $jeton === '' ? currentUser() : null;
+    if(!$user&&$jeton===''&&(isset($_GET['arbre'])||isset($_SERVER['HTTP_X_GENEA_SPACE'])))respond(404,['error'=>'not_found']);
     $visite = $user ? null : visite($jeton);
-    $treeId = (int) (($user ? arbreDe((int) $user['id']) : $visite)['id'] ?? 0);
+    $espace = $user ? espacePour($user) : null;
+    $treeId = (int) (($user ? arbreDe($espace['id']) : $visite)['id'] ?? 0);
     // un visiteur : jamais les pièces jointes des notes, ni ce que le masquage a retiré
     $permis = fn(string $chemin) => $user || (!str_starts_with($chemin, 'media/note-')
         && (!isset($visite['fichiers']) || isset($visite['fichiers'][$chemin])));
@@ -49,7 +52,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 exigerMarque();                        // postBody() ne lit que le JSON
-$userId = (int) requireUser()['id'];
+$userId = (int) requireEspace()['id'];
 session_write_close();
 verrouCompte($userId);
 if (!isset($_FILES['file'])) notesTable();

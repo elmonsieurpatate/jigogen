@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/espaces_lib.php';
 require __DIR__ . '/arbres.php';
 require_once __DIR__ . '/gedcom.php';
 
@@ -7,12 +8,18 @@ require_once __DIR__ . '/gedcom.php';
 
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 $body   = $isPost ? postBody() : [];
-$userId = (int) requireUser()['id'];
+$espace=requireEspace();
+$userId=$espace['id'];
 session_write_close();
 if($isPost)verrouCompte($userId);
 
 if ($isPost) {
     $settings = $body['reglages'] ?? null;
+    if($espace['role']!=='owner'){
+        $q=db()->prepare('SELECT settings FROM users WHERE id=?');$q->execute([$userId]);
+        $anciens=json_decode((string)$q->fetchColumn(),true)?:[];
+        if(!is_array($settings)||($settings['visibilite']??null)!==($anciens['visibilite']??null))respond(403,['error'=>'forbidden']);
+    }
     $json = is_array($settings) ? json_encode((object) $settings) : false;
     if ($json === false || strlen($json) > 20000) {
         respond(422, ['error' => 'invalid_settings']);

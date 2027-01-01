@@ -12,6 +12,8 @@ window.V4cadres = (() => {
     let src = gestion ? `ecran.html?vue=gestion&page=${vue.slice(8)}` : `ecran.html?vue=${vue}${vue === 'arbre' && cherche ? `&localiser=${encodeURIComponent(cherche)}` : ''}`;
     const lien = new URLSearchParams(location.search).get('lien');
     if(lien)src += '&lien='+encodeURIComponent(lien);
+    const arbre=new URLSearchParams(location.search).get('arbre');
+    if(arbre&&!lien)src+='&arbre='+encodeURIComponent(arbre);
     if (vue === 'arbre') cherche = '';
     const title = { arbre: 'Arbre familial', carte: 'Carte des lieux', parente: 'Calcul de parenté' }[vue] ?? 'Gestion';
     const cadre = Object.assign(document.createElement('iframe'), { className: 'v4-cadre', id: `v4-${vue}`, title, src: new URL(src, base).href });

@@ -56,7 +56,7 @@ async function relire() {
     marquer();
     dispatchEvent(new CustomEvent('v4-relu',{detail}));
   } catch(e) {
-    if(e.statut===401) {
+    if(e.statut===401||e.statut===403) {
       purgerContexte();
       dispatchEvent(new Event('v4-session-invalide'));
       if(!window.V4sessionTerminee){window.V4=null;document.getElementById('jigo').replaceChildren();location.replace(location.pathname+location.search);}
@@ -76,15 +76,16 @@ else try {
   if (!etat.arbre || (!etat.compte && new URLSearchParams(location.search).has('connexion'))) ouvrirPorte(document.getElementById('page'));
   else {
     window.V4 = await preparer();
-    if(etat.compte && new URLSearchParams(location.search).has('connexion')) history.replaceState(null,'',location.pathname+location.hash);
+    if(etat.compte && new URLSearchParams(location.search).has('connexion')) history.replaceState(null,'',location.pathname+(new URLSearchParams(location.search).has('arbre')?'?arbre='+encodeURIComponent(new URLSearchParams(location.search).get('arbre')):'')+location.hash);
     window.V4api = ecritures(relire);
+    window.V4arbres = async (action, data={}) => action==='membres'?lire('espaces.php?membres=1'):envoyer('espaces.php',{action,...data});
     window.V4relire = relire;
     window.V4sortir = async () => { await envoyer('logout.php'); purgerContexte(); if(window.V4sessionTerminee)window.V4sessionTerminee();else location.replace(location.pathname); };
     marquer();
     document.documentElement.classList.toggle('v4-lecture', !window.V4.ecriture);
-    for (const src of ['ui.js', 'icones.js', 'coque.js', 'recherche-globale.js', 'historique.js', 'cadres.js', 'vignettes.js', 'choix.js', 'nav.js', 'liens.js', 'galerie.js', 'accueil.js', 'listes.js', 'entourage.js', 'suivi.js', 'media-util.js', 'media-classement.js', 'media.js', 'person.js', 'app.js']) await charge(src);
+    for (const src of ['ui.js', 'icones.js', 'espaces.js', 'coque.js', 'recherche-globale.js', 'historique.js', 'cadres.js', 'vignettes.js', 'choix.js', 'nav.js', 'liens.js', 'galerie.js', 'accueil.js', 'listes.js', 'entourage.js', 'suivi.js', 'media-util.js', 'media-classement.js', 'media.js', 'person.js', 'app.js']) await charge(src);
   }
 } catch (e) {
   console.error(e);
-  dire('<p>L’arbre n’a pas pu être chargé. Rechargez la page.</p>');
+  dire('<p>L’arbre n’a pas pu être chargé.</p><a href="'+location.pathname+'">Revenir à mon arbre principal</a>');
 }

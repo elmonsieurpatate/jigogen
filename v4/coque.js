@@ -14,7 +14,7 @@ window.V4coque = (() => {
   const GESTION = ['share', 'import', 'backup', 'admin','account'];
   const PAGES = [...GROUPES.flatMap(g => g[1]), ADMINISTRATION,COMPTE];
 
-  const permise = ([id]) => id==='admin'?V4.admin:V4.ecriture || ![...GESTION,'research','tasks','notes'].includes(id);
+  const permise = ([id]) => id==='admin'?V4.admin:id==='account'?V4.connecte||V4.ecriture:['share','import','backup'].includes(id)?V4.proprietaire??V4.ecriture:V4.ecriture || ((V4.connecte||V4.ecriture)&&['research','tasks','notes'].includes(id)) || ![...GESTION,'research','tasks','notes'].includes(id);
   const groupes = () => GROUPES.map(([nom, pages]) => [nom, pages.filter(permise)]);
   const existe = id => PAGES.filter(permise).some(p => p[0] === id);
   const titre = id => PAGES.find(p => p[0] === id)[1];
@@ -26,7 +26,7 @@ window.V4coque = (() => {
     const lien = ([id, nom, image]) => `<button type="button" class="jg-navlink${id === courante ? ' active' : ''}" data-page="${id}" aria-current="${id === courante ? 'page' : 'false'}">${I(image)}<span>${nom}</span></button>`;
     return `<aside class="jg-sidebar">
       <div class="jg-brand"><span class="jg-brand-mark">${logo()}</span><span>${marque()}</span></div>
-      <button type="button" class="jg-workspace" data-menu="compte"><span class="jg-familyicon">${esc(V4.initiale)}</span><span class="jg-family-name">${esc(V4.famille)}</span>${I('chevrons-up-down')}</button>
+      <button type="button" class="jg-workspace" ${V4.connecte?'data-espaces':'data-menu="compte"'}><span class="jg-familyicon">${esc(V4.initiale)}</span><span class="jg-family-name">${esc(V4.famille)}</span>${I('chevrons-up-down')}</button>
       ${groupes().map(([nom, pages]) => `${nom ? `<div class="jg-navlabel">${nom}</div>` : ''}${pages.map(lien).join('')}`).join('')}
       <div class="jg-sidebar-bottom">${permise(ADMINISTRATION) ? lien(ADMINISTRATION) : ''}
         <button type="button" class="jg-account" data-menu="compte"><span class="jg-avatar">${esc(V4.compte.slice(0, 2).toUpperCase())}</span><span><b>${esc(V4.compte.split('@')[0])}</b><small>Mon compte</small></span></button></div>
@@ -69,8 +69,8 @@ window.V4coque = (() => {
       choix('Tâche', 'list-todo', 'data-sv-nouveau="tache" data-sv-page="tasks"'),
       choix('Importer des fichiers', 'upload', 'data-create-media="upload"'),
     ].join('')),
-    compte: () => deroulant(`Espace ${V4.famille}`, V4.ecriture
-      ? choix('Mon compte et paramètres','user-round','data-page="account"') + choix('Partage','users','data-page="share"') + choix('Import / export','arrow-down-up','data-page="import"') + (V4.admin?choix('Administration','settings','data-page="admin"'):'')+choix('Se déconnecter','log-out','data-v4-sortir')
+    compte: () => deroulant(`Espace ${V4.famille}`, (V4.connecte||V4.ecriture)
+      ? (V4.connecte?choix('Mes arbres','network','data-espaces'):'')+choix('Mon compte et paramètres','user-round','data-page="account"') + (V4.proprietaire??V4.ecriture?choix('Partage','users','data-page="share"'):'') + ((V4.proprietaire??V4.ecriture)?choix('Import / export','arrow-down-up','data-page="import"'):'') + (V4.admin?choix('Administration','settings','data-page="admin"'):'')+choix('Se déconnecter','log-out','data-v4-sortir')
       : `<a class="jg-link" href="?connexion=1">Se connecter</a>`),
     recherche: saisie => {
       const q=saisie.trim(),{total,html}=V4recherche.rapide(q);
@@ -88,9 +88,10 @@ window.V4coque = (() => {
     const lien = ([id, nom, image], groupe) => `<a href="#p=${id}" class="jgm-link" data-mobile-page="${id}" data-group="${groupe}">${I(image)}<span>${nom}</span><span class="jgm-chevron">›</span></a>`;
     const entete = Object.assign(document.createElement('header'), { id: 'jigo-mobile-header' });
     entete.innerHTML = `<a class="jgm-brand" href="#p=home" data-mobile-page="home"></a>
-      <details id="jigo-mobile-menu"><summary aria-label="Ouvrir le menu"><span class="jgm-hamburger" aria-hidden="true"><i></i><i></i><i></i></span></summary>
-        <nav aria-label="Menu principal" class="jgm-menu-list">${groupes().map(([nom, pages]) => `${nom ? `<div class="jgm-group">${nom}</div>` : ''}${pages.map(p => lien(p, nom)).join('')}`).join('')}${permise(ADMINISTRATION) ? lien(ADMINISTRATION, 'Gestion') : ''}<div class="jgm-group">Compte</div>${V4.ecriture?lien(COMPTE,'Compte')+`<button type="button" class="jgm-link" data-mobile-sortir>${I('log-out')}<span>Se déconnecter</span></button>`:`<a class="jgm-link" href="?connexion=1">${I('user')}<span>Se connecter</span></a>`}</nav></details>`;
+      ${V4.connecte?'<button type="button" class="jgm-arbre" data-espaces aria-label="Changer d’arbre"></button>':''}<details id="jigo-mobile-menu"><summary aria-label="Ouvrir le menu"><span class="jgm-hamburger" aria-hidden="true"><i></i><i></i><i></i></span></summary>
+        <nav aria-label="Menu principal" class="jgm-menu-list">${groupes().map(([nom, pages]) => `${nom ? `<div class="jgm-group">${nom}</div>` : ''}${pages.map(p => lien(p, nom)).join('')}`).join('')}${permise(ADMINISTRATION) ? lien(ADMINISTRATION, 'Gestion') : ''}<div class="jgm-group">Compte</div>${(V4.connecte||V4.ecriture)?lien(COMPTE,'Compte')+`<button type="button" class="jgm-link" data-mobile-sortir>${I('log-out')}<span>Se déconnecter</span></button>`:`<a class="jgm-link" href="?connexion=1">${I('user')}<span>Se connecter</span></a>`}</nav></details>`;
     entete.addEventListener('click', e => {
+      if(e.target.closest('[data-espaces]')){entete.querySelector('details').open=false;V4espaces.ouvrir();return;}
       if(e.target.closest('[data-mobile-sortir]')){if(!V4ui.autoriserSortie())return;entete.querySelector('details').open=false;window.V4sortir().catch(e=>alert(e.message));return;}
       const a = e.target.closest('[data-mobile-page]');
       if (!a) return;
@@ -115,6 +116,7 @@ window.V4coque = (() => {
     /* à chaque écran : la page en cours, et le logo et le titre du moment (ils se changent dans l'administration) */
     return courante => {
         entete.querySelector('.jgm-brand').innerHTML = `<span class="jgm-brandmark">${logo()}</span><span>${marque()}</span>`;
+      if(V4.connecte)entete.querySelector('.jgm-arbre').innerHTML=`${I('network')}<span>${esc(V4.famille)}</span>${I('chevron-down')}`;
       entete.querySelectorAll('.jgm-link').forEach(l => (l.dataset.mobilePage === courante ? l.setAttribute('aria-current', 'page') : l.removeAttribute('aria-current')));
       const actif=['acts','sources','media'].includes(courante)?'acts':courante;
       dock.querySelectorAll('[data-dock-page]').forEach(b=>b.dataset.dockPage===actif?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));

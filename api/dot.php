@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/arbres.php';
+require_once __DIR__ . '/espaces_lib.php';
 require __DIR__ . '/fichiers.php';
 require __DIR__ . '/sauvegardes.php';
 require __DIR__ . '/dot_lib.php';
@@ -52,7 +53,17 @@ if (($corps['action'] ?? '') === 'deconnexion') {
 }
 
 $dot = requireAssistant();
-if($methode==='POST')verrouCompte((int)$dot['owner_id']);
+$owner=(int)$dot['owner_id'];
+if($methode==='GET'&&($_GET['action']??'')==='espaces')respond(200,['espaces'=>array_values(array_filter(listeEspaces($owner),fn($e)=>$e['role']==='owner'))]);
+if($methode==='POST'&&isset($corps['espace'])){
+    if(($corps['espace']['action']??'')!=='creer')respond(422,['error'=>'unknown_action']);
+    respond(201,['espace'=>creerEspace($owner,$corps['espace']['nom']??null)]);
+}
+$scope=espaceDemande($owner,'HTTP_X_DOT_TREE');
+$e=droitEspace($owner,$scope);
+if(!$e||$e['role']!=='owner')respond(403,['error'=>'forbidden']);
+if($methode==='POST')verrouCompte($scope);
+$dot['owner_id']=$scope;
 notesTable();
 suiviTable();
 entourageTable();

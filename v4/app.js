@@ -111,6 +111,7 @@
     const d = b.dataset;
     if (b.hasAttribute('data-retour')) { if (!histoire.reculer()) aller(surFiche() ? 'persons' : 'home'); }
     else if (d.personTab) { personnes.reset(); medias.reset(); V4entourage.fermer(); S.personTab = d.personTab; render(); }
+    else if (b.hasAttribute('data-espaces')) {V4espaces.ouvrir();}
     else if (b.hasAttribute('data-v4-sortir')) {if(V4ui.autoriserSortie())window.V4sortir().catch(e=>alert(e.message));}
     else if (b.hasAttribute('data-recherche-ouvrir')) {
       const q=S.saisie.menu;aller('search');requete=q;histoire.actualiser();render();app.querySelector('[data-recherche=globale]')?.focus();

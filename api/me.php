@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
-require __DIR__ . '/lib.php';
+require __DIR__ . '/espaces_lib.php';
 
 $user = requireUser();
-respond(200, ['id'=>(int)$user['id'],'email'=>$user['email'],'admin'=>isAdmin($user['email'])]);
+$espace=espacePour($user);
+respond(200, ['id'=>(int)$user['id'],'email'=>$user['email'],'admin'=>isAdmin($user['email']),'espace'=>$espace,'espaces'=>listeEspaces((int)$user['id'])]);

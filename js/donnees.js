@@ -28,9 +28,9 @@ async function compteCourant() {
   }
 }
 /** Un contexte est revérifié après des lectures parallèles, sans publier un mélange de deux comptes. */
-export async function verifierContexte(attendu = etat.compteId) {
+export async function verifierContexte(attendu = etat.compteId, personneAttendue = etat.compte?.id ?? 0) {
   const courant = await compteCourant();
-  if ((courant?.id ?? 0) !== attendu) {
+  if ((courant?.espace?.id ?? courant?.id ?? 0) !== attendu || (courant?.id ?? 0) !== personneAttendue) {
     purgerContexte();
     throw contexteInvalide();
   }
@@ -44,9 +44,9 @@ async function facultatif(promesse, defaut) {
 export async function charger() {
   const generation = ++generationChargement;
   try {
-    const compte = await compteCourant(), compteId = compte?.id ?? 0;
-    if (contexteCharge && etat.compteId !== compteId) throw contexteInvalide();
-    const options = { compte: lienPartage ? null : compteId };
+    const compte = await compteCourant(), compteId = compte?.espace?.id ?? compte?.id ?? 0;
+    if (contexteCharge && (etat.compteId !== compteId || etat.compte?.id !== compte?.id)) throw contexteInvalide();
+    const options = { compte: lienPartage ? null : (compte?.id ?? 0) };
     const [vues, t] = await Promise.all([
       facultatif(lire('vues.php', options).then(d => d.vues), {}),
       lire('tree.php', options),
@@ -58,12 +58,12 @@ export async function charger() {
       t.centre !== undefined ? t.centre : compte ? facultatif(lire('settings.php', options).then(d => d.reglages?.moi ?? ''), '') : '',
       gedcom ? facultatif(lire('media.php?liste', options).then(d => new Set(d.chemins)), null) : null,
     ]);
-    await verifierContexte(compteId);
+    await verifierContexte(compteId, compte?.id ?? 0);
     if (generation !== generationChargement) throw new Error('Un chargement plus récent est en cours.');
     const documents = arbre ? cataloguer(gedcom, arbre.communes, presents, syntaxe) : [];
     Object.assign(etat, { compte, compteId, vues, gedcom, syntaxe, version: t.version ?? 0, fichier: t.filename ?? '', marque: t.marque ?? {}, arbre, moi, presents, documents });
     contexteCharge = true;
-    lierCompteEcriture(lienPartage ? null : compteId);
+    lierCompteEcriture(lienPartage ? null : (compte?.id ?? 0));
   } catch (e) {
     if (e.statut === 401) purgerContexte();
     throw e;
@@ -105,7 +105,7 @@ export function centre() {
 export async function partirDe(id) {
   if (!arbreFamilial(etat.arbre)?.personnes.has(id)) throw new Error('Choisissez une personne de l’arbre.');
   if (id === centre()) return;
-  if (etat.compte) {
+  if (etat.compte && etat.compte.espace?.role !== 'reader') {
     const { reglages } = await lire('settings.php');
     await envoyer('settings.php', { reglages: { ...reglages, moi: id } });
   }

@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/espaces_lib.php';
 require __DIR__ . '/arbres.php';
 require __DIR__ . '/partage.php';
 
@@ -11,7 +12,7 @@ require __DIR__ . '/partage.php';
 
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 $body   = $isPost ? postBody() : [];
-$userId = (int) requireUser()['id'];
+$userId = (int) requireEspace(true)['id'];
 session_write_close();
 $arbre = arbreDe($userId) ?? respond(409, ['error' => 'no_tree', 'message' => 'Importez d’abord un arbre.']);
 

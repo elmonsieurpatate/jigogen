@@ -12,6 +12,7 @@ function bilanComptes(): array
                                   (SELECT COUNT(*) FROM media m WHERE m.tree_id = t.id) AS fichiers,
                                   (SELECT COALESCE(SUM(m.size), 0) FROM media m WHERE m.tree_id = t.id) AS octets
                            FROM users u LEFT JOIN trees t ON t.user_id = u.id
+                           WHERE u.status <> 'space'
                            ORDER BY u.status <> 'pending', u.email")->fetchAll();
     return array_map(fn(array $l) => [
         'id' => (int) $l['id'], 'email' => $l['email'], 'status' => $l['status'], 'created_at' => $l['created_at'],

@@ -97,7 +97,7 @@ export function ecritures(relire) {
     await envoyer('backups.php', { motif: 'avant-suppression' });
     await arbre([{ op: 'personne.supprimer', id }]);
   }
-  const ecrireNote = (objet, titre, contenu) => notes({ action: 'enregistrer', id: objet.note, version: objet.version, titre, contenu: contenu.replace(/(src|href)="\.\.\/api\/media\.php/g, '$1="api/media.php') });
+  const ecrireNote = (objet, titre, contenu) => notes({ action: 'enregistrer', id: objet.note, version: objet.version, titre, contenu: contenu.replace(/(src|href)="[^"]*\/api\/media\.php\?p=([^&"]+)(?:&[^"]*)?"/g, '$1="api/media.php?p=$2"') });
   const associer = (objet, liste) => (objet.obje ? arbre([{ op: 'media.lier', id: objet.obje, personnes: personnes(liste) }]) : classer(`n${objet.note}`, { personnes: personnes(liste) }));
   const jeter = (objet, corbeille) => classer(objet.obje ? objet.id : `n${objet.note}`, { corbeille });
   const supprimerDossier = dossier => notes({ action: 'supprimer', id: dossier.note });

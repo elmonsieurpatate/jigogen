@@ -1,8 +1,9 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/espaces_lib.php';
 require __DIR__ . '/entourage_lib.php';
 
-$uid=(int)requireUser()['id'];
+$uid=(int)requireEspace()['id'];
 session_write_close();
 if($_SERVER['REQUEST_METHOD']==='POST')verrouCompte($uid);
 entourageTable();suiviTable();

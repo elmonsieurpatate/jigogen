@@ -55,7 +55,7 @@ function isAdmin(string $email): bool
 /** Seul un compte validé agit ; l'administrateur ne peut pas s'enfermer dehors. */
 function compteActif(array $compte): bool
 {
-    return $compte['status'] === 'active' || isAdmin($compte['email']);
+    return $compte['status'] !== 'space' && ($compte['status'] === 'active' || isAdmin($compte['email']));
 }
 
 /** Le mot d'accès changé depuis l'admin est dans un fichier privé ; tant qu'il

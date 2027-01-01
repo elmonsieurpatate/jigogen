@@ -36,11 +36,11 @@ export function projeterV4(etat,notes,classement,suivi,centreId) {
   const catalogueSources = [...parRef].filter(([,r])=>r.tag==='SOUR').map(([id,r])=>({id,title:sous(r,'TITL')||'Source sans titre',type:sous(r,'_TYPE')||'Autre',
     date:sous(r,'_DATE'),repository:sous(r,'REPO'),url:sous(r,'_URL'),notes:sous(r,'NOTE'),transcription:sous(r,'TEXT'),mediaIds:[...new Set(enfants(r,'OBJE').map(valeur).filter(ref=>ref.startsWith('@')&&parRef.get(ref)?.tag==='OBJE'))]}));
   const moi = arbre.personnes.get(centreId);
-  const famille = moi?.patronyme ? `Famille ${moi.patronyme}` : 'Mon arbre';
+  const famille = etat.compte?.espace?.nom || (moi?.patronyme ? `Famille ${moi.patronyme}` : 'Mon arbre');
 
   return {
     personnes: fichesIndividuelles, ids, centreId, familles:fichesFamilles, catalogueSources, liens: liensFamiliaux(etat,parRef, index), ...mediatheque(etat,notes, classement, parRef, ids), famille, initiale: famille.split(' ').pop()[0],
-    compteId:etat.compteId, compte: etat.compte?.email ?? 'Visiteur', ecriture: Boolean(etat.compte), admin: Boolean(etat.compte?.admin), app: APP,
+    compteId:etat.compteId, compte: etat.compte?.email ?? 'Visiteur', ecriture: Boolean(etat.compte && etat.compte.espace?.role !== 'reader'), connecte: Boolean(etat.compte), proprietaire: Boolean(etat.compte && (!etat.compte.espace || etat.compte.espace.role==='owner')), espace:etat.compte?.espace??null, espaces:etat.compte?.espaces??[], admin: Boolean(etat.compte?.admin), app: APP,
     marque: { logo: etat.marque.logo || LOGO, titre: etat.marque.titre || '', nom: etat.marque.titre || TITRE },
     stats: { personnes: b.personnes, generations: b.generations, sources: b.citations, verifier: b.aVerifier, debut: b.premiere ?? '?', fin: b.derniere ?? '?' },
     barres: b.periodes.map(x => x[1]), debut: b.periodes[0]?.[0] ?? 0,

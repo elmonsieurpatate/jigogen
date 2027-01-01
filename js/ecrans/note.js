@@ -1,12 +1,14 @@
 /** Une note (éditeur, enregistrement automatique) ou un fichier rangé dans les notes. */
 import { FICHIER, adresseJointe, agir, chemin, liste, une } from '../notes.js';
-import { adresseFichier } from '../serveur.js';
+import { adresseFichier, arbreSelection } from '../serveur.js';
 import { estImage, televerser } from '../televersement.js';
 import { bouton, esc, icone, rond, vide } from '../ui/composants.js';
 import { dire } from '../ui/message.js';
 import { actionsSur } from './notes.js';
 
 const DELAI = 1200;
+const afficher = html => arbreSelection ? String(html).replace(/(src|href)="api\/media\.php\?p=([^"]+)"/g, (_,a,p)=>`${a}="${esc(adresseFichier(decodeURIComponent(p)))}"`) : html;
+const conserver = html => html?.replace(/(src|href)="[^"]*\/api\/media\.php\?p=([^&"]+)(?:&[^"]*)?"/g,'$1="api/media.php?p=$2"');
 const OUTILS = [['undo', '↶', 'Annuler'], ['redo', '↷', 'Rétablir'], ['bold', 'G', 'Gras'], ['italic', 'I', 'Italique'], ['underline', 'S', 'Souligné'],
   ['strikeThrough', 'B', 'Barré'], ['insertUnorderedList', '•', 'Liste à puces'], ['insertOrderedList', '1.', 'Liste numérotée'],
   ['lien', '🔗', 'Lien'], ['fichier', '🖼', 'Photo ou PDF'], ['insertHorizontalRule', '―', 'Séparateur'], ['removeFormat', '⌫', 'Effacer la mise en forme']];
@@ -26,7 +28,7 @@ export async function monterNote(zone, resume, notes, ouvrir) {
       <div class="barre-texte" role="toolbar"><select aria-label="Style"><option value="p">Paragraphe</option><option value="h2">Titre</option><option value="h3">Sous-titre</option><option value="blockquote">Citation</option></select>
         ${OUTILS.map(([c, signe, nom]) => `<button type="button" class="rond" data-commande="${c}" title="${nom}" aria-label="${nom}">${signe}</button>`).join('')}
         <input type="file" accept="image/*,application/pdf" multiple hidden></div>
-      <div class="note-texte carte carte-corps" contenteditable="true" aria-label="Texte de la note">${note.contenu || '<p><br></p>'}</div>`);
+      <div class="note-texte carte carte-corps" contenteditable="true" aria-label="Texte de la note">${afficher(note.contenu) || '<p><br></p>'}</div>`);
 
   const titre = zone.querySelector('.note-titre'), texte = zone.querySelector('.note-texte'), message = zone.querySelector('.note-etat');
   let attente = 0, modifie = false, envoi = Promise.resolve(), curseur = null;
@@ -36,7 +38,7 @@ export async function monterNote(zone, resume, notes, ouvrir) {
     clearTimeout(attente);
     if (!modifie) return envoi;
     modifie = false;
-    const corps = { titre: titre.value, contenu: texte ? texte.innerHTML : null };
+    const corps = { titre: titre.value, contenu: texte ? conserver(texte.innerHTML) : null };
     envoi = envoi.then(async () => {
       try {
         note = (await agir('enregistrer', { id: note.id, version: note.version, ...corps })).note;
@@ -68,7 +70,8 @@ export async function monterNote(zone, resume, notes, ouvrir) {
     for (const f of fichiers) {
       try {
         message.textContent = 'Envoi…';
-        const source = adresseJointe(await televerser(f, 'note-')), nom = f.name.replace(/\.\w+$/, '');
+        const cheminFichier=await televerser(f,'note-');
+        const source = arbreSelection?adresseFichier(cheminFichier):adresseJointe(cheminFichier), nom = f.name.replace(/\.\w+$/, '');
         commande('insertHTML', f.type.startsWith('image/') ? `<p><img src="${esc(source)}" alt="${esc(nom)}"></p><p><br></p>`
           : `<p><a href="${esc(source)}" target="_blank" rel="noopener">📄 ${esc(nom)}</a></p><p><br></p>`);
       } catch (e) { message.textContent = ''; dire(e.message); }

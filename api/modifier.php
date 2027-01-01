@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/espaces_lib.php';
 require __DIR__ . '/arbres.php';
 require __DIR__ . '/dot_ops.php';
 require_once __DIR__ . '/entourage_lib.php';
@@ -9,7 +10,7 @@ require_once __DIR__ . '/entourage_lib.php';
 // Une copie de l'arbre d'avant est gardée à chaque enregistrement.
 
 $body = postBody();
-$userId = (int) requireUser()['id'];
+$userId = (int) requireEspace()['id'];
 session_write_close();
 verrouCompte($userId);
 if (($body['user'] ?? null) !== $userId) {

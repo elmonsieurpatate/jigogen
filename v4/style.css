@@ -15,3 +15,16 @@
 @import url("styles/affichage.css");
 
 @import url("styles/entourage.css");
+
+/* Le sélecteur d'arbre est distinct du compte et reste accessible sur mobile. */
+.jg-arbres-dialog[open]{position:fixed;inset:0;max-height:calc(100dvh - 24px);z-index:1101}
+.jg-arbres-dialog::backdrop{background:#12162580}
+.jg-arbres-dialog form{display:grid;gap:8px;margin:12px 0}
+.jg-arbres-liste{display:grid;gap:6px}
+.jg-arbre-ligne,.jg-arbre-membre{display:flex;gap:12px;align-items:center;padding:10px;border:1px solid var(--c-trait);border-radius:8px;background:var(--c-surface);color:var(--c-texte);text-align:left;min-width:0}
+.jg-arbre-ligne span,.jg-arbre-membre span{flex:1;min-width:0;overflow-wrap:anywhere}
+.jg-arbre-ligne small,.jg-arbre-membre small{display:block;color:var(--c-discret)}
+.jg-arbre-ligne[aria-current=true]{border-color:var(--c-accent)}
+.jgm-arbre{display:flex;align-items:center;gap:5px;min-width:0;max-width:45%;padding:7px;border:1px solid var(--c-trait);border-radius:8px;background:var(--c-surface);color:var(--c-texte);font:inherit}
+.jgm-arbre span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px}
+.jgm-arbre svg{flex-shrink:0;width:15px;height:15px}

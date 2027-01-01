@@ -34,6 +34,28 @@ const MIGRATIONS = [
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
     ],
     5 => ['ALTER TABLE users ADD COLUMN session_generation CHAR(32) NULL'],
+    // Un espace généalogique et son propriétaire sont distincts du compte.
+    // Les identifiants historiques restent les portées de données primaires.
+    6 => [
+        'CREATE TABLE IF NOT EXISTS tree_spaces (
+            scope_id INT UNSIGNED PRIMARY KEY,
+            owner_id INT UNSIGNED NOT NULL,
+            name VARCHAR(100) NOT NULL,
+            created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+            KEY (owner_id),
+            FOREIGN KEY (scope_id) REFERENCES users(id) ON DELETE CASCADE,
+            FOREIGN KEY (owner_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+        'CREATE TABLE IF NOT EXISTS tree_members (
+            scope_id INT UNSIGNED NOT NULL,
+            member_id INT UNSIGNED NOT NULL,
+            role VARCHAR(10) NOT NULL,
+            PRIMARY KEY(scope_id,member_id),
+            KEY(member_id),
+            FOREIGN KEY(scope_id) REFERENCES tree_spaces(scope_id) ON DELETE CASCADE,
+            FOREIGN KEY(member_id) REFERENCES users(id) ON DELETE CASCADE
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4',
+    ],
 ];
 
 function versionBase(PDO $pdo): int

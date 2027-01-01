@@ -8,9 +8,11 @@ const form = (action, titre, champs, bouton) => `<form data-entree="${action}" c
 const email = champ('email','Adresse e-mail','email','autocomplete="email"');
 const mdp = (nouveau=false) => champ('password','Mot de passe','password',nouveau?'autocomplete="new-password" minlength="10"':'autocomplete="current-password"');
 export function ouvrirPorte(zone) {
+  const echapper=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+  const choix=etat.compte?.espaces?.filter(e=>e.id!==etat.compteId).map(e=>`<a class="jg-primary" href="?arbre=${e.id}">${echapper(e.nom)}</a>`).join('')??'';
   const contenu = lienPartage ? form('acces','Un arbre partagé avec vous',champ('mot','Mot de passe du lien','password'),'Voir l’arbre')
     : etat.compte ? `<p>Bienvenue ! Votre compte est actif. Commencez par un arbre vide ou importez votre GEDCOM.</p>
-      <button class="jg-primary" type="button" data-premier>Créer un arbre</button><label class="v4-porte-form">Importer votre arbre (.ged ou .zip)<input type="file" accept=".ged,.zip,.gdz" data-importer></label>`
+      ${choix}<button class="jg-primary" type="button" data-premier>Créer un arbre</button><label class="v4-porte-form">Importer votre arbre (.ged ou .zip)<input type="file" accept=".ged,.zip,.gdz" data-importer></label>`
     : form('login','Mon compte',email+mdp(),'Se connecter')
       + form('acces','Voir l’arbre familial',champ('mot','Mot d’accès','password'),'Consulter')
       + `<details><summary>Créer un compte</summary><p>Une demande est envoyée à l’administrateur avant activation.</p>${form('register','Demander un compte',email+mdp(true),'Envoyer ma demande')}</details>`;

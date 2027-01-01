@@ -7,6 +7,8 @@ const enteteCompte = (id = compteAttendu) => id === null ? {} : { 'X-Genea-User'
 /** Le jeton d'un lien de partage (…/?lien=…), vide hors d'une visite par lien. */
 export const lienPartage = new URLSearchParams(globalThis.location?.search ?? '').get('lien') ?? '';
 /** En visite, les lectures disent par quel lien. */
+export const arbreSelection = lienPartage ? '' : (new URLSearchParams(globalThis.location?.search ?? '').get('arbre') ?? '');
+const avecArbre = chemin => arbreSelection ? `${chemin}${chemin.includes('?')?'&':'?'}arbre=${encodeURIComponent(arbreSelection)}` : chemin;
 const visite = chemin => (lienPartage ? `${chemin}${chemin.includes('?') ? '&' : '?'}lien=${encodeURIComponent(lienPartage)}` : chemin);
 const MESSAGES = {
   account_pending: 'Ce compte attend la validation de l’administrateur.', account_refused: 'Cette demande de compte a été refusée.', account_suspended: 'Ce compte est suspendu.',
@@ -22,7 +24,7 @@ const MESSAGES = {
 };
 
 async function appeler(chemin, options = {}) {
-  const r = await fetch(API + chemin, { cache: 'no-store', ...options });
+  const r = await fetch(API + avecArbre(chemin), { cache: 'no-store', ...options });
   let d;
   try { d=await r.json(); }
   catch {
@@ -41,5 +43,5 @@ export const envoyer = (chemin, corps = {}) => appeler(chemin, { method: 'POST',
 export const envoyerMorceau = (partie, morceau, upload, total) => appeler(`sauvegarde-complete.php?${new URLSearchParams({ partie, upload, total })}`, { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea', 'Content-Type': 'application/octet-stream' }, body: morceau });
 export const adresseSiteComplet = `${API}sauvegarde-complete.php`;
 export const deposer = formulaire => appeler('media.php', { method: 'POST', headers: { ...enteteCompte(), 'X-Requested-With': 'genea' }, body: formulaire });
-export const adresseFichier = chemin => (/^https?:/i.test(chemin) ? chemin : API + visite(`media.php?p=${encodeURIComponent(chemin)}`));
-export const adresseSauvegarde = nom => `${API}backups.php?f=${encodeURIComponent(nom)}`;
+export const adresseFichier = chemin => (/^https?:/i.test(chemin) ? chemin : API + avecArbre(visite(`media.php?p=${encodeURIComponent(chemin)}${arbreSelection&&compteAttendu!==null?'&compte='+compteAttendu:''}`)));
+export const adresseSauvegarde = nom => API + avecArbre(`backups.php?f=${encodeURIComponent(nom)}${arbreSelection&&compteAttendu!==null?'&compte='+compteAttendu:''}`);

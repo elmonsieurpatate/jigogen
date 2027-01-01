@@ -29,7 +29,7 @@ $neuf = null;
 if ($isPost) {
     $id = is_int($body['id'] ?? null) ? $body['id'] : 0;
     $action = field($body, 'action');
-    $q = db()->prepare('SELECT email, status FROM users WHERE id = ?');
+    $q = db()->prepare("SELECT email, status FROM users WHERE id = ? AND status <> 'space'");
     $q->execute([$id]);
     $compte = $q->fetch() ?: respond(404, ['error' => 'not_found']);
     // le compte administrateur ne se touche pas d'ici : on s'enfermerait dehors

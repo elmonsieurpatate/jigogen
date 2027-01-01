@@ -34,5 +34,9 @@ function effacerArbre(int $userId, bool $supprimerCompte = false): void
 /** Le compte et tout ce qu'il a mis. */
 function supprimerCompte(int $userId): void
 {
+    verrouCompte($userId);
+    $q=db()->prepare('SELECT scope_id FROM tree_spaces WHERE owner_id=? AND scope_id<>? ORDER BY scope_id');
+    $q->execute([$userId,$userId]);
+    foreach($q->fetchAll(PDO::FETCH_COLUMN) as $scope)effacerArbre((int)$scope,true);
     effacerArbre($userId,true);
 }

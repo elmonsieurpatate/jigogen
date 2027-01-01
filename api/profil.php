@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/marques.php';
+require_once __DIR__ . '/espaces_lib.php';
 
 // Ce qu'un compte règle pour lui-même.
 //   POST {"action":"marque","titre":"…","logo":"data:image/…"}   logo absent : inchangé, "" : retiré
@@ -12,6 +13,7 @@ $userId = (int) $user['id'];
 $action = field($body, 'action');
 
 if ($action === 'marque') {
+    $userId=espacePour($user,true,true)['id'];
     $titre = trim(field($body, 'titre'));
     if (mb_strlen($titre) > 40) {
         respond(422, ['error' => 'invalid_title']);

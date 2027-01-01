@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/espaces_lib.php';
 require __DIR__ . '/notes_lib.php';
 
 // Le rangement de la médiathèque : pour un fichier (« o@O3@ », « n12 »), son
@@ -8,7 +9,7 @@ require __DIR__ . '/notes_lib.php';
 //   GET                                    tout le classement
 //   POST {"cle": "n12", "dossier"?, "corbeille"?, "personnes"?}
 
-$userId = (int) requireUser()['id'];
+$userId = (int) requireEspace()['id'];
 session_write_close();
 if($_SERVER['REQUEST_METHOD']==='POST')verrouCompte($userId);
 notesTable();

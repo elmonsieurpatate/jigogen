@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/espaces_lib.php';
 require __DIR__ . '/arbres.php';
 require_once __DIR__ . '/gedcom_validation.php';
 require_once __DIR__ . '/notes_lib.php';
@@ -24,9 +25,11 @@ $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 $body   = $isPost ? postBody() : [];
 $jeton  = is_string($_GET['lien'] ?? null) ? $_GET['lien'] : '';
 if (!$isPost && ($jeton !== '' || currentUser() === null)) {
+    if($jeton===''&&(isset($_GET['arbre'])||isset($_SERVER['HTTP_X_GENEA_SPACE'])))respond(401,['error'=>'not_logged_in']);
     repondreVisite($jeton);
 }
-$userId = (int) requireUser()['id'];
+$espace = requireEspace($isPost);
+$userId = $espace['id'];
 session_write_close();   // ne pas bloquer les autres requêtes du même navigateur
 if($isPost)verrouCompte($userId);
 

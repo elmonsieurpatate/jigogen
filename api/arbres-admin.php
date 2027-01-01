@@ -1,6 +1,7 @@
 <?php
 declare(strict_types=1);
 require __DIR__ . '/arbres.php';
+require_once __DIR__ . '/espaces_lib.php';
 require __DIR__ . '/menage.php';
 require __DIR__ . '/bilans.php';
 
@@ -11,13 +12,16 @@ require __DIR__ . '/bilans.php';
 
 $isPost = $_SERVER['REQUEST_METHOD'] === 'POST';
 $body   = $isPost ? postBody() : [];
-if (!isAdmin(requireUser()['email'])) {
+$admin=requireUser();
+if (!isAdmin($admin['email'])) {
     respond(403, ['error' => 'forbidden']);
 }
 session_write_close();
 
 if (isset($_GET['ged'])) {
     $id = (int) $_GET['ged'];
+    $q=db()->prepare("SELECT status FROM users WHERE id=?");$q->execute([$id]);
+    if($q->fetchColumn()==='space' && (droitEspace((int)$admin['id'],$id)['role']??'')!=='owner')respond(403,['error'=>'forbidden']);
     $arbre = arbreDe($id) ?? respond(404, ['error' => 'not_found']);
     header('Content-Type: text/plain; charset=utf-8');
     header('Content-Disposition: attachment; filename="arbre_' . $id . '.ged"');
@@ -27,7 +31,7 @@ if (isset($_GET['ged'])) {
 }
 
 if ($isPost) {
-    $q = db()->prepare('SELECT email FROM users WHERE id = ?');
+    $q = db()->prepare('SELECT email FROM users WHERE id = ? AND status <> \'space\'');
     $q->execute([is_int($body['id'] ?? null) ? $body['id'] : 0]);
     $email = $q->fetchColumn() ?: respond(404, ['error' => 'not_found']);
     // le sien se gère depuis l'arbre lui-même, pas d'un bouton ici

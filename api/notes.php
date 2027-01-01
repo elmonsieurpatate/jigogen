@@ -1,12 +1,13 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/espaces_lib.php';
 require __DIR__ . '/notes_lib.php';
 
 // Les notes du compte connecté. Jamais accessibles aux visiteurs.
 //   GET                la liste   |  ?id=  une note  |  ?tout=1  tout (téléchargement)
 //   POST {"action": "creer"|"enregistrer"|"deplacer"|"supprimer"|"restaurer", ...}
 
-$userId = (int) requireUser()['id'];
+$userId = (int) requireEspace()['id'];
 session_write_close();
 if($_SERVER['REQUEST_METHOD']==='POST')verrouCompte($userId);
 notesTable();

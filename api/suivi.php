@@ -1,12 +1,13 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__ . '/espaces_lib.php';
 require __DIR__ . '/suivi_lib.php';
 
 // Dossiers de recherche, pistes et tâches du compte connecté.
 //   GET    la liste
 //   POST {"action": "creer"|"modifier"|"supprimer"|"restaurer", ...}
 
-$userId = (int) requireUser()['id'];
+$userId = (int) requireEspace()['id'];
 session_write_close();
 if($_SERVER['REQUEST_METHOD']==='POST')verrouCompte($userId);
 suiviTable();
