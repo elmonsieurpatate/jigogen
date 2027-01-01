@@ -16,72 +16,7 @@
     <h1>Assistant de l'arbre</h1>
   </header>
 
-  <section class="carte carte-corps" id="porte" hidden>
-    <form class="ui-form" id="connexion">
-      <label class="ui-label champ">Identifiant <input class="ui-field" name="identifiant" required autocomplete="username" autocapitalize="none"></label>
-      <label class="ui-label champ">Mot de passe <input class="ui-field" name="mot_de_passe" type="password" required autocomplete="current-password"></label>
-      <p class="erreur" role="alert"></p>
-      <button type="submit" class="ui-button bouton">Se connecter</button>
-    </form>
-  </section>
-
-  <div id="atelier" hidden>
-    <section class="carte carte-corps">
-      <h2>1. Chercher</h2>
-      <p id="etat"></p>
-      <form class="ui-form" id="recherche">
-        <label class="ui-label champ">Nom, prénom, lieu ou année <input class="ui-field" name="q" autocomplete="off"></label>
-        <button type="submit" class="ui-button bouton doux">Chercher</button>
-      </form>
-      <div class="resultats" id="resultats"></div>
-      <pre id="fiche" hidden></pre>
-      <p><a href="api/dot.php?action=export" download>Télécharger tout l'arbre (.ged)</a></p>
-    </section>
-
-    <section class="carte carte-corps">
-      <h2>2. Mettre à jour les fiches</h2>
-      <p>Une liste d'opérations JSON (format : README_DOT.md). Vérifier n'enregistre rien.</p>
-      <form class="ui-form" id="maj">
-        <label class="ui-label champ">Opérations <textarea class="ui-field" name="operations" rows="12" spellcheck="false" placeholder='[{"op":"personne.modifier","id":"@I1@","champs":{"profession":"Sabotier"}}]'></textarea></label>
-        <button type="submit" class="ui-button bouton doux" value="verifier">Vérifier</button>
-        <button type="submit" class="ui-button bouton" value="appliquer">Appliquer</button>
-      </form>
-      <pre id="maj-resultat" role="status" hidden></pre>
-    </section>
-
-    <section class="carte carte-corps">
-      <h2>3. Envoyer un scan, une photo ou un PDF</h2>
-      <form class="ui-form" id="depot">
-        <label class="ui-label champ">Identifiant de la fiche (@I…@, @F…@), de l'acte (@S…@) ou d'une note (note:12) <input class="ui-field" name="cible" required autocomplete="off"></label>
-        <label class="ui-label champ">Titre <input class="ui-field" name="titre" maxlength="250"></label>
-        <label class="ui-label champ">Description ou transcription <textarea class="ui-field" name="description" rows="3"></textarea></label>
-        <label class="ui-label champ">Fichier (10 Mo au plus) <input class="ui-field" name="file" type="file" accept="image/*,application/pdf" required></label>
-        <button type="submit" class="ui-button bouton">Envoyer</button>
-      </form>
-      <pre id="depot-resultat" role="status" hidden></pre>
-    </section>
-
-    <section class="carte carte-corps">
-      <h2>4. Notes de recherche</h2>
-      <pre id="notes-liste"></pre>
-      <form class="ui-form" id="note">
-        <label class="ui-label champ">Note ou dossier <select class="ui-field" name="id"></select></label>
-        <label class="ui-label champ">Ranger dans (à la création) <select class="ui-field" name="parent"></select></label>
-        <label class="ui-label champ">Titre <input class="ui-field" name="titre" maxlength="200"></label>
-        <label class="ui-label champ">Texte <textarea class="ui-field" name="texte" rows="8"></textarea></label>
-        <button type="submit" class="ui-button bouton" value="creer">Créer la note</button>
-        <button type="submit" class="ui-button bouton doux" value="dossier">Créer un dossier</button>
-        <button type="submit" class="ui-button bouton doux" value="ajouter">Ajouter le texte à la note choisie</button>
-      </form>
-      <pre id="note-resultat" role="status" hidden></pre>
-    </section>
-
-    <section class="carte carte-corps">
-      <h2>5. Historique</h2>
-      <ul class="journal" id="journal"></ul>
-      <button type="button" class="ui-button bouton doux" id="sortir">Se déconnecter</button>
-    </section>
-  </div>
+  <div id="assistant"></div>
 </main>
 <script src="components/ui/primitives.js"></script><script src="dot.js"></script>
 </body>

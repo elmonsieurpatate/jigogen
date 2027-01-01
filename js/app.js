@@ -14,6 +14,11 @@ import { adresseFiche, monterFiche } from './ecrans/fiche.js';
 import { titreDe } from './marque.js';
 import { brancherMenu, dessinerMenu, section as trouver } from './menu.js';
 
+const barre = document.querySelector('.barre');
+barre.insertAdjacentHTML('afterbegin', rond('menu', 'Menu', 'id="burger" aria-expanded="false" aria-controls="menu"'));
+barre.insertAdjacentHTML('beforeend', rond('theme', 'Thème', 'id="theme"') +
+  bouton(`${icone('ajouter')}<span>Ajouter</span>`, { href: '#personnes/nouveau', attrs: 'id="ajouter" aria-label="Ajouter une personne" hidden' }));
+
 const zone = document.getElementById('ecran'), tiroir = document.getElementById('tiroir');
 const menu = document.getElementById('menu'), burger = document.getElementById('burger');
 const titre = document.getElementById('titre'), ajouter = document.getElementById('ajouter');
@@ -89,9 +94,6 @@ function montrer(forcer = false) {
   montrerTiroir(page ? '' : quoi, surUneFiche() ? enPage(fiche) : entree);
 }
 
-// les pictogrammes de la barre viennent de la même liste que les autres
-for (const [id, nom] of [['burger', 'menu'], ['theme', 'theme']]) document.getElementById(id).innerHTML = icone(nom);
-ajouter.innerHTML = `${icone('ajouter')}<span>Ajouter</span>`;
 /** Montrer quelqu'un sur l'arbre, d'où qu'on vienne. */
 function situer(id) {
   localiser(id);
