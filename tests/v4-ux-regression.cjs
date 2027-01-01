@@ -420,7 +420,7 @@ const serveur=http.createServer((q,r)=>{
    assert((await nav.boundingBox()).height<=64, 'le fil d’Ariane ne doit pas prendre deux lignes de boutons');
    if(width<900){
       assert((await contexte.boundingBox()).height<=64,'les modes de vue et les actions tiennent sur une seule rangée');
-      assert((await barre.boundingBox()).height<=64,'recherche et affichages tiennent sur une rangée');
+      assert((await barre.boundingBox()).height<=112,'recherche et personne sur deux rangées compactes');
    }
    for(const selector of ['[data-mx-parent]','[data-mx-new-folder]','[data-mx-new-document]','[data-mx-contenu=dossier]','[data-mx-contenu=tous]']){
      const b=p.locator(selector).filter({visible:true}).first();const box=await b.boundingBox();assert(box&&box.height>=(width<900?44:32)&&box.x>=0&&box.x+box.width<=width+1,selector);
@@ -430,6 +430,36 @@ const serveur=http.createServer((q,r)=>{
    await nav.locator('[data-mx-parent]').click();
    await main.locator('[data-mx-folder=note-997]').waitFor();
    assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+ },{width});
+ for(const width of [320,390,1280])await scenario('Médiathèque : accès unique aux archives, recherche directe par personne et cartes lisibles','media',async p=>{
+   const main=p.locator('.mx-main'),cherche=main.getByRole('combobox',{name:'Rechercher par personne…'});
+   assert(await cherche.isVisible());
+   assert.equal(await main.locator('.mx-advanced').count(),0);
+   assert.equal(await p.locator('.jg-sidebar [data-page=acts],.jg-sidebar [data-page=sources]').count(),0);
+   await p.evaluate(()=>{V4.fichiers.push(
+     {id:'n981',note:981,kind:'note',format:'Texte',folder:'person-@I1@:notes',name:'Document lié à Marie',body:'Texte A',people:[0]},
+     {id:'n982',note:982,kind:'note',format:'Texte',folder:'person-@I2@:notes',name:'Document lié à Henri',body:'Texte B',people:[1]}
+   );V4redessiner();});
+   await cherche.fill('Marie Anne');
+   await main.locator('.mx-person-filter [data-choisir="0"]').click();
+   assert(await main.locator('[data-mx-file=n981]').isVisible());
+   assert.equal(await main.locator('[data-mx-file=n982]').count(),0);
+   await main.locator('.mx-person-filter [aria-label="Effacer la personne"]').click();
+   assert.equal(await cherche.inputValue(),'');
+   assert(await main.locator('[data-mx-folder=people]').isVisible());
+   await main.locator('[data-mx-view=grid]').click();
+   const nomDossier=main.locator('[data-mx-folder=people] .mx-tile-name');
+   assert((await nomDossier.boundingBox()).height<=25,'Personnes tient sur une ligne');
+   assert(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));
+   if(process.env.JIGO_UX_SCREENSHOTS){const d=process.env.JIGO_UX_SCREENSHOTS;fs.mkdirSync(d,{recursive:true});await p.evaluate(()=>document.documentElement.dataset.theme='dark');await p.screenshot({path:path.join(d,`audit-media-personne-${nom}-${width}.png`)});}
+   await main.locator('[data-mx-folder=branches]').click();
+   await main.getByRole('button',{name:'Registre des actes'}).click();
+   assert.match(new URL(p.url()).hash,/p=acts/);
+   assert(await p.locator('.jg-sidebar [data-page=media]').getAttribute('aria-current')==='page');
+   await p.goBack();await main.locator('[data-page=acts]').waitFor();
+   await main.locator('[data-mx-parent]').click();
+   await main.locator('[data-mx-folder=sources-catalogue]').click();
+   assert.match(await p.locator('.mx-breadcrumb').innerText(),/Sources/);
  },{width});
  for(const width of [320,375,390,430,768,1280])await scenario('Dossiers de recherche : mêmes commandes compactes que la médiathèque','notes',async p=>{
    const contexte=p.locator('.mx-context-actions'), barre=p.locator('.mx-main-toolbar');
@@ -773,7 +803,7 @@ const serveur=http.createServer((q,r)=>{
    const ouvrir=async()=>{await bouton.click();await volet.waitFor({state:'visible'});};
    const fermer=async()=>{await volet.waitFor({state:'hidden'});await p.waitForFunction(()=>!history.state?.couche);};
    await ouvrir();
-   assert.deepEqual(await volet.locator('[data-mobile-page]').evaluateAll(es=>es.map(e=>e.dataset.mobilePage)),['home','tree','search','persons','families','relatives','places','acts','sources','media','notes','tasks','quality','share','import','backup','account']);
+   assert.deepEqual(await volet.locator('[data-mobile-page]').evaluateAll(es=>es.map(e=>e.dataset.mobilePage)),['home','tree','search','persons','families','relatives','places','media','notes','tasks','quality','share','import','backup','account']);
    assert(await volet.locator('[data-fermer]').isVisible());
    assert.equal(await volet.locator('i[data-lucide]').count(),0,'Toutes les icônes du menu sont rendues');
    await p.waitForFunction(()=>Math.abs(document.getElementById('jigo-mobile-drawer').getBoundingClientRect().left)<1);
@@ -896,7 +926,7 @@ const serveur=http.createServer((q,r)=>{
  for(const width of [320,390])await scenario('barre de Documents compacte, filtres accessibles','media',async p=>{
    const toolbar=p.locator('.mx-main-toolbar'),f=p.locator('[data-mx-filtres]');
    assert.equal(await p.locator('.mx-advanced').count(),0);
-   assert((await toolbar.boundingBox()).height<=95);
+   assert((await toolbar.boundingBox()).height<=112);
    assert.equal(await toolbar.locator('[data-mx-view] svg').count(),2);
    await f.click();assert(await p.locator('.mx-advanced').isVisible());
    await p.locator('[data-mx-sort]').selectOption('date');
