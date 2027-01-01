@@ -62,8 +62,14 @@ let browser;
    const entre=await mn.evaluate(()=>history.state.v4.n);
    // Le bouton SVG est parfois très petit avant tout-voir ; la vraie boîte et ses clics sont ensuite testés.
    await cadre.locator('[data-menu="@I1@"]').evaluate(e=>e.dispatchEvent(new MouseEvent('click',{bubbles:true,clientX:100,clientY:100})));
+   await cadre.locator('dialog.menu[open] [value="'+action+'"]').evaluate(b=>{
+     window.__testMenuClick=null;
+     b.addEventListener('click',()=>{window.__testMenuClick=b.value;},{capture:true,once:true});
+   });
    await cadre.locator('dialog.menu[open] [value="'+action+'"]').click();
-   await mn.locator('.pf-heading').waitFor();assert.match(await mn.locator('.pf-heading h1').innerText(),/Marie Anne TEST/);
+   try{await mn.locator('.pf-heading').waitFor();}catch(e){
+     console.log('Diagnostic menu',action,await mn.evaluate(()=>({hash:location.hash,history:history.state,frame:document.querySelector('#v4-arbre')?.style.visibility})),await cadre.locator('body').evaluate(()=>({click:window.__testMenuClick,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.className),hash:location.hash})));throw e;
+   }assert.match(await mn.locator('.pf-heading h1').innerText(),/Marie Anne TEST/);
    assert.equal(await mn.evaluate(()=>history.state.v4.n),entre+1,'Une seule entrée de navigation pour la fiche');
    await mn.locator('[data-retour]').click();await mn.locator('[data-v4-cadre="arbre"]').waitFor();
  }
