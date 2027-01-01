@@ -22,6 +22,16 @@ window.V4cadres = (() => {
   }
   const teinter = cadre => cadre.contentWindow.postMessage({ theme: window.theme.choix() }, location.origin);
   addEventListener('storage', () => { window.theme.choisir(window.theme.choix()); Object.values(cadres).forEach(teinter); });
+  // Les cadres de même origine appartiennent à cette application.
+  // La navigation directe évite les messages retardés après un dialogue WebKit.
+  function ouvrirDepuisCadre(cadre,id,tab){
+    if(!Object.values(cadres).includes(cadre)||cadre.style.visibility!=='visible')return false;
+    const i=V4.ids.indexOf(id);
+    if(i<0)return false;
+    window.V4ouvrir(i,['profile','family','timeline','sources','media'].includes(tab)?tab:'profile');
+    return true;
+  }
+  window.V4ouvrirDepuisCadre=ouvrirDepuisCadre;
   addEventListener('message', e => {
     if(e.origin!==location.origin||!e.data||typeof e.data!=='object')return;
     const cadre=Object.values(cadres).find(c=>c.contentWindow===e.source);
@@ -29,10 +39,7 @@ window.V4cadres = (() => {
     if(e.data.sessionTerminee===true){window.V4sessionTerminee?.();return;}
     if(e.data.fenetres!==undefined){cadre.dataset.fenetres=String(Math.max(0,Number(e.data.fenetres)||0));return;}
     if(cadre.style.visibility!=='visible')return;
-    if (e.data.fiche) {
-      const i=V4.ids.indexOf(e.data.fiche);
-      if(i>=0)window.V4ouvrir(i, ['profile','family','timeline','sources','media'].includes(e.data.tab)?e.data.tab:'profile');
-    }
+    if(e.data.fiche)ouvrirDepuisCadre(cadre,e.data.fiche,e.data.tab);
     if (e.data.page) window.V4aller(e.data.page);
     // un réglage a changé (logo, « moi », import…) : on relit, sans fermer l'écran qui l'a fait
     if (e.data.relu) { gardee = e.source; V4relire().then(() => window.V4redessiner()).catch(e=>{window.alert('Impossible de relire les données : '+e.message);}).finally(() => { gardee = null; }); }

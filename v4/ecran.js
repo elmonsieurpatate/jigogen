@@ -6,7 +6,12 @@ import { monterParente } from '../js/ecrans/arbre-parente.js';
 import { ecranCarte } from '../js/ecrans/carte.js';
 
 const zone = document.getElementById('ecran'), vue = new URLSearchParams(location.search).get('vue');
-const dire = message => parent.postMessage(message, location.origin);
+const dire = message => {
+  if(message.fiche){
+    try{if(parent.V4ouvrirDepuisCadre?.(window.frameElement,message.fiche,message.tab))return;}catch{/* Parent isolé : message normal. */}
+  }
+  parent.postMessage(message,location.origin);
+};
 const params = new URLSearchParams(location.search);
 const fenetres=()=>[...document.querySelectorAll('dialog[open]')];
 let derniereProfondeur=0;

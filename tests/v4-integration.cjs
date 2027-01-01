@@ -56,7 +56,7 @@ let browser;
  await ancien.close();
  // Recette des retours et dialogues mobiles réels, sans page HTML de maquette.
  const mobile=await contexte(browser,390);await mobile.route('**/*',r=>r.request().url().startsWith(base)?r.continue():r.abort());
- const mn=await mobile.newPage();mn.setDefaultTimeout(12000);await mn.goto(base+'#p=tree');await mn.locator('.jg-shell').waitFor();
+ const mn=await mobile.newPage();mn.on('pageerror',e=>console.log('Navigation pageerror',e.message));mn.setDefaultTimeout(12000);await mn.goto(base+'#p=tree');await mn.locator('.jg-shell').waitFor();
  const cadre=mn.frameLocator('#v4-arbre');await cadre.locator('.arbre-plan [data-menu]').first().waitFor({state:'attached',timeout:45000});
  for(const action of ['infos','page']){
    const entre=await mn.evaluate(()=>history.state.v4.n);
@@ -68,7 +68,7 @@ let browser;
    });
    await cadre.locator('dialog.menu[open] [value="'+action+'"]').click();
    try{await mn.locator('.pf-heading').waitFor();}catch(e){
-     console.log('Diagnostic menu',action,await mn.evaluate(()=>({hash:location.hash,history:history.state,frame:document.querySelector('#v4-arbre')?.style.visibility})),await cadre.locator('body').evaluate(()=>({click:window.__testMenuClick,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.className),hash:location.hash})));throw e;
+     console.log('Diagnostic menu',action,await mn.evaluate(()=>({hash:location.hash,history:history.state,frame:document.querySelector('#v4-arbre')?.style.visibility})),await cadre.locator('body').evaluate(()=>({click:window.__testMenuClick,bridge:typeof parent.V4ouvrirDepuisCadre,frameElement:window.frameElement?.id,dialogs:[...document.querySelectorAll('dialog[open]')].map(d=>d.className),hash:location.hash})));throw e;
    }assert.match(await mn.locator('.pf-heading h1').innerText(),/Marie Anne TEST/);
    assert.equal(await mn.evaluate(()=>history.state.v4.n),entre+1,'Une seule entrée de navigation pour la fiche');
    await mn.locator('[data-retour]').click();await mn.locator('[data-v4-cadre="arbre"]').waitFor();
