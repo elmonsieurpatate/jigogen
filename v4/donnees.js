@@ -5,8 +5,8 @@
 import { centre, charger, etat, verifierContexte, purgerContexte } from '../js/donnees.js';
 import { envoyer, lire } from '../js/serveur.js';
 import { ouvrirPorte } from './porte.js';
-import { ecritures } from './ecritures.js?v=20270101-entourage4';
-import { projeterV4 } from './projection.js';
+import { ecritures } from './ecritures.js?v=20270101-ficheunique1';
+import { projeterV4 } from './projection.js?v=20270101-ficheunique1';
 import { migrerAdresse } from './adresse-ancienne.js';
 
 
