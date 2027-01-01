@@ -7,7 +7,7 @@
 import { envoyerOperations, purgerContexte } from '../js/donnees.js';
 import { deposer as deposerServeur, envoyer as envoyerServeur } from '../js/serveur.js';
 
-import { commandesPersonnes,idDe } from './commandes-personnes.js?v=20270101-entourage4';
+import { commandesPersonnes,idDe } from './commandes-personnes.js?v=20270101-ficheunique1';
 import { dateGedcom } from './date.js';
 export { dateGedcom } from './date.js';
 

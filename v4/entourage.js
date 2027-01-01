@@ -29,7 +29,7 @@ window.V4entourage=(()=>{
   const dossiers=()=>V4.suivi.filter(d=>d.genre==='dossier'&&d.statut!=='ignore').map(d=>[d.id,d.titre]);
   function resume(f,ctx){
     const l=ctxLiens(f,ctx),details=[f.metier,l.map(x=>[phrase(f,x),x.date,x.lieu].filter(Boolean).join(' · ')).filter(Boolean).join(' / ')].filter(Boolean).join(' · ');
-    return `<button type="button" class="ent-row" data-ent-ouvrir="${f.id}" data-ent-filtrable="${esc([nom(f),details,f.domiciles,f.notes].join(' '))}">${I('user-round')}<span><b>${esc(nom(f))}</b><small>${esc(details||(f.integration?.personne?'Dossier de recherche associé':'Entourage · hors arbre'))}</small></span>${f.archive?'<span class="jg-status">Archivée</span>':''}${I('chevron-right')}</button>`;
+    return `<button type="button" class="ent-row" data-ent-ouvrir="${f.id}" data-ent-filtrable="${esc([nom(f),details,f.domiciles,f.notes].join(' '))}">${I('user-round')}<span><b>${esc(nom(f))}</b><small>${esc(details||(f.integration?.personne?'Fiche individuelle':'Entourage · hors arbre'))}</small></span>${f.archive?'<span class="jg-status">Archivée</span>':''}${I('chevron-right')}</button>`;
   }
   /** Une observation unique est consultable depuis chaque extrémité. */
   function relationsPour(id){
@@ -38,18 +38,35 @@ window.V4entourage=(()=>{
       if(sujet===id&&(cible||l.proche)&&cible!==id||cible===id&&sujet!==id)rs.push({f,l,index,autre:sujet===id?cible:sujet,proche:sujet===id?fiche(l.proche):f});
     }return rs;
   }
+  function carteRelation({f,l,index,autre,proche}){
+    const cibleConnue=autre&&V4.ids.includes(autre);
+    const titre=cibleConnue?nomLie(personne(autre),`data-person="${V4.ids.indexOf(autre)}"`,true):proche?nomLie(nom(proche),`data-ent-ouvrir="${proche.id}"`,true):esc(dossier(l.dossier)?.titre||'Observation');
+    return `<article class="ent-observation"><div>${titre}<p>${phrase(f,l,true)}</p><small>${esc([l.date,l.lieu,cert[l.certitude]].filter(Boolean).join(' · '))}</small></div>${l.notes?`<p>${esc(l.notes)}</p>`:''}${pieces(l)}<div class="ent-actions">${bouton('Modifier le lien','pencil',`data-ent-editer-ref="${f.id}" data-ent-index="${index}"`)}${bouton('Retirer le lien','trash-2',`data-ent-retirer-ref="${f.id}" data-ent-index="${index}"`)}</div></article>`;
+  }
   function cartesRelations(id){
-    const rs=relationsPour(id).filter(r=>r.autre&&V4.ids.includes(r.autre));
-    return rs.length?`<div class="ent-relations-directes">${rs.map(({f,l,index,autre})=>`<article class="ent-observation"><div><button type="button" class="ent-nom" data-person="${V4.ids.indexOf(autre)}">${esc(personne(autre))} ${I('chevron-right')}</button><p>${phrase(f,l,true)}</p><small>${esc([l.date,l.lieu,cert[l.certitude]].filter(Boolean).join(' · '))}</small></div>${l.notes?`<p>${esc(l.notes)}</p>`:''}${pieces(l)}<div class="ent-actions">${bouton('Dossier de recherche','file-text',`data-ent-ouvrir="${f.id}"`)}${bouton('Modifier le lien','pencil',`data-ent-editer-ref="${f.id}" data-ent-index="${index}"`)}${bouton('Retirer le lien','trash-2',`data-ent-retirer-ref="${f.id}" data-ent-index="${index}"`)}</div></article>`).join('')}</div>`:'';
+    const rs=relationsPour(id);
+    return rs.length?`<div class="ent-relations-directes">${rs.map(carteRelation).join('')}</div>`:'';
+  }
+  function relationsFamille(id,type){
+    return relationsPour(id).filter(({f,l})=>{
+      const inverse=f.integration?.personne!==id;
+      const t=l.type==='parent'?(inverse?'parent':'child'):l.type==='enfant'?(inverse?'child':'parent'):l.type==='conjoint'?'partner':l.type==='frere_soeur'?'sibling':'';
+      return t===type;
+    });
+  }
+  const cartesFamille=rs=>rs.map(carteRelation).join('');
+  function observationsDossier(id){
+    const observations=liste().filter(f=>actif(f)&&f.integration?.personne===id).flatMap(f=>f.liens.map((l,index)=>({f,l,index})).filter(({l})=>!cibleRef(l)&&!l.proche));
+    return observations.length?`<details class="ent-details"><summary>Autres observations (${observations.length})</summary>${observations.map(carteRelation).join('')}</details>`:'';
   }
   function page(ctx){
     const tous=liste().filter(f=>(ctx.tout||actif(f))&&correspond(f,ctx));
-    const dossiersVisibles=ctx.personne?tous.filter(f=>!f.integration?.personne||f.integration.personne===ctx.personne):tous;
+    const dossiersVisibles=ctx.personne?tous.filter(f=>!f.integration?.personne&&!relationsPour(ctx.personne).some(r=>r.proche?.id===f.id)):tous;
     const nb=ctx.personne?new Set(relationsPour(ctx.personne).map(r=>r.autre||'recherche-'+r.proche?.id)).size:tous.length;
     return `<section class="jg-panel ent-panel" data-ent-contexte="${esc(ctx.personne?'personne:'+ctx.personne:ctx.dossier?'dossier:'+ctx.dossier:'tous')}">
       <header class="jg-panel-title"><h2>${I('users-round')} Entourage <small>${nb}</small></h2>${ctx.personne?bouton('Lier une personne','link-2',`data-ent-lier-personne="${esc(ctx.personne)}"`,true):''}${bouton('Ajouter une personne','plus',`data-ent-ajouter ${attrCtx(ctx)}`,!ctx.personne)}</header>
       <p class="ent-hint">Les relations sont visibles dans les deux fiches, indépendamment de l’arbre familial.</p>
-      ${ctx.personne?cartesRelations(ctx.personne):''}
+      ${ctx.personne?cartesRelations(ctx.personne)+observationsDossier(ctx.personne):''}
       ${dossiersVisibles.length>4?`<label class="jg-input ent-search">${I('search')}<input type="search" data-ent-filtre placeholder="Filtrer les dossiers…" aria-label="Filtrer les dossiers de recherche"></label>`:''}
       ${ctx.personne?vueEnsemble(ctx.personne,tous):''}
       <div class="ent-rows">${dossiersVisibles.map(f=>resume(f,ctx)).join('')||(!nb?'<p class="jg-empty">Aucune personne liée. Vous pouvez ajouter une relation.</p>':'')}</div>
@@ -444,6 +461,11 @@ window.V4entourage=(()=>{
     const identite=`<div class="ent-grid" data-ent-identite>${champ('prenom','Prénom(s)',f.prenom,120)}${champ('nom','Nom',f.nom,150)}${select('certitudeIdentite','Certitude de l’identité',Object.entries(certIdentite),f.certitudeIdentite??'a_verifier')}</div>`;
     return identite+(creation?`<details class="ent-details" data-ent-bio ${ouvert?'open':''}><summary>Informations détaillées (facultatif)</summary>${biographie}</details>`:biographie);
   }
+  function relevesAnterieurs(id){
+    if(!id)return '';
+    const releves=liste().filter(f=>f.integration?.personne===id&&(f.naissance||f.deces||f.domiciles||f.notes||f.situation||f.sourceNaissance||f.sourceDeces));
+    return releves.length?`<details class="ent-details"><summary>Relevés antérieurs conservés</summary>${releves.map(f=>`<div class="ent-profil">${faitsProfil(f)}${[['Domiciles relevés',f.domiciles],['Situation relevée',situations[f.situation]],['Observations d’origine',f.notes]].filter(([,v])=>v).map(([k,v])=>`<div><small>${esc(k)}</small><p>${esc(v)}</p></div>`).join('')}</div>`).join('')}</details>`:'';
+  }
   function faitsProfil(f){
     return [['Naissance','Naissance','naissance'],['Décès','Deces','deces']].map(([label,cle,date])=>{
       const v=[f[date],f['lieu'+cle]].filter(Boolean).join(' · ');
@@ -455,7 +477,7 @@ window.V4entourage=(()=>{
   function fenetre(){
     if(!modal||!V4.ecriture)return '';
     const f=fiche(modal.id);
-    if(modal.mode==='lier-personnes'){return V4ui.fenetre({titre:'Lier à '+esc(personne(modal.sujet)),fermer:'data-ent-fermer',formulaire:'data-ent-form',corps:`<label>Personnes à lier</label>${V4choix.plusieurs([], 'destinataires')}<p class="ent-hint">Choisissez une ou plusieurs personnes. Le lien apparaîtra dans chacune des fiches.</p>${select('type','Nature du lien depuis '+esc(personne(modal.sujet)),Object.entries(types),'cohabitant')}${select('certitude','Certitude',Object.entries(cert),'a_verifier')}${dateChamp('date','Date ou période (facultatif)')}${champ('lieu','Lieu')}<details class="ent-details"><summary>Sources, document et observations (facultatif)</summary>${select('source','Source',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])])}${select('media','Document',[['','Aucun'],...(V4.fichiers??[]).filter(f=>f.obje&&f.folder!=='trash').map(f=>[f.obje,f.name])])}${area('lien-notes','Observations sur le lien')}</details><p data-ent-erreur role="alert" class="pf-erreur" hidden></p>`,actions:fermerBouton()+bouton('Enregistrer','check','type="submit"',true)});}
+    if(modal.mode==='lier-personnes'){return V4ui.fenetre({titre:'Lier à '+esc(personne(modal.sujet)),fermer:'data-ent-fermer',formulaire:'data-ent-form',corps:`<label>Personnes à lier</label>${V4choix.plusieurs([], 'destinataires')}<p class="ent-hint">Choisissez une ou plusieurs personnes. Le lien apparaîtra dans chacune des fiches.</p>${select('type','Nature du lien depuis '+esc(personne(modal.sujet)),Object.entries(types),modal.type||'cohabitant')}${select('certitude','Certitude',Object.entries(cert),'a_verifier')}${dateChamp('date','Date ou période (facultatif)')}${champ('lieu','Lieu')}<details class="ent-details"><summary>Sources, document et observations (facultatif)</summary>${select('source','Source',[['','Aucune'],...(V4.catalogueSources??[]).map(s=>[s.id,s.title])])}${select('media','Document',[['','Aucun'],...(V4.fichiers??[]).filter(f=>f.obje&&f.folder!=='trash').map(f=>[f.obje,f.name])])}${area('lien-notes','Observations sur le lien')}</details><p data-ent-erreur role="alert" class="pf-erreur" hidden></p>`,actions:fermerBouton()+bouton('Enregistrer','check','type="submit"',true)});}
     if(modal.mode==='ajout'){
       const c=modal.ctx,defaut={personne:c.personne,dossier:c.dossier},sansLien=!c.personne&&!c.dossier;
       return V4ui.fenetre({titre:sansLien?'Nouvelle personne d’entourage':'Ajouter à l’entourage',fermer:'data-ent-fermer',formulaire:'data-ent-form',corps:
@@ -479,7 +501,9 @@ window.V4entourage=(()=>{
       <details class="ent-details"><summary>Gérer cette fiche</summary><div class="ent-actions">${bouton(f.integration?.personne?'Modifier / retirer le rattachement':'Rattacher à une fiche existante','user-round','data-ent-rattacher') + (!f.archive&&!f.integration?.personne?bouton('Créer la fiche hors arbre','user-plus','data-ent-materialiser',true)+bouton('Créer la fiche dans l’arbre','user-plus','data-ent-integrer'):'')}${bouton(f.archive?'Restaurer':'Archiver','archive','data-ent-archiver')}</div></details><p data-ent-erreur role="alert" class="pf-erreur" hidden></p>`,
       actions:fermerBouton()});
   }
-  function ouvrir(mode,id,extra={}){if(!modal){positionModal=scrollY;V4nav.memoriserDefilement();}modal={mode,id,...extra};rendre();majDirection(document.querySelector('[data-ent-form]'));}
+  function ouvrir(mode,id,extra={}){
+    if(mode==='fiche'){const f=fiche(id),i=V4.ids.indexOf(f?.integration?.personne);if(i>=0){V4nav.memoriserDefilement();modal=null;positionModal=null;window.V4ouvrir(i,'profile');return;}}
+    if(!modal){positionModal=scrollY;V4nav.memoriserDefilement();}modal={mode,id,...extra};rendre();majDirection(document.querySelector('[data-ent-form]'));}
   function fermerModal(){const y=positionModal;positionModal=null;modal=null;rendre();if(Number.isFinite(y))requestAnimationFrame(()=>{scrollTo(0,y);requestAnimationFrame(()=>scrollTo(0,y));});}
   function contexteBouton(b){return {personne:b.dataset.entPersonne||null,dossier:Number(b.dataset.entDossier)||null};}
   const lireLien=f=>({personne:f.get('personne')||null,proche:Number(f.get('proche'))||null,dossier:Number(f.get('dossier'))||null,type:f.get('type'),date:f.get('date')||'',lieu:f.get('lieu')||'',certitude:f.get('certitude'),source:f.get('source')||null,media:f.get('media')||null,notes:f.get('lien-notes')||''});
@@ -515,7 +539,7 @@ window.V4entourage=(()=>{
     }catch(e){const z=document.querySelector('[data-ent-erreur]');if(z){z.hidden=false;z.textContent=e.message;}}
     finally{occupe=false;if(bouton)bouton.disabled=false;}
   }
-  return {page,medias,fenetre,avantRendu,apresRendu,ajouter:()=>ouvrir('ajout',null,{ctx:{tout:true}}),fermer(){modal=null;positionModal=null;},brancher(app,redessiner){
+  return {page,medias,relationsFamille,cartesFamille,relevesAnterieurs,fenetre,avantRendu,apresRendu,ajouter:()=>ouvrir('ajout',null,{ctx:{tout:true}}),fermer(){modal=null;positionModal=null;},brancher(app,redessiner){
     rendre=redessiner;
     app.addEventListener('input',e=>{if(e.target.matches('[data-ent-filtre]'))for(const b of e.target.closest('.ent-panel').querySelectorAll('[data-ent-filtrable]'))b.hidden=!V4contient(b.dataset.entFiltrable,e.target.value);if(e.target.closest('[data-ent-form]'))majDirection(e.target.closest('[data-ent-form]'));});
     app.addEventListener('change',e=>{
@@ -534,7 +558,7 @@ window.V4entourage=(()=>{
       if(d.entSource!==undefined){lirePreuve('source',d.entSource,d.entScan,b);return;}
       else if(d.entMedia!==undefined){lirePreuve('media',d.entMedia,null,b);return;}
       else if(b.hasAttribute('data-ent-creer-preuve')){ouvrirCreationPreuve(b.closest('[data-ent-form]'),b);return;}
-      else if(d.entLierPersonne!==undefined)ouvrir('lier-personnes',null,{sujet:d.entLierPersonne});
+      else if(d.entLierPersonne!==undefined)ouvrir('lier-personnes',null,{sujet:d.entLierPersonne,type:d.entType});
       else if(d.entEditerRef!==undefined)ouvrir('lien',Number(d.entEditerRef),{index:Number(d.entIndex),depuisFiche:true});
       else if(d.entRetirerRef!==undefined&&confirm('Retirer ce lien des deux fiches ?')){const p=fiche(Number(d.entRetirerRef));if(p)sauver({action:'lien.retirer',id:p.id,version:p.version,index:Number(d.entIndex),depuisFiche:true});}
       else if(b.hasAttribute('data-ent-ajouter'))ouvrir('ajout',null,{ctx:contexteBouton(b)});

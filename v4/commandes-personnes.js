@@ -56,9 +56,12 @@ export function commandesPersonnes(arbre) {
     for (const [cle, k] of [['alias', 'alias'], ['domicile', 'residence'], ['generation', 'generation'], ['sosa', 'sosa'], ['certitude', 'certainty']]) {
       if (avant ? change(k) : saisie[k]) extras[cle] = saisie[k];
     }
+    const ancienneSituation=avant?.situation||(avant?.id&&(window.V4.entourage??[]).find(f=>!f.archive&&f.integration?.personne===avant.id&&f.situation)?.situation)||'non_renseigne';
+    if (Object.hasOwn(saisie,'situation')&&saisie.situation!==ancienneSituation) extras.situation=saisie.situation;
     if (change('bio')) extras.resume = saisie.bio;
     const id = avant ? idDe(i) : 'neuve';
     const ops = avant ? [] : [{ op: 'personne.creer', ref: 'neuve', categorie:saisie.categorie==='entourage'?'entourage':'famille', champs: { prenom: champs.prenom ?? '', nom: champs.nom ?? '', sexe: champs.sexe ?? '' } }];
+    if (avant && ['famille','entourage'].includes(saisie.categorie) && (saisie.categorie==='entourage')!==Boolean(avant.entourage)) ops.push({op:'personne.categorie',id,categorie:saisie.categorie});
     if (Object.keys(champs).length || Object.keys(extras).length) ops.push({ op: 'fiche.definir', id, champs, ...extras });
     if (extras.certitude !== undefined && QUAY[extras.certitude] !== undefined) ops.push({ op: 'fiabilite.definir', id, niveau: QUAY[extras.certitude] });
     const ids = await arbre(ops);

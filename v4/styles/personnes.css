@@ -128,7 +128,7 @@ button.pf-preuve-vide { color:var(--c-orange); }
   .pf-heading h1{font-size:20px;line-height:1.2;letter-spacing:-.3px;}
   .pf-heading p{margin-top:3px;font-size:13px;line-height:1.35;}
   .pf-head-status{gap:4px 8px;margin-top:5px;font-size:12px;}
-  .pf-head-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;width:100%;}
+  .pf-head-actions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;width:100%;}
   .pf-head-actions > button:is(.jg-button,.jg-primary){flex-direction:column;min-width:0;width:100%;height:auto;min-height:48px;gap:3px;padding:5px 2px;font-size:11px;line-height:1.15;white-space:normal;text-align:center;}
   .pf-head-actions > button:is(.jg-button,.jg-primary) .jg-icon{width:17px;height:17px;}
   .pf-head-actions:has(>button:only-child){grid-template-columns:1fr;}

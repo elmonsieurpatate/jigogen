@@ -9,7 +9,7 @@ trait OpsMaquette
 {
     /** Les champs que la norme n'a pas : une balise « _ » par champ. */
     private const EXTRAS = ['alias' => '_ALIAS', 'domicile' => '_DOMICILE', 'generation' => '_GENERATION',
-        'sosa' => '_SOSA', 'certitude' => '_FIABILITE'];
+        'sosa' => '_SOSA', 'certitude' => '_FIABILITE', 'situation' => '_JIGO_SITUATION'];
     private const TAGS_EVENEMENT = ['BIRT', 'MARR', 'DEAT', ...self::EVENEMENTS];
 
     /** Pose (ou retire, si vide) « niveau TAG » juste sous un bloc donné. */
@@ -72,7 +72,9 @@ trait OpsMaquette
         $l = $this->g->lignes($id);
         foreach (self::EXTRAS as $cle => $tag) {
             if (array_key_exists($cle, $op)) {
-                $l = self::champ($l, $tag, self::texte($op, $cle));
+                $valeur = self::texte($op, $cle);
+                if ($cle === 'situation' && !in_array($valeur, ['','non_renseigne','celibataire','marie','veuf','divorce','separe','autre'], true)) throw new OpErreur('Situation familiale inconnue.');
+                $l = self::champ($l, $tag, $valeur);
             }
         }
         if (array_key_exists('resume', $op)) {

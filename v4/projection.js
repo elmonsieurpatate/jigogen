@@ -6,7 +6,7 @@ import { TYPES } from '../js/documents.js';
 import { dateEnClair, rang, arbreFamilial } from '../js/modele.js';
 import { LOGO, TITRE } from '../js/marque.js';
 import { adresseFichier } from '../js/serveur.js';
-import { APP, adresseDocument, sous, enregistrements, fiches, liensFamiliaux, mediatheque, sourcesDe } from './modele-v4.js';
+import { APP, adresseDocument, sous, enregistrements, fiches, liensFamiliaux, mediatheque, sourcesDe } from './modele-v4.js?v=20270101-ficheunique1';
 
 export function projeterV4(etat,notes,classement,suivi,centreId) {
   const { arbre } = etat, gens = [...arbre.personnes.values()];

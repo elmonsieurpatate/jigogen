@@ -110,7 +110,7 @@ export function fiches(etat, gens, parRef) {
     return {
       id: p.id, entourage:p.entourage===true, lieFamille:Boolean(p.chezParents.length||p.enCouple.length||[...arbre.familles.values()].some(f=>f.conjoints.includes(p.id)||f.enfants.includes(p.id))), first: p.prenom, last: p.patronyme || (p.prenom ? '' : p.nom), alias: sous(record, '_ALIAS'), birthName:p.nomNaissance||'', variants: variantes.join(' · '),
       sex: { M: 'Homme', F: 'Femme', U: 'Autre', X: 'Autre' }[p.sexe] ?? 'Non renseigné', life: p.deces ? 'Décédé(e)' : p.vivant === 'oui' || (p.vivant !== 'non' && enVie(p)) ? 'Vivant(e)' : 'Non renseigné',
-      occupation: p.metier, residence: sous(record, '_DOMICILE'), generation: sous(record, '_GENERATION'), sosa: sous(record, '_SOSA'),
+      situation: sous(record, '_JIGO_SITUATION'), occupation: p.metier, residence: sous(record, '_DOMICILE'), generation: sous(record, '_GENERATION'), sosa: sous(record, '_SOSA'),
       certainty: sous(record, '_FIABILITE') || (p.niveau === null ? (p.citations ? 'Référence indiquée' : 'À vérifier') : FIABILITE[p.niveau]),
       bio: p.notes.join('\n\n'), photo: p.photo ? adresseFichier(p.photo) : '', events: [...individuels, ...unions], sources: sources.map(s => ({ ...s, partages: comptes.get(s.ref) ?? 1 })),
     };

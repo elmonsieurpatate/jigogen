@@ -173,6 +173,7 @@ function entourageOperationsPersonne(array $r,Gedcom $g,string $ref,bool $hors):
     if($r['vie']==='vivant')$champs['vivant']='oui';
     $fiche=['op'=>'fiche.definir','id'=>$ref,'alias'=>$r['alias'],'certitude'=>$cert[$r['certitudeIdentite']]??'À vérifier'];
     if($hors){
+        if(($r['situation']??'')!=='')$fiche['situation']=$r['situation'];
         // Le champ domicile de la fiche est sur une ligne ; le détail historique
         // reste intégral dans le résumé et le dossier de recherche.
         $domicile=trim(preg_replace('~[\x00-\x1F]+~u',' · ',$r['domiciles']??''));
